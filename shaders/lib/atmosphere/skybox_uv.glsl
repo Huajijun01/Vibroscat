@@ -1,8 +1,10 @@
 #ifndef LIB_ATMOSPHERE_SKYBOX_UV_GLSL
 #define LIB_ATMOSPHERE_SKYBOX_UV_GLSL
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 
-// Equal-area cloud skybox: u = azimuth, v = sin(elevation) (constant solid angle per texel).
+// Equal-area environment skybox: u = azimuth, v = sin(elevation) (constant solid angle per texel).
 #define SKY_RADIANCE_LUT_SIZE 256
 
 // Row-center v shared by the bake and the SH pass; the half-row shift cancels exactly only as
@@ -11,6 +13,9 @@
 
 // Inverse of the bake mapping: +X at u = 0.5, zenith at v = 1.
 vec2 SkyRadianceUV(vec3 dir) {
+#if defined(WORLD_END)
+    dir = mat3(shadowModelView) * dir;
+#endif
     // fract() folds the seam onto u = 0; with CLAMP sampling the wrap is seamless.
     float u = fract(atan(dir.z, dir.x) * INV_TWO_PI + 0.5);
     float v = dir.y * 0.5 + 0.5;

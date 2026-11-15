@@ -30,6 +30,9 @@
 #include "/lib/material/opaque_surface.glsl"
 #include "/lib/raytrace/opaque_reflection.glsl"
 #include "/lib/raytrace/opaque_reflection_history.glsl"
+#if defined(WORLD_END)
+#include "/lib/atmosphere/end_sky.glsl"
+#endif
 #if defined(WORLD_NETHER)
 #include "/lib/atmosphere/nether_medium.glsl"
 #endif
@@ -51,10 +54,20 @@ void main() {
     out_gbuf_clear = vec4(0.0);
     out_translucent_clear = vec4(0.0);
 
-    // Far plane: Sky View LUT baked by sky.compute.
+    // Far-plane radiance follows the dimension environment.
     if (scene_depth >= 1.0) {
 #if defined(WORLD_NETHER)
         out_color = NetherFogRadiance();
+#elif defined(WORLD_END)
+        vec2 uv = (vec2(tx) + 0.5) * u_render_pixel_size;
+        vec3 view_dir = normalize(mat3(gbufferModelViewInverse)
+            * NDCToView(vec3(uv * 2.0 - 1.0, 1.0)));
+        vec3 sky_color = RenderEndSky(view_dir);
+#ifdef COLOR_DITHER
+        out_color = JitterR11G11B10F(sky_color, gl_FragCoord.xy, COLOR_JITTER_SEED);
+#else
+        out_color = sky_color;
+#endif
 #else
         vec2 uv = (vec2(tx) + 0.5) * u_render_pixel_size;
         vec3 view_dir = normalize(mat3(gbufferModelViewInverse)

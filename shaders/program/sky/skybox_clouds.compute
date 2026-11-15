@@ -38,6 +38,22 @@ ivec2 SkyboxCheckerboardOffset(int phase) {
     return ivec2((phase >> 1) ^ (phase & 1), phase & 1);
 }
 
+#if defined(WORLD_END)
+void main() {
+    ivec2 cell = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(cell, ivec2(SKY_RADIANCE_LUT_SIZE / 2)))) return;
+    for (int i = 0; i < 4; ++i) {
+        ivec2 texel = cell * 2 + SkyboxCheckerboardOffset(i);
+        float mu = SKY_RADIANCE_LUT_ROW_CENTER(texel.y);
+        float cy = sqrt(saturate(1.0 - mu * mu));
+        float phi = (float(texel.x) + 0.5) / float(SKY_RADIANCE_LUT_SIZE) * TAU - PI;
+        vec3 light_dir = vec3(cy * cos(phi), mu, cy * sin(phi));
+        vec3 radiance = LogLuv32ToLinear(SampleStarMapLowresBspline(
+            utex_end_sky_lowres, StarMapEquirectUV(light_dir.zxy))) * (END_RADIANCE_SCALE * END_SKY_INTENSITY);
+        imageStore(uimg_sky_radiance, texel, vec4(radiance, 1.0));
+    }
+}
+#else
 void main() {
     ivec2 cell = ivec2(gl_GlobalInvocationID.xy);
     if (any(greaterThanEqual(cell, ivec2(SKY_RADIANCE_LUT_SIZE / 2)))) return;
@@ -149,3 +165,4 @@ void main() {
         );
     }
 }
+#endif

@@ -578,3 +578,10 @@ option.NETHER_BIOME_SATURATION.comment=Saturation of Nether biome environment an
 screen.NETHER=Nether
 screen.NETHER.comment=Nether environment and analytic haze.
 suffix.NETHER_FOG_DISTANCE_M= m
+
+screen.END=End
+screen.END.comment=End panorama brightness and directional lighting.
+option.END_SKY_INTENSITY=End Sky Brightness
+option.END_SKY_INTENSITY.comment=Radiance gain for the End sky, its reflections and ambient light; 1.0 uses the daylight brightness calibration.
+option.END_LIGHT_INTENSITY=End Direct Light
+option.END_LIGHT_INTENSITY.comment=Gain on the offline panorama-derived irradiance; 1.0 uses the daylight brightness calibration. Direction follows the native Iris shadow light.

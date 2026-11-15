@@ -22,6 +22,15 @@ const float SUN_GLOW_RADIUS  = 0.03;    // ~1.0 deg soft falloff
 const float MOON_DISC_RADIUS = 0.00436; // ~0.25 deg
 const float MOON_GLOW_RADIUS = 0.012;
 
+#define END_SKY_INTENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] End panorama radiance gain.
+#define END_LIGHT_INTENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] End directional irradiance gain.
+
+// Common scene-radiance calibration for the End panorama and its derived light.
+const float END_RADIANCE_SCALE = 64.0;
+
+// Cosine-weighted radiance integral over the baked remnant's bounding cone.
+const vec3 END_LIGHT_COLOR = vec3(0.132556455, 0.053910150, 0.217520016);
+
 // 2. CLOUDS - Cloud layers (volumetric + cirrus)
 
 #define VOLUMETRIC_CLOUDS
@@ -141,7 +150,7 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 #define SHADOW_SSS_FADE_START 0.75 // [0.5 0.6 0.7 0.75 0.8 0.9 0.95]
 
 // Screen-projected ray toward the light; applied as a min() upper bound on the
-// shadow-map result (Overworld only).
+// shadow-map result (Overworld and End).
 #define CONTACT_SHADOW // Screen-space contact shadows alongside the shadow map.
 #define CONTACT_SHADOW_STEPS 12 // [4 6 8 12 16 24] depth samples per receiver pixel.
 #define CONTACT_SHADOW_MAX_DISTANCE 24.0 // [4.0 6.0 8.0 10.0 12.0 16.0 24.0] world-space march reach cap (m); the reach scales with view distance.
@@ -328,7 +337,7 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 
 // 11. DERIVED STATE - internal pass toggles computed from the options above
 
-#if defined(WORLD_NETHER)
+#if defined(WORLD_NETHER) || defined(WORLD_END)
 #undef VOLUMETRIC_CLOUDS
 #undef CIRRUS
 #undef CLOUD_SHADOWS

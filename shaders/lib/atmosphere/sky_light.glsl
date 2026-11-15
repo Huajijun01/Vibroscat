@@ -4,6 +4,8 @@
 // SH irradiance: raw environment radiance coefficients convolved with Ramamoorthi A_l.
 
 #include "/lib/contract/sky_light_data.glsl"
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
 
 const float SH_Y0  = 0.282095;
 const float SH_Y1  = 0.488603;
@@ -21,6 +23,9 @@ const float SH_A2 = 0.785398;
 vec3 EvalSkyRadiance(vec3 direction, float perceptual_roughness) {
     if (dot(direction, direction) < 1e-8) return vec3(0.0);
     vec3 unit_direction = normalize(direction);
+#if defined(WORLD_END)
+    unit_direction = mat3(shadowModelView) * unit_direction;
+#endif
     float roughness_squared = max(perceptual_roughness * perceptual_roughness, 1e-3);
     float phong_exponent = max(2.0 / roughness_squared - 2.0, 0.0);
     float sh_l1_weight = (phong_exponent + 1.0) / (phong_exponent + 2.0);
@@ -57,9 +62,12 @@ vec3 EvalSkyRadiance(vec3 direction) {
     return EvalSkyRadiance(direction, 0.0);
 }
 
-// Coefficients use environment axes (+X azimuth 0, +Y up, +Z +90deg), so a world normal
-// maps directly; all 9 terms kept (clouds break the sun-azimuth mirror symmetry).
+// End coefficients use native shadow-view axes; other dimensions use world axes.
+// All nine terms contribute to the irradiance.
 vec3 EvalSkyLight(vec3 normal_world) {
+#if defined(WORLD_END)
+    normal_world = mat3(shadowModelView) * normal_world;
+#endif
     float basis_y1 = SH_Y1 * normal_world.y;
     float basis_y2 = SH_Y1 * normal_world.z;
     float basis_y3 = SH_Y1 * normal_world.x;
@@ -83,6 +91,9 @@ vec3 EvalSkyLight(vec3 normal_world) {
 // L2 band alone for the directional sky-visibility path, scaled by the cosine-weighted blocked
 // fraction. No clamp here; the receiver clamps the composed result once.
 vec3 EvalSkyLightL2(vec3 normal_world) {
+#if defined(WORLD_END)
+    normal_world = mat3(shadowModelView) * normal_world;
+#endif
     float basis_y20 = SH_Y20 * (3.0 * normal_world.y * normal_world.y - 1.0);
     float y2yz = SH_Y21 * normal_world.y * normal_world.z;
     float y2xz = SH_Y21 * normal_world.x * normal_world.z;

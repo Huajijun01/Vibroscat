@@ -61,11 +61,23 @@ uniform vec3 u_water_ambient_transmittance;
 uniform vec3 u_water_direct_transmittance;
 uniform float u_water_wetness_gain;   // 1 - wetness * 0.6
 uniform float u_eye_sky_access;       // SkyLightFromLm(eyeBrightness.y / 240)
+#if defined(WORLD_END)
+#define u_view_light_dir (mat3(gbufferModelView) * u_world_light_dir)
+#else
 uniform vec3 u_view_light_dir;        // gbufferModelView * u_world_light_dir
+#endif
 uniform vec3 u_view_sun_dir;          // gbufferModelView * u_world_sun_dir
+#if defined(WORLD_END)
+#define u_shadow_light_dir vec3(0.0, 0.0, 1.0)
+#else
 uniform vec3 u_shadow_light_dir;      // shadowModelView * u_world_light_dir
+#endif
 uniform vec3 u_world_moon_dir;        // -u_world_sun_dir
+#if defined(WORLD_END)
+#define u_light_disc_radius SHADOW_SUN_ANGULAR_RADIUS
+#else
 uniform float u_light_disc_radius;    // sun or moon disc radius
+#endif
 uniform float u_star_night_fade;
 uniform float u_wetness_weight;       // u_fast_wetness * u_rain_biome
 uniform float u_rain_weight;          // rainStrength * u_rain_biome
@@ -136,6 +148,10 @@ uniform sampler2D shadowcolor0;    // RSM: RGB565 diffuse reflectance + oct8 sha
 uniform sampler2D utex_plant_wind;            // 64x64 RGBA16F: grass/canopy XZ drag response
 uniform sampler2D utex_starmap;               // star map (LogLuv32 RGBA8)
 uniform sampler2D utex_starmap_lowres;        // box-filtered Milky Way glow map (LogLuv32 RGBA8)
+#if defined(WORLD_END)
+uniform sampler2D utex_end_sky;
+uniform sampler2D utex_end_sky_lowres;
+#endif
 uniform sampler2D utex_tslut;                 // atmosphere transmittance LUT (dip/no-dip pair per ATM_HORIZON_DIP)
 uniform sampler2D utex_mslut;                 // atmosphere multiscatter LUT (dip/no-dip pair per ATM_HORIZON_DIP)
 uniform sampler2D utex_mother_river;         // selected periodic 128x128 R8 wave height basis
@@ -157,7 +173,7 @@ uniform sampler2D usam_epipolar_endpoints; // slice endpoints, composite1 comput
 uniform sampler2D usam_epipolar_term; // RGBA16F: air E or underwater additive radiance in RGB, viewZ in A
 #endif
 uniform sampler2D usam_skylut;        // sky view LUT (128x128 RGBA16F)
-uniform sampler2D usam_sky_radiance;  // cloud skybox LUT (256x256 RGBA16F)
+uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F)
 #if defined(SSR_QUARTER_DEPTH_ACTIVE)
 uniform sampler2D usam_ssr_depth;     // quarter-size squared linear depth, clip endpoint = sky
 #endif
@@ -173,7 +189,11 @@ uniform int entityId;
 uniform vec4 entityColor;
 
 // -- Custom uniforms (declared in shaders.properties) --
+#if defined(WORLD_END)
+#define u_world_light_dir (shadowModelViewInverse[2].xyz)
+#else
 uniform vec3 u_world_light_dir;   // active light direction, world space
+#endif
 // shaders.properties builds u_world_sun_dir normalized, so consumers may treat
 // it as unit without re-normalizing per pixel.
 uniform vec3 u_world_sun_dir;     // sun direction only (LUT / SH reference frame)

@@ -1,3 +1,4 @@
+#include "/lib/contract/settings.glsl"
 #include "/lib/contract/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -7,17 +8,26 @@
 #include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
 
-// Upper sky projected per group; the lower hemisphere closes analytically with a
-// Lambertian ground at SKY_GROUND_REFLECTANCE.
+// End coefficients use the native shadow-camera rotation; other dimensions use world axes.
+// The Overworld lower hemisphere closes with a Lambertian ground.
 #define SH_ROW_STRIPES 2
 #define SH_WORKGROUP_THREADS (SKY_RADIANCE_LUT_SIZE * SH_ROW_STRIPES)
+#if defined(WORLD_END)
+#define SH_SKY_ROWS SKY_RADIANCE_LUT_SIZE
+#define SH_ROW_OFFSET 0
+#define SH_ROW_SAMPLE_STRIDE 1
+const float SKY_GROUND_REFLECTANCE = 0.0;
+const float SH_SAMPLE_WEIGHT = 4.0 * PI
+    / (float(SKY_RADIANCE_LUT_SIZE) * float(SKY_RADIANCE_LUT_SIZE));
+#else
 #define SH_SKY_ROWS (SKY_RADIANCE_LUT_SIZE / 2)
-#define SH_ROWS_PER_STRIPE (SH_SKY_ROWS / SH_ROW_STRIPES)
+#define SH_ROW_OFFSET SH_SKY_ROWS
 #define SH_ROW_SAMPLE_STRIDE 2
 const float SKY_GROUND_REFLECTANCE = 0.2;
-// Even-row quadrature: the weight is the solid angle of one retained texel.
 const float SH_SAMPLE_WEIGHT = 8.0 * PI
     / (float(SKY_RADIANCE_LUT_SIZE) * float(SKY_RADIANCE_LUT_SIZE));
+#endif
+#define SH_ROWS_PER_STRIPE (SH_SKY_ROWS / SH_ROW_STRIPES)
 layout(local_size_x = SKY_RADIANCE_LUT_SIZE, local_size_y = SH_ROW_STRIPES) in;
 const ivec3 workGroups = ivec3(9, 1, 1);
 layout(rgba16f) uniform readonly image2D uimg_sky_radiance;
@@ -26,7 +36,7 @@ shared vec4 reduce_sh[SH_WORKGROUP_THREADS];
 
 void main() {
     if (gl_LocalInvocationIndex < uint(SH_SKY_ROWS)) {
-        float sy = SKY_RADIANCE_LUT_ROW_CENTER(gl_LocalInvocationIndex + uint(SH_SKY_ROWS));
+        float sy = SKY_RADIANCE_LUT_ROW_CENTER(gl_LocalInvocationIndex + uint(SH_ROW_OFFSET));
         float cy = sqrt(saturate(1.0 - sy * sy));
         float weight;
         // Ground closure: L_ground = rho * E_up / PI with raw SH increments
@@ -54,7 +64,7 @@ void main() {
     uint row_end = row_begin + uint(SH_ROWS_PER_STRIPE);
     for (uint y = row_begin; y < row_end; y += uint(SH_ROW_SAMPLE_STRIDE)) {
         vec3 color = imageLoad(uimg_sky_radiance,
-            ivec2(int(gl_LocalInvocationID.x), int(y) + SH_SKY_ROWS)).rgb;
+            ivec2(int(gl_LocalInvocationID.x), int(y) + SH_ROW_OFFSET)).rgb;
         sum_sh += color * row_weight[y];
     }
     reduce_sh[gl_LocalInvocationIndex] = vec4(sum_sh * col_weight, 0.0);
@@ -74,12 +84,21 @@ void main() {
             sky_sh_g1[gl_WorkGroupID.x - 4u] = sh.g;
             sky_sh_b1[gl_WorkGroupID.x - 4u] = sh.b;
         } else {
+#if defined(WORLD_END)
+            sky_sh_r2 = vec4(sh.r, 0.0, 0.0, 0.0);
+            sky_sh_g2 = vec4(sh.g, 0.0, 0.0, 0.0);
+            sky_sh_b2 = vec4(sh.b, 0.0, 0.0, 0.0);
+#else
             sky_sh_r2.x = sh.r;
             sky_sh_g2.x = sh.g;
             sky_sh_b2.x = sh.b;
+#endif
         }
     }
     if (gl_LocalInvocationIndex == 0u && gl_WorkGroupID.x == 0u) {
+#if defined(WORLD_END)
+        ground_light = vec4(END_LIGHT_COLOR * (END_RADIANCE_SCALE * END_LIGHT_INTENSITY), 0.0);
+#else
         // ground_light uses the camera altitude, not a sea-level plane: direct
         // color reddens less as the player climbs.
         vec4 trans = SampleTransmittance(utex_tslut, u_camera_radius_km, u_camera_radius_sq, abs(u_world_sun_dir.y));
@@ -87,5 +106,6 @@ void main() {
         ground_color = SpectralToLinearSRGBWhiteBalanced(trans * (u_world_sun_dir.y > 0.0 ? ATM_SOLAR : ATM_MOON_IRR)) * ATM_EXPOSURE;
         ground_light.rgb = ground_color * (1.0 - rainStrength * 0.9);
         ground_light.a = 0.0;
+#endif
     }
 }

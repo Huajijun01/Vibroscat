@@ -26,7 +26,7 @@ layout(location = 0) out vec3 out_gi;
 layout(location = 1) out vec4 out_gi_metadata;
 
 
-#if GI_MODE == 1
+#if ACTIVE_GI_MODE == 1
 float RemapPartialSlice(float x, float sin_view_normal) {
     if (abs(x) >= 1.0 || x == 0.0) return x;
     bool negative = x < 0.0;
@@ -298,13 +298,13 @@ void main() {
     reconstruction_uv -= u_taa_offset * 0.5;
 #endif
     vec3 receiver_view = NDCToView(vec3(reconstruction_uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0));
-#if GI_MODE == 2
+#if ACTIVE_GI_MODE == 2
     vec3 receiver_world = ViewToWorldSpace(receiver_view);
 #endif
     vec3 raw_gi;
     float sample_sigma;
     vec3 gi_noise = SampleGINoise(tx, frameCounter);
-#if GI_MODE == 2
+#if ACTIVE_GI_MODE == 2
     vec4 surface = texelFetch(colortex11, tx, 0);
     vec4 surface_data = UnpackOpaqueMaterial(surface);
     vec3 sky_normal = DecodeOctahedralNormal(surface.rg);
@@ -361,7 +361,7 @@ void main() {
         - mean_luminance * mean_luminance, 0.0));
 #endif
 #endif
-#if GI_MODE != 2
+#if ACTIVE_GI_MODE != 2
     vec3 receiver_world = ViewToWorldSpace(receiver_view);
 #endif
     GIReprojectedHistory history = ReprojectGIHistory(receiver_world, fallback_normal);

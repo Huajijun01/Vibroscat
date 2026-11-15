@@ -16,7 +16,19 @@
 #include "/lib/shadow/pcss.glsl"
 #include "/lib/shadow/plant_distant_shadow.glsl"
 
-#if defined(SHADOW_PCSS)
+#if defined(WORLD_NETHER)
+
+vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
+        int material_id, float vertex_ao, float sky_light,
+        vec3 normal_world, vec3 geo_normal, vec3 view_pos, vec3 world_pos,
+        vec3 view_to_eye, float ndotv, out vec3 caustic_brdf,
+        out vec3 diffuse_reflectance) {
+    caustic_brdf = vec3(0.0);
+    diffuse_reflectance = vec3(0.0);
+    return albedo * material.emission * OPAQUE_PBR_EMISSION_SCALE;
+}
+
+#elif defined(SHADOW_PCSS)
 
 vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         int material_id, float vertex_ao, float sky_light,

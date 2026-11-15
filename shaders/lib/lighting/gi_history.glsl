@@ -6,7 +6,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/packing.glsl"
 
-const float GI_HISTORY_LIMIT = GI_MODE == 2 ? 128.0 : 64.0;
+const float GI_HISTORY_LIMIT = ACTIVE_GI_MODE == 2 ? 128.0 : 64.0;
 const float GI_RESPONSE_FRAMES = 8.0;
 const float GI_NORMAL_DOT_FLOOR = 0.95;
 
@@ -53,7 +53,7 @@ vec3 GIHistoryNormal(vec4 metadata) {
 vec4 EncodeGIHistory(vec3 normal_world, float depth_view, float age, int offset_code,
         float second_moment, float change_count) {
     int code = int(clamp(age, 1.0, GI_HISTORY_LIMIT))
-        + 256 * offset_code + 1024 * int(GI_MODE == 2);
+        + 256 * offset_code + 1024 * int(ACTIVE_GI_MODE == 2);
     return vec4(PackGIHistoryNormal(normal_world, change_count), clamp(second_moment, 0.0, 65504.0),
         min(depth_view, 65000.0), float(code));
 }
@@ -61,7 +61,7 @@ vec4 EncodeGIHistory(vec3 normal_world, float depth_view, float age, int offset_
 float GIHistoryAge(vec4 metadata) {
     if (any(isnan(metadata)) || any(isinf(metadata)) || metadata.b <= 0.0) return 0.0;
     int code = int(round(metadata.a));
-    if ((code >> 10) != int(GI_MODE == 2)) return 0.0;
+    if ((code >> 10) != int(ACTIVE_GI_MODE == 2)) return 0.0;
     float age = float(code & 255);
     return age <= GI_HISTORY_LIMIT ? age : 0.0;
 }

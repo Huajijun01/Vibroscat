@@ -1,6 +1,7 @@
 #ifndef LIB_LIGHTING_LIGHTMAP_GLSL
 #define LIB_LIGHTING_LIGHTMAP_GLSL
 
+#include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
 
 // Input: vanilla lightmap components in 0..1. Consumed via colortex4.zw
@@ -16,8 +17,12 @@ float BlockLightFromLm(float lm_block) {
 }
 
 float SkyLightFromLm(float lm_sky) {
+#if defined(WORLD_NETHER)
+    return 1.0;
+#else
     float k = lm_sky * lm_sky;
     return k * k;
+#endif
 }
 
 #endif // LIB_LIGHTING_LIGHTMAP_GLSL

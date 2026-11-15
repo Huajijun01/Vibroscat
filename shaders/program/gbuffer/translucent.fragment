@@ -24,6 +24,9 @@
 #include "/lib/water/ocean.glsl"
 #include "/lib/water/rain_ripples.glsl"
 #include "/lib/water/river_texture.glsl"
+#if defined(WORLD_NETHER)
+#include "/lib/atmosphere/nether_medium.glsl"
+#endif
 
 #if defined(PROGRAM_GBUFFERS_WATER)
 flat in int v_surface_flags;
@@ -77,13 +80,20 @@ void main() {
     vec3 lambert_brdf;
     vec3 diffuse_reflectance;
     EvaluateBRDF(diffuse.rgb, mat, surface_normal_view, view_to_eye, u_view_light_dir, direct_lighting, lambert_brdf, diffuse_reflectance);
+#if defined(WORLD_NETHER)
+        float shadow = 0.0;
+#else
         float shadow = Shadow2DFastBspline(shadowtex1, v_shadow_proj_pos, real_shadow_map_resolution,
             (1.0 / real_shadow_map_resolution));
         shadow *= CloudShadowTransmittance(ViewToWorldSpace(view_pos));
+#endif
         float torch_light = BlockLightFromLm(v_texcoord.z);
         vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
                  + diffuse_reflectance * TORCH_LIGHT_COLOR * torch_light;
         out_layer_color = vec4(lit * diffuse.a, diffuse.a);
+#if defined(WORLD_NETHER)
+        out_layer_color.rgb = ApplyNetherSurfaceFog(out_layer_color.rgb, out_layer_color.a, view_pos);
+#endif
         PackTranslucentSurface(v_normal * 0.5 + 0.5, 0.0, out_surface_data, out_surface_high);
         return;
 #if defined(PROGRAM_GBUFFERS_WATER)
@@ -214,7 +224,11 @@ void main() {
             reflect_color = WaterFogCol(view_pos);
         } else {
             vec3 view_refl_dir = normalize(mat3(gbufferModelViewInverse) * reflect_dir);
+#if defined(WORLD_NETHER)
+            reflect_color = NetherEnvironmentRadiance(view_refl_dir);
+#else
             reflect_color = SkyLightFromLm(v_texcoord.w) * texture(usam_sky_radiance, SkyRadianceUV(view_refl_dir)).rgb;
+#endif
         }
     }
 
@@ -222,8 +236,12 @@ void main() {
     float sun_spec_mask = (history_hit && !trace_hit_sky) ? 0.0 : 1.0;
 
     // Single hardware-PCF shadow sample (no PCSS on water).
+#if defined(WORLD_NETHER)
+    float shadow = 0.0;
+#else
     float shadow = texture(shadowtex1, v_shadow_proj_pos);
     shadow *= CloudShadowTransmittance(ViewToWorldSpace(view_pos));
+#endif
 
     vec3 view_to_eye = -view_dir;
 
@@ -267,12 +285,19 @@ void main() {
     }
 
     vec3 sun_reflect = sun_light * (sun_specular) * ndotl * sun_spec_mask;
+#if defined(WORLD_NETHER)
+    vec3 sky_reflect = reflect_color * out_alpha;
+#else
     vec3 sky_reflect = reflect_color * out_alpha * v_texcoord.w;
+#endif
     // v_ambient_col is cosine-convolved sky irradiance: the 1/PI is its Lambert E/pi conversion, else it reads pi times too bright.
     vec3 env_reflect = is_water ? vec3(0.0) : v_ambient_col * base_color * (1.0 / PI);
 
     vec3 comp_light = sun_reflect + sky_reflect + env_reflect * saturate(out_alpha);
     out_layer_color = vec4(comp_light, saturate(out_alpha));
+#if defined(WORLD_NETHER)
+    out_layer_color.rgb = ApplyNetherSurfaceFog(out_layer_color.rgb, out_layer_color.a, view_pos);
+#endif
 
     // Perturbation split across colortex1/2 RGB (nearest replacement); colortex1 alpha keeps the opaque ID.
     PackTranslucentSurface(surface_normal * 0.25 + 0.5, is_water ? 1.0 : 0.0,

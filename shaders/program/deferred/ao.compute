@@ -1,4 +1,4 @@
-// Half-res AO accumulation in colortex2 alt: R = accumulated AO, GB = oct8 receiver
+// Half-res AO accumulation in selected colortex2: R = accumulated AO, GB = oct8 receiver
 // normal, A = age/255. The lighting consumer applies multibounce/strength after the
 // temporal blend, so this stays linear.
 

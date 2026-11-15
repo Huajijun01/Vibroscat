@@ -25,7 +25,7 @@ vec3 ApplySurfaceAO(inout float screen_ao, vec3 albedo) {
 // standalone AO history.
 vec3 ResolveSurfaceAO(ivec2 texel, vec3 albedo, float vertex_ao, bool is_hand, out float screen_ao) {
     screen_ao = 1.0;
-#if GI_MODE != 0
+#if ACTIVE_GI_MODE != 0
     return vec3(1.0);
 #else
     if (is_hand) return vec3(1.0);

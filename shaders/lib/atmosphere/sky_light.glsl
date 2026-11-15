@@ -1,7 +1,7 @@
 #ifndef LIB_ATMOSPHERE_SKY_LIGHT_GLSL
 #define LIB_ATMOSPHERE_SKY_LIGHT_GLSL
 
-// Sky SH irradiance: SSBO radiance coeffs (sky_spherical_harmonics/prepare2, cloud skybox) x Ramamoorthi A_l.
+// SH irradiance: raw environment radiance coefficients convolved with Ramamoorthi A_l.
 
 #include "/lib/contract/sky_light_data.glsl"
 
@@ -57,7 +57,7 @@ vec3 EvalSkyRadiance(vec3 direction) {
     return EvalSkyRadiance(direction, 0.0);
 }
 
-// Coefficients are baked in cloud-skybox axes (+X azimuth 0, +Y up, +Z +90deg), so a world normal
+// Coefficients use environment axes (+X azimuth 0, +Y up, +Z +90deg), so a world normal
 // maps directly; all 9 terms kept (clouds break the sun-azimuth mirror symmetry).
 vec3 EvalSkyLight(vec3 normal_world) {
     float basis_y1 = SH_Y1 * normal_world.y;

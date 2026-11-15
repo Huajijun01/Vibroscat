@@ -13,8 +13,12 @@ vec3 SkyAmbientColor(vec3 normal_world, vec3 ao) {
 // AMBIENT_FLOOR is an absolute minimum not scaled by sky light; keep
 // AmbientLightWithSkyVisibility in sync.
 vec3 AmbientLight(vec3 normal_world, vec3 ao, float lm_sky) {
+#if defined(WORLD_NETHER)
+    return SkyAmbientColor(normal_world, ao) + vec3(AMBIENT_FLOOR);
+#else
     return SkyAmbientColor(normal_world, ao) * SkyLightFromLm(lm_sky)
         * SKY_AMBIENT_STRENGTH + vec3(AMBIENT_FLOOR);
+#endif
 }
 
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)

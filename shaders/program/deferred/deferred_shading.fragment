@@ -30,6 +30,9 @@
 #include "/lib/material/opaque_surface.glsl"
 #include "/lib/raytrace/opaque_reflection.glsl"
 #include "/lib/raytrace/opaque_reflection_history.glsl"
+#if defined(WORLD_NETHER)
+#include "/lib/atmosphere/nether_medium.glsl"
+#endif
 
 const float COLOR_JITTER_SEED = 11.0;
 
@@ -50,6 +53,9 @@ void main() {
 
     // Far plane: Sky View LUT baked by sky.compute.
     if (scene_depth >= 1.0) {
+#if defined(WORLD_NETHER)
+        out_color = NetherFogRadiance();
+#else
         vec2 uv = (vec2(tx) + 0.5) * u_render_pixel_size;
         vec3 view_dir = normalize(mat3(gbufferModelViewInverse)
             * NDCToView(vec3(uv * 2.0 - 1.0, 1.0)));
@@ -115,6 +121,7 @@ void main() {
 #else
         out_color = sky_color;
 #endif
+#endif
         return;
     }
 
@@ -145,7 +152,7 @@ void main() {
     if (is_opaque_hand) ndc_depth /= MC_HAND_DEPTH;
     vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, ndc_depth));
     vec3 world_pos = ViewToWorldSpace(view_pos);
-#if GI_MODE == 2
+#if ACTIVE_GI_MODE == 2
     vec3 gi_ambient;
     if (is_opaque_hand) {
         gi_ambient = AmbientLight(geo_normal, vec3(1.0), geometry_data.w);
@@ -166,9 +173,9 @@ void main() {
 
     // AO scales indirect terms only; metals have no diffuse lobe.
     vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
-#if GI_MODE != 0
+#if ACTIVE_GI_MODE != 0
     // Spatial filtering is local to this pass; only deferred3's unblurred temporal result persists.
-#if GI_MODE == 1
+#if ACTIVE_GI_MODE == 1
     vec3 gi_ambient;
     if (is_opaque_hand) {
         gi_ambient = AmbientLight(geo_normal, vec3(1.0), geometry_data.w);
@@ -249,6 +256,9 @@ void main() {
         indirect_specular *= reflection_strength;
     }
     color += indirect_specular;
+#if defined(WORLD_NETHER)
+    color = ApplyNetherSurfaceFog(color, 1.0, view_pos);
+#endif
 
 #ifdef COLOR_DITHER
     out_color = JitterR11G11B10F(color, gl_FragCoord.xy, COLOR_JITTER_SEED);

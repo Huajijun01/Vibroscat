@@ -11,7 +11,7 @@
 //                                promotes it; deferred5 writes completed color;
 //                                with CAS, composite21 writes the tonemapped display color
 //   colortex1   RGBA8            GBuffer: albedo sRGB / materialID
-//   colortex2   RGBA8            deferred_c half-res AO workspace on alt;
+//   colortex2   RGBA8            half-res AO workspace (Overworld deferred_c, Nether deferred_a);
 //                                later translucent RGB UNORM16 low bytes/flag,
 //                                paired with colortex1 high bytes/material ID
 //   colortex3   R11F_G11F_B10F   Unblurred demodulated reflection mean, direct RGB

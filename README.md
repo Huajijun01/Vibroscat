@@ -45,8 +45,10 @@ Vibroscat profile.
 - Automatic exposure, bloom, depth of field, motion blur, sharpening, and
   selectable tone mapping
 
-Vibroscat shades the Overworld only; the Nether and the End currently render
-with vanilla visuals.
+Vibroscat shades the Overworld and Nether. Nether rendering uses biome-tinted
+ambient light and analytic haze with the existing material, block-light and
+post-processing pipelines. RSM GI maps to no GI in the Nether.
+The End currently renders with vanilla visuals.
 
 ## Requirements
 

@@ -320,7 +320,25 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 // Rebuild the terrain TBN from derivatives; off keeps the flat per-face basis.
 #define TERRAIN_DERIVATIVE_TBN
 
+// Nether environment: irradiance, fog radiance, and ten-percent visibility distance.
+#define NETHER_AMBIENT_STRENGTH 0.4 // [0.1 0.2 0.3 0.4 0.6 0.8 1.0]
+#define NETHER_FOG_STRENGTH 0.12 // [0.03 0.06 0.09 0.12 0.18 0.24 0.36]
+#define NETHER_FOG_DISTANCE_M 160.0 // [64.0 96.0 128.0 160.0 192.0 256.0 384.0]
+#define NETHER_BIOME_SATURATION 0.55 // [0.0 0.25 0.55 0.75 1.0]
+
 // 11. DERIVED STATE - internal pass toggles computed from the options above
+
+#if defined(WORLD_NETHER)
+#undef VOLUMETRIC_CLOUDS
+#undef CIRRUS
+#undef CLOUD_SHADOWS
+#endif
+
+#if defined(WORLD_NETHER) && GI_MODE == 2
+#define ACTIVE_GI_MODE 0
+#else
+#define ACTIVE_GI_MODE GI_MODE
+#endif
 
 // Internal toggles; a plain `#ifdef NAME` outside the registration block below
 // would register one as a hidden user option (default on).
@@ -356,7 +374,7 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 
 // RSM reads reflectance + shadow-view normals from every non-water caster;
 // without RSM only the cutout alpha test needs the atlas.
-#if GI_MODE == 2 && !defined(PROGRAM_SHADOW_WATER)
+#if ACTIVE_GI_MODE == 2 && !defined(PROGRAM_SHADOW_WATER)
 #define SHADOW_RSM_PAYLOAD_ACTIVE
 #endif
 #if defined(SHADOW_RSM_PAYLOAD_ACTIVE) || defined(USE_DISCARD)
@@ -396,17 +414,17 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 
 // Standalone AO exists only without GI; guards stay numeric because
 // AO_MODE/GI_MODE are enum options.
-#if AO_MODE == 1 && GI_MODE == 0
+#if AO_MODE == 1 && ACTIVE_GI_MODE == 0
 #define GTAO
 #endif
 
 // Overworld RSM + GTAO only; occluders tint the sky light by direction.
-#if defined(RSM_DIRECTIONAL_SKY) && GI_MODE == 2 && AO_MODE == 1 && defined(WORLD_OVERWORLD)
+#if defined(RSM_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 2 && AO_MODE == 1 && defined(WORLD_OVERWORLD)
 #define RSM_DIRECTIONAL_SKY_ACTIVE
 #endif
 
 // Overworld SSGI only; weights the sky SH by the directions that stay open.
-#if defined(SSGI_DIRECTIONAL_SKY) && GI_MODE == 1 && defined(WORLD_OVERWORLD)
+#if defined(SSGI_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 1 && defined(WORLD_OVERWORLD)
 #define SSGI_DIRECTIONAL_SKY_ACTIVE
 #endif
 

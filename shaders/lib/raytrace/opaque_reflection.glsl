@@ -9,6 +9,9 @@
 #include "/lib/atmosphere/skybox_uv.glsl"
 #include "/lib/lighting/lightmap.glsl"
 #include "/lib/raytrace/ssr.glsl"
+#if defined(WORLD_NETHER)
+#include "/lib/atmosphere/nether_medium.glsl"
+#endif
 
 // This pass's registered STBN stream: the pair keeps the GGX lobe sample and
 // the trace jitter decorrelated. The clamp keeps the GGX inverse-CDF finite
@@ -52,8 +55,12 @@ vec3 OpaqueReflectionDirection(vec3 normal_world, vec3 view_dir,
 
 vec3 SampleOpaqueEnvironment(vec3 direction, float sky_light) {
     if (dot(direction, direction) < 1e-8) return vec3(0.0);
+#if defined(WORLD_NETHER)
+    return NetherEnvironmentRadiance(direction);
+#else
     return SkyLightFromLm(sky_light)
         * texture(usam_sky_radiance, SkyRadianceUV(direction)).rgb;
+#endif
 }
 
 // Projected footprint heuristic, not a GGX convolution (widening the color

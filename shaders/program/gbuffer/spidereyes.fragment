@@ -3,6 +3,10 @@
 #include "/lib/core/render_scale.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/material/alpha_test.glsl"
+#if defined(WORLD_NETHER)
+#include "/lib/atmosphere/nether_medium.glsl"
+#include "/lib/geometry/fragment_position.glsl"
+#endif
 
 /* RENDERTARGETS: 12 */
 
@@ -20,4 +24,8 @@ void main() {
     tex *= v_color;
     // Fullbright emission enters the premultiplied translucent layer directly.
     out_layer_color = vec4(ToLinear(tex.rgb) * tex.a, tex.a);
+#if defined(WORLD_NETHER)
+    out_layer_color.rgb = ApplyNetherSurfaceFog(out_layer_color.rgb, out_layer_color.a,
+        ReconstructGbufferViewPosition(gl_FragCoord));
+#endif
 }

@@ -4,7 +4,9 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/lighting/ao_history.glsl"
+#if defined(GTAO)
+#include "/lib/lighting/ao_reconstruction.glsl"
+#endif
 
 // Shared by standalone AO and RSM; RSM filters AO-weighted irradiance, not AO
 // separately.
@@ -23,14 +25,15 @@ vec3 ApplySurfaceAO(inout float screen_ao, vec3 albedo) {
 
 // GI owns diffuse visibility; its lighting must not reapply this AO or the
 // standalone AO history.
-vec3 ResolveSurfaceAO(ivec2 texel, vec3 albedo, float vertex_ao, bool is_hand, out float screen_ao) {
+vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, vec2 normal_oct,
+        vec3 albedo, float vertex_ao, bool is_hand, out float screen_ao) {
     screen_ao = 1.0;
 #if ACTIVE_GI_MODE != 0
     return vec3(1.0);
 #else
     if (is_hand) return vec3(1.0);
 #if defined(GTAO)
-    screen_ao = DecodeAOHistory(texelFetch(colortex8, texel, 0).r);
+    screen_ao = ReconstructAO(texel, scene_depth, normal_oct);
     return ApplySurfaceAO(screen_ao, albedo);
 #else
     return vec3(vertex_ao);

@@ -154,7 +154,8 @@ void main() {
     vec3 normal_world = DecodeOctahedralNormal(surface.rg);
     // g2.a: vanilla/material ambient occlusion (screen-AO-off fallback).
     float screen_ao;
-    vec3 ao_effective = ResolveSurfaceAO(tx, albedo, g2.a, is_opaque_hand, screen_ao);
+    vec3 ao_effective = ResolveSurfaceAO(tx, scene_depth, geometry_data.xy,
+        albedo, g2.a, is_opaque_hand, screen_ao);
     // colortex4 carries the world-space geometric normal (octahedral RG).
     vec3 geo_normal = DecodeOctahedralNormal(geometry_data.xy);
     // geometry_data.zw: (blockLight, skyLight).

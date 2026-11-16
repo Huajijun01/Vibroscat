@@ -96,7 +96,7 @@ uniform vec2 u_shadow_projection_xy;  // (SP[0].x, SP[1].y)
 uniform float u_shadow_projection_z;  // SP[2].z
 uniform float u_pixel_world_scale;    // max(P[1][1] * resY, 1)
 uniform float u_pixel_world_scale_prev;// abs(Pprev[1][1]) * resY
-uniform vec2 u_ao_half_res;           // ceil(res / 2)
+uniform vec2 u_ao_half_res;           // max(floor(scene resolution / 2), 1)
 uniform float u_star_cos_theta;       // star-map rotation cosine term
 uniform float u_star_sin_theta;       // -sun.x
 uniform ivec2 eyeBrightnessSmooth; // water sky access (block/sky brightness, /240)
@@ -123,14 +123,17 @@ uniform sampler2D normals;        // LabPBR normal atlas (1x1 fallback = none)
 uniform sampler2D specular;       // LabPBR specular atlas (1x1 fallback = none)
 uniform sampler2D colortex0;      // deferred1 direct RGB + emission, then scene color
 uniform sampler2D colortex1;      // GBuffer albedo sRGB / materialID
-uniform sampler2D colortex2;      // AO scratch / translucent surface data
+uniform sampler2D colortex2;      // translucent surface data
 uniform sampler2D colortex3;      // direct demodulated temporal RGB mean
 uniform sampler2D colortex4;      // geometric normal/lightmap main; weather alt
 uniform sampler2D colortex5;      // TAA history; the deferred1 direct fragment writes the caustic BRDF to the opposite side
 #if defined(OPAQUE_SSR) && OPAQUE_SSR_FILTER > 0
 uniform usampler2D colortex6;     // packed 64-bit SSR metadata; integer texelFetch only
 #endif
-uniform sampler2D colortex8;      // merged cloud/AO history (flip pair)
+#if defined(GTAO)
+uniform sampler2D colortex7;      // half-res RG16 AO/age/depth history
+#endif
+uniform sampler2D colortex8;      // cloud history (flip pair)
 uniform sampler2D colortex9;      // half-res unblurred temporal GI irradiance
 uniform sampler2D colortex10;     // half-res GI receiver geometry and age
 uniform sampler2D colortex11;    // RGBA16 opaque normal/material packet; R = fog transmittance after composite2

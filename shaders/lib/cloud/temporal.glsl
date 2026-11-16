@@ -65,7 +65,7 @@ bool CloudHistoryInvalid(CloudFrame history) {
 }
 
 // The reprojected center texel gates first: CR taps crossing the sky/geometry boundary would
-// blend in the AO-side NaN marker (A = 0 reads as a small positive distance). Caller falls back on a NaN frame.
+// blend in the invalid NaN marker (A = 0 reads as a small positive distance). Caller falls back on a NaN frame.
 CloudFrame CloudHistorySample(vec2 previous_uv) {
     vec2 texel = 1.0 / u_render_res;
     vec2 clamped_uv = clamp(previous_uv, 2.0 * texel, 1.0 - 2.0 * texel);

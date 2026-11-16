@@ -1,7 +1,3 @@
-// Writes one merged colortex8 history frame.
-// Sky: RG scattering weights, B transmittance, A distance (km). Geometry:
-// R EncodeAOHistory(AO), G age, B EncodeSquaredDepth, A NaN = "not cloud".
-
 /* RENDERTARGETS: 8 */
 
 #include "/lib/contract/settings.glsl"
@@ -14,9 +10,6 @@
 #include "/lib/cloud/geometry.glsl"
 #include "/lib/cloud/signal.glsl"
 #include "/lib/cloud/temporal.glsl"
-#include "/lib/lighting/ao_history.glsl"
-#include "/lib/lighting/ao_reconstruction.glsl"
-#include "/lib/raytrace/ssr_depth.glsl"
 
 layout(location = 0) out vec4 out_history;
 
@@ -126,19 +119,8 @@ void main() {
         return;
     }
 
-#if defined(GTAO)
-    vec2 geo_normal_oct = texelFetch(colortex4, tx, 0).xy;
-    // Half-res AO input was accumulated by the preceding compute; this is the full-res upfilter.
-    vec2 resolved_ao = ReconstructAO(tx, scene_depth, geo_normal_oct);
-    out_history = vec4(EncodeAOHistory(resolved_ao.x), resolved_ao.y,
-        EncodeSquaredDepth(scene_depth), HISTORY_NO_CLOUD_DATA);
-#if defined(VOLUMETRIC_CLOUDS) && CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
-    imageStore(uimg_clouds_age, tx, vec4(0.0));
-#endif
-#else
-#ifdef VOLUMETRIC_CLOUDS
     out_history = vec4(0.0, 0.0, 1.0, HISTORY_NO_CLOUD_DATA);
+#ifdef VOLUMETRIC_CLOUDS
     imageStore(uimg_clouds_age, tx, vec4(0.0, 0.0, 0.0, 0.0));
-#endif
 #endif
 }

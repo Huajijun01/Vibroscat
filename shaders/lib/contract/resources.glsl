@@ -11,8 +11,7 @@
 //                                promotes it; deferred5 writes completed color;
 //                                with CAS, composite21 writes the tonemapped display color
 //   colortex1   RGBA8            GBuffer: albedo sRGB / materialID
-//   colortex2   RGBA8            half-res AO workspace (Overworld deferred_c, Nether deferred_a);
-//                                later translucent RGB UNORM16 low bytes/flag,
+//   colortex2   RGBA8            Translucent RGB UNORM16 low bytes/flag,
 //                                paired with colortex1 high bytes/material ID
 //   colortex3   R11F_G11F_B10F   Unblurred demodulated reflection mean, direct RGB
 //   colortex4   RGBA8            Main: geometric world normal RG + lightmap BA;
@@ -22,10 +21,9 @@
 //                                only); composite flips expose W then H; optional SSR mips only on H.
 //   colortex6   RGBA16UI         SSR depth16/rough8/selector8/unused8/age5/state3/
 //                                log-variance16; no historical normal or M
-//   colortex8   RGBA16F          Cloud history frame (primary, sky, T, distance);
-//                                merged with the AO history: geometry pixels
-//                                carry (AO*1020 integer, age, encoded view depth,
-//                                A=NaN "not cloud") while GI is disabled
+//   colortex7   RG16             Half-res AO history: R packs AO10/age6;
+//                                G stores squared-depth FP16 bits; deferred4 flip
+//   colortex8   RGBA16F          Cloud history frame (primary, sky, T, distance)
 //   shadowcolor0 RGBA8           RSM: RGB565 reflectance (RG), oct8 shadow-view normal (BA)
 //   colortex9   RGB16F           Half-res unblurred temporal GI irradiance,
 //                                including uncovered SH; deferred4 flip history
@@ -58,7 +56,8 @@ const int colortex3Format  = R11F_G11F_B10F;
 const int colortex4Format  = RGBA8;            // geometric world normal (octahedral RG) + lightmap
 const int colortex5Format  = R11F_G11F_B10F;
 const int colortex6Format  = RGBA16UI;
-const int colortex8Format  = RGBA16F;  // sky: primary/sky weights, T, km; geometry: AO*1020, age, view depth, A=NaN
+const int colortex7Format  = RG16;
+const int colortex8Format  = RGBA16F;  // primary/sky weights, T, km
 const int colortex9Format  = RGB16F; // half-res temporal irradiance (deferred4)
 const int colortex10Format = RGBA16F; // half-res GI geometry/age history (deferred4)
 const int colortex11Format = RGBA16;          // normalized opaque surface packet
@@ -75,7 +74,8 @@ const bool colortex3Clear  = false;
 const bool colortex4Clear  = true;    // weather alt must start transparent
 const bool colortex5Clear  = false;
 const bool colortex6Clear  = false;
-const bool colortex8Clear  = false;   // persistent cloud/AO history
+const bool colortex7Clear  = false;
+const bool colortex8Clear  = false;   // persistent cloud history
 const bool colortex9Clear  = false;
 const bool colortex10Clear = false;
 const bool colortex11Clear = false;

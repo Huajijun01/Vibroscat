@@ -73,16 +73,16 @@ vec2 SearchHorizons(vec2 center_uv, vec3 center_view, vec2 screen_dir,
         float sample_depth_neg = 1.0;
         if (active_pos) {
 #if defined(TAAU_ACTIVE)
-            sample_depth_pos = texture(depthtex2, SceneTextureUV(sample_uv_pos)).r;
+            sample_depth_pos = textureLod(depthtex2, SceneTextureUV(sample_uv_pos), 0.0).r;
 #else
-            sample_depth_pos = texture(depthtex2, sample_uv_pos).r;
+            sample_depth_pos = textureLod(depthtex2, sample_uv_pos, 0.0).r;
 #endif
         }
         if (active_neg) {
 #if defined(TAAU_ACTIVE)
-            sample_depth_neg = texture(depthtex2, SceneTextureUV(sample_uv_neg)).r;
+            sample_depth_neg = textureLod(depthtex2, SceneTextureUV(sample_uv_neg), 0.0).r;
 #else
-            sample_depth_neg = texture(depthtex2, sample_uv_neg).r;
+            sample_depth_neg = textureLod(depthtex2, sample_uv_neg, 0.0).r;
 #endif
         }
         horizon_cos.x = UpdateHorizon(sample_uv_pos, sample_depth_pos,

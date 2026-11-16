@@ -15,7 +15,7 @@ struct CloudFrame {
 };
 
 // Shared colortex12-current / colortex8-history encoding: R = primary scattering, G = sky scattering,
-// B = true T, A = distance in km. A <= 0 or the merged AO NaN marker is rejected by temporal validation.
+// B = true T, A = distance in km. A <= 0 or NaN is rejected by temporal validation.
 CloudFrame DecodeCloudFrame(vec4 packed_frame) {
     return CloudFrame(CloudSignal(packed_frame.xy, packed_frame.z), packed_frame.w);
 }

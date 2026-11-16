@@ -38,8 +38,7 @@ float CelestialAngularMask(float cos_view, float disc_radius, float glow_radius)
     return smoothstep(cos(glow_radius), cos(disc_radius), cos_view);
 }
 
-// Catmull-Rom in 5 taps ("Bicubic filtering in fewer taps"). u wraps at RA 0/360;
-// v clamped so the filter never bleeds across the poles.
+// Catmull-Rom in 5 taps ("Bicubic filtering in fewer taps"); u wraps at RA 0/360.
 vec4 SampleStarMapFastBicubic(sampler2D source, vec2 uv) {
     const vec2 resolution = vec2(4096.0, 2048.0);
     vec2 rcp_resolution = 1.0 / resolution;
@@ -62,32 +61,18 @@ vec4 SampleStarMapFastBicubic(sampler2D source, vec2 uv) {
     vec2 tc0 = base - rcp_resolution;
     vec2 tc3 = base + 2.0 * rcp_resolution;
 
-#if defined(WORLD_END)
-    vec2 pole_bounds = vec2(0.5 * rcp_resolution.y, 1.0 - 0.5 * rcp_resolution.y);
-    vec4 sample_a = textureLod(source, vec2(m0.x, clamp(tc0.y, pole_bounds.x, pole_bounds.y)), 0.0);
-    vec4 sample_b = textureLod(source, vec2(tc0.x, clamp(m0.y, pole_bounds.x, pole_bounds.y)), 0.0);
-    vec4 sample_c = textureLod(source, vec2(m0.x, clamp(m0.y, pole_bounds.x, pole_bounds.y)), 0.0);
-    vec4 sample_d = textureLod(source, vec2(tc3.x, clamp(m0.y, pole_bounds.x, pole_bounds.y)), 0.0);
-    vec4 sample_e = textureLod(source, vec2(m0.x, clamp(tc3.y, pole_bounds.x, pole_bounds.y)), 0.0);
-#else
     vec4 sample_a = textureLod(source, vec2(m0.x, saturate(tc0.y)), 0.0);
     vec4 sample_b = textureLod(source, vec2(tc0.x, saturate(m0.y)), 0.0);
     vec4 sample_c = textureLod(source, vec2(m0.x, saturate(m0.y)), 0.0);
     vec4 sample_d = textureLod(source, vec2(tc3.x, saturate(m0.y)), 0.0);
     vec4 sample_e = textureLod(source, vec2(m0.x, saturate(tc3.y)), 0.0);
-#endif
 
     float half_outer = 0.5 * w0.x + 0.5 * w3.x;
     vec4 row0 = (sample_a + sample_b) * half_outer + sample_a * s0.x;
     vec4 row1 = sample_b * w0.x + sample_c * s0.x + sample_d * w3.x;
     vec4 row2 = sample_b * (0.5 * w0.x) + sample_e * (0.5 * w0.x + s0.x)
         + sample_d * (0.5 * w3.x);
-#if defined(WORLD_END)
-    return (row0 * w0.y + row1 * s0.y + row2 * w3.y)
-        / (1.0 - 0.5 * w3.x * w3.y);
-#else
     return row0 * w0.y + row1 * s0.y + row2 * w3.y;
-#endif
 }
 
 // Cubic B-spline in 4 hardware bilinear taps (Sigg & Hadwiger, "Fast Third-Order Texture
@@ -114,16 +99,8 @@ vec4 SampleStarMapLowresBspline(sampler2D source, vec2 uv) {
 
     vec2 coord_a = base - 1.0 + offset_a + 0.5;
     vec2 coord_b = base + 1.0 + offset_b + 0.5;
-#if defined(WORLD_END)
-    vec2 pole_bounds = vec2(0.5 * rcp_resolution.y, 1.0 - 0.5 * rcp_resolution.y);
-    vec2 uv_a = vec2(coord_a.x * rcp_resolution.x,
-        clamp(coord_a.y * rcp_resolution.y, pole_bounds.x, pole_bounds.y));
-    vec2 uv_b = vec2(coord_b.x * rcp_resolution.x,
-        clamp(coord_b.y * rcp_resolution.y, pole_bounds.x, pole_bounds.y));
-#else
     vec2 uv_a = vec2(coord_a.x * rcp_resolution.x, saturate(coord_a.y * rcp_resolution.y));
     vec2 uv_b = vec2(coord_b.x * rcp_resolution.x, saturate(coord_b.y * rcp_resolution.y));
-#endif
 
     vec4 sample_aa = textureLod(source, uv_a, 0.0);
     vec4 sample_ba = textureLod(source, vec2(uv_b.x, uv_a.y), 0.0);

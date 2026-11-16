@@ -16,6 +16,9 @@
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/model.glsl"
 #include "/lib/material/opaque_surface.glsl"
+#if defined(PROGRAM_GBUFFERS_BLOCK)
+#include "/lib/third_party/sundial_lite/end_portal.glsl"
+#endif
 #if defined(RAIN_WETNESS_ACTIVE)
 #include "/lib/material/rain_wetness.glsl"
 #endif
@@ -67,6 +70,17 @@ void main() {
 #endif
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
+#endif
+#if defined(PROGRAM_GBUFFERS_BLOCK)
+    if (blockEntityId == MATERIAL_END_PORTAL) {
+        vec3 portal_color = RenderEndPortal(
+            normalize(ReconstructGbufferViewPosition(gl_FragCoord)));
+        vec2 normal_oct = EncodeOctahedralNormal(normalize(v_world_normal));
+        out_albedo_material = vec4(portal_color, float(MATERIAL_END_PORTAL) / 255.0);
+        out_geometry = vec4(normal_oct, v_lmcoord);
+        out_surface = PackOpaqueSurface(normal_oct, vec4(1.0, 0.0, 1.0, 1.0));
+        return;
+    }
 #endif
     vec4 albedo_tex = texture(gtexture, v_texcoord);
 

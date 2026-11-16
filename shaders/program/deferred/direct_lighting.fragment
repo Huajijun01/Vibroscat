@@ -32,6 +32,11 @@ void main() {
     vec4 geometry_data = texelFetch(colortex4, tx, 0);
     int material_id = int(g1.a * 255.0 + 0.5);
     vec3 albedo = ToLinear(g1.rgb);
+    if (material_id == MATERIAL_END_PORTAL) {
+        out_direct_rgb = albedo * material_data.b * OPAQUE_PBR_EMISSION_SCALE;
+        out_caustic = vec3(0.0);
+        return;
+    }
     PBRMaterial material = ResolveOpaquePBR(albedo,
         material_data.r, material_data.g, material_data.b, 0.0);
     vec3 normal_world = DecodeOctahedralNormal(surface.rg);

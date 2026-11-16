@@ -10,6 +10,8 @@
 // materialID (assigned in block.properties): 80-95 water, 96-111 metal, 112-127 emissive,
 // 128-137 vegetation (135 rigid opaque), 160-191 translucent.
 
+const int MATERIAL_END_PORTAL = 123;
+
 struct OpaqueMaterial {
     float perceptual_roughness;
     float specular_selector;

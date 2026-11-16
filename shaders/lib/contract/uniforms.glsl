@@ -186,6 +186,7 @@ uniform vec4 u_nether_biome_weights;
 
 // -- Per-entity (Iris built-ins) --
 uniform int entityId;
+uniform int blockEntityId;
 uniform vec4 entityColor;
 
 // -- Custom uniforms (declared in shaders.properties) --

@@ -2,6 +2,7 @@
 #define LIB_LIGHTING_AMBIENT_LIGHT_GLSL
 
 #include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/lighting/lightmap.glsl"
 
@@ -10,14 +11,16 @@ vec3 SkyAmbientColor(vec3 normal_world, vec3 ao) {
     return mix(EvalSkyLightAverage() * 0.3, EvalSkyLight(normal_world), ao);
 }
 
-// AMBIENT_FLOOR is an absolute minimum not scaled by sky light; keep
-// AmbientLightWithSkyVisibility in sync.
+vec3 AmbientLightFloor() {
+    return vec3(AMBIENT_FLOOR) + vec3(NIGHT_VISION_BRIGHTNESS) * nightVision;
+}
+
 vec3 AmbientLight(vec3 normal_world, vec3 ao, float lm_sky) {
 #if defined(WORLD_NETHER)
-    return SkyAmbientColor(normal_world, ao) + vec3(AMBIENT_FLOOR);
+    return SkyAmbientColor(normal_world, ao) + AmbientLightFloor();
 #else
     return SkyAmbientColor(normal_world, ao) * SkyLightFromLm(lm_sky)
-        * SKY_AMBIENT_STRENGTH + vec3(AMBIENT_FLOOR);
+        * SKY_AMBIENT_STRENGTH + AmbientLightFloor();
 #endif
 }
 
@@ -26,7 +29,7 @@ vec3 AmbientLight(vec3 normal_world, vec3 ao, float lm_sky) {
 // AO attenuates only the ambient floor; GatherRSM must not reapply AO.
 vec3 AmbientLightWithSkyVisibility(vec3 visible_sky, float raw_ao, float lm_sky) {
     return visible_sky * SkyLightFromLm(lm_sky) * SKY_AMBIENT_STRENGTH
-        + vec3(AMBIENT_FLOOR * raw_ao);
+        + AmbientLightFloor() * raw_ao;
 }
 #endif
 

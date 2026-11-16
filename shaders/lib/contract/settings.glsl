@@ -207,6 +207,7 @@ const vec3 TORCH_LIGHT_COLOR = vec3(1.00, 0.70, 0.35) * 12.0 * TORCH_BRIGHTNESS;
 
 // Ambient floor so caves never render fully black (lib/lighting/ambient_light.glsl).
 #define AMBIENT_FLOOR 0.005 // [0.0 0.005 0.03 0.06 0.1 0.15 0.2] minimum ambient light floor
+#define NIGHT_VISION_BRIGHTNESS 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0 3.0 4.0]
 
 // Forward-lit opaque particles; some Iris builds ignore particles.ordering and keep the order.
 //#define PARTICLE_FORWARD

@@ -180,6 +180,7 @@ uniform sampler2D usam_ssr_depth;     // quarter-size squared linear depth, clip
 
 // -- Status (Iris built-in) --
 uniform int isEyeInWater;
+uniform float nightVision;
 #if defined(WORLD_NETHER)
 uniform vec4 u_nether_biome_weights;
 #endif

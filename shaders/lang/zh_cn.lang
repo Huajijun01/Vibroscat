@@ -471,6 +471,8 @@ value.RSM_STRENGTH.2.5 = 2.5
 value.RSM_STRENGTH.3.0 = 3.0
 option.AMBIENT_FLOOR = 环境光保底
 option.AMBIENT_FLOOR.comment = 所有表面的保底光照，让无光源的洞穴保留一丝可见度而非纯黑。0 = 完全真实的黑暗。
+option.NIGHT_VISION_BRIGHTNESS = 夜视亮度
+option.NIGHT_VISION_BRIGHTNESS.comment = 夜视满强度时增加的环境光亮度。随药水效果强度变化，并遵循环境光遮蔽与 GI 可见度。
 option.SKY_AMBIENT_STRENGTH = 天空环境光强度
 option.SKY_AMBIENT_STRENGTH.comment = 表面接收的天空环境光亮度：调低只压暗背光面的填充光，直射阳光不变。
 option.TORCH_BRIGHTNESS = 方块光亮度

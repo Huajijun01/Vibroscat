@@ -471,6 +471,8 @@ value.RSM_STRENGTH.2.5 = 2.5
 value.RSM_STRENGTH.3.0 = 3.0
 option.AMBIENT_FLOOR = Minimum Ambient Light
 option.AMBIENT_FLOOR.comment = A guaranteed minimum light on every surface, so unlit caves keep slight visibility instead of pure black. 0 = fully realistic darkness.
+option.NIGHT_VISION_BRIGHTNESS = Night Vision Brightness
+option.NIGHT_VISION_BRIGHTNESS.comment = Ambient light added at full night vision strength. Scales with the potion effect and follows ambient occlusion and GI visibility.
 option.SKY_AMBIENT_STRENGTH = Sky Ambient Strength
 option.SKY_AMBIENT_STRENGTH.comment = Brightness of the sky's ambient light on surfaces: lowering it dims the fill on shaded sides; direct sunlight is unaffected.
 option.TORCH_BRIGHTNESS = Block Light Brightness

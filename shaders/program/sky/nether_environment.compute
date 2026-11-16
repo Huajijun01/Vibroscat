@@ -9,10 +9,10 @@ layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 const ivec3 workGroups = ivec3(1, 1, 1);
 
 void main() {
-    vec3 radiance = NetherEnvironmentTint() * (NETHER_AMBIENT_STRENGTH / PI);
-    sky_sh_r0 = vec4(radiance.r / SH_Y0, 0.3 * radiance.r / SH_Y1, 0.0, 0.0);
-    sky_sh_g0 = vec4(radiance.g / SH_Y0, 0.3 * radiance.g / SH_Y1, 0.0, 0.0);
-    sky_sh_b0 = vec4(radiance.b / SH_Y0, 0.3 * radiance.b / SH_Y1, 0.0, 0.0);
+    vec3 radiance = NetherEnvironmentBaseRadiance();
+    sky_sh_r0 = vec4(radiance.r / SH_Y0, NETHER_ENVIRONMENT_VERTICAL_SLOPE * radiance.r / SH_Y1, 0.0, 0.0);
+    sky_sh_g0 = vec4(radiance.g / SH_Y0, NETHER_ENVIRONMENT_VERTICAL_SLOPE * radiance.g / SH_Y1, 0.0, 0.0);
+    sky_sh_b0 = vec4(radiance.b / SH_Y0, NETHER_ENVIRONMENT_VERTICAL_SLOPE * radiance.b / SH_Y1, 0.0, 0.0);
     sky_sh_r1 = vec4(0.0);
     sky_sh_g1 = vec4(0.0);
     sky_sh_b1 = vec4(0.0);

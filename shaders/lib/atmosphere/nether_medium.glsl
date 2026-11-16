@@ -17,9 +17,15 @@ vec3 NetherEnvironmentTint() {
     return mix(vec3(1.0), color / Luminance(color), NETHER_BIOME_SATURATION);
 }
 
+const float NETHER_ENVIRONMENT_VERTICAL_SLOPE = 0.3;
+
+vec3 NetherEnvironmentBaseRadiance() {
+    return NetherEnvironmentTint() * (NETHER_AMBIENT_STRENGTH / PI);
+}
+
 vec3 NetherEnvironmentRadiance(vec3 direction_world) {
-    return NetherEnvironmentTint() * (NETHER_AMBIENT_STRENGTH / PI)
-        * (1.0 + 0.3 * direction_world.y);
+    return NetherEnvironmentBaseRadiance()
+        * (1.0 + NETHER_ENVIRONMENT_VERTICAL_SLOPE * direction_world.y);
 }
 
 vec3 NetherFogRadiance() {

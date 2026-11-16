@@ -382,7 +382,7 @@ option.BOUNDARY_FOG_START.comment = Where the fade begins as a fraction of rende
 option.BOUNDARY_FOG_STRENGTH = Boundary Fog Strength
 option.BOUNDARY_FOG_STRENGTH.comment = Opacity of the edge haze.
 option.BOUNDARY_FOG_HEIGHT_FADE = Boundary Fog Height Fade
-option.BOUNDARY_FOG_HEIGHT_FADE.comment = How much the haze weakens toward the sky, so the horizon is masked without a milky sky overhead.
+option.BOUNDARY_FOG_HEIGHT_FADE.comment = How much the haze weakens toward the sky in the Overworld and End, so the horizon is masked without a milky sky overhead. Has no effect in the Nether.
 
 #Lighting
 option.OPAQUE_REFLECTION = Solid Surface Reflections

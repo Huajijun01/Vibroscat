@@ -382,7 +382,7 @@ option.BOUNDARY_FOG_START.comment = 淡入起点占视距的比例：越高越�
 option.BOUNDARY_FOG_STRENGTH = 边界雾强度
 option.BOUNDARY_FOG_STRENGTH.comment = 边缘雾的不透明度。
 option.BOUNDARY_FOG_HEIGHT_FADE = 边界雾高度淡出
-option.BOUNDARY_FOG_HEIGHT_FADE.comment = 雾向上方减弱的程度：遮住地平线的同时避免头顶天空发白。
+option.BOUNDARY_FOG_HEIGHT_FADE.comment = 主世界和末地的雾向上方减弱的程度：遮住地平线的同时避免头顶天空发白。下界不受此设置影响。
 
 #Lighting
 option.OPAQUE_REFLECTION = 实体表面反射

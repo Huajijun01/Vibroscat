@@ -440,13 +440,13 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 #define GTAO
 #endif
 
-// Overworld RSM + GTAO only; occluders tint the sky light by direction.
-#if defined(RSM_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 2 && AO_MODE == 1 && defined(WORLD_OVERWORLD)
+// RSM + GTAO only; occluders tint the sky light by direction.
+#if defined(RSM_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 2 && AO_MODE == 1
 #define RSM_DIRECTIONAL_SKY_ACTIVE
 #endif
 
 // Weights the sky environment by the directions that stay open.
-#if defined(SSGI_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 1 && (defined(WORLD_OVERWORLD) || defined(WORLD_NETHER))
+#if defined(SSGI_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 1
 #define SSGI_DIRECTIONAL_SKY_ACTIVE
 #endif
 

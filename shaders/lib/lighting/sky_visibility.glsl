@@ -1,9 +1,7 @@
 #ifndef LIB_LIGHTING_SKY_VISIBILITY_GLSL
 #define LIB_LIGHTING_SKY_VISIBILITY_GLSL
 
-#include "/lib/contract/sky_light_data.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/atmosphere/sky_light.glsl"
 
 // Integrates (w, cos(theta)*w, sin(theta)*w) for w = max(a*cos+b*sin,0)*sin over
 // the blocked arc of the sky's affine SH L(omega) = C + G . omega.
@@ -82,13 +80,6 @@ vec3 IntegrateSkyBlockedArcPairMoments(float ndotv, float ndott, vec2 horizon_co
     vec3 negative = SkySideArcMoments(ndotv, -ndott, -sin_beta, cos_beta,
         beta_neg, horizon_cos.y);
     return vec3(positive.xy + negative.xy, positive.z - negative.z);
-}
-
-// Input is the unnormalized slice sum in world axes (+Y up); the caller applies
-// PI/GTAO_SLICES exactly once. No SH_A convolution here.
-vec3 EvalSkyBlockedMoments(float blocked_mass, vec3 blocked_direction_world) {
-    vec4 basis = vec4(SH_Y0 * blocked_mass, SH_Y1 * blocked_direction_world.yzx);
-    return vec3(dot(sky_sh_r0, basis), dot(sky_sh_g0, basis), dot(sky_sh_b0, basis));
 }
 
 #endif // LIB_LIGHTING_SKY_VISIBILITY_GLSL

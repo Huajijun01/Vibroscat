@@ -47,9 +47,7 @@ vec2 SSGISkySliceMoment(uint occupied, float m, float angle_normal) {
 // epilogue (same rule as sky_l2_blocked in gtao). Caller: clamp the composed
 // RGB once to >= 0, no per-band clamp, no upper bound, no extra AO multiply.
 vec3 EvalSSGISkyFromMoment(float m, vec3 moment_world, vec3 l2_band) {
-    vec4 basis = vec4(SH_Y0 * m, SH_Y1 * moment_world.yzx);
-    vec3 visible_l01 = PI * vec3(dot(sky_sh_r0, basis), dot(sky_sh_g0, basis),
-        dot(sky_sh_b0, basis));
+    vec3 visible_l01 = PI * EvalSkyRadianceL01Moments(m, moment_world);
     return visible_l01 + m * l2_band
         + VirtualLavaDiffuseVisibleIrradiance(m, moment_world.y);
 }

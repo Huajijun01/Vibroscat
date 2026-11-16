@@ -230,7 +230,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth,
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     vec3 blocked_direction_view = view_axis * blocked_moments.y
         + slice_t * blocked_moments.z + slice_b * blocked_moments.w;
-    vec3 blocked_sky = EvalSkyBlockedMoments(blocked_moments.x,
+    vec3 blocked_sky = EvalSkyRadianceL01Moments(blocked_moments.x,
         mat3(gbufferModelViewInverse) * blocked_direction_view);
     float blocked_fraction = occlusion / float(GTAO_SLICES);
     result.ao = saturate(1.0 - blocked_fraction);

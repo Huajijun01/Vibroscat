@@ -21,6 +21,15 @@ const float SH_A0 = 3.141593;
 const float SH_A1 = 2.094395;
 const float SH_A2 = 0.785398;
 
+// Unnormalized world-space direction moment and scalar mass; no SH_A convolution.
+vec3 EvalSkyRadianceL01Moments(float mass, vec3 direction_moment_world) {
+#if defined(WORLD_END)
+    direction_moment_world = WorldToEndSkyFrame(direction_moment_world);
+#endif
+    vec4 basis = vec4(SH_Y0 * mass, SH_Y1 * direction_moment_world.yzx);
+    return vec3(dot(sky_sh_r0, basis), dot(sky_sh_g0, basis), dot(sky_sh_b0, basis));
+}
+
 // Roughness-aware SH specular convolution: normalized Phong zonal kernel via the usual
 // perceptual-roughness-to-Phong exponent approximation.
 vec3 EvalSkyRadiance(vec3 direction, float perceptual_roughness) {

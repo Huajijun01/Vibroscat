@@ -17,6 +17,9 @@ flat in int v_epipolar_pole_in_screen;
 #include "/lib/core/render_scale.glsl"
 #include "/lib/atmosphere/air_fog.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
+#if defined(WORLD_END)
+#include "/lib/atmosphere/end_sky.glsl"
+#endif
 #if defined(WORLD_NETHER)
 #include "/lib/atmosphere/nether_medium.glsl"
 #endif
@@ -28,8 +31,8 @@ flat in int v_epipolar_pole_in_screen;
 
 layout(location = 0) out vec3 out_color;
 
-// Masks the loaded-area edge by fading geometry into the cloud-free sky.
-#if defined(WORLD_OVERWORLD) && defined(BOUNDARY_FOG)
+// Masks the loaded-area edge by fading geometry into the dimension's sky before air extinction.
+#if defined(BOUNDARY_FOG)
 vec3 ApplyBoundaryFog(vec3 scene, vec3 world_pos, vec3 world_dir, float scene_depth, float radius) {
     if (scene_depth < 1.0) {
         float boundary_horizontal = length(world_pos.xz - EyePositionWorldSpace().xz);
@@ -41,9 +44,14 @@ vec3 ApplyBoundaryFog(vec3 scene, vec3 world_pos, vec3 world_dir, float scene_de
             boundary_edge * BOUNDARY_FOG_STRENGTH *
                 (1.0 - boundary_up * BOUNDARY_FOG_HEIGHT_FADE));
         if (boundary_amount > 0.0) {
-            // Cloud-free sky LUT.
+#if defined(WORLD_NETHER)
+            vec3 boundary_color = NetherFogRadiance();
+#elif defined(WORLD_END)
+            vec3 boundary_color = RenderEndSky(world_dir);
+#else
             vec2 sky_uv = SkyLUTUV(world_dir, u_world_sun_dir);
             vec3 boundary_color = texture(usam_skylut, sky_uv).rgb;
+#endif
             scene = mix(scene, boundary_color, boundary_amount);
         }
     }
@@ -61,51 +69,37 @@ void main() {
     vec2 uv = gl_FragCoord.xy * u_render_pixel_size;
     ivec2 tx = ivec2(gl_FragCoord.xy);
     vec3 scene = texelFetch(colortex0, tx, 0).rgb;
+    float scene_depth = texelFetch(depthtex0, tx, 0).r;
 
-#if defined(WORLD_NETHER)
-    float scene_depth = texelFetch(depthtex0, tx, 0).r;
-    if (isEyeInWater == 0 && scene_depth < 1.0) {
-        vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0));
-        scene = ApplyNetherFog(scene, view_pos);
-    }
-    out_color = scene;
-#elif defined(WORLD_END)
-    float scene_depth = texelFetch(depthtex0, tx, 0).r;
-    if (isEyeInWater != 0 || scene_depth >= 1.0) {
-        out_color = scene;
-        return;
-    }
-    vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0));
-    vec3 world_pos = ViewToWorldSpace(view_pos) - EyePositionWorldSpace();
-    float distance_m = length(world_pos);
-    AirFogResult fog = AirFogRender(world_pos / distance_m, min(distance_m, far),
-        AirFogProfile(), AirFogReferenceMedium(), vec3(1.0));
-    scene = scene * mix(vec3(1.0), fog.transmittance, u_eye_sky_access)
-        + fog.in_scattering * u_eye_sky_access;
-    out_color = scene;
-#else
+#if defined(WORLD_OVERWORLD)
     if (isEyeInWater == 1) {
 #if defined(WATER_EPIPOLAR_ACTIVE)
-        float water_depth = texelFetch(depthtex0, tx, 0).r;
         vec3 shafts = SampleEpipolarTerm(uv * 2.0 - 1.0,
-            LinearDepthFromScreenDepth(water_depth), vec3(0.0));
+            LinearDepthFromScreenDepth(scene_depth), vec3(0.0));
         scene += shafts;
 #endif
         out_color = scene;
         return;
     }
+#else
+    if (isEyeInWater != 0) {
+        out_color = scene;
+        return;
+    }
+#endif
 
-    float scene_depth = texelFetch(depthtex0, tx, 0).r;
     vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0));
     vec3 world_pos = ViewToWorldSpace(view_pos);
     // Depth reconstruction is feet-space; the eye sits ~1.62 m above it.
     vec3 world_dir = normalize(world_pos - EyePositionWorldSpace());
 
-#if defined(WORLD_OVERWORLD) && defined(BOUNDARY_FOG)
+#if defined(BOUNDARY_FOG)
     scene = ApplyBoundaryFog(scene, world_pos, world_dir, scene_depth, far);
 #endif
 
-#ifdef AIR_FOG
+#if defined(WORLD_NETHER)
+    scene = ApplyNetherFog(scene, view_pos);
+#elif defined(WORLD_END) || defined(AIR_FOG)
     float distance_m = length(world_pos - EyePositionWorldSpace());
     float length_m = AirFogSegmentLength(distance_m, far);
     vec3 visibility = vec3(1.0);
@@ -113,11 +107,13 @@ void main() {
     visibility = SampleEpipolarTerm(uv * 2.0 - 1.0, LinearDepthFromScreenDepth(scene_depth), vec3(1.0));
 #endif
     AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium(), visibility);
-    scene = scene * mix(vec3(1.0), fog.transmittance, u_eye_sky_access) + fog.in_scattering * u_eye_sky_access;
+    scene = scene * mix(vec3(1.0), fog.transmittance, u_eye_sky_access)
+        + fog.in_scattering * u_eye_sky_access;
 #endif
 
     out_color = scene;
 
+#if defined(WORLD_OVERWORLD)
     // Rain/snow scatter light rather than reflecting it: isotropic ambient
     // plus a Mie direct lobe, no BRDF or shadow term.
     vec4 weather = texelFetch(colortex4, tx, 0);

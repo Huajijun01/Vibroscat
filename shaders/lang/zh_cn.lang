@@ -80,7 +80,7 @@ screen.WATER.comment = 水面反射、波浪细节与水下光效。
 screen.WATER_SURFACE = 水面
 screen.WATER_SURFACE.comment = 波幅、视差高度，以及反射和视差的精度。
 screen.FOG = 雾
-screen.FOG.comment = 遮住已加载世界边缘的边界雾。仅主世界生效。
+screen.FOG.comment = 遮住已加载世界边缘的边界雾。所有维度生效。
 screen.INFORMATION = 信息
 screen.INFORMATION.comment = 光影包信息：开源许可证、性能预设与设置说明。
 

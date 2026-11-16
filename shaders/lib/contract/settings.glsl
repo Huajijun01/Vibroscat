@@ -109,7 +109,7 @@ const float eyeBrightnessHalflife = 3.0;
 #define WATER_GODRAYS_STEPS 32 // [8 12 16 24 32]
 #define WATER_GODRAYS_DISTANCE_M 16.0 // [2.0 4.0 6.0 8.0 12.0 16.0 24.0 32.0]
 
-// Overworld only; independent of the analytic water fog.
+// All dimensions; independent of the analytic water fog.
 #define BOUNDARY_FOG
 #define BOUNDARY_FOG_START 0.7 // [0.25 0.4 0.5 0.6 0.7 0.8 0.9] render-distance fraction where the fade begins
 #define BOUNDARY_FOG_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
@@ -332,7 +332,7 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 // Nether environment: irradiance, fog radiance, and ten-percent visibility distance.
 #define NETHER_AMBIENT_STRENGTH 0.4 // [0.1 0.2 0.3 0.4 0.6 0.8 1.0]
 #define NETHER_FOG_STRENGTH 0.12 // [0.03 0.06 0.09 0.12 0.18 0.24 0.36]
-#define NETHER_FOG_DISTANCE_M 160.0 // [64.0 96.0 128.0 160.0 192.0 256.0 384.0]
+#define NETHER_FOG_DISTANCE_M 300.0 // [64.0 96.0 128.0 160.0 192.0 256.0 384.0]
 #define NETHER_BIOME_SATURATION 0.55 // [0.0 0.25 0.55 0.75 1.0]
 
 // Diffuse environment from a virtual lava plane below the world; ambient AO

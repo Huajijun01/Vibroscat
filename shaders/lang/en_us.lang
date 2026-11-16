@@ -80,7 +80,7 @@ screen.WATER.comment = Water reflections, wave detail and underwater light.
 screen.WATER_SURFACE = Water Surface
 screen.WATER_SURFACE.comment = Wave strength, parallax height, and reflection and parallax quality.
 screen.FOG = Fog
-screen.FOG.comment = Boundary fog that hides the edge of the loaded world. Overworld only.
+screen.FOG.comment = Boundary fog that hides the edge of the loaded world in all dimensions.
 screen.INFORMATION = Information
 screen.INFORMATION.comment = Pack info: license, performance presets and setting help.
 

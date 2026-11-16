@@ -28,8 +28,6 @@ vec3 NetherFogRadiance() {
 
 vec3 ApplyNetherFog(vec3 radiance, vec3 view_pos) {
     float transmittance = exp(-2.302585093 * length(view_pos) / NETHER_FOG_DISTANCE_M);
-    float horizontal_m = length((mat3(gbufferModelViewInverse) * view_pos).xz);
-    transmittance *= 1.0 - smoothstep(0.8 * far, far, horizontal_m);
     return radiance * transmittance + NetherFogRadiance() * (1.0 - transmittance);
 }
 

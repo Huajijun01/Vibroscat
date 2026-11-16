@@ -10,7 +10,7 @@
 #include "/lib/core/noise.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/geometry/fragment_position.glsl"
-#include "/lib/atmosphere/skybox_uv.glsl"
+#include "/lib/atmosphere/sky_environment.glsl"
 #include "/lib/cloud/shadow.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/lighting/lightmap.glsl"
@@ -24,9 +24,6 @@
 #include "/lib/water/ocean.glsl"
 #include "/lib/water/rain_ripples.glsl"
 #include "/lib/water/river_texture.glsl"
-#if defined(WORLD_NETHER)
-#include "/lib/atmosphere/nether_medium.glsl"
-#endif
 
 #if defined(PROGRAM_GBUFFERS_WATER)
 flat in int v_surface_flags;
@@ -221,11 +218,7 @@ void main() {
             reflect_color = WaterFogCol(view_pos);
         } else {
             vec3 view_refl_dir = normalize(mat3(gbufferModelViewInverse) * reflect_dir);
-#if defined(WORLD_NETHER)
-            reflect_color = NetherEnvironmentRadiance(view_refl_dir);
-#else
-            reflect_color = SkyLightFromLm(v_texcoord.w) * texture(usam_sky_radiance, SkyRadianceUV(view_refl_dir)).rgb;
-#endif
+            reflect_color = SkyLightFromLm(v_texcoord.w) * SampleSkyEnvironment(view_refl_dir);
         }
     }
 

@@ -1,5 +1,12 @@
 
+#include "/lib/contract/settings.glsl"
+
+#if defined(BLOOMY_FOG_ACTIVE)
+// Location 1 exports the current-frame grayscale fog transmittance into colortex11 R.
+/* RENDERTARGETS: 0,11 */
+#else
 /* RENDERTARGETS: 0 */
+#endif
 
 #if defined(WORLD_OVERWORLD)
 #define EPIPOLAR_POLE_VARYING
@@ -9,7 +16,6 @@ flat in vec2 v_epipolar_pole;
 flat in int v_epipolar_pole_in_screen;
 #endif
 
-#include "/lib/contract/settings.glsl"
 #include "/lib/contract/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/coordinates.glsl"
@@ -25,22 +31,29 @@ flat in int v_epipolar_pole_in_screen;
 #endif
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/atmosphere/sky_lut.glsl"
+#include "/lib/color/spaces.glsl"
 #include "/lib/lighting/lightmap.glsl"
 #include "/lib/scattering/phase.glsl"
 #include "/lib/volume/epipolar_core.glsl"
+#include "/lib/water/fog.glsl"
 
 layout(location = 0) out vec3 out_color;
+#if defined(BLOOMY_FOG_ACTIVE)
+layout(location = 1) out float out_fog_transmittance;
+#endif
 
 // Masks the loaded-area edge by fading geometry into the dimension's sky before air extinction.
 #if defined(BOUNDARY_FOG)
-vec3 ApplyBoundaryFog(vec3 scene, vec3 world_pos, vec3 world_dir, float scene_depth, float radius) {
+vec3 ApplyBoundaryFog(vec3 scene, vec3 world_pos, vec3 world_dir, float scene_depth,
+        float radius, out float boundary_amount) {
+    boundary_amount = 0.0;
     if (scene_depth < 1.0) {
         float boundary_horizontal = length(world_pos.xz - EyePositionWorldSpace().xz);
         float boundary_ratio = boundary_horizontal / radius;
         float boundary_edge = smoothstep(BOUNDARY_FOG_START, 1.0, boundary_ratio);
         boundary_edge *= boundary_edge;
         float boundary_up = smoothstep(0.0, 0.15, world_dir.y);
-        float boundary_amount = saturate(
+        boundary_amount = saturate(
             boundary_edge * BOUNDARY_FOG_STRENGTH *
                 (1.0 - boundary_up * BOUNDARY_FOG_HEIGHT_FADE));
         if (boundary_amount > 0.0) {
@@ -71,6 +84,26 @@ void main() {
     vec3 scene = texelFetch(colortex0, tx, 0).rgb;
     float scene_depth = texelFetch(depthtex0, tx, 0).r;
 
+#if defined(BLOOMY_FOG_ACTIVE)
+    // Written on every active pixel before the medium branches and early returns;
+    // 1 leaves untouched media without softening.
+    out_fog_transmittance = 1.0;
+    if (isEyeInWater == 1) {
+        // Grayscale-medium approximation of the RGB water transport:
+        // exp(-Luminance(extinction) * d) is slightly darker than
+        // Luminance(exp(-extinction * d)), so it softens a little more.
+        float water_distance_m = scene_depth < 1.0
+            ? length(NDCToView(vec3(uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0)))
+            : far * 11.4514;
+        out_fog_transmittance = exp(-Luminance(FAST_WATERFOG_EXTINCTION) * water_distance_m);
+        if (scene_depth >= 1.0) {
+            // Underwater sky: the translucent overlay is composited over the fogged
+            // background without water attenuation, so its coverage restores the scalar.
+            out_fog_transmittance = mix(out_fog_transmittance, 1.0, texelFetch(colortex12, tx, 0).a);
+        }
+    }
+#endif
+
 #if defined(WORLD_OVERWORLD)
     if (isEyeInWater == 1) {
 #if defined(WATER_EPIPOLAR_ACTIVE)
@@ -94,11 +127,19 @@ void main() {
     vec3 world_dir = normalize(world_pos - EyePositionWorldSpace());
 
 #if defined(BOUNDARY_FOG)
-    scene = ApplyBoundaryFog(scene, world_pos, world_dir, scene_depth, far);
+    float boundary_amount;
+    scene = ApplyBoundaryFog(scene, world_pos, world_dir, scene_depth, far, boundary_amount);
 #endif
 
 #if defined(WORLD_NETHER)
-    scene = ApplyNetherFog(scene, view_pos);
+    float nether_transmittance;
+    scene = ApplyNetherFog(scene, view_pos, nether_transmittance);
+#if defined(BLOOMY_FOG_ACTIVE)
+    out_fog_transmittance = nether_transmittance;
+#if defined(BOUNDARY_FOG)
+    out_fog_transmittance *= 1.0 - boundary_amount;
+#endif
+#endif
 #elif defined(WORLD_END) || defined(AIR_FOG)
     float distance_m = length(world_pos - EyePositionWorldSpace());
     float length_m = AirFogSegmentLength(distance_m, far);
@@ -107,8 +148,14 @@ void main() {
     visibility = SampleEpipolarTerm(uv * 2.0 - 1.0, LinearDepthFromScreenDepth(scene_depth), vec3(1.0));
 #endif
     AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium(), visibility);
-    scene = scene * mix(vec3(1.0), fog.transmittance, u_eye_sky_access)
-        + fog.in_scattering * u_eye_sky_access;
+    vec3 effective_transmittance = mix(vec3(1.0), fog.transmittance, u_eye_sky_access);
+    scene = scene * effective_transmittance + fog.in_scattering * u_eye_sky_access;
+#if defined(BLOOMY_FOG_ACTIVE)
+    // Lava and powder-snow cameras keep the initialized scalar.
+    if (isEyeInWater == 0) {
+        out_fog_transmittance = Luminance(effective_transmittance);
+    }
+#endif
 #endif
 
     out_color = scene;
@@ -130,6 +177,11 @@ void main() {
             * WEATHER_SHEET_OPTICAL_DEPTH;
         // Premultiplied-over composite: another weather.a factor would square the coverage.
         out_color = out_color * (1.0 - weather.a) + weather_radiance;
+#if defined(BLOOMY_FOG_ACTIVE)
+        // The sheet replaces foreground coverage; its optical-depth lighting factor
+        // is not atmospheric transmission.
+        out_fog_transmittance = mix(out_fog_transmittance, 1.0, weather.a);
+#endif
     }
 #endif
 }

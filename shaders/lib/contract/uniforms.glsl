@@ -133,7 +133,7 @@ uniform usampler2D colortex6;     // packed 64-bit SSR metadata; integer texelFe
 uniform sampler2D colortex8;      // merged cloud/AO history (flip pair)
 uniform sampler2D colortex9;      // half-res unblurred temporal GI irradiance
 uniform sampler2D colortex10;     // half-res GI receiver geometry and age
-uniform sampler2D colortex11;    // RGBA16 opaque normal/material packet
+uniform sampler2D colortex11;    // RGBA16 opaque normal/material packet; R = fog transmittance after composite2
 uniform sampler2D colortex12;     // cloud scratch, translucent and post workspace
 
 // -- Shadow bindings and transforms --

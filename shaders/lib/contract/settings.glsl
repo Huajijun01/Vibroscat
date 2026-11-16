@@ -289,6 +289,9 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 
 #define BLOOM
 #define BLOOM_STRENGTH 0.1 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
+// Blends fogged or underwater scene color toward the normalized bloom atlas; requires BLOOM.
+#define BLOOMY_FOG
+#define BLOOMY_FOG_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0]
 // IGN grain hides R11G11B10F/8-bit banding; screen-fixed, so a still camera accumulates it.
 #define COLOR_DITHER
 #define COLOR_DITHER_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] Color dither strength: 0.5=conservative, 1.0=default, 2.0=aggressive
@@ -399,6 +402,10 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 #define TAAU_ACTIVE
 #endif
 
+#if defined(BLOOM) && defined(BLOOMY_FOG)
+#define BLOOMY_FOG_ACTIVE
+#endif
+
 #if defined(RAIN_WETNESS) && defined(WORLD_OVERWORLD) && (defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT) || defined(PROGRAM_GBUFFERS_BLOCK))
 #define RAIN_WETNESS_ACTIVE
 #endif
@@ -463,6 +470,8 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 #ifdef MOTION_BLUR
 #endif
 #ifdef BLOOM
+#endif
+#ifdef BLOOMY_FOG
 #endif
 #ifdef COLOR_DITHER
 #endif

@@ -26,8 +26,12 @@ vec3 NetherFogRadiance() {
     return NetherEnvironmentTint() * NETHER_FOG_STRENGTH;
 }
 
-vec3 ApplyNetherFog(vec3 radiance, vec3 view_pos) {
-    float transmittance = exp(-2.302585093 * length(view_pos) / NETHER_FOG_DISTANCE_M);
+float NetherFogTransmittance(vec3 view_pos) {
+    return exp(-2.302585093 * length(view_pos) / NETHER_FOG_DISTANCE_M);
+}
+
+vec3 ApplyNetherFog(vec3 radiance, vec3 view_pos, out float transmittance) {
+    transmittance = NetherFogTransmittance(view_pos);
     return radiance * transmittance + NetherFogRadiance() * (1.0 - transmittance);
 }
 

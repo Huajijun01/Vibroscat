@@ -33,7 +33,9 @@
 //                                luminance second moment, view depth,
 //                                packed real age/receiver selector/source
 //   colortex11  RGBA16          Opaque surface: RG oct8 world shading normal;
-//                                B rough8/selector8, A emission8/AO8, UNORM16 pairs
+//                                B rough8/selector8, A emission8/AO8, UNORM16 pairs;
+//                                after composite2 R carries the grayscale fog
+//                                transmittance that display bloom mixing reads
 //   colortex12  RGBA16F          Sequential workspace:
 //                                deferred_b alt = low-res cloud current frame;
 //                                deferred5 clears alt for translucency, then

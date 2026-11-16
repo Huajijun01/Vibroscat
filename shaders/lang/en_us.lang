@@ -133,6 +133,10 @@ option.BLOOM = Bloom
 option.BLOOM.comment = Bright light bleeds a glow into its surroundings, like haze around a flame or glare toward the sun.
 option.BLOOM_STRENGTH = Bloom Strength
 option.BLOOM_STRENGTH.comment = Strength of the glow.
+option.BLOOMY_FOG = Bloomy Fog
+option.BLOOMY_FOG.comment = Fog and underwater haze soften toward the surrounding glow instead of staying sharp. Requires Bloom.
+option.BLOOMY_FOG_STRENGTH = Bloomy Fog Strength
+option.BLOOMY_FOG_STRENGTH.comment = How strongly heavy fog and underwater haze blend into the glow. Requires Bloom.
 option.AE = Auto Exposure
 option.AE.comment = Eye adaptation, like a phone camera's auto brightness: caves brighten gradually, sunlight dims the image. Off = one fixed manual brightness.
 option.AE_TARGET_LUMINANCE = Auto Exposure Target Luminance

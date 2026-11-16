@@ -42,8 +42,8 @@ Vibroscat profile.
 - Reflections on solid surfaces; LabPBR (default) and oldPBR material maps
 - TAA antialiasing, plus optional temporal upscaling (TAAU) at a 50-85% render
   scale
-- Automatic exposure, bloom, depth of field, motion blur, sharpening, and
-  selectable tone mapping
+- Automatic exposure, bloom with optional fog and underwater glow, depth of
+  field, motion blur, sharpening, and selectable tone mapping
 
 Vibroscat shades the Overworld, Nether and End. Nether rendering uses biome-tinted
 ambient light, virtual lava diffuse lighting shaped by ambient occlusion and

@@ -21,11 +21,10 @@ const vec4 END_DUST_EXTINCTION_KM_INV = vec4(0.857142857143, 0.825, 0.7885714285
 const vec4 END_DUST_SCATTERING_KM_INV = vec4(0.220653061224, 0.258121875, 0.29627755102, 0.332900408163);
 const vec4 END_GAS_ABSORPTION_KM_INV = vec4(0.00373626373626, 0.00480769230769, 0.0186813186813, 0.0571428571429);
 const vec4 ATM_GROUND_ALBEDO = vec4(0.37855829347, 0.548243832072, 0.930696007855, 0.21600792184);
+const HenyeyGreensteinTripleLobe END_DUST_PHASE = HenyeyGreensteinTripleLobe(0.8, 0.45, 0.5, 0.45, 0.3, 0.10);
 
 float AtmMiePhase(float cos_theta) {
-    return 0.45 * PhaseHenyeyGreenstein(cos_theta, 0.8)
-        + 0.45 * PhaseHenyeyGreenstein(cos_theta, 0.5)
-        + 0.10 * PhaseHenyeyGreenstein(cos_theta, -0.3);
+    return PhaseHenyeyGreensteinTripleLobe(cos_theta, END_DUST_PHASE);
 }
 
 AtmosphereMedia AtmosphereMediaAt(float radius_km) {

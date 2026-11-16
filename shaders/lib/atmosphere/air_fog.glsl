@@ -13,7 +13,7 @@
 #include "/lib/scattering/phase.glsl"
 
 #if defined(WORLD_END)
-const HenyeyGreensteinTripleLobe AIRFOG_MIE_PHASE = HenyeyGreensteinTripleLobe(0.8, 0.45, 0.5, 0.45, 0.3, 0.10);
+const HenyeyGreensteinTripleLobe AIRFOG_MIE_PHASE = END_DUST_PHASE;
 #else
 const HenyeyGreensteinTripleLobe AIRFOG_MIE_PHASE = HenyeyGreensteinTripleLobe(
     0.85, 0.15,  // forward peak

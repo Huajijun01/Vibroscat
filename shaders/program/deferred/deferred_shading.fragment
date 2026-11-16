@@ -30,9 +30,7 @@
 #include "/lib/material/opaque_surface.glsl"
 #include "/lib/raytrace/opaque_reflection.glsl"
 #include "/lib/raytrace/opaque_reflection_history.glsl"
-#if defined(WORLD_END)
 #include "/lib/atmosphere/end_sky.glsl"
-#endif
 #if defined(WORLD_NETHER)
 #include "/lib/atmosphere/nether_medium.glsl"
 #endif

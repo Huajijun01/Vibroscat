@@ -1,20 +1,35 @@
 #ifndef LIB_ATMOSPHERE_ATMOSPHERE_GEOMETRY_GLSL
 #define LIB_ATMOSPHERE_ATMOSPHERE_GEOMETRY_GLSL
 
+#include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 
 // Shared kilometer-space geometry contract for atmosphere and volumetric media.
+#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+const float ATM_PLANET_R = 3800.0;
+const float ATM_ATMO_R = 3980.0;
+#else
 const float ATM_PLANET_R = 6360.0;
 const float ATM_ATMO_R = 6480.0;
+#endif
 const float ATM_PLANET_R2 = ATM_PLANET_R * ATM_PLANET_R;
 const float ATM_ATMO_R2 = ATM_ATMO_R * ATM_ATMO_R;
 const float ATM_H = sqrt(ATM_ATMO_R2 - ATM_PLANET_R2);
 const float ATM_RCP_H = 1.0 / ATM_H;
 const float ATM_ATMO_MINUS_P = ATM_ATMO_R - ATM_PLANET_R;
 
+// The embedded response spans 0.1 to 100 km; the void retains the surface profile.
+float EndCameraAltitudeKm() {
+    return clamp(0.1 + cameraPosition.y * 0.001, 0.1, 100.0);
+}
+
 // Atmosphere kilometer space: planet-centered, +Y up, |pos| = ATM_PLANET_R + camera altitude.
 vec3 AtmosphereCameraPosition() {
+#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+    return vec3(0.0, ATM_PLANET_R + EndCameraAltitudeKm(), 0.0);
+#else
     return u_atmosphere_camera_pos;
+#endif
 }
 
 // Half-discriminant form: bit-identical to the doubled form because every eliminated factor is a

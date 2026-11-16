@@ -2,13 +2,14 @@
 #include "/lib/contract/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
+#include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/illumination.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/atmosphere/skybox_uv.glsl"
 #include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
 
-// End coefficients use the native shadow-camera rotation; other dimensions use world axes.
+// End coefficients use the environment sky frame; other dimensions use world axes.
 // The Overworld lower hemisphere closes with a Lambertian ground.
 #define SH_ROW_STRIPES 2
 #define SH_WORKGROUP_THREADS (SKY_RADIANCE_LUT_SIZE * SH_ROW_STRIPES)
@@ -84,20 +85,23 @@ void main() {
             sky_sh_g1[gl_WorkGroupID.x - 4u] = sh.g;
             sky_sh_b1[gl_WorkGroupID.x - 4u] = sh.b;
         } else {
-#if defined(WORLD_END)
-            sky_sh_r2 = vec4(sh.r, 0.0, 0.0, 0.0);
-            sky_sh_g2 = vec4(sh.g, 0.0, 0.0, 0.0);
-            sky_sh_b2 = vec4(sh.b, 0.0, 0.0, 0.0);
-#else
             sky_sh_r2.x = sh.r;
             sky_sh_g2.x = sh.g;
             sky_sh_b2.x = sh.b;
-#endif
         }
     }
     if (gl_LocalInvocationIndex == 0u && gl_WorkGroupID.x == 0u) {
 #if defined(WORLD_END)
+#if defined(END_ATMOSPHERE)
+        float radius_km = ATM_PLANET_R + EndCameraAltitudeKm();
+        vec4 trans = SampleTransmittance(utex_end_transmittance, radius_km, radius_km * radius_km,
+            u_world_light_dir.y);
+        vec3 ground_color = SpectralToLinearSRGBWhiteBalanced(trans * ReconstructSpectrum(END_LIGHT_COLOR))
+            * ATM_EXPOSURE;
+        ground_light = vec4(ground_color * (END_RADIANCE_SCALE * END_LIGHT_INTENSITY), 0.0);
+#else
         ground_light = vec4(END_LIGHT_COLOR * (END_RADIANCE_SCALE * END_LIGHT_INTENSITY), 0.0);
+#endif
 #else
         // ground_light uses the camera altitude, not a sea-level plane: direct
         // color reddens less as the player climbs.

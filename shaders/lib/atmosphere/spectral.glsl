@@ -11,6 +11,17 @@ vec3 SpectralToLinearSRGB(vec4 spectral_radiance) {
         dot(spectral_radiance, vec4(98.9764709, 4.83470011, -6.79986143, -0.428102016)));
 }
 
+vec4 ReconstructSpectrum(vec3 rgb) {
+    vec4 spectral = vec4(0.0106899484387, -0.0580938709129, 0.110452911908, 0.0610191729401) * rgb.r
+        + vec4(-0.000179355288867, 0.211052437755, 0.147753522328, -0.00485909209847) * rgb.g
+        + vec4(0.222812186437, 0.0296986111004, 0.00104075555996, -0.000150192276411) * rgb.b;
+    const vec4 nullspace = vec4(-0.0333234284326, 0.266868338258, -0.351750602319, 0.896628324849);
+    vec4 bounds = -spectral / nullspace;
+    float lower = max(bounds.y, bounds.w);
+    float upper = min(bounds.x, bounds.z);
+    return max(spectral + nullspace * min(max(0.0, lower), upper), vec4(0.0));
+}
+
 // Display white balance: each channel gained by Y(solar) / S(solar) (Rec.709 luminance), not a
 // Bradford adaptation; normalizing to Y = 175.79 keeps the ATM_EXPOSURE lighting calibration.
 const vec3 SRGB_WHITE_BALANCE = vec3(1.19774342, 0.963369071, 0.901317656);

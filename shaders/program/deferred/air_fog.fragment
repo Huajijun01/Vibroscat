@@ -1,11 +1,13 @@
 
 /* RENDERTARGETS: 0 */
 
+#if defined(WORLD_OVERWORLD)
 #define EPIPOLAR_POLE_VARYING
 
 // Read by the shared epipolar library under EPIPOLAR_POLE_VARYING.
 flat in vec2 v_epipolar_pole;
 flat in int v_epipolar_pole_in_screen;
+#endif
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/sky_light_data.glsl"
@@ -24,7 +26,7 @@ flat in int v_epipolar_pole_in_screen;
 layout(location = 0) out vec3 out_color;
 
 // Masks the loaded-area edge by fading geometry into the cloud-free sky.
-#ifdef BOUNDARY_FOG
+#if defined(WORLD_OVERWORLD) && defined(BOUNDARY_FOG)
 vec3 ApplyBoundaryFog(vec3 scene, vec3 world_pos, vec3 world_dir, float scene_depth, float radius) {
     if (scene_depth < 1.0) {
         float boundary_horizontal = length(world_pos.xz - EyePositionWorldSpace().xz);
@@ -57,6 +59,23 @@ void main() {
     ivec2 tx = ivec2(gl_FragCoord.xy);
     vec3 scene = texelFetch(colortex0, tx, 0).rgb;
 
+#if defined(WORLD_END)
+    float scene_depth = texelFetch(depthtex0, tx, 0).r;
+    if (isEyeInWater != 0 || scene_depth >= 1.0) {
+        out_color = scene;
+        return;
+    }
+#if defined(END_ATMOSPHERE)
+    vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0));
+    vec3 world_pos = ViewToWorldSpace(view_pos) - EyePositionWorldSpace();
+    float distance_m = length(world_pos);
+    AirFogResult fog = AirFogRender(world_pos / distance_m, min(distance_m, far),
+        AirFogProfile(), AirFogReferenceMedium(), vec3(1.0));
+    scene = scene * mix(vec3(1.0), fog.transmittance, u_eye_sky_access)
+        + fog.in_scattering * u_eye_sky_access;
+#endif
+    out_color = scene;
+#else
     if (isEyeInWater == 1) {
 #if defined(WATER_EPIPOLAR_ACTIVE)
         float water_depth = texelFetch(depthtex0, tx, 0).r;
@@ -74,7 +93,7 @@ void main() {
     // Depth reconstruction is feet-space; the eye sits ~1.62 m above it.
     vec3 world_dir = normalize(world_pos - EyePositionWorldSpace());
 
-#ifdef BOUNDARY_FOG
+#if defined(WORLD_OVERWORLD) && defined(BOUNDARY_FOG)
     scene = ApplyBoundaryFog(scene, world_pos, world_dir, scene_depth, far);
 #endif
 
@@ -108,4 +127,5 @@ void main() {
         // Premultiplied-over composite: another weather.a factor would square the coverage.
         out_color = out_color * (1.0 - weather.a) + weather_radiance;
     }
+#endif
 }

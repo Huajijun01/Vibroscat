@@ -22,6 +22,8 @@ const float SUN_GLOW_RADIUS  = 0.03;    // ~1.0 deg soft falloff
 const float MOON_DISC_RADIUS = 0.00436; // ~0.25 deg
 const float MOON_GLOW_RADIUS = 0.012;
 
+#define END_ATMOSPHERE
+
 #define END_SKY_INTENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] End panorama radiance gain.
 #define END_LIGHT_INTENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] End directional irradiance gain.
 
@@ -468,6 +470,8 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 #ifdef PURKINJE_EFFECT
 #endif
 // Sky
+#ifdef END_ATMOSPHERE
+#endif
 #ifdef PLANT_WIND
 #endif
 // Terrain

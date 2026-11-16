@@ -1,9 +1,47 @@
 #ifndef LIB_ATMOSPHERE_MEDIA_GLSL
 #define LIB_ATMOSPHERE_MEDIA_GLSL
 
+#include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/scattering/phase.glsl"
+
+struct AtmosphereMedia {
+    vec4 sigma_s_ray;
+    vec4 sigma_s_mie;
+    vec4 sigma_e_mie;
+    vec4 sigma_a_ozone;
+    vec4 sigma_t;
+    vec4 sigma_s;
+};
+
+#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+const vec4 END_RAYLEIGH_KM_INV = vec4(0.123652992858, 0.0749504048498, 0.0448066745961, 0.0284054229944);
+const vec4 END_DUST_EXTINCTION_KM_INV = vec4(0.857142857143, 0.825, 0.788571428571, 0.748571428571);
+const vec4 END_DUST_SCATTERING_KM_INV = vec4(0.220653061224, 0.258121875, 0.29627755102, 0.332900408163);
+const vec4 END_GAS_ABSORPTION_KM_INV = vec4(0.00373626373626, 0.00480769230769, 0.0186813186813, 0.0571428571429);
+const vec4 ATM_GROUND_ALBEDO = vec4(0.37855829347, 0.548243832072, 0.930696007855, 0.21600792184);
+
+float AtmMiePhase(float cos_theta) {
+    return 0.45 * PhaseHenyeyGreenstein(cos_theta, 0.8)
+        + 0.45 * PhaseHenyeyGreenstein(cos_theta, 0.5)
+        + 0.10 * PhaseHenyeyGreenstein(cos_theta, -0.3);
+}
+
+AtmosphereMedia AtmosphereMediaAt(float radius_km) {
+    float height_km = radius_km - ATM_PLANET_R;
+    float gas = exp(-height_km / 7.8);
+    float dust = exp(-height_km / 1.5);
+    AtmosphereMedia media;
+    media.sigma_s_ray = END_RAYLEIGH_KM_INV * gas;
+    media.sigma_s_mie = END_DUST_SCATTERING_KM_INV * dust;
+    media.sigma_e_mie = END_DUST_EXTINCTION_KM_INV * dust;
+    media.sigma_a_ozone = END_GAS_ABSORPTION_KM_INV * gas;
+    media.sigma_s = media.sigma_s_ray + media.sigma_s_mie;
+    media.sigma_t = media.sigma_s_ray + media.sigma_e_mie + media.sigma_a_ozone;
+    return media;
+}
+#else
 
 // 4-wave spectral media (450/510/580/650 nm); the Mie fit carries stratospheric sulfate.
 
@@ -76,15 +114,6 @@ float OzoneTentShape(float r) {
     return saturate(1.0 - abs(q));
 }
 
-struct AtmosphereMedia {
-    vec4 sigma_s_ray;
-    vec4 sigma_s_mie;
-    vec4 sigma_e_mie;
-    vec4 sigma_a_ozone;
-    vec4 sigma_t;      // total extinction: Rayleigh + Mie (sca+abs) + ozone
-    vec4 sigma_s;      // Rayleigh + Mie scattering
-};
-
 AtmosphereMedia AtmosphereMediaAt(float r) {
     AtmosphereMedia media;
     float ray_density = DensityRayR(r);
@@ -102,5 +131,6 @@ AtmosphereMedia AtmosphereMediaAt(float r) {
     return media;
 }
 
+#endif
 
 #endif // LIB_ATMOSPHERE_MEDIA_GLSL

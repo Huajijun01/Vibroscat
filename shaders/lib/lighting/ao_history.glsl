@@ -7,8 +7,8 @@
 
 // RG16 UNORM: R packs AO10/age6; G carries the squared-depth FP16 bit pattern.
 // Age zero invalidates allocation clears and sky. Decode before filtering.
-vec2 EncodeAOHistory(vec2 accumulated, float scene_depth, float rounding_noise) {
-    float ao_code = floor(saturate(accumulated.x) * 1023.0 + rounding_noise);
+vec2 EncodeAOHistory(vec2 accumulated, float scene_depth) {
+    float ao_code = floor(saturate(accumulated.x) * 1023.0);
     float age_code = round(accumulated.y);
     uint depth_code = packHalf2x16(vec2(EncodeSquaredDepth(scene_depth), 0.0)) & 65535u;
     return vec2(age_code * 1024.0 + ao_code, float(depth_code)) * (1.0 / 65535.0);

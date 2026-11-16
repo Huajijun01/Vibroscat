@@ -14,8 +14,7 @@ void main() {
     if (any(greaterThanEqual(half_texel, ivec2(u_ao_half_res)))) discard;
     ivec2 sample_pixel = half_texel * 2;
     float scene_depth = texelFetch(depthtex2, sample_pixel, 0).r;
-    out_ao_history = vec2(0.0);
-    if (scene_depth >= 1.0) return;
+    if (scene_depth >= 1.0) discard;
 
     vec2 normal_oct = texelFetch(colortex4, sample_pixel, 0).xy;
     vec2 uv = (vec2(sample_pixel) + 0.5) * u_render_pixel_size;
@@ -23,7 +22,5 @@ void main() {
     float ao = ComputeGTAOFromGeometry(uv, scene_depth, normal_oct, stbn_noise);
     vec3 history = ReprojectAOHistory(sample_pixel, scene_depth, normal_oct);
     vec2 accumulated = ResolveTemporalAO(history, ao);
-    float rounding_noise = fract(InterleavedGradientNoise(vec2(half_texel))
-        + float(frameCounter) * 0.61803398875);
-    out_ao_history = EncodeAOHistory(accumulated, scene_depth, rounding_noise);
+    out_ao_history = EncodeAOHistory(accumulated, scene_depth);
 }

@@ -12,9 +12,6 @@
 #include "/lib/lighting/brdf.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/legacy.glsl"
-#if defined(WORLD_NETHER)
-#include "/lib/atmosphere/nether_medium.glsl"
-#endif
 
 in vec3 v_ambient_col;
 in vec3 v_shadow_proj_pos;
@@ -54,9 +51,6 @@ void main() {
     vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
              + diffuse_reflectance * TORCH_LIGHT_COLOR * torch_light;
     out_layer_color = vec4(lit * albedo.a, albedo.a);
-#if defined(WORLD_NETHER)
-    out_layer_color.rgb = ApplyNetherSurfaceFog(out_layer_color.rgb, out_layer_color.a, view_pos);
-#endif
     // Dummy (0,0,1) view normal, water flag 0; the world-up lighting normal is not a gbuffer surface normal.
     out_surface_data = vec4(0.5, 0.5, 1.0, 0.0);
 }

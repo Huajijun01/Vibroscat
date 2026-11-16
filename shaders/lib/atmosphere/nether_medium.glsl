@@ -26,13 +26,11 @@ vec3 NetherFogRadiance() {
     return NetherEnvironmentTint() * NETHER_FOG_STRENGTH;
 }
 
-// Premultiplied radiance and alpha; the background already owns its full air path.
-vec3 ApplyNetherSurfaceFog(vec3 radiance, float alpha, vec3 view_pos) {
-    if (isEyeInWater != 0) return radiance;
+vec3 ApplyNetherFog(vec3 radiance, vec3 view_pos) {
     float transmittance = exp(-2.302585093 * length(view_pos) / NETHER_FOG_DISTANCE_M);
     float horizontal_m = length((mat3(gbufferModelViewInverse) * view_pos).xz);
     transmittance *= 1.0 - smoothstep(0.8 * far, far, horizontal_m);
-    return radiance * transmittance + alpha * NetherFogRadiance() * (1.0 - transmittance);
+    return radiance * transmittance + NetherFogRadiance() * (1.0 - transmittance);
 }
 
 #endif // LIB_ATMOSPHERE_NETHER_MEDIUM_GLSL

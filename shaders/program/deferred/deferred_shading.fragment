@@ -267,9 +267,6 @@ void main() {
         indirect_specular *= reflection_strength;
     }
     color += indirect_specular;
-#if defined(WORLD_NETHER)
-    color = ApplyNetherSurfaceFog(color, 1.0, view_pos);
-#endif
 
 #ifdef COLOR_DITHER
     out_color = JitterR11G11B10F(color, gl_FragCoord.xy, COLOR_JITTER_SEED);

@@ -12,9 +12,6 @@
 #include "/lib/lighting/brdf.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/legacy.glsl"
-#if defined(WORLD_NETHER)
-#include "/lib/atmosphere/nether_medium.glsl"
-#endif
 
 #ifndef PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT
 flat in vec3 v_normal;
@@ -81,9 +78,6 @@ void main() {
              + diffuse_reflectance * TORCH_LIGHT_COLOR * torch_light;
 
     out_layer_color = vec4(lit * albedo.a, albedo.a);
-#if defined(WORLD_NETHER)
-    out_layer_color.rgb = ApplyNetherSurfaceFog(out_layer_color.rgb, out_layer_color.a, view_pos);
-#endif
     // Packed view-space normal, water flag 0. Particles write the dummy view normal; their
     // lighting normal is world up, not a gbuffer surface normal.
 #ifdef PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT

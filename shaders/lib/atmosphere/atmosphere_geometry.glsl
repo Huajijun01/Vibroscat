@@ -5,7 +5,7 @@
 #include "/lib/contract/uniforms.glsl"
 
 // Shared kilometer-space geometry contract for atmosphere and volumetric media.
-#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+#if defined(WORLD_END)
 const float ATM_PLANET_R = 3800.0;
 const float ATM_ATMO_R = 3980.0;
 #else
@@ -25,7 +25,7 @@ float EndCameraAltitudeKm() {
 
 // Atmosphere kilometer space: planet-centered, +Y up, |pos| = ATM_PLANET_R + camera altitude.
 vec3 AtmosphereCameraPosition() {
-#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+#if defined(WORLD_END)
     return vec3(0.0, ATM_PLANET_R + EndCameraAltitudeKm(), 0.0);
 #else
     return u_atmosphere_camera_pos;

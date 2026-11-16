@@ -581,8 +581,6 @@ suffix.NETHER_FOG_DISTANCE_M= m
 
 screen.END=End
 screen.END.comment=End atmosphere, environment brightness and directional lighting.
-option.END_ATMOSPHERE=End Atmosphere
-option.END_ATMOSPHERE.comment=Spectral extinction and single/multiple scattering of the supernova sky. Ambient light, reflections and the native directional key use the same medium.
 option.END_SKY_INTENSITY=End Sky Brightness
 option.END_SKY_INTENSITY.comment=Radiance gain for the End sky, its reflections and ambient light; 1.0 uses the daylight brightness calibration.
 option.END_LIGHT_INTENSITY=End Direct Light

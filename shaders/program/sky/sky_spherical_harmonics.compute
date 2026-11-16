@@ -92,16 +92,12 @@ void main() {
     }
     if (gl_LocalInvocationIndex == 0u && gl_WorkGroupID.x == 0u) {
 #if defined(WORLD_END)
-#if defined(END_ATMOSPHERE)
         float radius_km = ATM_PLANET_R + EndCameraAltitudeKm();
         vec4 trans = SampleTransmittance(utex_end_transmittance, radius_km, radius_km * radius_km,
             u_world_light_dir.y);
         vec3 ground_color = SpectralToLinearSRGBWhiteBalanced(trans * ReconstructSpectrum(END_LIGHT_COLOR))
             * ATM_EXPOSURE;
         ground_light = vec4(ground_color * (END_RADIANCE_SCALE * END_LIGHT_INTENSITY), 0.0);
-#else
-        ground_light = vec4(END_LIGHT_COLOR * (END_RADIANCE_SCALE * END_LIGHT_INTENSITY), 0.0);
-#endif
 #else
         // ground_light uses the camera altitude, not a sea-level plane: direct
         // color reddens less as the player climbs.

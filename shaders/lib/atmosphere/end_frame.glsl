@@ -12,13 +12,9 @@ vec3 EndHorizontalLightDirection() {
 }
 
 vec3 WorldToEndSkyFrame(vec3 world_dir) {
-#if defined(END_ATMOSPHERE)
     vec3 forward_world = EndHorizontalLightDirection();
     vec3 right_world = cross(forward_world, vec3(0.0, 1.0, 0.0));
     return vec3(dot(world_dir, forward_world), world_dir.y, dot(world_dir, right_world));
-#else
-    return mat3(shadowModelView) * world_dir;
-#endif
 }
 
 float EndLightElevation() {

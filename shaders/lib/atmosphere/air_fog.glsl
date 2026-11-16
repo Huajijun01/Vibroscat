@@ -12,7 +12,7 @@
 #include "/lib/atmosphere/spectral.glsl"
 #include "/lib/scattering/phase.glsl"
 
-#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+#if defined(WORLD_END)
 const HenyeyGreensteinTripleLobe AIRFOG_MIE_PHASE = HenyeyGreensteinTripleLobe(0.8, 0.45, 0.5, 0.45, 0.3, 0.10);
 #else
 const HenyeyGreensteinTripleLobe AIRFOG_MIE_PHASE = HenyeyGreensteinTripleLobe(
@@ -37,7 +37,7 @@ struct AirFogMedium {
 };
 
 AirFogDensityProfile AirFogProfile() {
-#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+#if defined(WORLD_END)
     return AirFogDensityProfile(1.0, 0.0, cameraPosition.y);
 #else
     float dark_density = mix(AIR_FOG_DENSITY_NIGHT, AIR_FOG_DENSITY_DUSK, u_airfog_twilight_weight);
@@ -49,7 +49,7 @@ AirFogDensityProfile AirFogProfile() {
 }
 
 AirFogMedium AirFogReferenceMedium() {
-#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+#if defined(WORLD_END)
     AtmosphereMedia reference = AtmosphereMediaAt(ATM_PLANET_R + EndCameraAltitudeKm());
 #else
     AtmosphereMedia reference = AtmosphereMediaAt(ATM_PLANET_R + 0.2 + AIR_FOG_REFERENCE_HEIGHT_M * 0.001);
@@ -86,7 +86,7 @@ float AirFogHeightColumn(float lower_height_m, float upper_height_m, float lengt
 
 // Crossing rays split at the reference plane so the two halves stay additive.
 float AirFogColumnDensity(AirFogDensityProfile profile, float direction_y, float length_m) {
-#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+#if defined(WORLD_END)
     return length_m;
 #else
     float height_delta = direction_y * length_m;
@@ -153,7 +153,7 @@ AirFogIntegral IntegrateAirFogScattering(AirFogDensityProfile profile, AirFogMed
 
 // SH phase moments: Rayleigh (1,0,0.1), HG (1,g,g^2); surface irradiance uses different moments.
 AirFogSource AirFogSkySource(vec3 world_dir) {
-#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+#if defined(WORLD_END)
     world_dir = WorldToEndSkyFrame(world_dir);
 #endif
     vec3 basis_l1 = SH_Y1 * world_dir.yzx;
@@ -177,7 +177,7 @@ AirFogSource AirFogSkySource(vec3 world_dir) {
 AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile profile,
         AirFogMedium medium, vec3 visibility) {
     AirFogIntegral integral = IntegrateAirFogScattering(profile, medium, world_dir.y, length_m);
-#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+#if defined(WORLD_END)
     vec3 ray_rgb = integral.scattering_ray;
     vec3 mie_rgb = integral.scattering_mie;
 #else
@@ -188,7 +188,7 @@ AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile p
     vec3 direct = (ray_rgb * PhaseRayleigh(cos_theta)
         + mie_rgb * PhaseHenyeyGreensteinTripleLobe(cos_theta, AIRFOG_MIE_PHASE)) * ground_light.rgb * visibility;
     AirFogSource sky = AirFogSkySource(world_dir);
-#if defined(WORLD_END) && defined(END_ATMOSPHERE)
+#if defined(WORLD_END)
     vec3 ambient = ray_rgb * sky.ray + mie_rgb * sky.mie;
 #else
     vec3 ambient = (ray_rgb * sky.ray + mie_rgb * sky.mie) * AIR_FOG_SKY_STRENGTH;

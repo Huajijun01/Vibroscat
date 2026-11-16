@@ -75,7 +75,6 @@ void main() {
         out_color = scene;
         return;
     }
-#if defined(END_ATMOSPHERE)
     vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0));
     vec3 world_pos = ViewToWorldSpace(view_pos) - EyePositionWorldSpace();
     float distance_m = length(world_pos);
@@ -83,7 +82,6 @@ void main() {
         AirFogProfile(), AirFogReferenceMedium(), vec3(1.0));
     scene = scene * mix(vec3(1.0), fog.transmittance, u_eye_sky_access)
         + fog.in_scattering * u_eye_sky_access;
-#endif
     out_color = scene;
 #else
     if (isEyeInWater == 1) {

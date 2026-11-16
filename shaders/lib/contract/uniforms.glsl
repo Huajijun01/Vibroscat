@@ -191,6 +191,8 @@ uniform int blockEntityId;
 uniform vec4 entityColor;
 
 // -- Custom uniforms (declared in shaders.properties) --
+uniform vec3 u_status_fog_color; // scene-linear Rec.709 mix target
+uniform vec3 u_status_fog_curve; // transmission bias, exponential weight, negative extinction (m^-1)
 #if defined(WORLD_END)
 #define u_world_light_dir (shadowModelViewInverse[2].xyz)
 #else

@@ -31,6 +31,7 @@ Vibroscat profile.
   through clouds and in reflections, plus horizon haze
 - Exponential height fog with light shafts; density varies with day, twilight,
   night, and rain
+- Camera and status fog for blindness, pulsing darkness, lava, and powder snow
 - Clear water with waves, reflections, refraction, caustics, underwater fog,
   and underwater sun shafts
 - Rain that wets exposed ground, with optional puddles and ripples, then dries

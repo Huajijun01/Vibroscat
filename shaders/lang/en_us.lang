@@ -441,7 +441,7 @@ option.SSGI_THICKNESS.comment = Assumed thickness of hit surfaces: higher = thin
 option.SSGI_RADIANCE_LIMIT = SSGI Radiance Limit
 option.SSGI_RADIANCE_LIMIT.comment = Caps unscaled bounced light before bounce strength; visible sky ambient is excluded.
 option.SSGI_DIRECTIONAL_SKY = Directional Sky Light
-option.SSGI_DIRECTIONAL_SKY.comment = Lets nearby walls and overhangs tint the sky ambient of the screen-space GI by the directions they block: directional L0/L1 visibility with the L2 band scaled by open visibility. An approximation. Requires SSGI in the Overworld. Adds GPU cost; on by default.
+option.SSGI_DIRECTIONAL_SKY.comment = Lets nearby walls and overhangs tint the sky ambient of the screen-space GI by the directions they block: directional L0/L1 visibility with the L2 band scaled by open visibility. Includes virtual lava diffuse in the Nether. An approximation. Requires SSGI in the Overworld or Nether. Adds GPU cost; on by default.
 option.RSM_STRENGTH = RSM Strength
 option.RSM_STRENGTH.comment = Intensity of the bounced sunlight. Direct sun and sky ambient are unaffected.
 option.RSM_DIRECTIONAL_SKY = Directional Sky Light
@@ -575,8 +575,12 @@ option.NETHER_FOG_DISTANCE_M=Fog Visibility
 option.NETHER_FOG_DISTANCE_M.comment=Distance at which homogeneous Nether air transmits ten percent.
 option.NETHER_BIOME_SATURATION=Biome Tint
 option.NETHER_BIOME_SATURATION.comment=Saturation of Nether biome environment and fog colors.
+option.NETHER_VIRTUAL_LAVA_DIFFUSE=Virtual Lava Diffuse
+option.NETHER_VIRTUAL_LAVA_DIFFUSE.comment=Diffuse ambient from a virtual lava plane below the world, controlled by ambient occlusion and SSGI sky visibility.
+option.NETHER_VIRTUAL_LAVA_STRENGTH=Bounce Strength
+option.NETHER_VIRTUAL_LAVA_STRENGTH.comment=Irradiance gain of the virtual lava diffuse fill.
 screen.NETHER=Nether
-screen.NETHER.comment=Nether environment and analytic haze.
+screen.NETHER.comment=Nether environment, analytic haze, and virtual lava fill.
 suffix.NETHER_FOG_DISTANCE_M= m
 
 screen.END=End

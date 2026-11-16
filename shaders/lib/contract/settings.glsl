@@ -335,6 +335,11 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 #define NETHER_FOG_DISTANCE_M 160.0 // [64.0 96.0 128.0 160.0 192.0 256.0 384.0]
 #define NETHER_BIOME_SATURATION 0.55 // [0.0 0.25 0.55 0.75 1.0]
 
+// Diffuse environment from a virtual lava plane below the world; ambient AO
+// and SSGI directional visibility control its contribution.
+#define NETHER_VIRTUAL_LAVA_DIFFUSE
+#define NETHER_VIRTUAL_LAVA_STRENGTH 2.0 // [0.0 0.125 0.25 0.5 0.75 1.0 1.5 2.0 3.0 4.0]
+
 // 11. DERIVED STATE - internal pass toggles computed from the options above
 
 #if defined(WORLD_NETHER) || defined(WORLD_END)
@@ -432,8 +437,8 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 #define RSM_DIRECTIONAL_SKY_ACTIVE
 #endif
 
-// Overworld SSGI only; weights the sky SH by the directions that stay open.
-#if defined(SSGI_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 1 && defined(WORLD_OVERWORLD)
+// Weights the sky environment by the directions that stay open.
+#if defined(SSGI_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 1 && (defined(WORLD_OVERWORLD) || defined(WORLD_NETHER))
 #define SSGI_DIRECTIONAL_SKY_ACTIVE
 #endif
 
@@ -537,6 +542,9 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 #endif
 // Particles
 #ifdef PARTICLE_FORWARD
+#endif
+// Nether
+#ifdef NETHER_VIRTUAL_LAVA_DIFFUSE
 #endif
 
 #endif // LIB_CONTRACT_SETTINGS_GLSL

@@ -5,6 +5,7 @@
 #include "/lib/contract/sky_light_data.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
+#include "/lib/lighting/virtual_lava_diffuse.glsl"
 
 // occupied = the trace's 32 equal-mass CDF sectors as eight 4-bit direction
 // groups; result reconstructs D_view = view_dir*x + ray_direction*y. Not unit.
@@ -49,7 +50,8 @@ vec3 EvalSSGISkyFromMoment(float m, vec3 moment_world, vec3 l2_band) {
     vec4 basis = vec4(SH_Y0 * m, SH_Y1 * moment_world.yzx);
     vec3 visible_l01 = PI * vec3(dot(sky_sh_r0, basis), dot(sky_sh_g0, basis),
         dot(sky_sh_b0, basis));
-    return visible_l01 + m * l2_band;
+    return visible_l01 + m * l2_band
+        + VirtualLavaDiffuseVisibleIrradiance(m, moment_world.y);
 }
 
 #endif // LIB_LIGHTING_SSGI_SKY_VISIBILITY_GLSL

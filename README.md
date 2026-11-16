@@ -46,8 +46,9 @@ Vibroscat profile.
   selectable tone mapping
 
 Vibroscat shades the Overworld, Nether and End. Nether rendering uses biome-tinted
-ambient light and analytic haze with the existing material, block-light and
-post-processing pipelines. RSM GI maps to no GI in the Nether.
+ambient light, virtual lava diffuse lighting shaped by ambient occlusion and
+directional SSGI sky visibility, and analytic haze with the existing material, block-light
+and post-processing pipelines. RSM GI maps to no GI in the Nether.
 The End uses a supernova panorama with spectral atmospheric scattering, spherical-harmonic ambient light and native Iris shadows.
 
 ## Requirements

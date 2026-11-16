@@ -1,12 +1,14 @@
 #ifndef LIB_ATMOSPHERE_SKY_LIGHT_GLSL
 #define LIB_ATMOSPHERE_SKY_LIGHT_GLSL
 
-// SH irradiance: raw environment radiance coefficients convolved with Ramamoorthi A_l.
+// Environment irradiance: cosine-convolved radiance SH plus analytic diffuse sources.
 
 #include "/lib/contract/sky_light_data.glsl"
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/end_frame.glsl"
+#include "/lib/lighting/virtual_lava_diffuse.glsl"
 
 const float SH_Y0  = 0.282095;
 const float SH_Y1  = 0.488603;
@@ -86,7 +88,7 @@ vec3 EvalSkyLight(vec3 normal_world) {
         dot(sky_sh_b0, vec4(SH_Y0 * SH_A0, basis_y1 * SH_A1, basis_y2 * SH_A1, basis_y3 * SH_A1))
       + dot(sky_sh_b1, vec4(basis_y20 * SH_A2, y2yz * SH_A2, y2xz * SH_A2, y2xy * SH_A2)) + sky_sh_b2.x * y2x2z2 * SH_A2);
 
-    return max(irradiance, 0.0);
+    return max(irradiance, 0.0) + VirtualLavaDiffuseIrradiance(normal_world);
 }
 
 // L2 band alone for the directional sky-visibility path, scaled by the cosine-weighted blocked
@@ -106,9 +108,10 @@ vec3 EvalSkyLightL2(vec3 normal_world) {
         dot(sky_sh_b1, vec4(basis_y20, y2yz, y2xz, y2xy)) + sky_sh_b2.x * y2x2z2);
 }
 
-// L0-only isotropic irradiance for direction-independent consumers (cloud fill, multi-scatter fog).
+// Spherical-average irradiance for direction-independent consumers (cloud fill, multi-scatter fog).
 vec3 EvalSkyLightAverage() {
-    return max(vec3(sky_sh_r0.x, sky_sh_g0.x, sky_sh_b0.x) * (SH_Y0 * SH_A0), vec3(0.0));
+    return max(vec3(sky_sh_r0.x, sky_sh_g0.x, sky_sh_b0.x) * (SH_Y0 * SH_A0), vec3(0.0))
+        + VirtualLavaDiffuseRadiance() * (PI * 0.5);
 }
 
 #endif // LIB_ATMOSPHERE_SKY_LIGHT_GLSL

@@ -361,10 +361,15 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 // Internal toggles; a plain `#ifdef NAME` outside the registration block below
 // would register one as a hidden user option (default on).
 
-#if defined(PLANT_WIND) && (defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT))
+// Shadow programs that draw terrain: the base fallback plus the solid and cutout layers.
+#if defined(PROGRAM_SHADOW) || defined(PROGRAM_SHADOW_SOLID) || defined(PROGRAM_SHADOW_CUTOUT)
+#define SHADOW_TERRAIN_ACTIVE
+#endif
+
+#if defined(PLANT_WIND) && defined(WORLD_OVERWORLD) && (defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT))
 #define PLANT_WIND_TERRAIN_ACTIVE
 #endif
-#if defined(PLANT_WIND) && !defined(PROGRAM_SHADOW_ENTITIES) && !defined(PROGRAM_SHADOW_BLOCK) && !defined(PROGRAM_SHADOW_WATER)
+#if defined(PLANT_WIND) && defined(WORLD_OVERWORLD) && defined(SHADOW_TERRAIN_ACTIVE)
 #define PLANT_WIND_SHADOW_ACTIVE
 #endif
 
@@ -392,7 +397,7 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 
 // RSM reads reflectance + shadow-view normals from every non-water caster;
 // without RSM only the cutout alpha test needs the atlas.
-#if ACTIVE_GI_MODE == 2 && !defined(PROGRAM_SHADOW_WATER)
+#if ACTIVE_GI_MODE == 2 && (defined(SHADOW_TERRAIN_ACTIVE) || defined(PROGRAM_SHADOW_ENTITIES) || defined(PROGRAM_SHADOW_BLOCK))
 #define SHADOW_RSM_PAYLOAD_ACTIVE
 #endif
 #if defined(SHADOW_RSM_PAYLOAD_ACTIVE) || defined(USE_DISCARD)

@@ -4,6 +4,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/filters.glsl"
+#include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/cloud/checkerboard.glsl"
@@ -153,7 +154,7 @@ CloudFrame CloudCheckerboardHistory(vec2 previous_uv) {
         result.distance_km = HISTORY_NO_CLOUD_DATA;
         return result;
     }
-    result.signal = CloudSignal(max(filtered.xy, vec2(0.0)), clamp(filtered.z, 1.0e-4, 1.0));
+    result.signal = CloudSignal(max(filtered.xy, vec2(0.0)), saturate(filtered.z));
     return result;
 }
 

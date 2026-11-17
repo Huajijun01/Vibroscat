@@ -13,7 +13,9 @@ float BlockLightFalloff(float lm_block) {
 }
 
 float BlockLightFromLm(float lm_block) {
-    return lm_block * lm_block * lm_block;
+    // Vanilla LightTexture falloff: brightness = (x / (4 - 3x))^2, 1.0 at level 15.
+    float brightness = lm_block / (4.0 - 3.0 * lm_block);
+    return brightness * brightness;
 }
 
 float SkyLightFromLm(float lm_sky) {

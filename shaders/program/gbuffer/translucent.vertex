@@ -50,7 +50,7 @@ void main() {
     v_color = gl_Color.rgb;
     v_texcoord.xy = gl_MultiTexCoord0.xy;
     v_texcoord.zw = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
-    v_texcoord.zw = saturate(v_texcoord.zw * 1.103449 - 0.0689656);
+    v_texcoord.zw = v_texcoord.zw * 1.0666667 - 0.033333334;
 
     v_normal = normalize(gl_NormalMatrix * gl_Normal);
 

@@ -35,7 +35,7 @@ void main() {
     v_color = gl_Color;
     v_texcoord.xy = gl_MultiTexCoord0.xy;
     vec2 lmcoord = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
-    lmcoord = saturate(lmcoord * 1.103449 - 0.0689656);
+    lmcoord = lmcoord * 1.0666667 - 0.033333334;
     v_texcoord.z = lmcoord.x;
 
     // Particles shade as world-up: the billboard normal points at the eye and swaps zenith/ground sky ambient with camera pitch.

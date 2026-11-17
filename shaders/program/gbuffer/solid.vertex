@@ -102,7 +102,7 @@ void SetupGbufferVertex() {
 
     v_texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     v_lmcoord = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
-    v_lmcoord = saturate(v_lmcoord * 1.103449 - 0.0689656);
+    v_lmcoord = v_lmcoord * 1.0666667 - 0.033333334;
 }
 
 void main() {

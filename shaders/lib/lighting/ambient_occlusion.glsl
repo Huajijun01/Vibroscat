@@ -10,7 +10,7 @@
 
 // Shared by standalone AO and RSM; RSM filters AO-weighted irradiance, not AO
 // separately.
-vec3 ApplySurfaceAO(inout float screen_ao, vec3 albedo) {
+vec3 ApplySurfaceAO(float screen_ao, vec3 albedo) {
     screen_ao = saturate(screen_ao);
     if (GTAO_STRENGTH != 1.0) screen_ao = pow(screen_ao, GTAO_STRENGTH);
 #ifdef GTAO_MULTIBOUNCE
@@ -23,21 +23,16 @@ vec3 ApplySurfaceAO(inout float screen_ao, vec3 albedo) {
     return vec3(screen_ao);
 }
 
-// GI owns diffuse visibility; its lighting must not reapply this AO or the
-// standalone AO history.
+// One surface AO for every indirect term: reconstructed GTAO when active,
+// vanilla vertex AO otherwise. GI replaces only its own ambient term's
+// visibility; the fallback ambient and torch light keep this AO.
 vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, vec2 normal_oct,
-        vec3 albedo, float vertex_ao, bool is_hand, out float screen_ao) {
-    screen_ao = 1.0;
-#if ACTIVE_GI_MODE != 0
-    return vec3(1.0);
-#else
+        vec3 albedo, float vertex_ao, bool is_hand) {
     if (is_hand) return vec3(1.0);
 #if defined(GTAO)
-    screen_ao = ReconstructAO(texel, scene_depth, normal_oct);
-    return ApplySurfaceAO(screen_ao, albedo);
+    return ApplySurfaceAO(ReconstructAO(texel, scene_depth, normal_oct), albedo);
 #else
     return vec3(vertex_ao);
-#endif
 #endif
 }
 

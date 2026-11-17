@@ -152,10 +152,10 @@ void main() {
         albedo, g2.r, g2.g, g2.b, 0.0);
 
     vec3 normal_world = DecodeOctahedralNormal(surface.rg);
-    // g2.a: vanilla/material ambient occlusion (screen-AO-off fallback).
-    float screen_ao;
+    // g2.a: vanilla/material vertex AO; fallback ambient and torch occlusion
+    // whenever GTAO does not supply them.
     vec3 ao_effective = ResolveSurfaceAO(tx, scene_depth, geometry_data.xy,
-        albedo, g2.a, is_opaque_hand, screen_ao);
+        albedo, g2.a, is_opaque_hand);
     // colortex4 carries the world-space geometric normal (octahedral RG).
     vec3 geo_normal = DecodeOctahedralNormal(geometry_data.xy);
     // geometry_data.zw: (blockLight, skyLight).
@@ -196,16 +196,16 @@ void main() {
     if (is_opaque_hand) {
         gi_ambient = AmbientLight(geo_normal, vec3(1.0), geometry_data.w);
     } else if (!ReconstructGI(tx, view_pos, geo_normal, gi_ambient)) {
-        gi_ambient = AmbientLight(geo_normal, vec3(1.0), geometry_data.w);
+        gi_ambient = AmbientLight(geo_normal, ao_effective, geometry_data.w);
     }
 #endif
-    // GI supplies its own visibility/AO; neither term is darkened again here.
+    // GI supplies its own visibility; its ambient term is not darkened again here.
     color += lambert_brdf * gi_ambient;
 #else
     vec3 sky_ambient = AmbientLight(normal_world, ao_effective, geometry_data.w);
     color += lambert_brdf * sky_ambient * ao_effective;
 #endif
-    color += diffuse_reflectance * TORCH_LIGHT_COLOR * block_light * screen_ao;
+    color += diffuse_reflectance * TORCH_LIGHT_COLOR * block_light * ao_effective;
 
     // Dielectric gate zeroes at the roughness cutoff; metalness shifts the cutoff rougher.
     float reflection_smoothness = 1.0 - material.perceptual_roughness;

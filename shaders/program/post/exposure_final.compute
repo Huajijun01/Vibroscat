@@ -11,7 +11,7 @@ const ivec3 workGroups = ivec3(1, 1, 1);
 const float AE_REFERENCE_LUMINANCE = 0.18;
 const float AE_HIGHLIGHT_HEADROOM = 0.80;
 const float AE_MIN_EXPOSURE = 1.0 / 32.0;
-const float AE_MAX_EXPOSURE = 32.0;
+const float AE_MAX_EXPOSURE = 8.0;
 
 shared float cache[64];
 shared uint histogram_cache[64];

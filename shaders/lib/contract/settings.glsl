@@ -283,7 +283,7 @@ const vec3 TORCH_LIGHT_COLOR = vec3(1.00, 0.5, 0.2) * 3.0 * TORCH_BRIGHTNESS;
 
 // #define PURKINJE_EFFECT // Requires AE: rod-vision night grading driven by the exposure state.
 #define PURKINJE_STRENGTH 0.8 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0] Night vision strength
-// Exposure-derived keys: full rod adaptation at 16x exposure, within AE's 32x limit.
+// Exposure-derived keys: the 16x full-adaptation threshold exceeds AE's 8x ceiling.
 const float PURKINJE_SCOTOPIC_KEY = AE_TARGET_LUMINANCE / 16.0;
 const float PURKINJE_PHOTOPIC_KEY = AE_TARGET_LUMINANCE / 2.0;
 const float PURKINJE_CONE_LUMINANCE = 0.35;

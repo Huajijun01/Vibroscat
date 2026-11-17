@@ -18,9 +18,10 @@ bool ApplyRainWetness(
         float geo_normal_y, float sky_light, int material_id,
         inout OpaqueMaterial material, inout vec3 normal_world,
         inout vec3 albedo_srgb) {
+    // Wet ground is ordinary terrain (< 80) and metal (96-111); water, emissive blocks, and vegetation stay dry.
+    bool wettable_material = material_id < 80 || (material_id >= 96 && material_id < 112);
     if (u_wetness_weight <= 0.001 || isEyeInWater != 0 ||
-        geo_normal_y <= 0.95 || sky_light <= 15.0 / 16.0 ||
-        material_id >= 112 || (material_id >= 80 && material_id < 96)) return false;
+        geo_normal_y <= 0.95 || sky_light <= 15.0 / 16.0 || !wettable_material) return false;
 #ifdef RAIN_PUDDLES
     if (RAIN_PUDDLE_COVERAGE <= 0.0) return false;
 #endif

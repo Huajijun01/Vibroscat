@@ -342,7 +342,7 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 // Diffuse environment from a virtual lava plane below the world; ambient AO
 // and SSGI directional visibility control its contribution.
 #define NETHER_VIRTUAL_LAVA_DIFFUSE
-#define NETHER_VIRTUAL_LAVA_STRENGTH 2.0 // [0.0 0.125 0.25 0.5 0.75 1.0 1.5 2.0 3.0 4.0]
+#define NETHER_VIRTUAL_LAVA_STRENGTH 1.0 // [0.0 0.125 0.25 0.5 0.75 1.0 1.5 2.0 3.0 4.0]
 
 // 11. DERIVED STATE - internal pass toggles computed from the options above
 

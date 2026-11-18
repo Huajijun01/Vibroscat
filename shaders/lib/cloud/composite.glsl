@@ -1,8 +1,6 @@
 #ifndef LIB_CLOUD_COMPOSITE_GLSL
 #define LIB_CLOUD_COMPOSITE_GLSL
 
-// Final cloud compositor: volumetric + cirrus over the sky (linear RGB).
-
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -13,42 +11,55 @@
 #include "/lib/cloud/lighting.glsl"
 #include "/lib/cloud/signal.glsl"
 
-// Match the volumetric march cutoff: at most 0.01% of a hidden layer remains.
 const float CLOUD_LAYER_OPAQUE_TRANSMITTANCE = 1.0e-4;
+const float CLOUD_LAYER_NO_DISTANCE = 1.0e9;
 
-vec3 RenderCloudLayers(vec3 view_dir, vec3 sky_color,
-    CloudSignal volumetric_signal,
-    vec3 volumetric_surface_pos,
-    float volumetric_entry_km,
-    out vec3 cloud_transmittance,
-    inout vec4 view_transmittance,
-    inout bool view_transmittance_cached
+struct CloudLayer {
+    vec3 radiance;
+    float transmittance;
+    float distance_km;
+};
+
+CloudLayer EmptyCloudLayer() {
+    return CloudLayer(vec3(0.0), 1.0, CLOUD_LAYER_NO_DISTANCE);
+}
+
+vec3 ApplyCloudLayer(CloudLayer layer, vec3 background) {
+    return layer.radiance + layer.transmittance * background;
+}
+
+CloudLayer CloudLayerOver(CloudLayer near_layer, CloudLayer far_layer) {
+    return CloudLayer(ApplyCloudLayer(near_layer, far_layer.radiance),
+        near_layer.transmittance * far_layer.transmittance,
+        min(near_layer.distance_km, far_layer.distance_km));
+}
+
+// The affine layer keeps true T while fading its sky composite toward clear sky K.
+CloudLayer FadeCloudLayer(vec3 scattering, float transmittance, vec3 fade,
+    vec3 clear_sky, float distance_km
 ) {
+    vec3 radiance = fade * scattering + (1.0 - fade) * (1.0 - transmittance) * clear_sky;
+    return CloudLayer(radiance, transmittance, distance_km);
+}
+
+void BuildCloudLayers(vec3 view_dir, vec3 sky_color, CloudSignal volumetric_signal,
+    vec3 volumetric_surface_pos, float volumetric_distance_km, float cirrus_end_km,
+    out CloudLayer volumetric_layer, out CloudLayer cirrus_layer,
+    inout vec4 view_transmittance, inout bool view_transmittance_cached
+) {
+    volumetric_layer = EmptyCloudLayer();
+    cirrus_layer = EmptyCloudLayer();
     bool volumetric_hit = volumetric_signal.transmittance < 0.99999;
     float volumetric_transmittance = volumetric_hit ? volumetric_signal.transmittance : 1.0;
-
-    vec3 cirrus_surface_pos = vec3(0.0);
-    float cirrus_entry_km = 1.0e9;
-    vec3 cirrus_transmittance = vec3(1.0);
-    vec3 cirrus_scattering = vec3(0.0);
-    bool cirrus_hit = false;
+    CirrusLayerSample cirrus = CirrusLayerSample(vec3(0.0), 1.0, vec3(0.0), CLOUD_LAYER_NO_DISTANCE);
 #ifdef CIRRUS
-    // Only from below can an opaque volumetric layer cull cirrus; above the shell the ray order reverses.
     bool cirrus_occluded = volumetric_transmittance <= CLOUD_LAYER_OPAQUE_TRANSMITTANCE
         && u_camera_radius_km < CIRRUS_BOTTOM_RADIUS_KM
         && ATM_PLANET_R + CLOUD_TOP_ALTITUDE < CIRRUS_BOTTOM_RADIUS_KM;
-    if (!cirrus_occluded) {
-        CirrusLayerSample cirrus = RenderCirrusLayer(view_dir, sky_color);
-        cirrus_scattering = cirrus.radiance;
-        cirrus_surface_pos = cirrus.surface_pos_km;
-        cirrus_entry_km = cirrus.entry_km;
-        cirrus_transmittance = vec3(cirrus.transmittance);
-        cirrus_hit = cirrus.transmittance < 1.0;
-    }
+    if (!cirrus_occluded) cirrus = RenderCirrusLayer(view_dir, sky_color, cirrus_end_km);
 #endif
-    bool cirrus_present = cirrus_entry_km < 1.0e9;
-    cloud_transmittance = vec3(volumetric_transmittance) * cirrus_transmittance;
-    if (!volumetric_hit && !cirrus_present) return sky_color;
+    bool cirrus_hit = cirrus.transmittance < 1.0;
+    if (!volumetric_hit && !cirrus_hit) return;
 
     float volumetric_surface_r = 0.0;
     vec3 volumetric_scattering = vec3(0.0);
@@ -58,8 +69,6 @@ vec3 RenderCloudLayers(vec3 view_dir, vec3 sky_color,
             volumetric_surface_pos, volumetric_surface_r, sky_color);
     }
 
-    // Volumetric share weighs (1 - T) by the march's integrated sky weight (scattering.y); cirrus keeps
-    // the raw (1 - T). vec4(1.0) transmittance: the fades below already carry camera-to-cloud propagation.
 #if defined(CLOUD_MILKYWAY_GLOW) || defined(CIRRUS_MILKYWAY_GLOW)
 #if defined(CLOUD_MILKYWAY_GLOW) && defined(CIRRUS_MILKYWAY_GLOW)
     bool milkyway_scattered = volumetric_hit || cirrus_hit;
@@ -69,15 +78,13 @@ vec3 RenderCloudLayers(vec3 view_dir, vec3 sky_color,
     bool milkyway_scattered = cirrus_hit;
 #endif
     if (u_star_night_fade > 0.0 && milkyway_scattered) {
-        vec3 milkyway_glow = RenderMilkyWayGlow(view_dir, vec4(1.0),
-            CelestialContextFor(view_dir));
+        vec3 milkyway_glow = RenderMilkyWayGlow(view_dir, vec4(1.0), CelestialContextFor(view_dir));
 #ifdef CLOUD_MILKYWAY_GLOW
         volumetric_scattering += milkyway_glow
             * (volumetric_signal.scattering.y * CLOUD_MILKYWAY_TRANSMISSION);
 #endif
 #ifdef CIRRUS_MILKYWAY_GLOW
-        cirrus_scattering += milkyway_glow
-            * ((1.0 - cirrus_transmittance) * CIRRUS_MILKYWAY_TRANSMISSION);
+        cirrus.radiance += milkyway_glow * ((1.0 - cirrus.transmittance) * CIRRUS_MILKYWAY_TRANSMISSION);
 #endif
     }
 #endif
@@ -87,36 +94,37 @@ vec3 RenderCloudLayers(vec3 view_dir, vec3 sky_color,
     vec4 camera_transmittance = view_transmittance;
     if (ground_hit || !view_transmittance_cached) {
         camera_transmittance = SampleTransmittance(utex_tslut,
-            u_camera_radius_km, u_camera_radius_km * u_camera_radius_km, ground_hit ? -view_dir.y : view_dir.y);
+            u_camera_radius_km, u_camera_radius_sq, ground_hit ? -view_dir.y : view_dir.y);
     }
     view_transmittance = camera_transmittance;
-    // Ground-hit paths use the reciprocal direction, unsuitable for celestial light.
     view_transmittance_cached = !ground_hit;
 
-    // Fades blend composites toward the sky but must not touch true transmittance, or the layer behind shows through.
-    vec3 volumetric_faded = sky_color;
     if (volumetric_hit) {
-        vec3 volumetric_composite = volumetric_scattering + sky_color * volumetric_transmittance;
-        vec3 volumetric_fade = AtmosphereTransmittanceToSurface(volumetric_surface_pos,
+        vec3 fade = AtmosphereTransmittanceToSurface(volumetric_surface_pos,
             view_dir, volumetric_surface_r, ground_hit, camera_transmittance);
-        volumetric_faded = mix(sky_color, volumetric_composite, volumetric_fade);
+        volumetric_layer = FadeCloudLayer(volumetric_scattering, volumetric_transmittance,
+            fade, sky_color, volumetric_distance_km);
     }
-    vec3 cirrus_faded = sky_color;
-    if (cirrus_present) {
-        vec3 cirrus_composite = cirrus_scattering + sky_color * cirrus_transmittance;
-        vec3 cirrus_fade = AtmosphereTransmittanceToSurface(cirrus_surface_pos,
-            view_dir, length(cirrus_surface_pos), ground_hit, camera_transmittance);
-        cirrus_faded = mix(sky_color, cirrus_composite, cirrus_fade);
+    if (cirrus_hit) {
+        vec3 fade = AtmosphereTransmittanceToSurface(cirrus.surface_pos_km,
+            view_dir, length(cirrus.surface_pos_km), ground_hit, camera_transmittance);
+        cirrus_layer = FadeCloudLayer(cirrus.radiance, cirrus.transmittance, fade, sky_color, cirrus.entry_km);
     }
-    if (!cirrus_present) return volumetric_faded;
-    if (!volumetric_hit) return cirrus_faded;
+}
 
-    // Ray-entry depth sort: the nearer layer composites in front.
-    bool volumetric_in_front = volumetric_entry_km < cirrus_entry_km;
-    if (volumetric_in_front) {
-        return volumetric_faded + (cirrus_faded - sky_color) * volumetric_transmittance;
-    }
-    return cirrus_faded + (volumetric_faded - sky_color) * cirrus_transmittance;
+vec3 RenderCloudLayers(vec3 view_dir, vec3 sky_color, CloudSignal volumetric_signal,
+    vec3 volumetric_surface_pos, float volumetric_entry_km, out vec3 cloud_transmittance,
+    inout vec4 view_transmittance, inout bool view_transmittance_cached
+) {
+    CloudLayer volumetric_layer;
+    CloudLayer cirrus_layer;
+    float volumetric_distance_km = length(volumetric_surface_pos - AtmosphereCameraPosition());
+    BuildCloudLayers(view_dir, sky_color, volumetric_signal, volumetric_surface_pos, volumetric_distance_km,
+        CLOUD_LAYER_NO_DISTANCE, volumetric_layer, cirrus_layer, view_transmittance, view_transmittance_cached);
+    cloud_transmittance = vec3(volumetric_layer.transmittance * cirrus_layer.transmittance);
+    CloudLayer combined = volumetric_layer.distance_km < cirrus_layer.distance_km
+        ? CloudLayerOver(volumetric_layer, cirrus_layer) : CloudLayerOver(cirrus_layer, volumetric_layer);
+    return ApplyCloudLayer(combined, sky_color);
 }
 
 #endif // LIB_CLOUD_COMPOSITE_GLSL

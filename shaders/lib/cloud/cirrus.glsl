@@ -93,14 +93,14 @@ vec3 EvaluateCirrusLighting(vec3 sample_pos_km, vec3 view_dir, float tau_vertica
 }
 
 #ifdef CIRRUS
-CirrusLayerSample RenderCirrusLayer(vec3 view_dir, vec3 sky_color) {
+CirrusLayerSample RenderCirrusLayer(vec3 view_dir, vec3 sky_color, float ray_end_km) {
     CirrusLayerSample result = CirrusLayerSample(vec3(0.0), 1.0, vec3(0.0), 1.0e9);
     vec3 ray_start_km = AtmosphereCameraPosition();
     float t_near;
     float t_far;
     if (!RayIntersectSphere(ray_start_km, view_dir, CIRRUS_RADIUS_KM, t_near, t_far)) return result;
     float entry_km = t_near > 0.0 ? t_near : t_far;
-    if (entry_km <= 0.0) return result;
+    if (entry_km <= 0.0 || entry_km > ray_end_km) return result;
 
     vec3 sample_pos_km = ray_start_km + view_dir * entry_km;
     float tau_vertical = SampleCirrusOpticalDepth(sample_pos_km);

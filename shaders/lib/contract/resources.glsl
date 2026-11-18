@@ -23,7 +23,8 @@
 //                                log-variance16; no historical normal or M
 //   colortex7   RG16             Half-res AO history: R packs AO10/age6;
 //                                G stores squared-depth FP16 bits; deferred4 flip
-//   colortex8   RGBA16F          Cloud history frame (primary, sky, T, distance)
+//   colortex8   RGBA16F          Cloud history frame (primary, sky, T, distance),
+//                                sky and visible opaque-bounded rays; composite1 relights
 //   shadowcolor0 RGBA8           RSM: RGB565 reflectance (RG), oct8 shadow-view normal (BA)
 //   colortex9   RGB16F           Half-res unblurred temporal GI irradiance,
 //                                including uncovered SH; deferred4 flip history
@@ -38,7 +39,8 @@
 //                                deferred_b alt = low-res cloud current frame;
 //                                deferred5 clears alt for translucency, then
 //                                1. translucent premultiplied-over color + alpha
-//                                2. composite1 refracts, fogs and over-composites once
+//                                2. composite1 refracts, fogs and orders clouds around translucency;
+//                                   composite2 still reads A for underwater sky fog coverage
 //                                3. optional DOF (HDR RGB, 1/z; hand=-1)
 //                                4. bloom pyramid workspace
 //

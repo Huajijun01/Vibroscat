@@ -23,6 +23,7 @@ flat in int v_epipolar_pole_in_screen;
 #include "/lib/core/render_scale.glsl"
 #include "/lib/atmosphere/air_fog.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
+#include "/lib/atmosphere/boundary_fog.glsl"
 #if defined(WORLD_END)
 #include "/lib/atmosphere/end_sky.glsl"
 #endif
@@ -49,32 +50,17 @@ vec3 ApplyStatusFog(vec3 scene, float distance_m) {
 }
 
 // Masks the loaded-area edge by fading geometry into the dimension's sky before air extinction.
-#if defined(BOUNDARY_FOG)
+#if defined(BOUNDARY_FOG) && !defined(WORLD_OVERWORLD)
 vec3 ApplyBoundaryFog(vec3 scene, vec3 world_pos, vec3 world_dir, float scene_depth,
         float radius, out float boundary_amount) {
-    boundary_amount = 0.0;
-    if (scene_depth < 1.0) {
-        float boundary_horizontal = length(world_pos.xz - EyePositionWorldSpace().xz);
-        float boundary_ratio = boundary_horizontal / radius;
-        float boundary_edge = smoothstep(BOUNDARY_FOG_START, 1.0, boundary_ratio);
-        boundary_edge *= boundary_edge;
-        boundary_amount = boundary_edge * BOUNDARY_FOG_STRENGTH;
-#if !defined(WORLD_NETHER)
-        float boundary_up = smoothstep(0.0, 0.15, world_dir.y);
-        boundary_amount *= 1.0 - boundary_up * BOUNDARY_FOG_HEIGHT_FADE;
-#endif
-        boundary_amount = saturate(boundary_amount);
-        if (boundary_amount > 0.0) {
+    boundary_amount = BoundaryFogAmount(world_pos, world_dir, scene_depth, radius);
+    if (boundary_amount > 0.0) {
 #if defined(WORLD_NETHER)
-            vec3 boundary_color = NetherFogRadiance();
-#elif defined(WORLD_END)
-            vec3 boundary_color = RenderEndSky(world_dir);
+        vec3 boundary_color = NetherFogRadiance();
 #else
-            vec2 sky_uv = SkyLUTUV(world_dir, u_world_sun_dir);
-            vec3 boundary_color = texture(usam_skylut, sky_uv).rgb;
+        vec3 boundary_color = RenderEndSky(world_dir);
 #endif
-            scene = mix(scene, boundary_color, boundary_amount);
-        }
+        scene = mix(scene, boundary_color, boundary_amount);
     }
     return scene;
 }
@@ -135,7 +121,7 @@ void main() {
     // Depth reconstruction is feet-space; the eye sits ~1.62 m above it.
     vec3 world_dir = normalize(world_pos - EyePositionWorldSpace());
 
-#if defined(BOUNDARY_FOG)
+#if defined(BOUNDARY_FOG) && !defined(WORLD_OVERWORLD)
     float boundary_amount;
     scene = ApplyBoundaryFog(scene, world_pos, world_dir, scene_depth, far, boundary_amount);
 #endif

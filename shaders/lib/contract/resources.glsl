@@ -36,13 +36,16 @@
 //                                after composite2 R carries the grayscale fog
 //                                transmittance that display bloom mixing reads
 //   colortex12  RGBA16F          Sequential workspace:
-//                                deferred_b alt = low-res cloud current frame;
-//                                deferred5 clears alt for translucency, then
-//                                1. translucent premultiplied-over color + alpha
-//                                2. composite1 refracts, fogs and orders clouds around translucency;
+//                                deferred5 clears its draw-buffer side for
+//                                translucency; translucent premultiplied-over
+//                                color + alpha lives on that side. The composite
+//                                entry borrows the other side for the low-res
+//                                cloud trace between composite_pre and its own
+//                                flip.composite.colortex12, then
+//                                1. composite1 refracts, fogs and orders clouds around translucency;
 //                                   composite2 still reads A for underwater sky fog coverage
-//                                3. optional DOF (HDR RGB, 1/z; hand=-1)
-//                                4. bloom pyramid workspace
+//                                2. optional DOF (HDR RGB, 1/z; hand=-1)
+//                                3. bloom pyramid workspace
 //
 // TAAU uses a cropped lower-left scene rectangle through composite3, then
 // composite4 restores display-sized colortex0/5.

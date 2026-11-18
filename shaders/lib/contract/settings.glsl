@@ -69,7 +69,8 @@ const vec3 END_LIGHT_COLOR = vec3(0.132556455, 0.053910150, 0.217520016);
 
 #define CLOUD_RECONSTRUCTION_MODE 1 // [0 1] 0 = continuous reconstruction, 1 = checkerboard reconstruction
 #define CLOUD_TEMPORAL_UPSCALING 3   // [1 2 3 4] low-res render divisor (1 = full resolution)
-// Both modes use colortex12 alt inside its display-sized allocation, including TAAU.
+// Both modes use colortex12's composite-entry borrow (the non-translucent
+// side) inside its display-sized allocation, including TAAU.
 #if CLOUD_TEMPORAL_UPSCALING == 1
 const vec2 CLOUD_CURRENT_SCALE = vec2(1.0);
 #elif CLOUD_TEMPORAL_UPSCALING == 2

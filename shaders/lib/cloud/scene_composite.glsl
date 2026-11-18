@@ -13,8 +13,8 @@
 
 // Opaque endpoints and transparent interfaces use radial ray distance in km.
 // Sky rays read the cloud history directly; ground rays must prove the shell
-// reachable first, mirroring deferred2's write gate, so the colortex8 fetch
-// happens only where a valid frame can exist.
+// reachable first, mirroring the composite-entry resolve's write gate, so
+// the colortex8 fetch happens only where a valid frame can exist.
 void SceneCloudLayers(ivec2 tx, vec2 uv, float opaque_depth, float cloud_end_km, bool sky_ray,
     out CloudLayer volumetric_layer, out CloudLayer cirrus_layer
 ) {
@@ -58,7 +58,8 @@ void SceneCloudLayers(ivec2 tx, vec2 uv, float opaque_depth, float cloud_end_km,
     }
     if (shell_visible) {
         CloudFrame frame = DecodeCloudFrame(texelFetch(colortex8, tx, 0));
-        // deferred2 marks shell misses invalid; final scene endpoints still clip the accepted frame.
+        // The composite-entry resolve marks shell misses invalid; final scene
+        // endpoints still clip the accepted frame.
         volume_visible = frame.distance_km > 0.0 && frame.distance_km <= volumetric_end_km;
         if (volume_visible) {
             frame.signal.transmittance = smoothstep(0.001, 0.999, frame.signal.transmittance);

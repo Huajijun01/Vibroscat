@@ -152,7 +152,7 @@ void main() {
         vec3 world_dir = normalize(world_pos - EyePositionWorldSpace());
         water_path_per_metre = WaterLightPathPerMetre();
         fast_fog_radiance = FastWaterFogRadiance(ground_light.rgb, EvalSkyLightAverage(),
-            dot(world_dir, u_world_light_dir));
+            dot(world_dir, WorldLightDir()));
     }
     vec3 color;
 
@@ -191,7 +191,7 @@ void main() {
                 comp_color -= caustic_brdf * ground_light.rgb;
                 comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf, vec3(1.0),
                     caustic_surface_absolute_pos.y, caustic_surface_absolute_pos.y,
-                    u_world_light_dir, water_path_per_metre);
+                    WorldLightDir(), water_path_per_metre);
             }
 
             view_pos1 = view_pos_refr;
@@ -208,7 +208,7 @@ void main() {
                 float caustic_surface_fade_y = caustic_absolute_pos.y + (1.0 - caustic_lm_sky) * 15.0;
                 comp_color -= caustic_brdf * ground_light.rgb;
             comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf, vec3(1.0),
-                caustic_surface_fade_y, CAUSTIC_PLANE_Y, u_world_light_dir, water_path_per_metre);
+                caustic_surface_fade_y, CAUSTIC_PLANE_Y, WorldLightDir(), water_path_per_metre);
             }
 #if defined(WORLD_OVERWORLD)
             comp_color = ApplyCloudLayer(cloud_background, comp_color);

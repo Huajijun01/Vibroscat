@@ -15,7 +15,7 @@ const float FAST_WATERFOG_PHASE_G = 0.15;
 float WaterLightPathPerMetre() {
 #if defined(WORLD_END)
     float refract_sq = (1.0 / 1.333) * (1.0 / 1.333)
-        * (1.0 - u_world_light_dir.y * u_world_light_dir.y);
+        * (1.0 - WorldLightDir().y * WorldLightDir().y);
     return inversesqrt(1.0 - refract_sq);
 #else
     return u_water_light_path;

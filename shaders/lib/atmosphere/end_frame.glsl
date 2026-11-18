@@ -5,7 +5,7 @@
 #include "/lib/contract/uniforms.glsl"
 
 vec3 EndHorizontalLightDirection() {
-    vec2 horizontal_light = u_world_light_dir.xz;
+    vec2 horizontal_light = WorldLightDir().xz;
     // A zenith source has no horizontal azimuth; use the native shadow Y axis for that frame.
     if (dot(horizontal_light, horizontal_light) == 0.0) horizontal_light = -shadowModelViewInverse[1].xz;
     return normalize(vec3(horizontal_light.x, 0.0, horizontal_light.y));
@@ -18,7 +18,7 @@ vec3 WorldToEndSkyFrame(vec3 world_dir) {
 }
 
 float EndLightElevation() {
-    return asin(u_world_light_dir.y);
+    return asin(WorldLightDir().y);
 }
 
 #endif // LIB_ATMOSPHERE_END_FRAME_GLSL

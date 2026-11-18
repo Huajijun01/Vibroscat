@@ -65,7 +65,7 @@ void main() {
     vec3 direct_lighting;
     vec3 lambert_brdf;
     vec3 diffuse_reflectance;
-    EvaluateBRDF(base_color, mat, surface_normal_view, view_to_eye, u_view_light_dir, direct_lighting, lambert_brdf, diffuse_reflectance);
+    EvaluateBRDF(base_color, mat, surface_normal_view, view_to_eye, ViewLightDir(), direct_lighting, lambert_brdf, diffuse_reflectance);
 
 #if defined(WORLD_NETHER)
     float shadow = 0.0;

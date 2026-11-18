@@ -50,7 +50,7 @@ float ShadowVisibility(vec3 shadow_clip_start, vec3 shadow_clip_end, float u) {
 // Pole = the light's projective screen position: behind the camera it mirrors (lines
 // stay valid); at clip.w ~ 0 it is at infinity (lines become parallel).
 vec2 LightNDC(out bool pole_in_screen) {
-    vec3 light_dir_view = u_view_light_dir;
+    vec3 light_dir_view = ViewLightDir();
 #if defined(WATER_EPIPOLAR_ACTIVE)
     if (isEyeInWater == 1) light_dir_view = u_view_sun_dir;
 #endif

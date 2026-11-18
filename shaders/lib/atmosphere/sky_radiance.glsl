@@ -17,8 +17,8 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
     vec3 camera_pos = AtmosphereCameraPosition();
 #if defined(WORLD_END)
     // End key: the native shadow light pinned to the bake frame's +Z axis.
-    vec3 sun_dir = vec3(0.0, u_world_light_dir.y,
-        sqrt(max(1.0 - u_world_light_dir.y * u_world_light_dir.y, 0.0)));
+    vec3 sun_dir = vec3(0.0, WorldLightDir().y,
+        sqrt(max(1.0 - WorldLightDir().y * WorldLightDir().y, 0.0)));
     float cam_sun_dot = dot(camera_pos, sun_dir);
 #else
     vec3 sun_dir = u_sky_lut_sun_dir;

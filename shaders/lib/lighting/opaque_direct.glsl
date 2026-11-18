@@ -37,7 +37,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         out vec3 diffuse_reflectance) {
     caustic_brdf = vec3(0.0);
     diffuse_reflectance = vec3(0.0);
-    float ndotl = saturate(dot(normal_world, u_world_light_dir));
+    float ndotl = saturate(dot(normal_world, WorldLightDir()));
     float amount = 0.0;
 #if defined(WORLD_OVERWORLD) || defined(WORLD_END)
     amount = PlantTransmissionPrior(material_id);
@@ -97,7 +97,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         jitter_uv = u_taa_offset * 0.5;
 #endif
         PlantShadowEstimate estimate = TracePlantDistantShadow(view_pos,
-            u_view_light_dir, jitter_uv, stbn_dither, SHADOW_SSS_SCREEN_DISTANCE);
+            ViewLightDir(), jitter_uv, stbn_dither, SHADOW_SSS_SCREEN_DISTANCE);
         screen_visibility = estimate.visibility;
         screen_depth = estimate.sss_depth;
         shadow_visibility = mix(plant_prior * screen_visibility, map_visibility, map_confidence);
@@ -108,7 +108,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
     if (!plant_receiver && shadow_needed && shadow_visibility > 0.0) {
         vec3 geo_view_normal = normalize(mat3(gbufferModelView) * geo_normal);
         float contact_shadow = ContactShadowOcclusion(view_pos, geo_view_normal,
-            dot(geo_normal, u_world_light_dir), stbn_dither);
+            dot(geo_normal, WorldLightDir()), stbn_dither);
         shadow_visibility = min(shadow_visibility, contact_shadow);
     }
 #endif
@@ -116,7 +116,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
     diffuse_reflectance = EvaluateDiffuseReflectance(albedo, material.f0, material.diffuse_weight);
     vec3 reflected = vec3(0.0);
     if (shadow_visibility > 0.0 && ndotl > 0.0) {
-        vec3 half_vector = view_to_eye + u_world_light_dir;
+        vec3 half_vector = view_to_eye + WorldLightDir();
         vec3 half_dir = half_vector * inversesqrt(max(dot(half_vector, half_vector), 1e-8));
         float ndoth = saturate(dot(normal_world, half_dir));
         float vdoth = saturate(dot(view_to_eye, half_dir));
@@ -131,7 +131,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
     float phase = 0.0;
     if (scatter_active) {
         PlantScatteringCoefficients(albedo, amount, sigma_a, sigma_s);
-        float light_view = dot(u_world_light_dir, view_to_eye);
+        float light_view = dot(WorldLightDir(), view_to_eye);
         phase = PHASE_ISOTROPIC;
         vec3 sigma_t = sigma_a + sigma_s;
         vec3 attenuation;
@@ -169,7 +169,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         out vec3 diffuse_reflectance) {
     caustic_brdf = vec3(0.0);
     diffuse_reflectance = vec3(0.0);
-    float ndotl = saturate(dot(normal_world, u_world_light_dir));
+    float ndotl = saturate(dot(normal_world, WorldLightDir()));
 #if defined(SHADOW_SSS) && (defined(WORLD_OVERWORLD) || defined(WORLD_END))
     float transmission_prior = PlantTransmissionPrior(material_id);
 #else
@@ -180,7 +180,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
     bool plant_receiver = transmission_prior > 0.0;
     vec2 plant_angular = vec2(0.0);
     if (plant_receiver) {
-        plant_angular = PlantAngularWeights(normal_world, u_world_light_dir,
+        plant_angular = PlantAngularWeights(normal_world, WorldLightDir(),
             view_to_eye, PlantUsesTiltedSheets(material_id));
     }
     bool shadow_needed = plant_receiver
@@ -234,7 +234,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
 #endif
         vec3 geo_view = normalize(mat3(gbufferModelView) * geo_normal);
         PlantShadowEstimate estimate = TracePlantDistantShadow(view_pos, geo_view,
-            u_view_light_dir, jitter_uv, stbn_dither, SHADOW_SSS_SCREEN_DISTANCE);
+            ViewLightDir(), jitter_uv, stbn_dither, SHADOW_SSS_SCREEN_DISTANCE);
         screen_blocking = estimate.blocking_confidence;
         // Blend map and screen estimates once instead of multiplying two
         // shelter factors; a screen miss never releases the skylight prior.
@@ -246,7 +246,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
     if (!plant_receiver && shadow_needed && shadow_occlusion > 0.0) {
         vec3 geo_view_normal = normalize(mat3(gbufferModelView) * geo_normal);
         float contact_shadow = ContactShadowOcclusion(view_pos, geo_view_normal,
-            dot(geo_normal, u_world_light_dir), stbn_dither);
+            dot(geo_normal, WorldLightDir()), stbn_dither);
         shadow_occlusion = min(shadow_occlusion, contact_shadow);
     }
 #endif
@@ -262,7 +262,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
             transmitted = budget * PlantTransmission(albedo, transmission_prior) * plant_angular.y;
         }
         if (ndotl > 0.0) {
-            vec3 half_vector = view_to_eye + u_world_light_dir;
+            vec3 half_vector = view_to_eye + WorldLightDir();
             vec3 half_dir = half_vector * inversesqrt(max(dot(half_vector, half_vector), 1e-8));
             float ndoth = saturate(dot(normal_world, half_dir));
             float vdoth = saturate(dot(view_to_eye, half_dir));

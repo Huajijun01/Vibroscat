@@ -160,7 +160,7 @@ void main() {
     // plus a Mie direct lobe, no BRDF or shadow term.
     vec4 weather = texelFetch(colortex4, tx, 0);
     if (weather.a > 0.0) {
-        float weather_cos_theta = dot(world_dir, u_world_light_dir);
+        float weather_cos_theta = dot(world_dir, WorldLightDir());
         // Approximates EvalSkyLight(up): the axis kills x/z L1 and the mixed
         // L2 terms; the y^2 self term is dropped for cost.
         vec3 weather_scattering = max(

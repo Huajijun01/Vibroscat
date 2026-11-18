@@ -184,7 +184,7 @@ AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile p
     vec3 ray_rgb = integral.scattering_ray * AIR_FOG_INTENSITY;
     vec3 mie_rgb = integral.scattering_mie * AIR_FOG_INTENSITY;
 #endif
-    float cos_theta = dot(world_dir, u_world_light_dir);
+    float cos_theta = dot(world_dir, WorldLightDir());
     vec3 direct = (ray_rgb * PhaseRayleigh(cos_theta)
         + mie_rgb * PhaseHenyeyGreensteinTripleLobe(cos_theta, AIRFOG_MIE_PHASE)) * ground_light.rgb * visibility;
     AirFogSource sky = AirFogSkySource(world_dir);

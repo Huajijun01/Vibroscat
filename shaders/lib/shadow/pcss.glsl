@@ -33,7 +33,7 @@ vec2 ShadowFilterTexelScale(vec3 clip_pos) {
 // Depth gradient per undistorted clip XY, from the shadow-view plane
 // n.x*dx + n.y*dy + n.z*dz = 0; sign preserved for two-sided foliage.
 vec2 ShadowReceiverGradient(vec3 normal_world) {
-    vec3 normal_shadow = mat3(shadowModelView) * normal_world;
+    vec3 normal_shadow = WorldNormalToShadowView(normal_world);
     float normal_z = normal_shadow.z < 0.0
         ? min(normal_shadow.z, -0.05) : max(normal_shadow.z, 0.05);
     return (-0.5 * SHADOW_DEPTH_SCALE * shadowProjection[2].z) * normal_shadow.xy

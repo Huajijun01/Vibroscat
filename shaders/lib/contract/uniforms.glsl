@@ -2,6 +2,7 @@
 #define LIB_CONTRACT_UNIFORMS_GLSL
 
 #include "/lib/contract/settings.glsl"
+#include "/lib/shadow/end_light_basis.glsl"
 
 // Consolidated uniform contract: every uniform shared libraries use is declared
 // here exactly once. Image uniforms (uimg_*) declare per compute entry, whose
@@ -61,11 +62,7 @@ uniform vec3 u_water_ambient_transmittance;
 uniform vec3 u_water_direct_transmittance;
 uniform float u_water_wetness_gain;   // 1 - wetness * 0.6
 uniform float u_eye_sky_access;       // SkyLightFromLm(eyeBrightness.y / 240)
-#if defined(WORLD_END)
-#define u_view_light_dir (mat3(gbufferModelView) * u_world_light_dir)
-#else
-uniform vec3 u_view_light_dir;        // gbufferModelView * u_world_light_dir
-#endif
+uniform vec3 u_view_light_dir;        // gbufferModelView * u_world_light_dir; read via ViewLightDir()
 uniform vec3 u_view_sun_dir;          // gbufferModelView * u_world_sun_dir
 #if defined(WORLD_END)
 #define u_shadow_light_dir vec3(0.0, 0.0, 1.0)
@@ -196,11 +193,7 @@ uniform vec4 entityColor;
 // -- Custom uniforms (declared in shaders.properties) --
 uniform vec3 u_status_fog_color; // scene-linear Rec.709 mix target
 uniform vec3 u_status_fog_curve; // transmission bias, exponential weight, negative extinction (m^-1)
-#if defined(WORLD_END)
-#define u_world_light_dir (shadowModelViewInverse[2].xyz)
-#else
-uniform vec3 u_world_light_dir;   // active light direction, world space
-#endif
+uniform vec3 u_world_light_dir;   // active light direction, world space; read via WorldLightDir()
 // shaders.properties builds u_world_sun_dir normalized, so consumers may treat
 // it as unit without re-normalizing per pixel.
 uniform vec3 u_world_sun_dir;     // sun direction only (LUT / SH reference frame)
@@ -214,5 +207,23 @@ uniform float u_rain_biome; // smoothed rain eligibility of the camera biome, [0
 uniform float u_snow_biome; // smoothed snow eligibility of the camera biome, [0, 1]
 uniform float u_rain_ripple_time_uv; // CPU-corrected volume Z, including half-texel alignment
 uniform float u_rain_ripple_gain; // CPU-fitted subframe slope gain, [1, 1.534]
+
+// The End replaces the host-driven light direction with the fixed pack basis;
+// every other dimension reads the shader.properties uniforms.
+vec3 WorldLightDir() {
+#if defined(WORLD_END)
+    return END_LIGHT_DIR;
+#else
+    return u_world_light_dir;
+#endif
+}
+
+vec3 ViewLightDir() {
+#if defined(WORLD_END)
+    return mat3(gbufferModelView) * END_LIGHT_DIR;
+#else
+    return u_view_light_dir;
+#endif
+}
 
 #endif // LIB_CONTRACT_UNIFORMS_GLSL

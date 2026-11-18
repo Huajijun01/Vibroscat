@@ -4,6 +4,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
+#include "/lib/shadow/end_light_basis.glsl"
 
 vec3 ViewToWorldSpace(vec3 view_pos) {
     return (gbufferModelViewInverse * vec4(view_pos, 1.0)).xyz;
@@ -149,9 +150,31 @@ float ShadowDepthGapFromWorld(float world_gap) {
     return 0.5 * SHADOW_DEPTH_SCALE * abs(shadowProjection[2].z) * world_gap;
 }
 
+// End shadow-view translation: the fixed basis keeps the host world-axis snap
+// offset (shadowIntervalSize) as its origin; the host attitude rotation cancels.
+vec3 EndShadowTranslation() {
+    return END_SHADOW_ROT * (mat3(shadowModelViewInverse) * shadowModelView[3].xyz);
+}
+
+vec3 WorldToShadowView(vec3 world_pos) {
+#if defined(WORLD_END)
+    return END_SHADOW_ROT * world_pos + EndShadowTranslation();
+#else
+    return mat3(shadowModelView) * world_pos + shadowModelView[3].xyz;
+#endif
+}
+
+vec3 WorldNormalToShadowView(vec3 normal_world) {
+#if defined(WORLD_END)
+    return END_SHADOW_ROT * normal_world;
+#else
+    return mat3(shadowModelView) * normal_world;
+#endif
+}
+
 // Returns undistorted clip space; PCSS offset math re-applies distortion per sample via DistortShadowClip().
 vec3 ProjectToShadowClip(vec3 world_pos) {
-    vec3 view_pos = mat3(shadowModelView) * world_pos + shadowModelView[3].xyz;
+    vec3 view_pos = WorldToShadowView(world_pos);
 
     vec3 clip_pos;
     clip_pos.x = shadowProjection[0].x * view_pos.x + shadowProjection[3].x;
@@ -162,7 +185,7 @@ vec3 ProjectToShadowClip(vec3 world_pos) {
 
 // Clip output is bit-identical to ProjectToShadowClip.
 void ProjectToShadowPair(vec3 world_pos, out vec3 shadow_proj, out vec3 shadow_clip) {
-    vec3 view_pos = mat3(shadowModelView) * world_pos + shadowModelView[3].xyz;
+    vec3 view_pos = WorldToShadowView(world_pos);
 
     vec3 clip_pos;
     clip_pos.x = shadowProjection[0].x * view_pos.x + shadowProjection[3].x;

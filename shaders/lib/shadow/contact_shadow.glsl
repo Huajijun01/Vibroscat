@@ -45,7 +45,7 @@ float ContactShadowOcclusion(vec3 receiver_view, vec3 normal_view, float ndotl,
         gbufferProjection[2][0], gbufferProjection[3][0]);
     vec4 clip_row_y = vec4(gbufferProjection[0][1], gbufferProjection[1][1],
         gbufferProjection[2][1], gbufferProjection[3][1]);
-    vec3 ray_step = u_view_light_dir * step_scale;
+    vec3 ray_step = ViewLightDir() * step_scale;
     vec2 clip_origin = vec2(dot(clip_row_x, vec4(ray_origin, 1.0)),
         dot(clip_row_y, vec4(ray_origin, 1.0)));
     vec2 clip_step = vec2(dot(clip_row_x, vec4(ray_step, 0.0)),

@@ -126,6 +126,8 @@ const float real_shadow_map_resolution = float(shadowMapResolution);
 const float shadowDistance = 128.0; // [64.0 96.0 128.0 192.0 256.0 384.0 512.0]
 // Positive: cull shadow terrain at shadowDistance * mul; host default -1 leaves it unculled.
 const float shadowDistanceRenderMul = 1.0;
+// No-cull radius of reversed shadow culling; keep equal to shadowDistance.
+const float voxelDistance = 128.0;
 
 // Shadow depth remapped into [0.5-0.5*SCALE, 0.5+0.5*SCALE]; every producer/consumer
 // of shadow depth must use the same map.

@@ -3,6 +3,7 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/core/math_scalar.glsl"
 
 // Shared kilometer-space geometry contract for atmosphere and volumetric media.
 #if defined(WORLD_END)
@@ -21,6 +22,10 @@ const float ATM_ATMO_MINUS_P = ATM_ATMO_R - ATM_PLANET_R;
 // The embedded response spans 0.1 to 100 km; the void retains the surface profile.
 float EndCameraAltitudeKm() {
     return clamp(0.1 + cameraPosition.y * 0.001, 0.1, 100.0);
+}
+
+float EndSkyLutHorizonTheta() {
+    return asin(ATM_PLANET_R / (ATM_PLANET_R + EndCameraAltitudeKm())) - PI * 0.5;
 }
 
 // Atmosphere kilometer space: planet-centered, +Y up, |pos| = ATM_PLANET_R + camera altitude.

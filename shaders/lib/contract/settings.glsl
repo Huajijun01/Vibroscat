@@ -28,9 +28,6 @@ const float MOON_GLOW_RADIUS = 0.012;
 // Common scene-radiance calibration for the End panorama and its derived light.
 const float END_RADIANCE_SCALE = 64.0;
 
-// Cosine-weighted radiance integral over the baked remnant's bounding cone.
-const vec3 END_LIGHT_COLOR = vec3(0.132556455, 0.053910150, 0.217520016);
-
 // 2. CLOUDS - Cloud layers (volumetric + cirrus)
 
 #define VOLUMETRIC_CLOUDS

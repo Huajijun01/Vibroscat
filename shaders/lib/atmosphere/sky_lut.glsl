@@ -3,6 +3,7 @@
 
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
+#include "/lib/atmosphere/atmosphere_geometry.glsl"
 
 #define SKY_LUT_W  128
 #define SKY_LUT_H  128
@@ -29,7 +30,11 @@ vec2 SkyLUTUV(vec3 view_dir, vec3 sun_dir, float horizon_theta) {
 }
 
 vec2 SkyLUTUV(vec3 view_dir, vec3 sun_dir) {
+#if defined(WORLD_END)
+    return SkyLUTUV(view_dir, sun_dir, EndSkyLutHorizonTheta());
+#else
     return SkyLUTUV(view_dir, sun_dir, u_sky_lut_horizon_theta);
+#endif
 }
 
 #endif // LIB_ATMOSPHERE_SKY_LUT_GLSL

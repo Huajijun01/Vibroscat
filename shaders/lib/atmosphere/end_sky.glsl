@@ -6,6 +6,8 @@
 #include "/lib/atmosphere/celestial.glsl"
 #include "/lib/atmosphere/end_frame.glsl"
 #include "/lib/atmosphere/end_atmosphere.glsl"
+#include "/lib/atmosphere/illumination.glsl"
+#include "/lib/atmosphere/spectral.glsl"
 
 vec3 RenderEndSkyFrame(vec3 sky_dir, bool low_resolution) {
     float elevation = EndLightElevation();
@@ -16,8 +18,10 @@ vec3 RenderEndSkyFrame(vec3 sky_dir, bool low_resolution) {
     vec3 background = LogLuv32ToLinear(low_resolution
         ? SampleStarMapLowresBspline(utex_end_sky_lowres, uv)
         : SampleStarMapFastBicubic(utex_end_sky, uv));
-    background = EndAtmosphereRadiance(sky_dir, background);
-    return background * (END_RADIANCE_SCALE * END_SKY_INTENSITY);
+    vec3 transmitted = SpectralToLinearSRGBWhiteBalanced(
+        ReconstructSpectrum(background) * EndViewTransmittance(sky_dir)) * ATM_EXPOSURE;
+    vec3 sky = max(transmitted + EndSkyInscatter(sky_dir), vec3(0.0));
+    return sky * (END_RADIANCE_SCALE * END_SKY_INTENSITY);
 }
 
 vec3 RenderEndSky(vec3 world_dir) {

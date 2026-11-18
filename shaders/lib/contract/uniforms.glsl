@@ -153,8 +153,8 @@ uniform sampler2D utex_starmap;               // star map (LogLuv32 RGBA8)
 uniform sampler2D utex_starmap_lowres;        // box-filtered Milky Way glow map (LogLuv32 RGBA8)
 uniform sampler2D utex_end_sky;
 uniform sampler2D utex_end_sky_lowres;
-uniform sampler3D utex_end_atmosphere;
 uniform sampler2D utex_end_transmittance;
+uniform sampler2D utex_end_mslut;               // End environment-illuminated multiscatter LUT (32x32 RGBA16F)
 uniform sampler2D utex_tslut;                 // atmosphere transmittance LUT (dip/no-dip pair per ATM_HORIZON_DIP)
 uniform sampler2D utex_mslut;                 // atmosphere multiscatter LUT (dip/no-dip pair per ATM_HORIZON_DIP)
 uniform sampler2D utex_mother_river;         // selected periodic 128x128 R8 wave height basis

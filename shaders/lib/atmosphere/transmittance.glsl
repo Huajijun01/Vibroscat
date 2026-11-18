@@ -9,7 +9,10 @@
 
 // MS LUT bake geometry: V spans the asset's signed bake altitude linearly; ATM_HORIZON_DIP selects
 // the asset pair. Bake depth is a property of the asset, not of the user's ATM_HORIZON_DIP_SCALE.
-#ifdef ATM_HORIZON_DIP
+// The End pair is dip-free (sky-baker manifest horizon_dip_km = 0).
+#if defined(WORLD_END)
+const float ATM_MS_BAKE_DIP_KM = 0.0;
+#elif defined(ATM_HORIZON_DIP)
 const float ATM_MS_BAKE_DIP_KM = 8.0;
 #else
 const float ATM_MS_BAKE_DIP_KM = 0.0;

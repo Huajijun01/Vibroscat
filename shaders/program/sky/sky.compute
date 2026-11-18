@@ -20,18 +20,23 @@ void main() {
     float phi = (float(id.x) / float(SKY_LUT_W - 1) - 0.5) * PI;
     float y   = float(id.y) + 0.5;
     float theta;
+#if defined(WORLD_END)
+    float horizon_theta = EndSkyLutHorizonTheta();
+#else
+    float horizon_theta = u_sky_lut_horizon_theta;
+#endif
 
     if (y >= float(SKY_LUT_GND)) {
         float t = (y - float(SKY_LUT_GND)) / float(SKY_LUT_SKY - 1);
         t = t * t;
         t = t * 0.99999 + 0.00001;
-        theta = u_sky_lut_horizon_theta + t * (PI * 0.5 - u_sky_lut_horizon_theta);
+        theta = horizon_theta + t * (PI * 0.5 - horizon_theta);
     } else {
         float t = saturate(1.0 - y / float(SKY_LUT_GND - 1));
         t = t * t;
         t = t * t;
         t = t * 0.99999 + 0.00001;
-        theta = u_sky_lut_horizon_theta - t * (PI * 0.5 + u_sky_lut_horizon_theta);
+        theta = horizon_theta - t * (PI * 0.5 + horizon_theta);
     }
 
     vec3 view_dir = vec3(cos(theta) * cos(phi), sin(theta), cos(theta) * sin(phi));

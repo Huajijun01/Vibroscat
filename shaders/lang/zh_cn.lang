@@ -143,6 +143,8 @@ option.AE_TARGET_LUMINANCE = 自动曝光目标亮度
 option.AE_TARGET_LUMINANCE.comment = 自动曝光瞄准的平均亮度：越低画面越暗，越高越亮。0.18 为标准中性值。
 option.AE_ADAPTATION_STRENGTH = 自动曝光适应强度
 option.AE_ADAPTATION_STRENGTH.comment = 曝光跟随场景的程度：0 = 亮度完全固定；1 = 所有场景被拉到相同亮度，会抹平真实明暗差。中间值保留部分对比。
+option.AE_MAX_EXPOSURE = 自动曝光最大倍率
+option.AE_MAX_EXPOSURE.comment = 自动曝光在暗场景中可达到的最高增亮倍率：越低夜晚和洞穴越暗，越高则更亮。
 
 #Post: antialiasing
 option.TAA = TAA

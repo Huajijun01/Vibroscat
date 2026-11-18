@@ -143,6 +143,8 @@ option.AE_TARGET_LUMINANCE = Auto Exposure Target Luminance
 option.AE_TARGET_LUMINANCE.comment = The average brightness auto exposure aims for: lower = darker overall, higher = brighter. 0.18 is the standard neutral value.
 option.AE_ADAPTATION_STRENGTH = Exposure Adaptation Strength
 option.AE_ADAPTATION_STRENGTH.comment = How strongly exposure follows the scene: 0 = never reacts, 1 = every scene equalized to the same brightness, which flattens natural contrast. In between keeps some of it.
+option.AE_MAX_EXPOSURE = Auto Exposure Maximum Multiplier
+option.AE_MAX_EXPOSURE.comment = The highest brightening multiplier auto exposure can reach in dark scenes: lower keeps nights and caves darker, higher brightens them further.
 
 #Post: antialiasing
 option.TAA = TAA

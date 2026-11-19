@@ -170,14 +170,23 @@ AirFogSource AirFogSkySource(vec3 world_dir) {
     return AirFogSource(max(l0 + 0.1 * l2, vec3(0.0)), max(l0 + mie_l1 * l1 + mie_l2 * l2, vec3(0.0)));
 }
 
+// visibility is the whole-segment epipolar shadow ratio toward the light; the
+// parameter exists only while the epipolar workspace does.
 AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile profile,
-        AirFogMedium medium, vec3 visibility) {
+        AirFogMedium medium
+#if defined(AIR_EPIPOLAR_ACTIVE)
+        , vec3 visibility
+#endif
+        ) {
     AirFogIntegral integral = IntegrateAirFogScattering(profile, medium, world_dir.y, length_m);
     vec3 ray_rgb = integral.scattering_ray * AIR_FOG_INTENSITY;
     vec3 mie_rgb = integral.scattering_mie * AIR_FOG_INTENSITY;
     float cos_theta = dot(world_dir, WorldLightDir());
     vec3 direct = (ray_rgb * PhaseRayleigh(cos_theta)
-        + mie_rgb * PhaseHenyeyGreensteinTripleLobe(cos_theta, AIRFOG_MIE_PHASE)) * ground_light.rgb * visibility;
+        + mie_rgb * PhaseHenyeyGreensteinTripleLobe(cos_theta, AIRFOG_MIE_PHASE)) * ground_light.rgb;
+#if defined(AIR_EPIPOLAR_ACTIVE)
+    direct *= visibility;
+#endif
     AirFogSource sky = AirFogSkySource(world_dir);
     vec3 ambient = (ray_rgb * sky.ray + mie_rgb * sky.mie) * AIR_FOG_SKY_STRENGTH;
     return AirFogResult(integral.transmittance, direct + ambient);

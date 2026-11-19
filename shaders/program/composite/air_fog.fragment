@@ -132,11 +132,12 @@ void main() {
 #elif defined(AIR_FOG)
     float distance_m = length(world_pos - EyePositionWorldSpace());
     float length_m = AirFogSegmentLength(distance_m, far);
-    vec3 visibility = vec3(1.0);
 #if defined(AIR_EPIPOLAR_ACTIVE)
-    visibility = SampleEpipolarTerm(uv * 2.0 - 1.0, LinearDepthFromScreenDepth(scene_depth), vec3(1.0));
+    AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium(),
+        SampleEpipolarTerm(uv * 2.0 - 1.0, LinearDepthFromScreenDepth(scene_depth), vec3(1.0)));
+#else
+    AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium());
 #endif
-    AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium(), visibility);
     vec3 effective_transmittance = mix(vec3(1.0), fog.transmittance, u_eye_sky_access);
     scene = scene * effective_transmittance + fog.in_scattering * u_eye_sky_access;
 #if defined(BLOOMY_FOG_ACTIVE)

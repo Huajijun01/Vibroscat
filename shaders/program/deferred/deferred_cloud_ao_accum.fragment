@@ -45,15 +45,15 @@ void main() {
         cloud_visible = cloud_exit > cloud_entry + 1.0e-5;
     }
     if (cloud_visible) {
-        float shell_distance = view_dir.y < 0.0 && cloud_entry > 0.0 ? cloud_entry : cloud_exit;
         int pixel_age = int(imageLoad(uimg_clouds_age, tx).r * 255.0 + 0.5);
         int new_age = 1;
 #if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
+        float shell_distance = (view_dir.y < 0.0 && cloud_entry > 0.0) ? cloud_entry : cloud_exit;
         ivec2 phase_offset = CloudCheckerboardOffset();
         ivec2 cell = tx / CLOUD_TEMPORAL_UPSCALING;
         bool has_fresh = all(equal(tx - cell * CLOUD_TEMPORAL_UPSCALING, phase_offset));
         vec4 raw_sample = texelFetch(colortex12, cell, 0);
-        has_fresh = has_fresh && CloudFrameInInterval(DecodeCloudFrame(raw_sample), cloud_entry, cloud_exit);
+        has_fresh = has_fresh && raw_sample.a > 0.0;
         CloudFrame current_frame = DecodeCloudFrame(raw_sample);
         bool current_ready = has_fresh;
         CloudFrame accumulated = current_frame;
@@ -62,18 +62,18 @@ void main() {
             vec4 held_value = texelFetch(colortex8, tx, 0);
             CloudFrame held = DecodeCloudFrame(held_value);
             float anchor_distance;
-            if (!has_fresh && CloudFrameInInterval(held, cloud_entry, cloud_exit)) {
+            if (!has_fresh && !CloudHistoryInvalid(held)) {
                 anchor_distance = held.distance_km;
             } else {
                 if (!current_ready) {
-                    current_frame = CloudCheckerboardCurrent(tx, phase_offset, shell_distance, cloud_entry, cloud_exit);
+                    current_frame = CloudCheckerboardCurrent(tx, phase_offset, shell_distance);
                     current_ready = true;
                 }
                 anchor_distance = current_frame.distance_km;
             }
             vec2 previous_uv;
             if (CloudProjectToPrevious(view_dir, anchor_distance, previous_uv)) {
-                CloudFrame history = CloudCheckerboardHistory(previous_uv, cloud_entry, cloud_exit);
+                CloudFrame history = CloudCheckerboardHistory(previous_uv);
                 if (!CloudHistoryInvalid(history)) {
                     // History age keeps counting across camera motion; reprojection handles rotation.
                     if (has_fresh) {
@@ -89,12 +89,12 @@ void main() {
         }
         if (!history_accepted) {
             if (!current_ready) {
-                current_frame = CloudCheckerboardCurrent(tx, phase_offset, shell_distance, cloud_entry, cloud_exit);
+                current_frame = CloudCheckerboardCurrent(tx, phase_offset, shell_distance);
             }
             accumulated = current_frame;
         }
 #else
-        CloudFrame current_frame = CloudSampleCurrentBilinear(tx, cloud_entry, cloud_exit, shell_distance);
+        CloudFrame current_frame = CloudSampleCurrentBilinear(tx);
         CloudFrame accumulated = current_frame;
         if (!CloudHistoryInvalid(current_frame) && frameCounter > 0) {
             vec2 previous_uv;
@@ -102,7 +102,7 @@ void main() {
             )) {
                 accumulated = current_frame;
             } else {
-                CloudFrame reprojected_history = CloudHistorySample(previous_uv, cloud_entry, cloud_exit);
+                CloudFrame reprojected_history = CloudHistorySample(previous_uv);
                 if (CloudHistoryInvalid(reprojected_history)) {
                     accumulated = current_frame;
                 } else {

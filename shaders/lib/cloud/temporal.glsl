@@ -41,10 +41,8 @@ vec2 CloudCurrentGridPosition(ivec2 full_res_texel) {
     return (vec2(full_res_texel) + 0.5) / cell_size - r2_offset;
 }
 
-// Reject a reconstructed cloud whose representative distance is outside the receiver's interval.
-CloudFrame CloudSampleCurrentBilinear(ivec2 full_res_texel, float entry_km,
-    float exit_km, float shell_distance
-) {
+// Scattering/transmittance are bilinear-filtered; distance stays the nearest sample so reprojection never invents a depth.
+CloudFrame CloudSampleCurrentBilinear(ivec2 full_res_texel) {
     vec2 low_size = vec2(CloudCurrentImageSize());
     vec2 low_texel_size = 1.0 / low_size;
     vec2 grid_position = CloudCurrentGridPosition(full_res_texel);
@@ -60,9 +58,6 @@ CloudFrame CloudSampleCurrentBilinear(ivec2 full_res_texel, float entry_km,
     );
     CloudFrame frame = DecodeCloudFrame(value);
     frame.distance_km = texelFetch(colortex12, nearest_texel, 0).a;
-    if (!CloudFrameInInterval(frame, entry_km, exit_km)) {
-        return CloudFrame(CloudSignal(vec2(0.0), 1.0), shell_distance);
-    }
     return frame;
 }
 
@@ -73,13 +68,12 @@ bool CloudHistoryInvalid(CloudFrame history) {
 
 // The reprojected center texel gates first: CR taps crossing the sky/geometry boundary would
 // blend in the invalid NaN marker (A = 0 reads as a small positive distance). Caller falls back on a NaN frame.
-CloudFrame CloudHistorySample(vec2 previous_uv, float entry_km, float exit_km) {
+CloudFrame CloudHistorySample(vec2 previous_uv) {
     vec2 texel = 1.0 / u_render_res;
     vec2 clamped_uv = clamp(previous_uv, 2.0 * texel, 1.0 - 2.0 * texel);
 
     ivec2 center_texel = ivec2(clamped_uv * u_render_res);
-    CloudFrame center = DecodeCloudFrame(texelFetch(colortex8, center_texel, 0));
-    if (!CloudFrameInInterval(center, entry_km, exit_km)) {
+    if (!(texelFetch(colortex8, center_texel, 0).a > 0.0)) {
         return DecodeCloudFrame(vec4(HISTORY_NO_CLOUD_DATA));
     }
 
@@ -88,9 +82,7 @@ CloudFrame CloudHistorySample(vec2 previous_uv, float entry_km, float exit_km) {
 #else
     vec4 col = FastCatmullRom5Tap(colortex8, clamped_uv, u_view_pixel_size, 0.5);
 #endif
-    CloudFrame result = DecodeCloudFrame(col);
-    result.distance_km = center.distance_km;
-    return result;
+    return DecodeCloudFrame(col);
 }
 
 // Distance is a hit location: never EMA-mixed, keeps the current sample.
@@ -113,9 +105,7 @@ CloudFrame CloudAccumulate(CloudFrame current, CloudFrame history, int pixel_age
 #if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
 
 // Provisional spatial fill; phase_offset is uniform per frame and already evaluated by the caller.
-CloudFrame CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset,
-    float shell_distance, float entry_km, float exit_km
-) {
+CloudFrame CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset, float shell_distance) {
     vec2 grid = (vec2(full_res_texel) - vec2(phase_offset))
         / float(CLOUD_TEMPORAL_UPSCALING);
     ivec2 base = ivec2(floor(grid));
@@ -134,7 +124,7 @@ CloudFrame CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset,
             if (weight <= 0.0) continue;
             ivec2 texel = clamp(base + ivec2(x, y), ivec2(0), grid_max);
             vec4 sample_value = texelFetch(colortex12, texel, 0);
-            if (!CloudFrameInInterval(DecodeCloudFrame(sample_value), entry_km, exit_km)) continue;
+            if (!(sample_value.a > 0.0)) continue;
             scattering_transmittance_sum += sample_value.rgb * weight;
             weight_sum += weight;
             vec2 delta = vec2(texel) - grid;
@@ -153,14 +143,11 @@ CloudFrame CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset,
 }
 
 // Distance uses the reprojected center sample, not the cubic weights; filter taps clamp to the scene rectangle.
-CloudFrame CloudCheckerboardHistory(vec2 previous_uv, float entry_km, float exit_km) {
+CloudFrame CloudCheckerboardHistory(vec2 previous_uv) {
     ivec2 center = clamp(ivec2(previous_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
     vec4 center_value = texelFetch(colortex8, center, 0);
     CloudFrame result = DecodeCloudFrame(center_value);
-    if (!CloudFrameInInterval(result, entry_km, exit_km)) {
-        result.distance_km = HISTORY_NO_CLOUD_DATA;
-        return result;
-    }
+    if (CloudHistoryInvalid(result)) return result;
     vec4 filtered = FastCatmullRom5Tap(colortex8, previous_uv * u_render_scale,
         u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size,
         (u_render_res - 0.5) * u_view_pixel_size, true);

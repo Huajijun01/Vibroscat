@@ -15,21 +15,23 @@ vec3 AmbientLightFloor() {
     return vec3(AMBIENT_FLOOR) + vec3(NIGHT_VISION_BRIGHTNESS) * nightVision;
 }
 
-vec3 AmbientLight(vec3 normal_world, vec3 ao, float lm_sky) {
+vec3 WeightSkyAmbient(vec3 sky_irradiance, float lm_sky) {
 #if defined(WORLD_NETHER)
-    return SkyAmbientColor(normal_world, ao) + AmbientLightFloor();
+    return sky_irradiance;
 #else
-    return SkyAmbientColor(normal_world, ao) * SkyLightFromLm(lm_sky)
-        * SKY_AMBIENT_STRENGTH + AmbientLightFloor();
+    return sky_irradiance * SkyLightFromLm(lm_sky) * SKY_AMBIENT_STRENGTH;
 #endif
+}
+
+vec3 AmbientLight(vec3 normal_world, vec3 ao, float lm_sky) {
+    return WeightSkyAmbient(SkyAmbientColor(normal_world, ao), lm_sky) + AmbientLightFloor();
 }
 
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
 // The directional integral already contains geometric sky occlusion, so raw
 // AO attenuates only the ambient floor; GatherRSM must not reapply AO.
 vec3 AmbientLightWithSkyVisibility(vec3 visible_sky, float raw_ao, float lm_sky) {
-    return visible_sky * SkyLightFromLm(lm_sky) * SKY_AMBIENT_STRENGTH
-        + AmbientLightFloor() * raw_ao;
+    return WeightSkyAmbient(visible_sky, lm_sky) + AmbientLightFloor() * raw_ao;
 }
 #endif
 

@@ -14,7 +14,6 @@
 #include "/lib/lighting/gi_history.glsl"
 #include "/lib/lighting/gi_sampling.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/lighting/lightmap.glsl"
 #include "/lib/lighting/ssgi_sky_visibility.glsl"
 #include "/lib/lighting/gtao.glsl"
 #include "/lib/shadow/reflective_shadow_map.glsl"
@@ -344,12 +343,7 @@ void main() {
     vec3 moment_world = mat3(gbufferModelViewInverse) * sky_direction_moment_view;
     vec3 visible_sky = max(
         EvalSSGISkyFromMoment(visible_mass, moment_world, sky_l2_band), vec3(0.0));
-#if defined(WORLD_NETHER)
-    raw_gi += visible_sky + AmbientLightFloor() * visible_mass;
-#else
-    raw_gi += visible_sky * SkyLightFromLm(geometry_data.w) * SKY_AMBIENT_STRENGTH
-        + AmbientLightFloor() * visible_mass;
-#endif
+    raw_gi += WeightSkyAmbient(visible_sky, geometry_data.w) + AmbientLightFloor() * visible_mass;
     sample_sigma = 0.0;
 #else
     fallback = AmbientLight(fallback_normal, vec3(1.0), geometry_data.w);

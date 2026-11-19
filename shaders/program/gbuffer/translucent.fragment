@@ -11,7 +11,6 @@
 #include "/lib/core/render_scale.glsl"
 #include "/lib/geometry/fragment_position.glsl"
 #include "/lib/atmosphere/sky_environment.glsl"
-#include "/lib/cloud/shadow.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/lighting/lightmap.glsl"
 #include "/lib/lighting/brdf.glsl"
@@ -19,7 +18,7 @@
 #include "/lib/material/legacy.glsl"
 #include "/lib/material/translucent_surface.glsl"
 #include "/lib/raytrace/ssr.glsl"
-#include "/lib/shadow/filter.glsl"
+#include "/lib/shadow/forward_sampling.glsl"
 #include "/lib/water/fog.glsl"
 #include "/lib/water/ocean.glsl"
 #include "/lib/water/rain_ripples.glsl"
@@ -77,15 +76,7 @@ void main() {
     vec3 lambert_brdf;
     vec3 diffuse_reflectance;
     EvaluateBRDF(diffuse.rgb, mat, surface_normal_view, view_to_eye, ViewLightDir(), direct_lighting, lambert_brdf, diffuse_reflectance);
-#if defined(WORLD_NETHER)
-        float shadow = 0.0;
-#else
-        float shadow = Shadow2DFastBspline(shadowtex1, v_shadow_proj_pos, real_shadow_map_resolution,
-            (1.0 / real_shadow_map_resolution));
-#if defined(CLOUD_SHADOW_ACTIVE)
-        shadow *= CloudShadowTransmittance(ViewToWorldSpace(view_pos));
-#endif
-#endif
+        float shadow = SampleForwardShadowBspline(v_shadow_proj_pos, view_pos);
         float torch_light = BlockLightFromLm(v_texcoord.z);
         vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
                  + diffuse_reflectance * TORCH_LIGHT_COLOR * torch_light;
@@ -228,14 +219,7 @@ void main() {
     float sun_spec_mask = (history_hit && !trace_hit_sky) ? 0.0 : 1.0;
 
     // Single hardware-PCF shadow sample (no PCSS on water).
-#if defined(WORLD_NETHER)
-    float shadow = 0.0;
-#else
-    float shadow = texture(shadowtex1, v_shadow_proj_pos);
-#if defined(CLOUD_SHADOW_ACTIVE)
-    shadow *= CloudShadowTransmittance(ViewToWorldSpace(view_pos));
-#endif
-#endif
+    float shadow = SampleForwardShadowPCF(v_shadow_proj_pos, view_pos);
 
     vec3 view_to_eye = -view_dir;
 

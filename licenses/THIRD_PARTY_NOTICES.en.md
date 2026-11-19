@@ -86,10 +86,3 @@ Copyright (c) 2016 MJP. The full MIT license is retained in that file.
 ## 8. GT-VBGI screen-space GI (CC0 1.0)
 
 The screen-space visibility-bitmask GI in `shaders/program/deferred/recursive_gi.fragment` is ported from Mirko Salm's GT-VBGI reference implementation (Shadertoy: <https://www.shadertoy.com/view/XcdBWf>). That source is dual-licensed under CC0 1.0 Universal and the MIT License; this pack uses it under CC0 1.0 Universal: <https://creativecommons.org/publicdomain/zero/1.0/>
-
-## 9. Sundial Lite (GPL-3.0)
-
-`shaders/lib/third_party/sundial_lite/end_portal.glsl` is adapted from
-[Sundial Lite](https://github.com/GeForceLegend/Sundial-Lite),
-`shaders/programs/gbuffers/Textured.frag`.
-Copyright (C) 2026 GeForceLegend. Licensed under GNU GPL v3; see `LICENSE`.

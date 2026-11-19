@@ -14,11 +14,11 @@
 #include "/lib/geometry/fragment_position.glsl"
 #include "/lib/geometry/normal_clamp.glsl"
 #include "/lib/material/alpha_test.glsl"
+#if defined(PROGRAM_GBUFFERS_BLOCK)
+#include "/lib/material/end_portal.glsl"
+#endif
 #include "/lib/material/model.glsl"
 #include "/lib/material/opaque_surface.glsl"
-#if defined(PROGRAM_GBUFFERS_BLOCK)
-#include "/lib/third_party/sundial_lite/end_portal.glsl"
-#endif
 #if defined(RAIN_WETNESS_ACTIVE)
 #include "/lib/material/rain_wetness.glsl"
 #endif

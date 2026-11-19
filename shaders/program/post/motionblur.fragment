@@ -2,6 +2,7 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/core/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/color/dither.glsl"
@@ -18,29 +19,26 @@ bool IsOpaqueHand(ivec2 texel) {
     return scene_depth < 1.0 && material_id == 64;
 }
 
-vec3 PassthroughColor() {
-    vec3 scene = texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).xyz;
-#ifdef COLOR_DITHER
-    return JitterR11G11B10F(scene, gl_FragCoord.xy, COLOR_JITTER_SEED);
-#else
-    return scene;
-#endif
-}
-
 void main() {
-    // composite5 is MOTION_BLUR-gated in shaders.properties; TAA off is the only reachable fallback.
-#ifndef TAA
-    out_color = PassthroughColor();
-    return;
-#endif
     ivec2 tx = ivec2(gl_FragCoord.xy);
     vec2 texcoord = (vec2(tx) + 0.5) * u_view_pixel_size;
 
+#ifdef TAA
     vec3 encoded_motion = texelFetch(colortex0, tx, 0).rgb;
     // RG hold the motion magnitude, B two sign bits (bit 0 = X, bit 1 = Y); both TAA paths share this encoding.
     int motion_sign = int(encoded_motion.b + 0.5);
     vec2 velocity = encoded_motion.rg
         * vec2((motion_sign & 1) != 0 ? -1.0 : 1.0, (motion_sign & 2) != 0 ? -1.0 : 1.0);
+#else
+    // No TAA pass encodes motion; reproject the scene-grid center depth with the previous-frame
+    // matrices. Sky keeps the camera delta suppressed, matching the encoded path.
+    ivec2 sample_texel = clamp(ivec2((vec2(tx) + 0.5) * u_render_scale),
+        ivec2(0), ivec2(u_render_res) - 1);
+    float scene_depth = texelFetch(depthtex0, sample_texel, 0).r;
+    vec2 scene_uv = (vec2(sample_texel) + 0.5) * u_render_pixel_size;
+    vec3 previous_pos = ToPrevious(vec3(scene_uv, scene_depth), scene_depth < 1.0);
+    vec2 velocity = previous_pos.xy - scene_uv;
+#endif
     vec3 scene = texelFetch(colortex5, tx, 0).rgb;
 
     bool is_opaque_hand = IsOpaqueHand(tx);

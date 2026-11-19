@@ -5,7 +5,6 @@
 #include "/lib/contract/sky_light_data.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/lighting/virtual_lava_diffuse.glsl"
 
 // occupied = the trace's 32 equal-mass CDF sectors as eight 4-bit direction
 // groups; result reconstructs D_view = view_dir*x + ray_direction*y. Not unit.
@@ -47,9 +46,7 @@ vec2 SSGISkySliceMoment(uint occupied, float m, float angle_normal) {
 // epilogue (same rule as sky_l2_blocked in gtao). Caller: clamp the composed
 // RGB once to >= 0, no per-band clamp, no upper bound, no extra AO multiply.
 vec3 EvalSSGISkyFromMoment(float m, vec3 moment_world, vec3 l2_band) {
-    vec3 visible_l01 = PI * EvalSkyRadianceL01Moments(m, moment_world);
-    return visible_l01 + m * l2_band
-        + VirtualLavaDiffuseVisibleIrradiance(m, moment_world.y);
+    return PI * EvalSkyRadianceL01Moments(m, moment_world) + m * l2_band;
 }
 
 #endif // LIB_LIGHTING_SSGI_SKY_VISIBILITY_GLSL

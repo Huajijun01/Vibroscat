@@ -19,6 +19,11 @@ vec3 NetherEnvironmentTint() {
 
 const float NETHER_ENVIRONMENT_VERTICAL_SLOPE = 0.3;
 
+// Duration-weighted spatial mean of the vanilla lava_still animation, decoded
+// with the exact sRGB EOTF into linear Rec.709. Texture RGB is a color with an
+// arbitrary emission scale, not physical radiance.
+const vec3 NETHER_VIRTUAL_LAVA_COLOR = vec3(0.661770128, 0.110805415, 0.007526672);
+
 vec3 NetherEnvironmentBaseRadiance() {
     return NetherEnvironmentTint() * (NETHER_AMBIENT_STRENGTH / PI);
 }

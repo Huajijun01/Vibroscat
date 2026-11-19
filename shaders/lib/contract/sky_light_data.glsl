@@ -7,7 +7,9 @@
 //   sky_sh_*1 = (L20, L2yz, L2xz, L2xy)
 //   sky_sh_*2 = (L2(x^2-z^2), unused, unused, unused)
 // Overworld: upper-sky radiance plus a uniform Lambertian ground.
-// Nether: analytic L0/L1 environment with zero direct light. Raw coefficients; each
+// Nether: the analytic environment above the horizon plus the virtual lava sea
+// below it, projected exactly onto L0/L1, with zero direct light. Raw
+// coefficients; each
 // consumer applies its own kernel. Clouds break the sun-azimuth symmetry, so
 // L1x and the xz/xy terms stay nonzero. ground_light is direct sun/moon light
 // at the camera altitude, not the closure already in the SH coefficients.

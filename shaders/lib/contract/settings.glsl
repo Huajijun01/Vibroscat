@@ -338,10 +338,11 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 #define NETHER_FOG_DISTANCE_M 300.0 // [64.0 96.0 128.0 160.0 192.0 256.0 300.0 384.0]
 #define NETHER_BIOME_SATURATION 0.55 // [0.0 0.25 0.55 0.75 1.0]
 
-// Diffuse environment from a virtual lava plane below the world; ambient AO
-// and SSGI directional visibility control its contribution.
+// Lower-hemisphere environment radiance from a virtual lava sea, folded into
+// the Nether sky SH; ambient AO and SSGI directional visibility control its
+// contribution.
 #define NETHER_VIRTUAL_LAVA_DIFFUSE
-#define NETHER_VIRTUAL_LAVA_STRENGTH 1.0 // [0.0 0.125 0.25 0.5 0.75 1.0 1.5 2.0 3.0 4.0]
+#define NETHER_VIRTUAL_LAVA_STRENGTH 1.0 // [1.0 1.5 2.0 3.0 4.0]
 
 // 11. DERIVED STATE - internal pass toggles computed from the options above
 

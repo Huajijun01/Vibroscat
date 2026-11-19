@@ -21,8 +21,8 @@ float PlantMapConfidence(vec3 shadow_clip, vec3 view_pos) {
 }
 
 float PlantDistantPrior(float skylight) {
-    float sky = saturate(skylight);
-    return sky * sky;
+    // float sky = saturate(skylight);
+    return skylight * skylight;
 }
 
 // Depth-only projected ray: one initial tissue segment, then external shelter.

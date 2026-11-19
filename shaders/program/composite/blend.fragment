@@ -110,30 +110,43 @@ void main() {
     vec4 refraction_data = texelFetch(colortex2, tx, 0);
     bool is_water = refraction_data.a > 0.99;
 
-#if defined(WORLD_OVERWORLD)
+#if defined(WORLD_OVERWORLD) && defined(CLOUD_LAYERS_ACTIVE)
     CloudLayer cloud_foreground;
     CloudLayer cloud_background;
-#if defined(VOLUMETRIC_CLOUDS) || defined(CIRRUS)
     float opaque_depth = texelFetch(depthtex1, tx, 0).r;
     float interface_km = is_sky ? 0.0
         : length(NDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0))) * 0.001;
     float cloud_end_km = is_water && !is_sky && isEyeInWater != 1
         ? interface_km : CLOUD_LAYER_NO_DISTANCE;
-    CloudLayer volumetric_layer;
     CloudLayer cirrus_layer;
+#if defined(VOLUMETRIC_CLOUDS)
+    CloudLayer volumetric_layer;
+#endif
     if (is_sky) {
-        SceneCloudLayers(tx, texcoord, 1.0, CLOUD_LAYER_NO_DISTANCE, true, volumetric_layer, cirrus_layer);
+        SceneCloudLayers(tx, texcoord, 1.0, CLOUD_LAYER_NO_DISTANCE, true,
+#if defined(VOLUMETRIC_CLOUDS)
+            volumetric_layer,
+#endif
+            cirrus_layer);
         cloud_foreground = EmptyCloudLayer();
+#if defined(VOLUMETRIC_CLOUDS)
         cloud_background = volumetric_layer.distance_km < cirrus_layer.distance_km
             ? CloudLayerOver(volumetric_layer, cirrus_layer) : CloudLayerOver(cirrus_layer, volumetric_layer);
-    } else {
-        SceneCloudLayers(tx, texcoord, opaque_depth, cloud_end_km, false, volumetric_layer, cirrus_layer);
-        SplitSceneCloudLayers(volumetric_layer, cirrus_layer, interface_km, cloud_foreground, cloud_background);
-    }
 #else
-    cloud_foreground = EmptyCloudLayer();
-    cloud_background = EmptyCloudLayer();
+        cloud_background = cirrus_layer;
 #endif
+    } else {
+        SceneCloudLayers(tx, texcoord, opaque_depth, cloud_end_km, false,
+#if defined(VOLUMETRIC_CLOUDS)
+            volumetric_layer,
+#endif
+            cirrus_layer);
+        SplitSceneCloudLayers(
+#if defined(VOLUMETRIC_CLOUDS)
+            volumetric_layer,
+#endif
+            cirrus_layer, interface_km, cloud_foreground, cloud_background);
+    }
 #endif
 
     // The water-fog input group is consumed only by the water-surface and
@@ -210,13 +223,13 @@ void main() {
             comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf, vec3(1.0),
                 caustic_surface_fade_y, CAUSTIC_PLANE_Y, WorldLightDir(), water_path_per_metre);
             }
-#if defined(WORLD_OVERWORLD)
+#if defined(WORLD_OVERWORLD) && defined(CLOUD_LAYERS_ACTIVE)
             comp_color = ApplyCloudLayer(cloud_background, comp_color);
 #endif
             comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
             FastWaterFogRender(comp_color, view_len0, fast_fog_radiance);
         } else {
-#if defined(WORLD_OVERWORLD)
+#if defined(WORLD_OVERWORLD) && defined(CLOUD_LAYERS_ACTIVE)
             comp_color = ApplyCloudLayer(cloud_background, comp_color);
 #endif
             comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
@@ -225,7 +238,7 @@ void main() {
         color = comp_color;
     } else {
         color = scene_color;
-#if defined(WORLD_OVERWORLD)
+#if defined(WORLD_OVERWORLD) && defined(CLOUD_LAYERS_ACTIVE)
         color = ApplyCloudLayer(cloud_background, color);
 #endif
         if (isEyeInWater == 1) {
@@ -234,7 +247,7 @@ void main() {
         color = color * (1.0 - trans_color.a) + trans_color.rgb;
     }
 
-#if defined(WORLD_OVERWORLD)
+#if defined(WORLD_OVERWORLD) && defined(CLOUD_LAYERS_ACTIVE)
     if (isEyeInWater != 1) {
 #if defined(BOUNDARY_FOG)
         if (isEyeInWater == 0) {

@@ -45,7 +45,9 @@ void main() {
     float shadow = 0.0;
 #else
     float shadow = texture(shadowtex1, v_shadow_proj_pos);
+#if defined(CLOUD_SHADOW_ACTIVE)
     shadow *= CloudShadowTransmittance(ViewToWorldSpace(view_pos));
+#endif
 #endif
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col

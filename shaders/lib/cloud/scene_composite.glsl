@@ -11,21 +11,32 @@
 #include "/lib/cloud/geometry.glsl"
 #include "/lib/cloud/signal.glsl"
 
+#if defined(CLOUD_LAYERS_ACTIVE)
+
 // Opaque endpoints and transparent interfaces use radial ray distance in km.
 // Sky rays read the cloud history directly; ground rays must prove the shell
 // reachable first, mirroring the composite-entry resolve's write gate, so
 // the colortex8 fetch happens only where a valid frame can exist.
 void SceneCloudLayers(ivec2 tx, vec2 uv, float opaque_depth, float cloud_end_km, bool sky_ray,
-    out CloudLayer volumetric_layer, out CloudLayer cirrus_layer
+#if defined(VOLUMETRIC_CLOUDS)
+    out CloudLayer volumetric_layer,
+#endif
+    out CloudLayer cirrus_layer
 ) {
-    volumetric_layer = EmptyCloudLayer();
     cirrus_layer = EmptyCloudLayer();
+#if defined(VOLUMETRIC_CLOUDS)
+    volumetric_layer = EmptyCloudLayer();
+#endif
     float opaque_end_km = CLOUD_LAYER_NO_DISTANCE;
+#if defined(VOLUMETRIC_CLOUDS)
     float volumetric_end_km = cloud_end_km;
+#endif
     if (opaque_depth < 1.0) {
         opaque_end_km = length(NDCToView(vec3(uv * 2.0 - 1.0, opaque_depth * 2.0 - 1.0))) * 0.001;
+#if defined(VOLUMETRIC_CLOUDS)
         float stored_end_km = unpackHalf2x16(packHalf2x16(vec2(opaque_end_km, 0.0))).x;
         volumetric_end_km = min(volumetric_end_km, stored_end_km);
+#endif
     }
     float visible_end_km = min(opaque_end_km, cloud_end_km);
     float lowest_cloud_radius_km = ATM_PLANET_R + CLOUD_BASE_ALTITUDE;
@@ -38,11 +49,11 @@ void SceneCloudLayers(ivec2 tx, vec2 uv, float opaque_depth, float cloud_end_km,
     vec3 view_dir = normalize(mat3(gbufferModelViewInverse)
         * NDCToView(vec3(uv * 2.0 - 1.0, 1.0)));
     vec3 camera_pos = AtmosphereCameraPosition();
+#if defined(VOLUMETRIC_CLOUDS)
     CloudSignal signal = CloudSignal(vec2(0.0), 1.0);
     vec3 surface_pos = vec3(0.0);
     float surface_distance_km = CLOUD_LAYER_NO_DISTANCE;
     bool volume_visible = false;
-#ifdef VOLUMETRIC_CLOUDS
     bool shell_visible = sky_ray;
     if (!sky_ray) {
         float shell_entry_km;
@@ -70,26 +81,40 @@ void SceneCloudLayers(ivec2 tx, vec2 uv, float opaque_depth, float cloud_end_km,
     }
 #endif
 #ifdef CIRRUS
-    if (!volume_visible) {
+#if defined(VOLUMETRIC_CLOUDS)
+    if (!volume_visible)
+#endif
+    {
         float cirrus_near_km;
         float cirrus_far_km;
         if (!RayIntersectSphere(camera_pos, view_dir, CIRRUS_RADIUS_KM, cirrus_near_km, cirrus_far_km)) return;
         float cirrus_entry_km = cirrus_near_km > 0.0 ? cirrus_near_km : cirrus_far_km;
         if (cirrus_entry_km <= 0.0 || cirrus_entry_km > visible_end_km) return;
     }
-#else
+#elif defined(VOLUMETRIC_CLOUDS)
     if (signal.transmittance >= 0.99999) return;
 #endif
     vec3 clear_sky = SampleClearSkyInscatterLod0(view_dir);
     vec4 view_transmittance = vec4(1.0);
     bool view_transmittance_cached = false;
-    BuildCloudLayers(view_dir, clear_sky, signal, surface_pos, surface_distance_km, visible_end_km,
-        volumetric_layer, cirrus_layer, view_transmittance, view_transmittance_cached);
+    BuildCloudLayers(view_dir, clear_sky,
+#if defined(VOLUMETRIC_CLOUDS)
+        signal, surface_pos, surface_distance_km,
+#endif
+        visible_end_km, cirrus_layer,
+#if defined(VOLUMETRIC_CLOUDS)
+        volumetric_layer,
+#endif
+        view_transmittance, view_transmittance_cached);
 }
 
-void SplitSceneCloudLayers(CloudLayer volumetric_layer, CloudLayer cirrus_layer,
-    float interface_km, out CloudLayer foreground, out CloudLayer background
+void SplitSceneCloudLayers(
+#if defined(VOLUMETRIC_CLOUDS)
+    CloudLayer volumetric_layer,
+#endif
+    CloudLayer cirrus_layer, float interface_km, out CloudLayer foreground, out CloudLayer background
 ) {
+#if defined(VOLUMETRIC_CLOUDS)
     CloudLayer near_layer = volumetric_layer.distance_km < cirrus_layer.distance_km
         ? volumetric_layer : cirrus_layer;
     CloudLayer far_layer = volumetric_layer.distance_km < cirrus_layer.distance_km
@@ -100,6 +125,14 @@ void SplitSceneCloudLayers(CloudLayer volumetric_layer, CloudLayer cirrus_layer,
     else background = near_layer;
     if (far_layer.distance_km <= interface_km) foreground = CloudLayerOver(foreground, far_layer);
     else background = CloudLayerOver(background, far_layer);
+#else
+    foreground = EmptyCloudLayer();
+    background = EmptyCloudLayer();
+    if (cirrus_layer.distance_km <= interface_km) foreground = cirrus_layer;
+    else background = cirrus_layer;
+#endif
 }
+
+#endif // defined(CLOUD_LAYERS_ACTIVE)
 
 #endif // LIB_CLOUD_SCENE_COMPOSITE_GLSL

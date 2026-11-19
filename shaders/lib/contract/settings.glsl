@@ -439,6 +439,16 @@ const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
 #define EPIPOLAR_ACTIVE
 #endif
 
+// Direct-light cloud shadows exist only with a compiled volumetric layer.
+#if defined(WORLD_OVERWORLD) && defined(VOLUMETRIC_CLOUDS) && defined(CLOUD_SHADOWS)
+#define CLOUD_SHADOW_ACTIVE
+#endif
+
+// Any compiled cloud layer; the screen cloud compositor and its consumers gate on it.
+#if defined(VOLUMETRIC_CLOUDS) || defined(CIRRUS)
+#define CLOUD_LAYERS_ACTIVE
+#endif
+
 // Standalone AO exists only without GI; guards stay numeric because
 // AO_MODE/GI_MODE are enum options.
 #if AO_MODE == 1 && ACTIVE_GI_MODE == 0

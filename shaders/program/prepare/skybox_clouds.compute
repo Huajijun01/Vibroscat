@@ -90,11 +90,11 @@ void main() {
         vec4 cloud_view_transmittance = vec4(1.0);
         bool cloud_view_transmittance_cached = false;
 
+        vec3 cloud_transmittance = vec3(1.0);
+#ifdef VOLUMETRIC_CLOUDS
         CloudSignal cloud_signal = CloudSignal(vec2(0.0), 1.0);
         vec3 surface_position = vec3(0.0);
         float cloud_entry = 1.0e9;
-        vec3 cloud_transmittance = vec3(1.0);
-#ifdef VOLUMETRIC_CLOUDS
         float cloud_exit = 0.0;
         bool cloud_visible = CloudShellInterval(
             camera_atmosphere_pos,
@@ -121,13 +121,14 @@ void main() {
             cloud_entry = 1.0e9;
         }
 #endif
-#if defined(VOLUMETRIC_CLOUDS) || defined(CIRRUS)
+#if defined(CLOUD_LAYERS_ACTIVE)
         sky_color = RenderCloudLayers(
             view_dir,
             sky_color,
+#if defined(VOLUMETRIC_CLOUDS)
             cloud_signal,
             surface_position,
-            cloud_entry,
+#endif
             cloud_transmittance,
             cloud_view_transmittance,
             cloud_view_transmittance_cached

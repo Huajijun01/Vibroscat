@@ -154,9 +154,14 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         scatter = SHADOW_SSS_TRANSMISSION * material.diffuse_weight
             * (tissue_scatter + backlight_sheen * sheen_tint);
     }
+#if defined(CLOUD_SHADOW_ACTIVE)
     float cloud_shadow = CloudShadowTransmittance(world_pos);
     caustic_brdf = reflected * cloud_shadow;
     vec3 color = (reflected + scatter) * ground_light.rgb * cloud_shadow;
+#else
+    caustic_brdf = reflected;
+    vec3 color = (reflected + scatter) * ground_light.rgb;
+#endif
     return color + albedo * material.emission * OPAQUE_PBR_EMISSION_SCALE;
 }
 
@@ -279,9 +284,14 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         }
     }
     // Underwater caustics consume reflected light only, including GGX.
+#if defined(CLOUD_SHADOW_ACTIVE)
     float cloud_shadow = CloudShadowTransmittance(world_pos);
     caustic_brdf = reflected * cloud_shadow;
     vec3 color = (reflected + transmitted) * ground_light.rgb * cloud_shadow;
+#else
+    caustic_brdf = reflected;
+    vec3 color = (reflected + transmitted) * ground_light.rgb;
+#endif
     return color + albedo * material.emission * OPAQUE_PBR_EMISSION_SCALE;
 }
 

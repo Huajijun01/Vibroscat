@@ -114,10 +114,7 @@ vec3 GatherRSM(vec3 receiver_world, vec3 receiver_view, vec3 normal_world,
             sample_coverage * sample_coverage, sample_luminance * sample_coverage);
     }
 
-    // Cloud penumbra is much wider than RSM_RADIUS: apply its transmission
-    // once, outside the VPL integral.
-    float cloud_shadow = CloudShadowTransmittance(receiver_world);
-    vec3 irradiance = sum_irradiance / rsm_sample_count * cloud_shadow;
+    vec3 irradiance = sum_irradiance / rsm_sample_count;
     float mean_coverage = sum_coverage / rsm_sample_count;
     // AO belongs to the uncovered environment, not the transported bounce; the
     // directional-sky fallback already includes its occlusion and floor.
@@ -132,10 +129,15 @@ vec3 GatherRSM(vec3 receiver_world, vec3 receiver_view, vec3 normal_world,
     // The same coverage samples drive bounce radiance and the SH term; include
     // their covariance.
     vec3 moments = transport_moments * rsm_inv_sample_count;
-    // Bounce and cross moments share the cloud transmission; coverage and sky
-    // stay independent.
+#if defined(CLOUD_SHADOW_ACTIVE)
+    // Cloud penumbra is much wider than RSM_RADIUS: apply its transmission
+    // once, outside the VPL integral. Bounce and cross moments share the cloud
+    // transmission; coverage and sky stay independent.
+    float cloud_shadow = CloudShadowTransmittance(receiver_world);
+    irradiance *= cloud_shadow;
     moments.x *= cloud_shadow * cloud_shadow;
     moments.z *= cloud_shadow;
+#endif
     float sky_luminance = Luminance(uncovered_sky);
     float mean_transport = Luminance(irradiance) - sky_luminance * mean_coverage;
     float transport_variance = max(moments.x + sky_luminance * sky_luminance * moments.y

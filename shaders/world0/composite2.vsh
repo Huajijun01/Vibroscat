@@ -1,3 +1,3 @@
 #version 430 compatibility
 #define WORLD_OVERWORLD
-#include "/program/deferred/air_fog.vertex"
+#include "/program/composite/air_fog.vertex"

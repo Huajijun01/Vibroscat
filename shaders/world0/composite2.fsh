@@ -1,3 +1,3 @@
 #version 430 compatibility
 #define WORLD_OVERWORLD
-#include "/program/deferred/air_fog.fragment"
+#include "/program/composite/air_fog.fragment"

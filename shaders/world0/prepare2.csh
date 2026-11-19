@@ -1,3 +1,3 @@
 #version 430 compatibility
 #define WORLD_OVERWORLD
-#include "/program/sky/sky_spherical_harmonics.compute"
+#include "/program/prepare/sky_spherical_harmonics.compute"

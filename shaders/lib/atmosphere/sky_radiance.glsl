@@ -12,18 +12,30 @@
 
 const float ATM_NUM_STEPS = 32.0;
 
+// The bake's light frame, not world-space lighting: the End key is the native shadow
+// light pinned to the bake frame's +Z axis; the Overworld uses the host LUT frame.
+vec3 AtmosphereBakeLightDir() {
+#if defined(WORLD_END)
+    return vec3(0.0, WorldLightDir().y,
+        sqrt(max(1.0 - WorldLightDir().y * WorldLightDir().y, 0.0)));
+#else
+    return u_sky_lut_sun_dir;
+#endif
+}
+
+float AtmosphereBakeCameraLightDot(vec3 camera_pos, vec3 bake_light_dir) {
+#if defined(WORLD_END)
+    return dot(camera_pos, bake_light_dir);
+#else
+    return u_cam_sun_dot;
+#endif
+}
+
 // Uses this frame's pinned atmosphere camera and LUT-aligned sun direction.
 vec4 ComputeSkyRadiance(vec3 view_dir) {
     vec3 camera_pos = AtmosphereCameraPosition();
-#if defined(WORLD_END)
-    // End key: the native shadow light pinned to the bake frame's +Z axis.
-    vec3 sun_dir = vec3(0.0, WorldLightDir().y,
-        sqrt(max(1.0 - WorldLightDir().y * WorldLightDir().y, 0.0)));
-    float cam_sun_dot = dot(camera_pos, sun_dir);
-#else
-    vec3 sun_dir = u_sky_lut_sun_dir;
-    float cam_sun_dot = u_cam_sun_dot;
-#endif
+    vec3 sun_dir = AtmosphereBakeLightDir();
+    float cam_sun_dot = AtmosphereBakeCameraLightDot(camera_pos, sun_dir);
     float t0, t1;
     if (!RayIntersectSphere(camera_pos, view_dir, ATM_ATMO_R, t0, t1)) return vec4(0.0);
 

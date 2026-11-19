@@ -6,22 +6,15 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/celestial.glsl"
 #include "/lib/atmosphere/end_frame.glsl"
-#include "/lib/atmosphere/sky_lut.glsl"
 #include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
 
 // Camera-to-space transmittance; the End table is indexed by elevation only.
 vec4 EndViewTransmittance(vec3 world_dir) {
-    float radius_km = ATM_PLANET_R + EndCameraAltitudeKm();
+    float radius_km = AtmosphereCameraRadiusKm();
     float horizon = -acos(ATM_PLANET_R / radius_km);
     return asin(world_dir.y) <= horizon ? vec4(0.0)
         : SampleTransmittance(utex_end_transmittance, radius_km, radius_km * radius_km, world_dir.y);
-}
-
-// Per-frame sky-view LUT in-scatter; the table is relative-azimuth indexed, so the
-// world-frame key direction addresses it directly.
-vec3 EndSkyInscatter(vec3 world_dir) {
-    return textureLod(usam_skylut, SkyLUTUV(world_dir, WorldLightDir()), 0.0).rgb;
 }
 
 // World direction into the baked panorama's labeling: the elevation alignment

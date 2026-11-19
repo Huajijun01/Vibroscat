@@ -32,7 +32,7 @@ void SceneCloudLayers(ivec2 tx, vec2 uv, float opaque_depth, float cloud_end_km,
 #if !defined(VOLUMETRIC_CLOUDS) && defined(CIRRUS)
     lowest_cloud_radius_km = CIRRUS_BOTTOM_RADIUS_KM;
 #endif
-    float nearest_cloud_distance_km = max(lowest_cloud_radius_km - u_camera_radius_km, 0.0);
+    float nearest_cloud_distance_km = max(lowest_cloud_radius_km - AtmosphereCameraRadiusKm(), 0.0);
     if (visible_end_km <= nearest_cloud_distance_km) return;
 
     vec3 view_dir = normalize(mat3(gbufferModelViewInverse)
@@ -80,7 +80,7 @@ void SceneCloudLayers(ivec2 tx, vec2 uv, float opaque_depth, float cloud_end_km,
 #else
     if (signal.transmittance >= 0.99999) return;
 #endif
-    vec3 clear_sky = textureLod(usam_skylut, SkyLUTUV(view_dir, u_world_sun_dir), 0.0).rgb;
+    vec3 clear_sky = SampleClearSkyInscatterLod0(view_dir);
     vec4 view_transmittance = vec4(1.0);
     bool view_transmittance_cached = false;
     BuildCloudLayers(view_dir, clear_sky, signal, surface_pos, surface_distance_km, visible_end_km,

@@ -64,17 +64,9 @@ uniform float u_water_wetness_gain;   // 1 - wetness * 0.6
 uniform float u_eye_sky_access;       // SkyLightFromLm(eyeBrightness.y / 240)
 uniform vec3 u_view_light_dir;        // gbufferModelView * u_world_light_dir; read via ViewLightDir()
 uniform vec3 u_view_sun_dir;          // gbufferModelView * u_world_sun_dir
-#if defined(WORLD_END)
-#define u_shadow_light_dir vec3(0.0, 0.0, 1.0)
-#else
 uniform vec3 u_shadow_light_dir;      // shadowModelView * u_world_light_dir
-#endif
 uniform vec3 u_world_moon_dir;        // -u_world_sun_dir
-#if defined(WORLD_END)
-#define u_light_disc_radius SHADOW_SUN_ANGULAR_RADIUS
-#else
 uniform float u_light_disc_radius;    // sun or moon disc radius
-#endif
 uniform float u_star_night_fade;
 uniform float u_wetness_weight;       // u_fast_wetness * u_rain_biome
 uniform float u_rain_weight;          // rainStrength * u_rain_biome
@@ -223,6 +215,25 @@ vec3 ViewLightDir() {
     return mat3(gbufferModelView) * END_LIGHT_DIR;
 #else
     return u_view_light_dir;
+#endif
+}
+
+// Toward-light direction in shadow-view space; the End shadow basis is rebuilt on the
+// fixed light, so its key is the basis +Z axis rather than the host-driven uniform.
+vec3 ShadowLightDir() {
+#if defined(WORLD_END)
+    return vec3(0.0, 0.0, 1.0);
+#else
+    return u_shadow_light_dir;
+#endif
+}
+
+// Apparent angular radius in radians of the shadow-casting disc.
+float LightDiscRadius() {
+#if defined(WORLD_END)
+    return SHADOW_SUN_ANGULAR_RADIUS;
+#else
+    return u_light_disc_radius;
 #endif
 }
 

@@ -24,14 +24,13 @@ flat in int v_epipolar_pole_in_screen;
 #include "/lib/atmosphere/air_fog.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/boundary_fog.glsl"
-#if defined(WORLD_END)
-#include "/lib/atmosphere/end_sky.glsl"
+#if !defined(WORLD_OVERWORLD)
+#include "/lib/atmosphere/sky_background.glsl"
 #endif
 #if defined(WORLD_NETHER)
 #include "/lib/atmosphere/nether_medium.glsl"
 #endif
 #include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/atmosphere/sky_lut.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/lighting/lightmap.glsl"
 #include "/lib/scattering/phase.glsl"
@@ -55,14 +54,7 @@ vec3 ApplyBoundaryFog(vec3 scene, vec3 world_pos, vec3 world_dir, float scene_de
         float radius, out float boundary_amount) {
     boundary_amount = BoundaryFogAmount(world_pos, world_dir, scene_depth, radius);
     if (boundary_amount > 0.0) {
-#if defined(WORLD_NETHER)
-        vec3 boundary_color = NetherFogRadiance();
-#else
-        vec4 view_transmittance = EndViewTransmittance(world_dir);
-        vec3 boundary_color = max(EndSkyInscatter(world_dir)
-            + RenderEndStarMap(world_dir, view_transmittance), vec3(0.0));
-#endif
-        scene = mix(scene, boundary_color, boundary_amount);
+        scene = mix(scene, SampleSkyBackground(world_dir), boundary_amount);
     }
     return scene;
 }

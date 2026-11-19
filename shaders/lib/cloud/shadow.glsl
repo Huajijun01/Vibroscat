@@ -3,6 +3,7 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/cloud/density.glsl"
 
 // Sines of 5 and 18 degrees; the flat column fades out before its projected footprint becomes unbounded.
@@ -14,7 +15,7 @@ const float CLOUD_SHADOW_COLUMN_HEIGHT = 0.3;
 float CloudShadowTransmittance(vec3 world_pos) {
 #if defined(WORLD_OVERWORLD) && defined(VOLUMETRIC_CLOUDS) && defined(CLOUD_SHADOWS)
     float sun_elevation = u_world_sun_dir.y;
-    float altitude_km = u_cam_altitude + world_pos.y * 0.001;
+    float altitude_km = AtmosphereCameraAltitudeKm() + world_pos.y * 0.001;
     if (sun_elevation <= CLOUD_SHADOW_FADE_LOW || altitude_km >= CLOUD_TOP_ALTITUDE) return 1.0;
 
     float column_base_km = max(altitude_km, CLOUD_BASE_ALTITUDE);

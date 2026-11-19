@@ -54,7 +54,7 @@ void BuildCloudLayers(vec3 view_dir, vec3 sky_color, CloudSignal volumetric_sign
     CirrusLayerSample cirrus = CirrusLayerSample(vec3(0.0), 1.0, vec3(0.0), CLOUD_LAYER_NO_DISTANCE);
 #ifdef CIRRUS
     bool cirrus_occluded = volumetric_transmittance <= CLOUD_LAYER_OPAQUE_TRANSMITTANCE
-        && u_camera_radius_km < CIRRUS_BOTTOM_RADIUS_KM
+        && AtmosphereCameraRadiusKm() < CIRRUS_BOTTOM_RADIUS_KM
         && ATM_PLANET_R + CLOUD_TOP_ALTITUDE < CIRRUS_BOTTOM_RADIUS_KM;
     if (!cirrus_occluded) cirrus = RenderCirrusLayer(view_dir, sky_color, cirrus_end_km);
 #endif
@@ -90,11 +90,12 @@ void BuildCloudLayers(vec3 view_dir, vec3 sky_color, CloudSignal volumetric_sign
 #endif
 
     bool ground_hit = PlanetHorizonOccluded(AtmosphereCameraPosition(),
-        u_camera_radius_sq, view_dir, ATM_PLANET_R2);
+        AtmosphereCameraRadiusSquaredKm2(), view_dir, ATM_PLANET_R2);
     vec4 camera_transmittance = view_transmittance;
     if (ground_hit || !view_transmittance_cached) {
         camera_transmittance = SampleTransmittance(utex_tslut,
-            u_camera_radius_km, u_camera_radius_sq, ground_hit ? -view_dir.y : view_dir.y);
+            AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(),
+            ground_hit ? -view_dir.y : view_dir.y);
     }
     view_transmittance = camera_transmittance;
     view_transmittance_cached = !ground_hit;

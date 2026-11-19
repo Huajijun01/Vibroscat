@@ -49,7 +49,7 @@ void main() {
     vec3 normal_shadow = normalize(v_normal_shadow);
     vec3 reflectance = EvaluateDiffuseReflectance(linear_albedo, material.f0, material.diffuse_weight);
     // Back-facing surfaces do not reflect the directional source toward a VPL.
-    reflectance *= float(dot(normal_shadow, u_shadow_light_dir) > 0.0);
+    reflectance *= float(dot(normal_shadow, ShadowLightDir()) > 0.0);
     out_color = EncodeRSMSource(reflectance, normal_shadow);
 #elif defined(PROGRAM_SHADOW_WATER) && GI_MODE == 2
     out_color = vec4(0.0);

@@ -29,12 +29,27 @@ vec2 SkyLUTUV(vec3 view_dir, vec3 sun_dir, float horizon_theta) {
     return vec2(u * SKY_LUT_RCP_W, v * SKY_LUT_RCP_H);
 }
 
-vec2 SkyLUTUV(vec3 view_dir, vec3 sun_dir) {
+// Reference direction the LUT is baked against; the bake (sky.compute) and every
+// reader must address it through this same contract and horizon.
+vec3 SkyLutReferenceWorldDir() {
 #if defined(WORLD_END)
-    return SkyLUTUV(view_dir, sun_dir, EndSkyLutHorizonTheta());
+    return WorldLightDir();
 #else
-    return SkyLUTUV(view_dir, sun_dir, u_sky_lut_horizon_theta);
+    return u_world_sun_dir;
 #endif
+}
+
+vec2 SkyLutLookupUV(vec3 direction_world) {
+    return SkyLUTUV(direction_world, SkyLutReferenceWorldDir(), AtmosphereSkyLutHorizonTheta());
+}
+
+// Clear-air in-scatter only; requires an atmosphere LUT producer, never call in Nether.
+vec3 SampleClearSkyInscatter(vec3 direction_world) {
+    return texture(usam_skylut, SkyLutLookupUV(direction_world)).rgb;
+}
+
+vec3 SampleClearSkyInscatterLod0(vec3 direction_world) {
+    return textureLod(usam_skylut, SkyLutLookupUV(direction_world), 0.0).rgb;
 }
 
 #endif // LIB_ATMOSPHERE_SKY_LUT_GLSL

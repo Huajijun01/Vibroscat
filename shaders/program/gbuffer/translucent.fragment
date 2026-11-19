@@ -254,7 +254,7 @@ void main() {
 
     vec3 sun_specular = vec3(0.0);
     if (ndotl > 1e-4) {
-        float ndoth2 = GetNdotHSquared(ndotl, ndotv, ldotv, u_light_disc_radius);
+        float ndoth2 = GetNdotHSquared(ndotl, ndotv, ldotv, LightDiscRadius());
         sun_specular = DistributionGGXNdotH2(ndoth2, sun_roughness)
                * VisibilitySmithGGXCorrelated(ndotv, ndotl, sun_roughness)
                * sun_fresnel;

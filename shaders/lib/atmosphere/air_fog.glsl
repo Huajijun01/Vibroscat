@@ -49,7 +49,7 @@ AirFogDensityProfile AirFogProfile() {
 
 AirFogMedium AirFogReferenceMedium() {
 #if defined(WORLD_END)
-    AtmosphereMedia reference = AtmosphereMediaAt(ATM_PLANET_R + EndCameraAltitudeKm());
+    AtmosphereMedia reference = AtmosphereMediaAt(AtmosphereCameraRadiusKm());
 #else
     AtmosphereMedia reference = AtmosphereMediaAt(ATM_PLANET_R + 0.2 + AIR_FOG_REFERENCE_HEIGHT_M * 0.001);
 #endif

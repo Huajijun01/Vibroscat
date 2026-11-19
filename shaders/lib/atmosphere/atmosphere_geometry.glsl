@@ -20,18 +20,43 @@ const float ATM_RCP_H = 1.0 / ATM_H;
 const float ATM_ATMO_MINUS_P = ATM_ATMO_R - ATM_PLANET_R;
 
 // The embedded response spans 0.1 to 100 km; the void retains the surface profile.
-float EndCameraAltitudeKm() {
+float AtmosphereCameraAltitudeKm() {
+#if defined(WORLD_END)
     return clamp(0.1 + cameraPosition.y * 0.001, 0.1, 100.0);
+#else
+    return u_cam_altitude;
+#endif
 }
 
-float EndSkyLutHorizonTheta() {
-    return asin(ATM_PLANET_R / (ATM_PLANET_R + EndCameraAltitudeKm())) - PI * 0.5;
+float AtmosphereCameraRadiusKm() {
+#if defined(WORLD_END)
+    return ATM_PLANET_R + AtmosphereCameraAltitudeKm();
+#else
+    return u_camera_radius_km;
+#endif
+}
+
+float AtmosphereCameraRadiusSquaredKm2() {
+#if defined(WORLD_END)
+    float radius_km = AtmosphereCameraRadiusKm();
+    return radius_km * radius_km;
+#else
+    return u_camera_radius_sq;
+#endif
+}
+
+float AtmosphereSkyLutHorizonTheta() {
+#if defined(WORLD_END)
+    return asin(ATM_PLANET_R / AtmosphereCameraRadiusKm()) - PI * 0.5;
+#else
+    return u_sky_lut_horizon_theta;
+#endif
 }
 
 // Atmosphere kilometer space: planet-centered, +Y up, |pos| = ATM_PLANET_R + camera altitude.
 vec3 AtmosphereCameraPosition() {
 #if defined(WORLD_END)
-    return vec3(0.0, ATM_PLANET_R + EndCameraAltitudeKm(), 0.0);
+    return vec3(0.0, AtmosphereCameraRadiusKm(), 0.0);
 #else
     return u_atmosphere_camera_pos;
 #endif

@@ -51,7 +51,7 @@ void main() {
         // World-frame equal-area mapping, matching SkyRadianceUV.
         vec3 world_dir = vec3(cy * cos(phi), mu, cy * sin(phi));
         vec4 view_transmittance = EndViewTransmittance(world_dir);
-        vec3 radiance = max(EndSkyInscatter(world_dir)
+        vec3 radiance = max(SampleClearSkyInscatterLod0(world_dir)
             + RenderEndStarMapGlow(world_dir, view_transmittance), vec3(0.0));
         imageStore(uimg_sky_radiance, texel, vec4(radiance, 1.0));
     }
@@ -85,10 +85,7 @@ void main() {
         float phi = (float(texel.x) + 0.5) / float(SKY_RADIANCE_LUT_SIZE) * TAU - PI;
         vec3 view_dir = vec3(cos_theta * cos(phi), mu, cos_theta * sin(phi));
 
-        vec3 sky_color = texture(usam_skylut, SkyLUTUV(
-            view_dir,
-            u_world_sun_dir
-        )).rgb;
+        vec3 sky_color = SampleClearSkyInscatter(view_dir);
 
         vec4 cloud_view_transmittance = vec4(1.0);
         bool cloud_view_transmittance_cached = false;
@@ -143,7 +140,7 @@ void main() {
             if (!celestial_context.horizon_occluded) {
                 if (!cloud_view_transmittance_cached) {
                     cloud_view_transmittance = SampleTransmittance(utex_tslut,
-                        u_camera_radius_km, u_camera_radius_sq, view_dir.y);
+                        AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(), view_dir.y);
                 }
                 sky_color += RenderMilkyWayGlow(view_dir, cloud_view_transmittance,
                     celestial_context) * cloud_transmittance;

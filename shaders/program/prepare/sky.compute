@@ -20,11 +20,7 @@ void main() {
     float phi = (float(id.x) / float(SKY_LUT_W - 1) - 0.5) * PI;
     float y   = float(id.y) + 0.5;
     float theta;
-#if defined(WORLD_END)
-    float horizon_theta = EndSkyLutHorizonTheta();
-#else
-    float horizon_theta = u_sky_lut_horizon_theta;
-#endif
+    float horizon_theta = AtmosphereSkyLutHorizonTheta();
 
     if (y >= float(SKY_LUT_GND)) {
         float t = (y - float(SKY_LUT_GND)) / float(SKY_LUT_SKY - 1);

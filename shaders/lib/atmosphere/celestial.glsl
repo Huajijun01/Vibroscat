@@ -132,7 +132,7 @@ CelestialContext CelestialContextFor(vec3 view_dir) {
     context.sun_dir = u_world_sun_dir;
     context.camera_pos = AtmosphereCameraPosition();
     // Same +y pin as AtmosphereCameraPosition: the radius is R + altitude.
-    context.camera_r2 = u_camera_radius_sq;
+    context.camera_r2 = AtmosphereCameraRadiusSquaredKm2();
     context.horizon_occluded = PlanetHorizonOccluded(context.camera_pos,
         context.camera_r2, view_dir, ATM_PLANET_R2);
     return context;

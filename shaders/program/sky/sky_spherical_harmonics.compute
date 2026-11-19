@@ -9,7 +9,7 @@
 #include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
 
-// End coefficients use the environment sky frame; other dimensions use world axes.
+// Coefficients integrate in the environment LUT's world axes in every dimension.
 // The Overworld lower hemisphere closes with a Lambertian ground.
 #define SH_ROW_STRIPES 2
 #define SH_WORKGROUP_THREADS (SKY_RADIANCE_LUT_SIZE * SH_ROW_STRIPES)
@@ -95,8 +95,7 @@ void main() {
         float radius_km = ATM_PLANET_R + EndCameraAltitudeKm();
         vec4 trans = SampleTransmittance(utex_end_transmittance, radius_km, radius_km * radius_km,
             WorldLightDir().y);
-        vec3 ground_color = SpectralToLinearSRGBWhiteBalanced(trans * ATM_SOLAR) * ATM_EXPOSURE;
-        ground_light = vec4(ground_color * (END_RADIANCE_SCALE * END_LIGHT_INTENSITY), 0.0);
+        ground_light = vec4(SpectralToLinearSRGB(trans * ATM_SOLAR), 0.0);
 #else
         // ground_light uses the camera altitude, not a sea-level plane: direct
         // color reddens less as the player climbs.

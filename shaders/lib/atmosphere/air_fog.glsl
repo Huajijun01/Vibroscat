@@ -6,7 +6,6 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/end_frame.glsl"
 #include "/lib/atmosphere/media.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/atmosphere/spectral.glsl"
@@ -153,9 +152,6 @@ AirFogIntegral IntegrateAirFogScattering(AirFogDensityProfile profile, AirFogMed
 
 // SH phase moments: Rayleigh (1,0,0.1), HG (1,g,g^2); surface irradiance uses different moments.
 AirFogSource AirFogSkySource(vec3 world_dir) {
-#if defined(WORLD_END)
-    world_dir = WorldToEndSkyFrame(world_dir);
-#endif
     vec3 basis_l1 = SH_Y1 * world_dir.yzx;
     vec4 basis_l2 = vec4(SH_Y20 * (3.0 * world_dir.y * world_dir.y - 1.0),
         SH_Y21 * world_dir.y * world_dir.z, SH_Y21 * world_dir.x * world_dir.z,
@@ -177,22 +173,13 @@ AirFogSource AirFogSkySource(vec3 world_dir) {
 AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile profile,
         AirFogMedium medium, vec3 visibility) {
     AirFogIntegral integral = IntegrateAirFogScattering(profile, medium, world_dir.y, length_m);
-#if defined(WORLD_END)
-    vec3 ray_rgb = integral.scattering_ray;
-    vec3 mie_rgb = integral.scattering_mie;
-#else
     vec3 ray_rgb = integral.scattering_ray * AIR_FOG_INTENSITY;
     vec3 mie_rgb = integral.scattering_mie * AIR_FOG_INTENSITY;
-#endif
     float cos_theta = dot(world_dir, WorldLightDir());
     vec3 direct = (ray_rgb * PhaseRayleigh(cos_theta)
         + mie_rgb * PhaseHenyeyGreensteinTripleLobe(cos_theta, AIRFOG_MIE_PHASE)) * ground_light.rgb * visibility;
     AirFogSource sky = AirFogSkySource(world_dir);
-#if defined(WORLD_END)
-    vec3 ambient = ray_rgb * sky.ray + mie_rgb * sky.mie;
-#else
     vec3 ambient = (ray_rgb * sky.ray + mie_rgb * sky.mie) * AIR_FOG_SKY_STRENGTH;
-#endif
     return AirFogResult(integral.transmittance, direct + ambient);
 }
 

@@ -7,7 +7,6 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/atmosphere/end_frame.glsl"
 #include "/lib/lighting/virtual_lava_diffuse.glsl"
 
 const float SH_Y0  = 0.282095;
@@ -23,9 +22,6 @@ const float SH_A2 = 0.785398;
 
 // Unnormalized world-space direction moment and scalar mass; no SH_A convolution.
 vec3 EvalSkyRadianceL01Moments(float mass, vec3 direction_moment_world) {
-#if defined(WORLD_END)
-    direction_moment_world = WorldToEndSkyFrame(direction_moment_world);
-#endif
     vec4 basis = vec4(SH_Y0 * mass, SH_Y1 * direction_moment_world.yzx);
     return vec3(dot(sky_sh_r0, basis), dot(sky_sh_g0, basis), dot(sky_sh_b0, basis));
 }
@@ -35,9 +31,6 @@ vec3 EvalSkyRadianceL01Moments(float mass, vec3 direction_moment_world) {
 vec3 EvalSkyRadiance(vec3 direction, float perceptual_roughness) {
     if (dot(direction, direction) < 1e-8) return vec3(0.0);
     vec3 unit_direction = normalize(direction);
-#if defined(WORLD_END)
-    unit_direction = WorldToEndSkyFrame(unit_direction);
-#endif
     float roughness_squared = max(perceptual_roughness * perceptual_roughness, 1e-3);
     float phong_exponent = max(2.0 / roughness_squared - 2.0, 0.0);
     float sh_l1_weight = (phong_exponent + 1.0) / (phong_exponent + 2.0);
@@ -74,12 +67,8 @@ vec3 EvalSkyRadiance(vec3 direction) {
     return EvalSkyRadiance(direction, 0.0);
 }
 
-// End coefficients use the environment sky frame; other dimensions use world axes.
-// All nine terms contribute to the irradiance.
+// Coefficients are world-frame in every dimension; all nine terms contribute.
 vec3 EvalSkyLight(vec3 normal_world) {
-#if defined(WORLD_END)
-    normal_world = WorldToEndSkyFrame(normal_world);
-#endif
     float basis_y1 = SH_Y1 * normal_world.y;
     float basis_y2 = SH_Y1 * normal_world.z;
     float basis_y3 = SH_Y1 * normal_world.x;
@@ -103,9 +92,6 @@ vec3 EvalSkyLight(vec3 normal_world) {
 // L2 band alone for the directional sky-visibility path, scaled by the cosine-weighted blocked
 // fraction. No clamp here; the receiver clamps the composed result once.
 vec3 EvalSkyLightL2(vec3 normal_world) {
-#if defined(WORLD_END)
-    normal_world = WorldToEndSkyFrame(normal_world);
-#endif
     float basis_y20 = SH_Y20 * (3.0 * normal_world.y * normal_world.y - 1.0);
     float y2yz = SH_Y21 * normal_world.y * normal_world.z;
     float y2xz = SH_Y21 * normal_world.x * normal_world.z;

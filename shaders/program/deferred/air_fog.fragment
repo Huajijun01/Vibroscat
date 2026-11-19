@@ -58,7 +58,9 @@ vec3 ApplyBoundaryFog(vec3 scene, vec3 world_pos, vec3 world_dir, float scene_de
 #if defined(WORLD_NETHER)
         vec3 boundary_color = NetherFogRadiance();
 #else
-        vec3 boundary_color = RenderEndSky(world_dir);
+        vec4 view_transmittance = EndViewTransmittance(world_dir);
+        vec3 boundary_color = max(EndSkyInscatter(world_dir)
+            + RenderEndStarMap(world_dir, view_transmittance), vec3(0.0));
 #endif
         scene = mix(scene, boundary_color, boundary_amount);
     }
@@ -135,7 +137,7 @@ void main() {
     out_fog_transmittance *= 1.0 - boundary_amount;
 #endif
 #endif
-#elif defined(WORLD_END) || defined(AIR_FOG)
+#elif defined(AIR_FOG)
     float distance_m = length(world_pos - EyePositionWorldSpace());
     float length_m = AirFogSegmentLength(distance_m, far);
     vec3 visibility = vec3(1.0);

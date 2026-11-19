@@ -22,11 +22,8 @@ const float SUN_GLOW_RADIUS  = 0.03;    // ~1.0 deg soft falloff
 const float MOON_DISC_RADIUS = 0.00436; // ~0.25 deg
 const float MOON_GLOW_RADIUS = 0.012;
 
-#define END_SKY_INTENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] End panorama radiance gain.
-#define END_LIGHT_INTENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] End directional irradiance gain.
-
-// Common scene-radiance calibration for the End panorama and its derived light.
-const float END_RADIANCE_SCALE = 64.0;
+#define END_SKY_INTENSITY 12.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 4.0 6.0 8.0 10.0 12.0 16.0 24.0] End panorama radiance gain.
+#define END_SKY_DRIFT_SPEED 0.7 // [0.0 0.05 0.1 0.2 0.3 0.5 0.7 1.0 2.0] End panorama drift speed (deg/s) around the fixed light axis.
 
 // 2. CLOUDS - Cloud layers (volumetric + cirrus)
 

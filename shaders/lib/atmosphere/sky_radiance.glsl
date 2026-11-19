@@ -84,15 +84,16 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
         AtmosphereMedia media = AtmosphereMediaAt(r_mid);
 
         float mu_mid = (cam_sun_dot + t_mid * cos_vs) / r_mid;
+#if defined(WORLD_END)
+        vec4 trans_mid = SampleTransmittance(utex_end_transmittance, r_lut, r2_lut, mu_mid);
+        vec4 ms_mid = SampleMultiScatter(utex_end_mslut, r_mid, mu_mid);
+#else
         // Fetch order deliberate: mslut between the tslut fetches (mirrored-mu driver note in cirrus.glsl).
         vec2 tslut_uv;
         vec2 tslut_uv_moon;
         GetTransmittanceLUTUVPair(r_lut, r2_lut, mu_mid, tslut_uv, tslut_uv_moon);
         // u > 1: planet-occluded light; clamp-to-edge would read the mu = -1 corner cell (SampleTransmittance contract).
         vec4 trans_mid = tslut_uv.x <= 1.0 ? textureLod(utex_tslut, tslut_uv, 0.0) : vec4(0.0);
-#if defined(WORLD_END)
-        vec4 ms_mid = SampleMultiScatter(utex_end_mslut, r_mid, mu_mid);
-#else
         vec4 ms_mid = SampleMultiScatter(utex_mslut, r_mid, mu_mid);
         vec4 ts_moon_mid = tslut_uv_moon.x <= 1.0 ? textureLod(utex_tslut, tslut_uv_moon, 0.0) : vec4(0.0);
 #endif

@@ -16,10 +16,12 @@ struct AtmosphereMedia {
 };
 
 #if defined(WORLD_END)
-const vec4 END_RAYLEIGH_KM_INV = vec4(0.123652992858, 0.0749504048498, 0.0448066745961, 0.0284054229944);
-const vec4 END_DUST_EXTINCTION_KM_INV = vec4(0.857142857143, 0.825, 0.788571428571, 0.748571428571);
-const vec4 END_DUST_SCATTERING_KM_INV = vec4(0.220653061224, 0.258121875, 0.29627755102, 0.332900408163);
-const vec4 END_GAS_ABSORPTION_KM_INV = vec4(0.00373626373626, 0.00480769230769, 0.0186813186813, 0.0571428571429);
+const float END_GAS_SCALE_H_KM = 4.4;
+const float END_DUST_SCALE_H_KM = 2.0;
+const vec4 END_RAYLEIGH_KM_INV = vec4(0.110051163644, 0.0667058603163, 0.0398779403905, 0.0252808264650);
+const vec4 END_DUST_EXTINCTION_KM_INV = vec4(0.48, 0.462, 0.4416, 0.4192);
+const vec4 END_DUST_SCATTERING_KM_INV = vec4(0.123565714285, 0.14454825, 0.165915428571, 0.186424228571);
+const vec4 END_GAS_ABSORPTION_KM_INV = vec4(0.00332527472527, 0.00427884615384, 0.0166263736264, 0.0508571428572);
 const vec4 ATM_GROUND_ALBEDO = vec4(0.37855829347, 0.548243832072, 0.930696007855, 0.21600792184);
 const HenyeyGreensteinTripleLobe END_DUST_PHASE = HenyeyGreensteinTripleLobe(0.8, 0.45, 0.5, 0.45, 0.3, 0.10);
 
@@ -29,8 +31,8 @@ float AtmMiePhase(float cos_theta) {
 
 AtmosphereMedia AtmosphereMediaAt(float radius_km) {
     float height_km = radius_km - ATM_PLANET_R;
-    float gas = exp(-height_km / 7.8);
-    float dust = exp(-height_km / 1.5);
+    float gas = exp(-height_km / END_GAS_SCALE_H_KM);
+    float dust = exp(-height_km / END_DUST_SCALE_H_KM);
     AtmosphereMedia media;
     media.sigma_s_ray = END_RAYLEIGH_KM_INV * gas;
     media.sigma_s_mie = END_DUST_SCATTERING_KM_INV * dust;

@@ -48,8 +48,11 @@ void main() {
         float mu = SKY_RADIANCE_LUT_ROW_CENTER(texel.y);
         float cy = sqrt(saturate(1.0 - mu * mu));
         float phi = (float(texel.x) + 0.5) / float(SKY_RADIANCE_LUT_SIZE) * TAU - PI;
-        vec3 light_dir = vec3(cy * cos(phi), mu, cy * sin(phi));
-        vec3 radiance = RenderEndSkyFrame(light_dir, true);
+        // World-frame equal-area mapping, matching SkyRadianceUV.
+        vec3 world_dir = vec3(cy * cos(phi), mu, cy * sin(phi));
+        vec4 view_transmittance = EndViewTransmittance(world_dir);
+        vec3 radiance = max(EndSkyInscatter(world_dir)
+            + RenderEndStarMapGlow(world_dir, view_transmittance), vec3(0.0));
         imageStore(uimg_sky_radiance, texel, vec4(radiance, 1.0));
     }
 }

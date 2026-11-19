@@ -11,6 +11,13 @@
 // written here, so do not respell it.
 #define SKY_RADIANCE_LUT_ROW_CENTER(i) (2.0 * ((float(i) + 0.5) / float(SKY_RADIANCE_LUT_SIZE)) - 1.0)
 
+vec3 SkyRadianceDirection(ivec2 texel) {
+    float mu = SKY_RADIANCE_LUT_ROW_CENTER(texel.y);
+    float radius = sqrt(saturate(1.0 - mu * mu));
+    float phi = (float(texel.x) + 0.5) / float(SKY_RADIANCE_LUT_SIZE) * TAU - PI;
+    return vec3(radius * cos(phi), mu, radius * sin(phi));
+}
+
 // Inverse of the bake mapping: world +X at u = 0.5, zenith at v = 1.
 vec2 SkyRadianceUV(vec3 dir) {
     // fract() folds the seam onto u = 0; with CLAMP sampling the wrap is seamless.

@@ -62,11 +62,15 @@ layout(early_fragment_tests) in;
 void main() {
     // Derivatives are gathered before any discard or divergent return: a 2x2 quad can straddle primitives.
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-    vec3 surface_view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
-    vec3 position_dx = dFdx(surface_view_pos);
-    vec3 position_dy = dFdy(surface_view_pos);
-    vec2 uv_dx = dFdx(v_texcoord);
-    vec2 uv_dy = dFdy(v_texcoord);
+    vec3 view_ray = ReconstructGbufferViewRay(gl_FragCoord.xy);
+    float reciprocal_w = gl_FragCoord.w;
+    vec3 surface_view_pos = view_ray / reciprocal_w;
+    vec3 homogeneous_surface = vec3(reciprocal_w, v_texcoord * reciprocal_w);
+    vec2 ray_pixel_step = 2.0 * u_render_pixel_size
+        * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
+    vec3 plane_x = dFdx(homogeneous_surface) / ray_pixel_step.x;
+    vec3 plane_y = dFdy(homogeneous_surface) / ray_pixel_step.y;
+    vec3 plane_z = view_ray.x * plane_x + view_ray.y * plane_y - homogeneous_surface;
 #endif
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
@@ -111,9 +115,8 @@ void main() {
 #endif
 
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-    // face_sign restores the primitive's intrinsic facing; the view rotation preserves unit length, so no re-normalize after the transform.
     float face_sign = gl_FrontFacing ? 1.0 : -1.0;
-    vec3 normal_view = face_sign * normalize(cross(position_dx, position_dy));
+    vec3 normal_view = -face_sign * normalize(vec3(plane_x.x, plane_y.x, plane_z.x));
     vec3 geo_normal_world = mat3(gbufferModelViewInverse) * normal_view;
 #elif defined(PROGRAM_GBUFFERS_PARTICLES)
     // Camera-facing sprites: the mesh normal points at the eye and no atlas covers them; world up keeps deferred lighting consistent.
@@ -123,20 +126,18 @@ void main() {
 #endif
     vec3 w_normal = geo_normal_world;
 #ifndef PROGRAM_GBUFFERS_PARTICLES
-    // Iris binds a 1x1 fallback without a normal atlas; tangent-space maps need at_tangent.
+    // Iris binds a 1x1 fallback without a normal atlas.
     vec3 normal_tex = vec3(0.5, 0.5, 1.0);
     bool has_normal_texture = any(notEqual(textureSize(normals, 0), ivec2(1)));
     if (has_normal_texture) normal_tex = texture(normals, v_texcoord).rgb;
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     if (has_normal_texture) {
-        // Tangent basis from the position/UV Jacobians, sign-only: matches the host bitangent
-        // convention (B = cross(T, N) * handedness) and preserves mirrored and rotated UV layouts.
-        float uv_det = uv_dx.x * uv_dy.y - uv_dx.y * uv_dx.x;
-        float uv_sign = sign(uv_det);
-        vec3 tangent_view = normalize(position_dx * uv_dy.y
-            - position_dy * uv_dx.y) * uv_sign;
-        float tangent_handedness = -face_sign * uv_sign;
-        vec3 bitangent_view = cross(tangent_view, normal_view) * tangent_handedness;
+        vec3 u_plane = vec3(plane_x.y, plane_y.y, plane_z.y);
+        vec3 v_plane = vec3(plane_x.z, plane_y.z, plane_z.z);
+        vec3 tangent_view = normalize(cross(v_plane, normal_view));
+        float uv_sign = sign(dot(u_plane, tangent_view));
+        tangent_view *= uv_sign;
+        vec3 bitangent_view = cross(normal_view, tangent_view) * uv_sign;
         vec3 ts_normal = DecodeMaterialNormal(normal_tex);
         vec3 shading_normal_view = tangent_view * ts_normal.x
             + bitangent_view * ts_normal.y + normal_view * ts_normal.z;

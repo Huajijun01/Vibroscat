@@ -62,9 +62,7 @@ void main() {
     );
 #endif
     vec2 uv = sample_pos * u_render_pixel_size;
-    vec3 view_dir = normalize(
-        mat3(gbufferModelViewInverse) * NDCToView(vec3(uv * 2.0 - 1.0, 1.0))
-    );
+    vec3 view_dir = WorldRayFromScreenUV(uv);
 
     // Sky pixels keep the no-cloud sentinel as the interval end: no opaque
     // surface to trace up to.

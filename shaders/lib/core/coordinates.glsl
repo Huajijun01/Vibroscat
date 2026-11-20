@@ -39,6 +39,10 @@ vec3 NDCToView(vec3 ndc) {
     return NDCToViewSparse(ndc.xy, ndc.z);
 }
 
+vec3 WorldRayFromScreenUV(vec2 uv) {
+    return normalize(mat3(gbufferModelViewInverse) * NDCToView(vec3(uv * 2.0 - 1.0, 1.0)));
+}
+
 vec3 ViewToNDC(vec3 view_pos) {
     vec3 clip = vec3(
         gbufferProjection[0][0] * view_pos.x,

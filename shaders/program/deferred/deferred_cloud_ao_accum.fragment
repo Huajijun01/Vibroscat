@@ -26,8 +26,7 @@ void main() {
     float scene_depth = texelFetch(depthtex1, tx, 0).r;
 
 #ifdef VOLUMETRIC_CLOUDS
-    vec3 view_dir = normalize(mat3(gbufferModelViewInverse)
-        * NDCToView(vec3(uv * 2.0 - 1.0, 1.0)));
+    vec3 view_dir = WorldRayFromScreenUV(uv);
     vec3 camera_atmosphere_pos = AtmosphereCameraPosition();
     float cloud_entry;
     float cloud_exit;

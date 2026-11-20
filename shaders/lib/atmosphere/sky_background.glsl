@@ -44,8 +44,7 @@ vec3 SampleSkyBackgroundAtPixel(ivec2 texel) {
     return NetherFogRadiance();
 #else
     vec2 uv = (vec2(texel) + 0.5) * u_render_pixel_size;
-    vec3 direction_world = normalize(mat3(gbufferModelViewInverse)
-        * NDCToView(vec3(uv * 2.0 - 1.0, 1.0)));
+    vec3 direction_world = WorldRayFromScreenUV(uv);
     return SampleSkyBackground(direction_world);
 #endif
 }

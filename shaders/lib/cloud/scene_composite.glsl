@@ -46,8 +46,7 @@ void SceneCloudLayers(ivec2 tx, vec2 uv, float opaque_depth, float cloud_end_km,
     float nearest_cloud_distance_km = max(lowest_cloud_radius_km - AtmosphereCameraRadiusKm(), 0.0);
     if (visible_end_km <= nearest_cloud_distance_km) return;
 
-    vec3 view_dir = normalize(mat3(gbufferModelViewInverse)
-        * NDCToView(vec3(uv * 2.0 - 1.0, 1.0)));
+    vec3 view_dir = WorldRayFromScreenUV(uv);
     vec3 camera_pos = AtmosphereCameraPosition();
 #if defined(VOLUMETRIC_CLOUDS)
     CloudSignal signal = CloudSignal(vec2(0.0), 1.0);

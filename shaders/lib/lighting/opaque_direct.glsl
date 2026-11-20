@@ -218,12 +218,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         map_confidence = plant_receiver ? PlantMapConfidence(shadow_clip, view_pos) : shadow_coverage;
         if (map_confidence > 1.0e-3) {
             vec2 depth_gradient = ShadowReceiverGradient(geo_normal);
-#ifdef SHADOW_PCSS
-            map_visibility = ShadowFilterPCSS(shadow_proj, shadow_clip, depth_gradient,
-                stbn_dither, plant_receiver, ndotl, plant_receiver ? PlantShadowFootprint(material_id) : 0.0);
-#else
             map_visibility = ShadowFilterHardwarePCF(shadow_proj, shadow_clip, depth_gradient);
-#endif
         }
         shadow_occlusion = mix(plant_receiver ? plant_prior : 1.0, map_visibility, map_confidence);
     }

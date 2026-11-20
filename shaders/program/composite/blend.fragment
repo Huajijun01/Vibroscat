@@ -179,7 +179,11 @@ void main() {
         vec3 view_pos1 = vec3(0.0);
 
         if (is_water) {
+#if defined(WORLD_OVERWORLD) && defined(CLOUD_LAYERS_ACTIVE)
+            float frag_depth1 = opaque_depth;
+#else
             float frag_depth1 = texelFetch(depthtex1, tx, 0).x;
+#endif
             view_pos1 = NDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth1 * 2.0 - 1.0));
             // Rebuild the UNORM16 perturbation from its low/high bytes before the swizzle and 0.25-scale decode.
             vec3 surface_data = UnpackTranslucentSurface(refraction_data.rgb,

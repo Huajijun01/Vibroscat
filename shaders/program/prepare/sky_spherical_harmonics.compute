@@ -51,7 +51,7 @@ void main() {
         else weight = SH_Y22 * cy * cy;
         row_weight[gl_LocalInvocationIndex] = weight;
     }
-    float phi = (float(gl_LocalInvocationID.x) + 0.5) / float(SKY_RADIANCE_LUT_SIZE) * TAU - PI;
+    float phi = SkyRadianceColumnAzimuth(float(gl_LocalInvocationID.x));
     float cs = cos(phi);
     float sn = sin(phi);
     float col_weight = 1.0;

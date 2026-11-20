@@ -11,10 +11,15 @@
 // written here, so do not respell it.
 #define SKY_RADIANCE_LUT_ROW_CENTER(i) (2.0 * ((float(i) + 0.5) / float(SKY_RADIANCE_LUT_SIZE)) - 1.0)
 
+// Column-center azimuth in radians, shared by the bake and the SH pass.
+float SkyRadianceColumnAzimuth(float column) {
+    return (column + 0.5) / float(SKY_RADIANCE_LUT_SIZE) * TAU - PI;
+}
+
 vec3 SkyRadianceDirection(ivec2 texel) {
     float mu = SKY_RADIANCE_LUT_ROW_CENTER(texel.y);
     float radius = sqrt(saturate(1.0 - mu * mu));
-    float phi = (float(texel.x) + 0.5) / float(SKY_RADIANCE_LUT_SIZE) * TAU - PI;
+    float phi = SkyRadianceColumnAzimuth(float(texel.x));
     return vec3(radius * cos(phi), mu, radius * sin(phi));
 }
 

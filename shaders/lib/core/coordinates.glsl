@@ -185,12 +185,7 @@ vec3 ProjectToShadowClip(vec3 world_pos) {
 
 // Clip output is bit-identical to ProjectToShadowClip.
 void ProjectToShadowPair(vec3 world_pos, out vec3 shadow_proj, out vec3 shadow_clip) {
-    vec3 view_pos = WorldToShadowView(world_pos);
-
-    vec3 clip_pos;
-    clip_pos.x = shadowProjection[0].x * view_pos.x + shadowProjection[3].x;
-    clip_pos.y = shadowProjection[1].y * view_pos.y + shadowProjection[3].y;
-    clip_pos.z = shadowProjection[2].z * view_pos.z + shadowProjection[3].z;
+    vec3 clip_pos = ProjectToShadowClip(world_pos);
     shadow_clip = clip_pos;
 
     vec2 distort_factor = GetDistortFactor(clip_pos.xy);

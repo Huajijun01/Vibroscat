@@ -14,9 +14,7 @@
 #if defined(CLOUD_LAYERS_ACTIVE)
 
 // Opaque endpoints and transparent interfaces use radial ray distance in km.
-// Sky rays read the cloud history directly; ground rays must prove the shell
-// reachable first, mirroring the composite-entry resolve's write gate, so
-// the colortex8 fetch happens only where a valid frame can exist.
+// Ground rays clip the resolved cloud interval against the final scene endpoints before fetching history.
 void SceneCloudLayers(ivec2 tx, vec2 uv, float opaque_depth, float cloud_end_km, bool sky_ray,
 #if defined(VOLUMETRIC_CLOUDS)
     out CloudLayer volumetric_layer,
@@ -63,7 +61,7 @@ void SceneCloudLayers(ivec2 tx, vec2 uv, float opaque_depth, float cloud_end_km,
             shell_visible = shell_entry_km > 0.0;
         }
         if (shell_visible) {
-            shell_visible = min(shell_exit_km, volumetric_end_km) > shell_entry_km + 1.0e-5;
+            shell_visible = volumetric_end_km > shell_entry_km + 1.0e-5;
         }
     }
     if (shell_visible) {
@@ -113,7 +111,7 @@ void SplitSceneCloudLayers(
 #endif
     CloudLayer cirrus_layer, float interface_km, out CloudLayer foreground, out CloudLayer background
 ) {
-#if defined(VOLUMETRIC_CLOUDS)
+#if defined(VOLUMETRIC_CLOUDS) && defined(CIRRUS)
     CloudLayer near_layer = volumetric_layer.distance_km < cirrus_layer.distance_km
         ? volumetric_layer : cirrus_layer;
     CloudLayer far_layer = volumetric_layer.distance_km < cirrus_layer.distance_km
@@ -127,8 +125,13 @@ void SplitSceneCloudLayers(
 #else
     foreground = EmptyCloudLayer();
     background = EmptyCloudLayer();
-    if (cirrus_layer.distance_km <= interface_km) foreground = cirrus_layer;
-    else background = cirrus_layer;
+#if defined(VOLUMETRIC_CLOUDS)
+    CloudLayer layer = volumetric_layer;
+#else
+    CloudLayer layer = cirrus_layer;
+#endif
+    if (layer.distance_km <= interface_km) foreground = layer;
+    else background = layer;
 #endif
 }
 

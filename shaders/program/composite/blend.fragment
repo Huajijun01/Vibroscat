@@ -131,9 +131,11 @@ void main() {
 #endif
             cirrus_layer);
         cloud_foreground = EmptyCloudLayer();
-#if defined(VOLUMETRIC_CLOUDS)
+#if defined(VOLUMETRIC_CLOUDS) && defined(CIRRUS)
         cloud_background = volumetric_layer.distance_km < cirrus_layer.distance_km
             ? CloudLayerOver(volumetric_layer, cirrus_layer) : CloudLayerOver(cirrus_layer, volumetric_layer);
+#elif defined(VOLUMETRIC_CLOUDS)
+        cloud_background = volumetric_layer;
 #else
         cloud_background = cirrus_layer;
 #endif

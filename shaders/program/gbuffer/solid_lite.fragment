@@ -28,7 +28,7 @@ void main() {
     DiscardBelowAlphaTest(albedo.a, 0.001);
     albedo *= v_color;
 
-    vec3 base_color = ToLinear(albedo.rgb);
+    vec3 base_color = DecodeSRGBToScene(albedo.rgb);
     // World up in view space: a literal (0,1,0) would be screen up and flip lighting with camera pitch.
     vec3 surface_normal_view = normalize(gbufferModelView[1].xyz);
     vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);

@@ -156,9 +156,9 @@ vec3 StarMapDirection(vec3 view_dir, vec3 sun_dir) {
 // The decoded map's luma stays below ~0.5, so the luminance-keyed gain caps near 4x.
 vec3 StarMapGrade(vec3 star_color) {
     star_color = pow(star_color, vec3(STAR_MAP_CONTRAST));
-    star_color *= exp2(Luminance(star_color) * STAR_MAP_BRIGHT_BOOST);
+    star_color *= exp2(Rec709Luminance(star_color) * STAR_MAP_BRIGHT_BOOST);
 
-    float lum = Luminance(star_color);
+    float lum = Rec709Luminance(star_color);
     return star_color * (min(lum, 6.0) / max(lum, 0.001));
 }
 
@@ -173,9 +173,9 @@ vec3 RenderStarMap(vec3 view_dir, vec4 view_transmittance, CelestialContext cont
 
     vec3 star_color = LogLuv32ToLinear(SampleStarMapFastBicubic(utex_starmap, StarMapEquirectUV(rd)));
 
-    star_color = StarMapGrade(star_color);
+    star_color = LINEAR_REC709_TO_REC2020 * StarMapGrade(star_color);
 
-    vec3 transmittance = TransmittanceToLinearSRGB(view_transmittance, vec4(1.0));
+    vec3 transmittance = TransmittanceToLinearRec2020(view_transmittance, vec4(1.0));
 
     return star_color * transmittance * u_star_night_fade * STAR_MAP_INTENSITY;
 }
@@ -189,8 +189,8 @@ vec3 RenderMilkyWayGlow(vec3 view_dir, vec4 view_transmittance, CelestialContext
 
     vec2 uv = StarMapEquirectUV(StarMapDirection(view_dir, context.sun_dir));
     vec3 glow_color = LogLuv32ToLinear(SampleStarMapLowresBspline(utex_starmap_lowres, uv));
-    return StarMapGrade(glow_color)
-        * TransmittanceToLinearSRGB(view_transmittance, vec4(1.0))
+    return LINEAR_REC709_TO_REC2020 * StarMapGrade(glow_color)
+        * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0))
         * u_star_night_fade * STAR_MAP_INTENSITY;
 }
 
@@ -220,7 +220,7 @@ vec3 RenderCelestialDiscs(vec3 view_dir, vec3 sky_color, vec4 view_transmittance
             * CelestialAngularMask(moon_cos, MOON_DISC_RADIUS, MOON_GLOW_RADIUS);
     }
 
-    return sky_color + contribution * SRGB_WHITE_BALANCE;
+    return sky_color + LINEAR_REC709_TO_REC2020 * (contribution * SRGB_WHITE_BALANCE);
 }
 
 #endif // LIB_ATMOSPHERE_CELESTIAL_GLSL

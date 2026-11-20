@@ -54,12 +54,12 @@ AirFogMedium AirFogReferenceMedium() {
     AtmosphereMedia reference = AtmosphereMediaAt(ATM_PLANET_R + 0.2 + AIR_FOG_REFERENCE_HEIGHT_M * 0.001);
 #endif
     // Convert coefficients to RGB before Beer-Lambert, never exp(-tau): the radiance matrix is not multiplicative.
-    vec3 white = SpectralToLinearSRGB(vec4(1.0));
+    vec3 white = SpectralToLinearRec2020(vec4(1.0));
     // Coefficients sit far below 1, so the saturates only scrub signed-conversion artifacts.
-    vec3 ray = saturate(SpectralToLinearSRGB(reference.sigma_s_ray * 0.001) / white);
-    vec3 mie = saturate(SpectralToLinearSRGB(reference.sigma_s_mie * 0.001) / white);
+    vec3 ray = saturate(SpectralToLinearRec2020(reference.sigma_s_ray * 0.001) / white);
+    vec3 mie = saturate(SpectralToLinearRec2020(reference.sigma_s_mie * 0.001) / white);
     vec4 absorption_spectral = reference.sigma_t - reference.sigma_s_ray - reference.sigma_s_mie;
-    vec3 absorption = saturate(SpectralToLinearSRGB(absorption_spectral * 0.001) / white);
+    vec3 absorption = saturate(SpectralToLinearRec2020(absorption_spectral * 0.001) / white);
     return AirFogMedium(ray + mie + absorption, ray, mie,
         dot(reference.sigma_s_mie, vec4(0.25)) * 0.001);
 }

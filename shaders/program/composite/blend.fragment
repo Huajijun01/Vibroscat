@@ -15,6 +15,7 @@
 #include "/lib/cloud/scene_composite.glsl"
 #endif
 #include "/lib/color/dither.glsl"
+#include "/lib/color/spaces.glsl"
 #include "/lib/material/translucent_surface.glsl"
 #include "/lib/water/caustic_coordinates.glsl"
 #include "/lib/water/fog.glsl"
@@ -89,7 +90,8 @@ vec3 CausticLightContribution(vec3 world_pos, vec3 brdf, vec3 transmission, floa
     vec3 attenuation = WaterAbsorptionTransmittance(path_m);
     // Fade gates only the delta: the base direct light must not black out at zero path.
     float fade = smoothstep(0.0, CAUSTIC_FADE_DEPTH, path_m);
-    return brdf * ground_light.rgb * attenuation
+    vec3 local_light = LINEAR_REC2020_TO_REC709 * (brdf * ground_light.rgb);
+    return LINEAR_REC709_TO_REC2020 * (local_light * attenuation)
         * (1.0 + delta * fade)
         * transmission * step(0.01, light_dir.y);
 }

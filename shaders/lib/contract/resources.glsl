@@ -6,28 +6,32 @@
 // Buffer map plus the Iris format/clear directives for every attachment.
 // shaders.properties carries the customTexture formats and blend state, not these.
 //
-//   colortex0   R11F_G11F_B10F   deferred1 writes direct RGB + emission to the
-//                                non-selected side (sky discards); the pass flip
-//                                promotes it; deferred5 writes completed color;
-//                                with CAS, composite21 writes the tonemapped display color
+//   colortex0   R11F_G11F_B10F   deferred1 writes direct RGB + emission (scene
+//                                Rec.2020) to the non-selected side (sky discards);
+//                                the pass flip promotes it; deferred5 writes
+//                                completed scene Rec.2020 color; with CAS,
+//                                composite21 writes the tonemapped display-linear
+//                                Rec.709 color
 //   colortex1   RGBA8            GBuffer: albedo sRGB / materialID
 //   colortex2   RGBA8            Translucent RGB UNORM16 low bytes/flag,
 //                                paired with colortex1 high bytes/material ID
 //   colortex3   R11F_G11F_B10F   Unblurred demodulated reflection mean, direct RGB
+//                                in scene basis
 //   colortex4   RGBA8            Main: geometric world normal RG + lightmap BA;
-//                                alt: weather sheet, selected after deferred5
-//   colortex5   R11F_G11F_B10F   Persistent scene history H; deferred1 writes the
-//                                caustic BRDF to W (suppressed flip, geometry texels
-//                                only); composite flips expose W then H; optional SSR mips only on H.
+//                                alt: weather sheet (scene RGB), selected after deferred5
+//   colortex5   R11F_G11F_B10F   Persistent scene history H (scene RGB); deferred1
+//                                writes the caustic BRDF to W (suppressed flip,
+//                                geometry texels only); composite flips expose W
+//                                then H; optional SSR mips only on H.
 //   colortex6   RGBA16UI         SSR depth16/rough8/selector8/unused8/age5/state3/
 //                                log-variance16; no historical normal or M
 //   colortex7   RG16             Half-res AO history: R packs AO10/age6;
 //                                G stores squared-depth FP16 bits; deferred4 flip
 //   colortex8   RGBA16F          Cloud history frame (primary, sky, T, distance),
 //                                sky and visible opaque-bounded rays; composite1 relights
-//   shadowcolor0 RGBA8           RSM: RGB565 reflectance (RG), oct8 shadow-view normal (BA)
-//   colortex9   RGB16F           Half-res unblurred temporal GI irradiance,
-//                                including uncovered SH; deferred4 flip history
+//   shadowcolor0 RGBA8           RSM: RGB565 Rec.2020 reflectance (RG), oct8 shadow-view normal (BA)
+//   colortex9   RGB16F           Half-res unblurred temporal GI irradiance in
+//                                scene RGB, including uncovered SH; deferred4 flip history
 //   colortex10  RGBA16F          Half-res GI history: oct6 normal/change count,
 //                                luminance second moment, view depth,
 //                                packed real age/receiver selector/source
@@ -38,14 +42,14 @@
 //   colortex12  RGBA16F          Sequential workspace:
 //                                deferred5 clears its draw-buffer side for
 //                                translucency; translucent premultiplied-over
-//                                color + alpha lives on that side. The composite
-//                                entry borrows the other side for the low-res
-//                                cloud trace between composite_pre and its own
-//                                flip.composite.colortex12, then
+//                                color + alpha (scene RGB) lives on that side. The
+//                                composite entry borrows the other side for the
+//                                low-res cloud trace between composite_pre and
+//                                its own flip.composite.colortex12, then
 //                                1. composite1 refracts, fogs and orders clouds around translucency;
 //                                   composite2 still reads A for underwater sky fog coverage
-//                                2. optional DOF (HDR RGB, 1/z; hand=-1)
-//                                3. bloom pyramid workspace
+//                                2. optional DOF (scene-basis HDR RGB, 1/z; hand=-1)
+//                                3. bloom pyramid workspace (scene-basis RGB)
 //
 // TAAU uses a cropped lower-left scene rectangle through composite3, then
 // composite4 restores display-sized colortex0/5.

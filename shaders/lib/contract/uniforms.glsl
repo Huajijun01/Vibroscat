@@ -58,8 +58,8 @@ uniform vec2 u_r2_offset;             // R2 sub-pixel offset for frameCounter
 uniform float u_water_skylight;       // clamp(eyeBrightness.y / 240, 0, 1)
 uniform float u_water_column_depth;   // max((1 - skylight) * 15, 1)
 uniform float u_water_light_path;     // 1 / max(refracted.y, 1e-3)
-uniform vec3 u_water_ambient_transmittance;
-uniform vec3 u_water_direct_transmittance;
+uniform vec3 u_water_ambient_transmittance; // local linear Rec.709 ambient attenuation
+uniform vec3 u_water_direct_transmittance;  // local linear Rec.709 direct attenuation
 uniform float u_water_wetness_gain;   // 1 - wetness * 0.6
 uniform float u_eye_sky_access;       // SkyLightFromLm(eyeBrightness.y / 240)
 uniform vec3 u_view_light_dir;        // gbufferModelView * u_world_light_dir; read via ViewLightDir()
@@ -134,7 +134,7 @@ uniform mat4 shadowModelViewInverse;
 uniform mat4 shadowProjection;
 uniform sampler2D shadowtex0;       // raw depth (texelFetch / B-spline)
 uniform sampler2DShadow shadowtex1; // hardware PCF comparison
-uniform sampler2D shadowcolor0;    // RSM: RGB565 diffuse reflectance + oct8 shadow-view normal
+uniform sampler2D shadowcolor0;    // RSM: companded Rec.2020 RGB565 diffuse reflectance + oct8 shadow-view normal
 
 // -- Custom textures (customTexture bindings, shaders.properties) --
 uniform sampler2D utex_plant_wind;            // 64x64 RGBA16F: grass/canopy XZ drag response
@@ -142,10 +142,10 @@ uniform sampler2D utex_starmap;               // star map (LogLuv32 RGBA8)
 uniform sampler2D utex_starmap_lowres;        // box-filtered Milky Way glow map (LogLuv32 RGBA8)
 uniform sampler2D utex_end_sky;
 uniform sampler2D utex_end_sky_lowres;
-uniform sampler2D utex_end_transmittance;
-uniform sampler2D utex_end_mslut;               // End environment-illuminated multiscatter LUT (32x32 RGBA16F)
-uniform sampler2D utex_tslut;                 // atmosphere transmittance LUT (dip/no-dip pair per ATM_HORIZON_DIP)
-uniform sampler2D utex_mslut;                 // atmosphere multiscatter LUT (dip/no-dip pair per ATM_HORIZON_DIP)
+uniform sampler2D utex_end_transmittance;      // End transmittance LUT (four-band 450/510/580/650 nm)
+uniform sampler2D utex_end_mslut;               // End environment-illuminated multiscatter LUT (32x32 RGBA16F, four-band 450/510/580/650 nm)
+uniform sampler2D utex_tslut;                 // atmosphere transmittance LUT (dip/no-dip pair per ATM_HORIZON_DIP, four-band 450/510/580/650 nm)
+uniform sampler2D utex_mslut;                 // atmosphere multiscatter LUT (dip/no-dip pair per ATM_HORIZON_DIP, four-band 450/510/580/650 nm)
 uniform sampler2D utex_mother_river;         // selected periodic 128x128 R8 wave height basis
 uniform sampler2D utex_mother_river_slope;   // selected periodic 128x128 RG8 mother UV slopes
 uniform sampler2D utex_cloud_distribution_tex; // cloud coverage atlas (R8, 1024x1024)
@@ -164,8 +164,8 @@ uniform sampler3D utex_rain_ripples;          // periodic linear XZ slopes (RG8,
 uniform sampler2D usam_epipolar_endpoints; // slice endpoints, composite1 compute -> composite2
 uniform sampler2D usam_epipolar_term; // RGBA16F: air E or underwater additive radiance in RGB, viewZ in A
 #endif
-uniform sampler2D usam_skylut;        // sky view LUT (128x128 RGBA16F)
-uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F)
+uniform sampler2D usam_skylut;        // sky view LUT (128x128 RGBA16F, linear Rec.2020 RGB)
+uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F, linear Rec.2020 RGB)
 #if defined(SSR_QUARTER_DEPTH_ACTIVE)
 uniform sampler2D usam_ssr_depth;     // quarter-size squared linear depth, clip endpoint = sky
 #endif
@@ -183,7 +183,7 @@ uniform int blockEntityId;
 uniform vec4 entityColor;
 
 // -- Custom uniforms (declared in shaders.properties) --
-uniform vec3 u_status_fog_color; // scene-linear Rec.709 mix target
+uniform vec3 u_status_fog_color; // scene-linear Rec.2020 mix target
 uniform vec3 u_status_fog_curve; // transmission bias, exponential weight, negative extinction (m^-1)
 uniform vec3 u_world_light_dir;   // active light direction, world space; read via WorldLightDir()
 // shaders.properties builds u_world_sun_dir normalized, so consumers may treat

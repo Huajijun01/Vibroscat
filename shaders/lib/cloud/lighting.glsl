@@ -95,8 +95,9 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
     return optical_depth;
 }
 
-// Light colors share the sky LUT's sRGB-domain white balance; the compositor adds
-// the background scaled by the signal's true transmittance.
+// Light and sky colors are scene Rec.2020, sharing the sky LUT's Overworld white
+// calibration; the compositor adds the background scaled by the signal's true
+// transmittance.
 vec3 RelightClouds(CloudSignal signal, vec3 surface_position, float surface_r,
     vec3 background_sky_color) {
     float surface_r2 = surface_r * surface_r;

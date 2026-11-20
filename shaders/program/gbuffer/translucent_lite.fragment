@@ -35,7 +35,7 @@ void main() {
     vec4 albedo = texture(gtexture, v_texcoord.xy);
     DiscardBelowAlphaTest(albedo.a, 0.001);
     albedo *= v_color;
-    vec3 base_color = ToLinear(albedo.rgb);
+    vec3 base_color = DecodeSRGBToScene(albedo.rgb);
 
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // World up in view space: a literal (0,1,0) would be screen up and flip lighting with camera pitch.

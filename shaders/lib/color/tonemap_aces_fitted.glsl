@@ -24,13 +24,14 @@
 #define LIB_COLOR_TONEMAP_ACES_FITTED_GLSL
 
 #include "/lib/core/math_scalar.glsl"
+#include "/lib/color/spaces.glsl"
 
 // Stephen Hill's ACES fit, BakingLab/ACES.hlsl (MIT).
-// Linear Rec.709 -> XYZ -> D65 to D60 -> AP1 -> RRT saturation.
+// Scene Rec.2020 -> XYZ -> D65 to D60 -> AP1 -> RRT saturation.
 const mat3 ACES_INPUT_MAT = mat3(
     vec3(0.59719, 0.07600, 0.02840),
     vec3(0.35458, 0.90834, 0.13383),
-    vec3(0.04823, 0.01566, 0.83777));
+    vec3(0.04823, 0.01566, 0.83777)) * LINEAR_REC2020_TO_REC709;
 
 // ODT saturation -> XYZ -> D60 to D65 -> linear Rec.709.
 const mat3 ACES_OUTPUT_MAT = mat3(

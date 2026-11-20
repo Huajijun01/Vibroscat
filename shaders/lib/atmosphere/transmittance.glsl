@@ -98,7 +98,7 @@ vec3 AtmosphereTransmittanceToSurface(vec3 surface_pos, vec3 view_dir, float sur
     }
     // Caller shares the camera lookup across both layers; tslut decodes in [0,1], so the ratio never goes negative.
     vec4 segment_transmittance = saturate(numerator / max(denominator, vec4(1.0e-5)));
-    return saturate(SpectralFractionToLinearSRGB(segment_transmittance));
+    return saturate(SpectralFractionToLinearRec2020(segment_transmittance));
 }
 
 #endif // LIB_ATMOSPHERE_TRANSMITTANCE_GLSL

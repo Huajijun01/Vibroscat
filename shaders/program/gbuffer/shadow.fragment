@@ -42,7 +42,7 @@ void main() {
 #ifdef PROGRAM_SHADOW_ENTITIES
     tinted_albedo = mix(tinted_albedo, entityColor.rgb, entityColor.a);
 #endif
-    vec3 linear_albedo = ToLinear(tinted_albedo);
+    vec3 linear_albedo = DecodeSRGBToScene(tinted_albedo);
     OpaqueMaterial encoded_material = DecodeOpaqueMaterial(texture(specular, v_texcoord));
     PBRMaterial material = ResolveOpaquePBR(linear_albedo, encoded_material.perceptual_roughness,
         encoded_material.specular_selector, encoded_material.emission, encoded_material.auxiliary);

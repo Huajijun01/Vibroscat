@@ -3,9 +3,12 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/color/spaces.glsl"
 #include "/lib/scattering/phase.glsl"
 
 
+// Tuned lighting approximations, not measured optical properties.
+// The RGB pair is the local linear Rec.709 water medium.
 const vec3 FAST_WATERFOG_SCATTERING = vec3(0.2, 0.4, 0.4) * 0.04;
 const vec3 FAST_WATERFOG_EXTINCTION = vec3(0.4, 0.19, 0.15) * 0.6;
 // Tuned lighting approximations, not measured optical properties.
@@ -32,18 +35,19 @@ vec3 FastWaterFogRadiance(vec3 light_color, vec3 ambient_color, float light_view
 #else
     vec3 direct_transmittance = u_water_direct_transmittance;
 #endif
-    vec3 illumination = ambient_color * u_water_ambient_transmittance * (PHASE_ISOTROPIC * u_water_skylight)
-        + light_color * direct_transmittance * (phase * u_water_skylight * u_water_skylight);
-    return FAST_WATERFOG_SCATTERING / FAST_WATERFOG_EXTINCTION
-        * illumination * u_water_wetness_gain;
+    vec3 illumination = (LINEAR_REC2020_TO_REC709 * ambient_color) * u_water_ambient_transmittance * (PHASE_ISOTROPIC * u_water_skylight)
+        + (LINEAR_REC2020_TO_REC709 * light_color) * direct_transmittance * (phase * u_water_skylight * u_water_skylight);
+    return LINEAR_REC709_TO_REC2020 * (FAST_WATERFOG_SCATTERING / FAST_WATERFOG_EXTINCTION
+        * illumination * u_water_wetness_gain);
 }
 
 void FastWaterFogRender(inout vec3 color, float segment_length_m, vec3 fog_radiance) {
     vec3 transmittance = exp(-FAST_WATERFOG_EXTINCTION * max(segment_length_m, 0.0));
-    color = color * transmittance + fog_radiance * (1.0 - transmittance);
+    color = LINEAR_REC709_TO_REC2020 * ((LINEAR_REC2020_TO_REC709 * color) * transmittance
+        + (LINEAR_REC2020_TO_REC709 * fog_radiance) * (1.0 - transmittance));
 }
 
-// Caustics and fog use the same medium.
+// Caustics and fog use the same medium; the result is a local linear Rec.709 transmission vector.
 vec3 WaterAbsorptionTransmittance(float dist) {
     return exp(-FAST_WATERFOG_EXTINCTION * dist);
 }

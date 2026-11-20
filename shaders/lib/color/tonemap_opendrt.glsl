@@ -3,6 +3,7 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
+#include "/lib/color/spaces.glsl"
 
 #if TONEMAP_MODE == 3
 
@@ -11,11 +12,13 @@
 // display-transforms/opendrt/OpenDRT.dctl (GPL-3.0, modified;
 // licenses/THIRD_PARTY_NOTICES.md section 4).
 
-// Rec.709 <-> P3D65; each vec3 is one column, so the mat3 holds the row-major product transposed.
-const mat3 ODT_SRGB_TO_P3D65 = mat3(
+// Input takes scene Rec.2020 to P3D65 (the inverse primary matrix acts first);
+// output takes P3D65 to display Rec.709. Each vec3 is one column, so each mat3
+// holds the row-major product transposed.
+const mat3 ODT_REC2020_TO_P3D65 = mat3(
     vec3(0.8224619687, 0.0331941989, 0.0170826307),
     vec3(0.1775380313, 0.9668058011, 0.0723974407),
-    vec3(0.0000000000, 0.0000000000, 0.9105199286));
+    vec3(0.0000000000, 0.0000000000, 0.9105199286)) * LINEAR_REC2020_TO_REC709;
 const mat3 ODT_P3D65_TO_SRGB = mat3(
     vec3(1.2249401763, -0.0420569547, -0.0196375546),
     vec3(-0.2249401763, 1.0420569547, -0.0786360456),
@@ -183,7 +186,7 @@ vec3 TonemapOpenDRT(vec3 linear_rgb) {
     vec3 render_weights = vec3(ODT_RENDER_WEIGHT_R,
         1.0 - ODT_RENDER_WEIGHT_R - ODT_RENDER_WEIGHT_B, ODT_RENDER_WEIGHT_B);
     // Scene RGB passes through unclipped: clipping before conversion distorts out-of-gamut hues.
-    vec3 rgb = ODT_SRGB_TO_P3D65 * linear_rgb;
+    vec3 rgb = ODT_REC2020_TO_P3D65 * linear_rgb;
     float render_level = dot(rgb, render_weights);
     rgb = render_level * ODT_RENDER_SATURATION + rgb * (1.0 - ODT_RENDER_SATURATION);
     rgb += ODT_OFFSET;

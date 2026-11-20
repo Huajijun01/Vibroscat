@@ -29,7 +29,7 @@
 #ifndef VIBROSCAT_FIDELITYFX_CAS_GLSL
 #define VIBROSCAT_FIDELITYFX_CAS_GLSL
 
-// The luma helper uses the pack-wide Rec.709 Luminance from color/spaces.glsl.
+// The luma taps run on display-linear Rec.709 color (Rec709Luminance from color/spaces.glsl).
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/color/spaces.glsl"
 
@@ -40,11 +40,11 @@ vec3 CASSharpen(sampler2D source, vec2 uv, vec2 pixel_size, float sharpness) {
     vec3 west = texture(source, uv + vec2(-pixel_size.x, 0.0)).rgb;
     vec3 east = texture(source, uv + vec2(pixel_size.x, 0.0)).rgb;
 
-    float center_luma = Luminance(center);
-    float north_luma = Luminance(north);
-    float south_luma = Luminance(south);
-    float west_luma = Luminance(west);
-    float east_luma = Luminance(east);
+    float center_luma = Rec709Luminance(center);
+    float north_luma = Rec709Luminance(north);
+    float south_luma = Rec709Luminance(south);
+    float west_luma = Rec709Luminance(west);
+    float east_luma = Rec709Luminance(east);
     float min_luma = min(min(min(center_luma, north_luma), min(south_luma, west_luma)), east_luma);
     float max_luma = max(max(max(center_luma, north_luma), max(south_luma, west_luma)), east_luma);
     float amplitude = sqrt(saturate(min(min_luma, 1.0 - max_luma) / max(max_luma, 1.0e-6)));

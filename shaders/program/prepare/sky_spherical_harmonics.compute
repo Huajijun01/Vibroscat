@@ -95,13 +95,13 @@ void main() {
         float radius_km = AtmosphereCameraRadiusKm();
         vec4 trans = SampleTransmittance(utex_end_transmittance, radius_km, radius_km * radius_km,
             WorldLightDir().y);
-        ground_light = vec4(SpectralToLinearSRGB(trans * ATM_SOLAR), 0.0);
+        ground_light = vec4(SpectralToLinearRec2020(trans * ATM_SOLAR), 0.0);
 #else
         // ground_light uses the camera altitude, not a sea-level plane: direct
         // color reddens less as the player climbs.
         vec4 trans = SampleTransmittance(utex_tslut, AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(), abs(u_world_sun_dir.y));
         vec3 ground_color;
-        ground_color = SpectralToLinearSRGBWhiteBalanced(trans * (u_world_sun_dir.y > 0.0 ? ATM_SOLAR : ATM_MOON_IRR)) * ATM_EXPOSURE;
+        ground_color = SpectralToLinearRec2020WhiteBalanced(trans * (u_world_sun_dir.y > 0.0 ? ATM_SOLAR : ATM_MOON_IRR)) * ATM_EXPOSURE;
         ground_light.rgb = ground_color * (1.0 - rainStrength * 0.9);
         ground_light.a = 0.0;
 #endif

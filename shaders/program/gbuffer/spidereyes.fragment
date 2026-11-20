@@ -19,5 +19,5 @@ void main() {
     DiscardBelowAlphaTest(tex.a, 0.001);
     tex *= v_color;
     // Fullbright emission enters the premultiplied translucent layer directly.
-    out_layer_color = vec4(ToLinear(tex.rgb) * tex.a, tex.a);
+    out_layer_color = vec4(DecodeSRGBToScene(tex.rgb) * tex.a, tex.a);
 }

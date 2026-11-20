@@ -24,7 +24,7 @@ vec3 AtmosphereDirectIrradianceAt(float radius_km, float radius_squared_km, floa
     vec4 irradiance
 ) {
     vec4 transmittance = SampleTransmittance(utex_tslut, radius_km, radius_squared_km, light_mu);
-    return SpectralToLinearSRGBWhiteBalanced(transmittance * irradiance) * ATM_EXPOSURE;
+    return SpectralToLinearRec2020WhiteBalanced(transmittance * irradiance) * ATM_EXPOSURE;
 }
 
 #endif // LIB_ATMOSPHERE_ILLUMINATION_GLSL

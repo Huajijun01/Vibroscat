@@ -18,9 +18,11 @@ void PlantScatteringCoefficients(vec3 color, float amount,
 
 #else
 
+#include "/lib/color/spaces.glsl"
+
 // Thin-layer model anchored to linear biome-tinted color; R + T <= 1 per channel.
 vec3 PlantTransmission(vec3 color, float transmission_prior) {
-    float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    float luminance = Luminance(color);
     float dark_gate = luminance / (luminance + 0.04);
     float prior = min(transmission_prior * SHADOW_SSS_TRANSMISSION, 1.0);
     return prior * (vec3(1.0) - color) * sqrt(color) * dark_gate;

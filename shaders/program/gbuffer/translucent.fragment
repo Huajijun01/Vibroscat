@@ -57,7 +57,7 @@ void main() {
     vec4 diffuse = texture(gtexture, v_texcoord.xy);
 
     diffuse.rgb *= v_color.rgb;
-    diffuse.rgb = ToLinear(diffuse.rgb);
+    diffuse.rgb = DecodeSRGBToScene(diffuse.rgb);
 
 #if defined(PROGRAM_GBUFFERS_WATER)
     bool is_water = (v_surface_flags & 1) != 0;
@@ -228,7 +228,7 @@ void main() {
     float ldotv = dot(ViewLightDir(), view_to_eye);
     float ldoth = sqrt(max(1.0 + ldotv, 0.0) * 0.5);
     vec3 sun_light = ground_light.rgb * shadow;
-    vec3 base_color = is_water ? ToLinear(0.2 * normalize(v_color)) : diffuse.rgb;
+    vec3 base_color = is_water ? DecodeSRGBToScene(0.2 * normalize(v_color)) : diffuse.rgb;
 
     const float f0 = 0.1;
     const float water_f0 = 0.02;

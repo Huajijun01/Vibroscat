@@ -198,7 +198,8 @@ const float ambientOcclusionLevel = 1.0;
 // Shared by deferred5 and the forward translucent passes; brightness scales intensity only.
 // 0.025 places light level 15 near the noon-sunlit diffuse level.
 #define TORCH_BRIGHTNESS 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0] torch light intensity multiplier
-const vec3 TORCH_LIGHT_COLOR = vec3(1.00, 0.5, 0.2) * 3.0 * TORCH_BRIGHTNESS;
+// Scene-linear Rec.2020 color.
+const vec3 TORCH_LIGHT_COLOR = vec3(0.8007080200, 0.5311399600, 0.2395171100) * 3.0 * TORCH_BRIGHTNESS;
 
 // Scales the SH sky ambient; direct sun, AMBIENT_FLOOR and SH reflections are outside it.
 #define SKY_AMBIENT_STRENGTH 1.0 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5 1.55 1.6 1.65 1.7 1.75 1.8 1.85 1.9 1.95 2.0] sky SH ambient light intensity multiplier
@@ -285,7 +286,8 @@ const vec3 TORCH_LIGHT_COLOR = vec3(1.00, 0.5, 0.2) * 3.0 * TORCH_BRIGHTNESS;
 const float PURKINJE_SCOTOPIC_KEY = AE_TARGET_LUMINANCE / 16.0;
 const float PURKINJE_PHOTOPIC_KEY = AE_TARGET_LUMINANCE / 2.0;
 const float PURKINJE_CONE_LUMINANCE = 0.35;
-const vec3 PURKINJE_TINT = vec3(0.45, 0.65, 1.0);
+// Scene-linear Rec.2020 tint.
+const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 
 #define BLOOM
 #define BLOOM_STRENGTH 0.1 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]

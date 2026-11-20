@@ -15,7 +15,7 @@ vec3 ApplyPurkinjeEffect(vec3 color, float adaptation_luma) {
         return color;
     }
 
-    vec3 xyz = SRGB_TO_XYZ * max(color, vec3(0.0));
+    vec3 xyz = LINEAR_REC2020_TO_XYZ * max(color, vec3(0.0));
     float scotopic_factor = 1.33
         * (1.0 + (xyz.y + xyz.z) / max(xyz.x, 1.0e-6)) - 1.68;
     float scotopic_luminance = xyz.y * max(scotopic_factor, 0.0);

@@ -89,7 +89,7 @@ void main() {
             reflection_direction, geometry_data.w);
     }
 
-    PBRMaterial material = ResolveOpaquePBR(ToLinear(albedo_data.rgb),
+    PBRMaterial material = ResolveOpaquePBR(DecodeSRGBToScene(albedo_data.rgb),
         material_data.r, material_data.g, 0.0, 0.0);
     float ndotv = saturate(dot(normal_world, view_to_eye));
     vec3 throughput = VisibleGGXThroughput(material.f0, saturate(dot(view_to_eye, half_vector)),

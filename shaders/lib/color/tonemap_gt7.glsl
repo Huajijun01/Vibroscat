@@ -3,20 +3,12 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
+#include "/lib/color/spaces.glsl"
 
 
 // GT7 tone mapping (mode 5), ported from the SIGGRAPH 2025 course sample
 // gt7_tone_mapping.cpp (MIT; licenses/THIRD_PARTY_NOTICES.md section 3).
 // Frame-buffer domain: 1.0 = 100 nits, linear Rec.2020, SDR paper white 250 nits.
-
-const mat3 SRGB_TO_BT2020 = mat3(
-    vec3(0.6274039, 0.0690973, 0.0163914),
-    vec3(0.3292830, 0.9195404, 0.0880133),
-    vec3(0.0433131, 0.0113623, 0.8955953));
-const mat3 BT2020_TO_SRGB = mat3(
-    vec3(1.6604910, -0.1245505, -0.0181508),
-    vec3(-0.5876411, 1.1328999, -0.1005789),
-    vec3(-0.0728499, -0.0083494, 1.1187297));
 
 // ICtCp (ITU-R BT.2124) on Rec.2020 primaries; the GLSL columns hold the
 // transposed ITU rows, so M * v matches the ITU row-major form.
@@ -83,10 +75,9 @@ const float GT7_CHROMA_FADE_START = 0.98;
 const float GT7_CHROMA_FADE_END = 1.16;
 // UCS luma I of the paper-white gray (2.5, 2.5, 2.5); I is luma (0.5*(L+M), no S).
 const float GT7_TARGET_LUMA_UCS = 0.6025591550;
-// Folds the exposure key into the primaries: 18% gray enters the curve at 0.36
+// Scales the Rec.2020 scene input by 2.0: 18% gray enters the curve at 0.36
 // and keys at ~0.14 display-linear.
 const float GT7_MID_GREY_SCALE = 2.0;
-const mat3 SRGB_TO_BT2020_SCALED = SRGB_TO_BT2020 * GT7_MID_GREY_SCALE;
 
 float GT7Curve(float x) {
     if (x <= 0.0) return 0.0;
@@ -100,7 +91,7 @@ float GT7Curve(float x) {
 }
 
 vec3 TonemapGT7(vec3 linear_rgb) {
-    vec3 rgb = SRGB_TO_BT2020_SCALED * max(linear_rgb, 0.0);
+    vec3 rgb = GT7_MID_GREY_SCALE * max(linear_rgb, 0.0);
     vec3 ucs = RGBToICtCp(rgb);
 
     vec3 skewed = vec3(GT7Curve(rgb.r), GT7Curve(rgb.g), GT7Curve(rgb.b));
@@ -113,7 +104,7 @@ vec3 TonemapGT7(vec3 linear_rgb) {
 
     vec3 blended = mix(skewed, faded, GT7_BLEND);
     // Clamp in Rec.2020 (larger SDR cube than Rec.709), before the pack's sharpening/OETF.
-    return saturate(BT2020_TO_SRGB * (min(blended, vec3(GT7_PEAK)) * GT7_SDR_CORRECTION));
+    return saturate(LINEAR_REC2020_TO_REC709 * (min(blended, vec3(GT7_PEAK)) * GT7_SDR_CORRECTION));
 }
 
 #endif // LIB_COLOR_TONEMAP_GT7_GLSL

@@ -8,8 +8,9 @@
 #include "/lib/color/purkinje.glsl"
 #include "/lib/color/tonemap.glsl"
 
-// Shared by the composite21 and fused-final callers; they own output jitter and the
-// sRGB OETF.
+// Takes scene-linear Rec.2020 input buffers and returns display-linear Rec.709;
+// shared by the composite21 and fused-final callers, which own output jitter and
+// the sRGB OETF.
 vec3 ApplyDisplayTonemap(vec2 uv) {
     // Motion blur leaves the display color in colortex0; otherwise only in colortex5.
 #ifdef MOTION_BLUR

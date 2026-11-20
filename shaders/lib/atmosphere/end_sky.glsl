@@ -8,6 +8,7 @@
 #include "/lib/atmosphere/end_frame.glsl"
 #include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
+#include "/lib/color/spaces.glsl"
 
 // Camera-to-space transmittance; the End table is indexed by elevation only.
 vec4 EndViewTransmittance(vec3 world_dir) {
@@ -36,15 +37,15 @@ vec3 EndStarMapDirection(vec3 world_dir) {
 
 vec3 RenderEndStarMap(vec3 world_dir, vec4 view_transmittance) {
     vec2 uv = StarMapEquirectUV(EndStarMapDirection(world_dir));
-    return LogLuv32ToLinear(SampleStarMapFastBicubic(utex_end_sky, uv))
-        * TransmittanceToLinearSRGB(view_transmittance, vec4(1.0)) * END_SKY_INTENSITY;
+    return LINEAR_REC709_TO_REC2020 * LogLuv32ToLinear(SampleStarMapFastBicubic(utex_end_sky, uv))
+        * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0)) * END_SKY_INTENSITY;
 }
 
 // Low-resolution panorama for the environment bake, matching RenderEndStarMap.
 vec3 RenderEndStarMapGlow(vec3 world_dir, vec4 view_transmittance) {
     vec2 uv = StarMapEquirectUV(EndStarMapDirection(world_dir));
-    return LogLuv32ToLinear(SampleStarMapLowresBspline(utex_end_sky_lowres, uv))
-        * TransmittanceToLinearSRGB(view_transmittance, vec4(1.0)) * END_SKY_INTENSITY;
+    return LINEAR_REC709_TO_REC2020 * LogLuv32ToLinear(SampleStarMapLowresBspline(utex_end_sky_lowres, uv))
+        * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0)) * END_SKY_INTENSITY;
 }
 
 #endif // LIB_ATMOSPHERE_END_SKY_GLSL

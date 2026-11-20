@@ -5,8 +5,9 @@
 #include "/lib/core/packing.glsl"
 #include "/lib/color/spaces.glsl"
 
-// RGBA8, nearest-only: RGB565 reflectance (sRGB-companded) + oct8 normal bytes;
-// companding preserves dark colors without widening shadowcolor0.
+// RGBA8, nearest-only: Rec.2020 diffuse reflectance in RGB565 (sRGB-curve
+// companding) + oct8 normal bytes; companding preserves dark colors without
+// widening shadowcolor0. Encode and decode take or produce linear scene reflectance.
 vec4 EncodeRSMSource(vec3 diffuse_reflectance, vec3 normal_shadow) {
     uvec3 rgb = uvec3(round(saturate(FromLinear(diffuse_reflectance)) * vec3(31.0, 63.0, 31.0)));
     uint packed_rgb = (rgb.r << 11u) | (rgb.g << 5u) | rgb.b;

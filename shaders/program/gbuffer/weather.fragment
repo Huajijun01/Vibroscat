@@ -23,5 +23,5 @@ void main() {
     float alpha = tex.a * v_color.a * u_rain_particle_opacity;
     // Decode before the blend: the fixed-function blend accumulates the stored value per pixel, so the
     // sheet must enter it linear (premultiplying in sRGB would push coverage through the sRGB curve).
-    out_weather = vec4(ToLinear(tex.rgb * v_color.rgb), alpha);
+    out_weather = vec4(DecodeSRGBToScene(tex.rgb * v_color.rgb), alpha);
 }

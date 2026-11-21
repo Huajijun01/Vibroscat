@@ -150,7 +150,7 @@ CloudFrame CloudCheckerboardHistory(vec2 previous_uv) {
     if (CloudHistoryInvalid(result)) return result;
     vec4 filtered = FastCatmullRom5Tap(colortex8, previous_uv * u_render_scale,
         u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size,
-        (u_render_res - 0.5) * u_view_pixel_size, true);
+        (u_render_res - 0.5) * u_view_pixel_size);
     if (any(isnan(filtered))) {
         result.distance_km = HISTORY_NO_CLOUD_DATA;
         return result;

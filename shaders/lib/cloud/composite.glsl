@@ -5,8 +5,7 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/celestial.glsl"
-#include "/lib/atmosphere/transmittance.glsl"
+#include "/lib/atmosphere/chapman.glsl"
 #include "/lib/cloud/cirrus.glsl"
 #include "/lib/cloud/lighting.glsl"
 #include "/lib/cloud/signal.glsl"
@@ -48,11 +47,10 @@ void BuildCloudLayers(vec3 view_dir, vec3 sky_color,
 #if defined(VOLUMETRIC_CLOUDS)
     CloudSignal volumetric_signal, vec3 volumetric_surface_pos, float volumetric_distance_km,
 #endif
-    float cirrus_end_km, out CloudLayer cirrus_layer,
+    float cirrus_end_km, out CloudLayer cirrus_layer
 #if defined(VOLUMETRIC_CLOUDS)
-    out CloudLayer volumetric_layer,
+    , out CloudLayer volumetric_layer
 #endif
-    inout vec4 view_transmittance, inout bool view_transmittance_cached
 ) {
     cirrus_layer = EmptyCloudLayer();
 #if defined(VOLUMETRIC_CLOUDS)
@@ -79,38 +77,14 @@ void BuildCloudLayers(vec3 view_dir, vec3 sky_color,
     if (!cirrus_hit) return;
 #endif
 
-#if (defined(CLOUD_MILKYWAY_GLOW) && defined(VOLUMETRIC_CLOUDS)) || (defined(CIRRUS_MILKYWAY_GLOW) && defined(CIRRUS))
-    vec3 milkyway_glow = vec3(0.0);
-    bool milkyway_scattered = false;
-#if defined(CLOUD_MILKYWAY_GLOW) && defined(VOLUMETRIC_CLOUDS)
-    milkyway_scattered = volumetric_hit;
-#endif
-#if defined(CIRRUS_MILKYWAY_GLOW) && defined(CIRRUS)
-    milkyway_scattered = milkyway_scattered || cirrus_hit;
-#endif
-    if (u_star_night_fade > 0.0 && milkyway_scattered) {
-        milkyway_glow = RenderMilkyWayGlow(view_dir, vec4(1.0), CelestialContextFor(view_dir));
-#if defined(CIRRUS_MILKYWAY_GLOW) && defined(CIRRUS)
-        cirrus.radiance += milkyway_glow * ((1.0 - cirrus.transmittance) * CIRRUS_MILKYWAY_TRANSMISSION);
-#endif
-    }
-#endif
-
-    bool ground_hit = PlanetHorizonOccluded(AtmosphereCameraPosition(),
-        AtmosphereCameraRadiusSquaredKm2(), view_dir, ATM_PLANET_R2);
-    vec4 camera_transmittance = view_transmittance;
-    if (ground_hit || !view_transmittance_cached) {
-        camera_transmittance = SampleTransmittance(utex_tslut,
-            AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(),
-            ground_hit ? -view_dir.y : view_dir.y);
-    }
-    view_transmittance = camera_transmittance;
-    view_transmittance_cached = !ground_hit;
+    float camera_altitude_km = AtmosphereCameraAltitudeKm();
+    float camera_axis = AtmosphereCameraRadiusKm() * view_dir.y;
+    float camera_tail = ChapmanTail(camera_axis, camera_altitude_km);
 
 #ifdef CIRRUS
     if (cirrus_hit) {
-        vec3 fade = AtmosphereTransmittanceToSurface(cirrus.surface_pos_km,
-            view_dir, length(cirrus.surface_pos_km), ground_hit, camera_transmittance);
+        vec3 fade = ChapmanCloudTransmittance(camera_axis, camera_altitude_km, camera_tail,
+            cirrus.entry_km, CIRRUS_HEIGHT_KM);
         cirrus_layer = FadeCloudLayer(cirrus.radiance, cirrus.transmittance, fade, sky_color, cirrus.entry_km);
     }
 #endif
@@ -119,12 +93,8 @@ void BuildCloudLayers(vec3 view_dir, vec3 sky_color,
         float volumetric_surface_r = length(volumetric_surface_pos);
         vec3 volumetric_scattering = RelightClouds(volumetric_signal,
             volumetric_surface_pos, volumetric_surface_r, sky_color);
-#if defined(CLOUD_MILKYWAY_GLOW)
-        volumetric_scattering += milkyway_glow
-            * (volumetric_signal.scattering.y * CLOUD_MILKYWAY_TRANSMISSION);
-#endif
-        vec3 fade = AtmosphereTransmittanceToSurface(volumetric_surface_pos,
-            view_dir, volumetric_surface_r, ground_hit, camera_transmittance);
+        vec3 fade = ChapmanCloudTransmittance(camera_axis, camera_altitude_km, camera_tail,
+            volumetric_distance_km, volumetric_surface_r - ATM_PLANET_R);
         volumetric_layer = FadeCloudLayer(volumetric_scattering, volumetric_transmittance,
             fade, sky_color, volumetric_distance_km);
     }
@@ -135,21 +105,19 @@ vec3 RenderCloudLayers(vec3 view_dir, vec3 sky_color,
 #if defined(VOLUMETRIC_CLOUDS)
     CloudSignal volumetric_signal, vec3 volumetric_surface_pos,
 #endif
-    out vec3 cloud_transmittance,
-    inout vec4 view_transmittance, inout bool view_transmittance_cached
+    out vec3 cloud_transmittance
 ) {
     CloudLayer cirrus_layer;
 #if defined(VOLUMETRIC_CLOUDS)
     CloudLayer volumetric_layer;
     float volumetric_distance_km = length(volumetric_surface_pos - AtmosphereCameraPosition());
     BuildCloudLayers(view_dir, sky_color, volumetric_signal, volumetric_surface_pos, volumetric_distance_km,
-        CLOUD_LAYER_NO_DISTANCE, cirrus_layer, volumetric_layer, view_transmittance, view_transmittance_cached);
+        CLOUD_LAYER_NO_DISTANCE, cirrus_layer, volumetric_layer);
     cloud_transmittance = vec3(volumetric_layer.transmittance * cirrus_layer.transmittance);
     CloudLayer combined = volumetric_layer.distance_km < cirrus_layer.distance_km
         ? CloudLayerOver(volumetric_layer, cirrus_layer) : CloudLayerOver(cirrus_layer, volumetric_layer);
 #else
-    BuildCloudLayers(view_dir, sky_color, CLOUD_LAYER_NO_DISTANCE, cirrus_layer,
-        view_transmittance, view_transmittance_cached);
+    BuildCloudLayers(view_dir, sky_color, CLOUD_LAYER_NO_DISTANCE, cirrus_layer);
     cloud_transmittance = vec3(cirrus_layer.transmittance);
     CloudLayer combined = cirrus_layer;
 #endif

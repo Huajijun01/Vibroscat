@@ -102,6 +102,13 @@ CirrusLayerSample RenderCirrusLayer(vec3 view_dir, vec3 sky_color, float ray_end
     float entry_km = t_near > 0.0 ? t_near : t_far;
     if (entry_km <= 0.0 || entry_km > ray_end_km) return result;
 
+    if (view_dir.y < 0.0) {
+        float ground_near_km;
+        float ground_far_km;
+        if (RayIntersectSphere(ray_start_km, view_dir, ATM_PLANET_R, ground_near_km, ground_far_km)
+            && ground_near_km > 0.0 && ground_near_km <= entry_km) return result;
+    }
+
     vec3 sample_pos_km = ray_start_km + view_dir * entry_km;
     float tau_vertical = SampleCirrusOpticalDepth(sample_pos_km);
     if (tau_vertical <= 0.0) return result;

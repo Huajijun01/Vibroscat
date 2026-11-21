@@ -92,17 +92,15 @@ void SceneCloudLayers(ivec2 tx, vec2 uv, float opaque_depth, float cloud_end_km,
     if (signal.transmittance >= 0.99999) return;
 #endif
     vec3 clear_sky = SampleClearSkyInscatterLod0(view_dir);
-    vec4 view_transmittance = vec4(1.0);
-    bool view_transmittance_cached = false;
     BuildCloudLayers(view_dir, clear_sky,
 #if defined(VOLUMETRIC_CLOUDS)
         signal, surface_pos, surface_distance_km,
 #endif
-        visible_end_km, cirrus_layer,
+        visible_end_km, cirrus_layer
 #if defined(VOLUMETRIC_CLOUDS)
-        volumetric_layer,
+        , volumetric_layer
 #endif
-        view_transmittance, view_transmittance_cached);
+    );
 }
 
 void SplitSceneCloudLayers(

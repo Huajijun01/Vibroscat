@@ -56,10 +56,6 @@ const float MOON_GLOW_RADIUS = 0.012;
 #define CLOUD_AMBIENT_STRENGTH 0.75 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] Volumetric cloud SH ambient strength; higher = brighter shadowed regions.
 #define CLOUD_SKY_LIGHT_STRENGTH 8.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 3.0 4.0 6.0 8.0 12.0 16.0] Cirrus sky fill strength; higher = brighter shadowed regions.
 #define CIRRUS_MS_ISOTROPIC 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0 3.0 4.0 6.0 8.0] Cirrus multiple-scattering order strength on the direct lights; higher = brighter, more filled cirrus bodies.
-#define CLOUD_MILKYWAY_GLOW // Milky Way glow scattered inside the volumetric layer; the transmission slider below owns its share.
-#define CIRRUS_MILKYWAY_GLOW // Artistic Milky Way glow inside the cirrus sheet; independent of the background transmission.
-#define CLOUD_MILKYWAY_TRANSMISSION 0.1 // [0.1 0.2 0.3 0.5 0.75 1.0] Share of the Milky Way background the volumetric layer scatters into a glow; 1.0 is the isotropic single-scatter total.
-#define CIRRUS_MILKYWAY_TRANSMISSION 0.3 // [0.1 0.2 0.3 0.5 0.6 0.75 1.0] Share of the Milky Way background the cirrus sheet scatters into a glow; 1.0 is the isotropic single-scatter total.
 
 #define CLOUD_RECONSTRUCTION_MODE 1 // [0 1] 0 = continuous reconstruction, 1 = checkerboard reconstruction
 #define CLOUD_TEMPORAL_UPSCALING 3   // [1 2 3 4] low-res render divisor (1 = full resolution)
@@ -513,10 +509,6 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #ifdef CLOUD_SHADOWS
 #endif
 #ifdef CIRRUS
-#endif
-#ifdef CLOUD_MILKYWAY_GLOW
-#endif
-#ifdef CIRRUS_MILKYWAY_GLOW
 #endif
 // Fog
 #ifdef AIR_FOG

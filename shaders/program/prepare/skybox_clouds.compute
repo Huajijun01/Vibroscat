@@ -78,9 +78,6 @@ void main() {
 
         vec3 sky_color = SampleClearSkyInscatter(view_dir);
 
-        vec4 cloud_view_transmittance = vec4(1.0);
-        bool cloud_view_transmittance_cached = false;
-
         vec3 cloud_transmittance = vec3(1.0);
 #ifdef VOLUMETRIC_CLOUDS
         CloudSignal cloud_signal = CloudSignal(vec2(0.0), 1.0);
@@ -120,9 +117,7 @@ void main() {
             cloud_signal,
             surface_position,
 #endif
-            cloud_transmittance,
-            cloud_view_transmittance,
-            cloud_view_transmittance_cached
+            cloud_transmittance
         );
 #endif
         // Order must match the screen pass: cloud fill on clear sky, then the
@@ -130,10 +125,8 @@ void main() {
         if (u_star_night_fade > 0.0 && !all(equal(cloud_transmittance, vec3(0.0)))) {
             CelestialContext celestial_context = CelestialContextFor(view_dir);
             if (!celestial_context.horizon_occluded) {
-                if (!cloud_view_transmittance_cached) {
-                    cloud_view_transmittance = SampleTransmittance(utex_tslut,
-                        AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(), view_dir.y);
-                }
+                vec4 cloud_view_transmittance = SampleTransmittance(utex_tslut,
+                    AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(), view_dir.y);
                 sky_color += RenderMilkyWayGlow(view_dir, cloud_view_transmittance,
                     celestial_context) * cloud_transmittance;
             }

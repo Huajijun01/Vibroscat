@@ -138,8 +138,8 @@ void EvaluateBRDF(vec3 albedo, Material mat, vec3 normal_view, vec3 view_dir, ve
     float vdoth = saturate(dot(view_dir, half_dir));
     // H is the normalized V+L sum, so V.H == L.H and ldoth reuses vdoth.
     direct_lighting = EvaluateDirectBRDF(albedo, mat.roughness, mat.metalness, ndotv, ndotl, ndoth, vdoth, vdoth) * ndotl;
-    lambert_brdf = EvaluateLambertBRDF(albedo, mat.metalness);
     diffuse_reflectance = EvaluateDiffuseReflectance(albedo, mat.metalness);
+    lambert_brdf = diffuse_reflectance * (1.0 / PI);
 }
 
 #endif // LIB_LIGHTING_BRDF_GLSL

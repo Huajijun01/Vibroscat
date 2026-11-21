@@ -67,10 +67,11 @@ float ContactShadowOcclusion(vec3 receiver_view, vec3 normal_view, float ndotl,
         travelled += stride;
         stride += 0.3;
         vec4 ray_depth = -(ray_origin.z + ray_step.z * sample_t);
+        vec4 clip_w = max(ray_depth, vec4(0.05));
         vec4 sample_u = (clip_origin.x + clip_step.x * sample_t)
-            / max(ray_depth, vec4(0.05)) * 0.5 + 0.5;
+            / clip_w * 0.5 + 0.5;
         vec4 sample_v = (clip_origin.y + clip_step.y * sample_t)
-            / max(ray_depth, vec4(0.05)) * 0.5 + 0.5;
+            / clip_w * 0.5 + 0.5;
         vec4 edge_distance = min(min(sample_u, 1.0 - sample_u),
             min(sample_v, 1.0 - sample_v));
         bvec4 valid = bvec4(

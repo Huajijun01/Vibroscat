@@ -29,30 +29,24 @@ ivec2 ClampTexel(ivec2 texel, ivec2 texture_size) {
     return clamp(texel, ivec2(0), texture_size - 1);
 }
 
-vec3 FetchDepthPosition(sampler2D depth, ivec2 texel, vec2 inv_depth_size) {
-    ivec2 depth_size = ivec2(u_render_res);
-    ivec2 sample_texel = ClampTexel(texel, depth_size);
-    vec2 sample_uv = (vec2(sample_texel) + 0.5) * inv_depth_size;
-    return vec3(sample_uv, texelFetch(depth, sample_texel, 0).r);
-}
-
 vec3 FetchColorClamped(sampler2D color, ivec2 texel) {
     ivec2 sample_texel = ClampTexel(texel, ivec2(u_render_res));
     return texelFetch(color, sample_texel, 0).rgb;
 }
 
-vec3 GetClosestToCamera(sampler2D depth, ivec2 tx) {
-    vec2 inv_depth_size = 1.0 / vec2(ivec2(u_render_res));
-    vec3 center     = FetchDepthPosition(depth, tx, inv_depth_size);
-    vec3 down_left  = FetchDepthPosition(depth, tx + ivec2(-2, -2), inv_depth_size);
-    vec3 up_right   = FetchDepthPosition(depth, tx + ivec2( 2,  2), inv_depth_size);
-    vec3 up_left    = FetchDepthPosition(depth, tx + ivec2( 2, -2), inv_depth_size);
-    vec3 down_right = FetchDepthPosition(depth, tx + ivec2(-2,  2), inv_depth_size);
-    if (down_left.z  < center.z) center = down_left;
-    if (up_right.z   < center.z) center = up_right;
-    if (up_left.z    < center.z) center = up_left;
-    if (down_right.z < center.z) center = down_right;
-    return center;
+float GetClosestToCamera(sampler2D depth, ivec2 tx, ivec2 depth_size, out ivec2 closest_texel) {
+    const ivec2 offsets[4] = ivec2[4](ivec2(-2, -2), ivec2(2, 2), ivec2(2, -2), ivec2(-2, 2));
+    closest_texel = tx;
+    float closest_depth = texelFetch(depth, tx, 0).r;
+    for (int i = 0; i < 4; ++i) {
+        ivec2 sample_texel = ClampTexel(tx + offsets[i], depth_size);
+        float sample_depth = texelFetch(depth, sample_texel, 0).r;
+        if (sample_depth < closest_depth) {
+            closest_texel = sample_texel;
+            closest_depth = sample_depth;
+        }
+    }
+    return closest_depth;
 }
 
 float GetBlendWeight(vec3 previous_color, vec3 clipped_color, vec3 color_extent, vec2 velocity) {
@@ -84,9 +78,11 @@ void main() {
     vec2 unjitter_uv = texcoord + u_taa_offset * 0.5;
     ivec2 tx = ClampTexel(ivec2(unjitter_uv * u_render_res), ivec2(u_render_res));
 
-    vec3 closest_to_camera = GetClosestToCamera(depthtex0, tx);
+    ivec2 depth_size = ivec2(u_render_res);
+    ivec2 closest_texel;
+    float closest_depth = GetClosestToCamera(depthtex0, tx, depth_size, closest_texel);
     // Current depth is jittered on the scene grid; history UVs live on the display grid.
-    ivec2 closest_texel = ClampTexel(ivec2(closest_to_camera.xy * u_render_res), ivec2(u_render_res));
+    vec3 closest_to_camera = vec3((vec2(closest_texel) + 0.5) * (1.0 / vec2(depth_size)), closest_depth);
     bool hand = int(texelFetch(colortex1, closest_texel, 0).a * 255.0 + 0.5) == 64
         && closest_to_camera.z < 1.0;
     closest_to_camera.xy -= 0.5 * u_taa_offset;

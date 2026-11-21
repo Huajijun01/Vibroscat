@@ -41,9 +41,9 @@ float NetherFogTransmittance(vec3 view_pos) {
     return exp(-2.302585093 * length(view_pos) / NETHER_FOG_DISTANCE_M);
 }
 
-vec3 ApplyNetherFog(vec3 radiance, vec3 view_pos, out float transmittance) {
+vec3 ApplyNetherFog(vec3 radiance, vec3 fog_radiance, vec3 view_pos, out float transmittance) {
     transmittance = NetherFogTransmittance(view_pos);
-    return radiance * transmittance + NetherFogRadiance() * (1.0 - transmittance);
+    return radiance * transmittance + fog_radiance * (1.0 - transmittance);
 }
 
 #endif // LIB_ATMOSPHERE_NETHER_MEDIUM_GLSL

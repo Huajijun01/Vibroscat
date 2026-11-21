@@ -88,7 +88,6 @@ void main() {
     float ndc_depth = scene_depth * 2.0 - 1.0;
     if (is_opaque_hand) ndc_depth /= MC_HAND_DEPTH;
     vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, ndc_depth));
-    vec3 world_pos = ViewToWorldSpace(view_pos);
 #if ACTIVE_GI_MODE == 2
     vec3 gi_ambient;
     if (is_opaque_hand) {
@@ -97,11 +96,9 @@ void main() {
         gi_ambient = AmbientLight(normal_world, ao_effective, geometry_data.w);
     }
 #endif
-    vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
 
     float block_light = BlockLightFromLm(geometry_data.z);
 
-    float ndotv = saturate(dot(normal_world, view_to_eye));
     vec3 diffuse_reflectance;
     vec3 color;
     color = texelFetch(colortex0, tx, 0).rgb;
@@ -143,6 +140,9 @@ void main() {
 
     vec3 indirect_specular = vec3(0.0);
     if (reflection_strength > 0.0) {
+        vec3 world_pos = ViewToWorldSpace(view_pos);
+        vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
+        float ndotv = saturate(dot(normal_world, view_to_eye));
         float sh_weight = smoothstep(
             OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD
                 - OPAQUE_REFLECTION_ROUGHNESS_TRANSITION,

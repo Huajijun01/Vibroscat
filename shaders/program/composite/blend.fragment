@@ -4,7 +4,6 @@
 #include "/lib/contract/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/coordinates.glsl"
-#include "/lib/core/filters.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
@@ -26,41 +25,15 @@ layout(location = 0) out vec3 out_color;
 
 // utex_caustics is baked offline: independent dense Phillips water (3928 modes, 4096^2 source,
 // analytic normals) that does not reproduce the runtime crest phases or position warp.
-#define CAUSTIC_REFERENCE vec4(0.23626302, 0.05689574, 0.05039564, 0.08794941) // filtered mean light
+#define CAUSTIC_REFERENCE vec4(0.23672387, 0.05780408, 0.05098761, 0.08843566) // filtered mean light
 #define CAUSTIC_GAIN 1.0
 #define CAUSTIC_FADE_DEPTH 1.0 // m of in-water light path for full caustics
-const float CAUSTIC_TEXTURE_SIZE = 256.0;
 const float CAUSTIC_FRAME_COUNT = 128.0;
 
-// utex_caustics: RGBA = 1/4/9/16 m layers, sqrt-encoded intensity; hardware filtering blends adjacent time slices.
-vec4 CausticSampleBspline(vec2 uv, float time) {
-    vec2 size = vec2(CAUSTIC_TEXTURE_SIZE);
-    vec2 p = uv * size - 0.5;
-    vec2 f = fract(p);
-    vec2 center = floor(p) + 0.5;
-    vec2 texel = 1.0 / size;
-
-    vec2 w0;
-    vec2 w1;
-    vec2 w2;
-    vec2 w3;
-    BsplineWeights(f, w0, w1, w2, w3);
-
-    vec2 c_a = w0 + w1;
-    vec2 c_b = w2 + w3;
-    // c_a/c_b are the partition-of-unity halves: [1/6, 5/6] on f in [0,1].
-    vec2 a_pos = (center - 1.0) + w1 / c_a;
-    vec2 b_pos = (center + 1.0) + w3 / c_b;
-
-    vec2 uv_a = a_pos * texel;
-    vec2 uv_b = b_pos * texel;
-    float frame_count = CAUSTIC_FRAME_COUNT;
-    // Frame k was baked at k * dt; its texel center is (k + 0.5) / frame_count.
-    float time_z = time + 0.5 / frame_count;
-    vec4 encoded = c_a.x * c_a.y * texture(utex_caustics, vec3(uv_a, time_z))
-                 + c_b.x * c_a.y * texture(utex_caustics, vec3(uv_b.x, uv_a.y, time_z))
-                 + c_a.x * c_b.y * texture(utex_caustics, vec3(uv_a.x, uv_b.y, time_z))
-                 + c_b.x * c_b.y * texture(utex_caustics, vec3(uv_b, time_z));
+// RGB and alpha encode the square-root intensities at 1/4/9/16 m.
+vec4 SampleCaustics(vec2 uv, float time) {
+    // Linear spatial/time filtering is enabled by the raw texture metadata.
+    vec4 encoded = texture(utex_caustics, vec3(uv, time + 0.5 / CAUSTIC_FRAME_COUNT));
     return encoded * encoded;
 }
 
@@ -82,7 +55,7 @@ vec3 CausticLightContribution(vec3 world_pos, vec3 brdf, vec3 transmission, floa
     vec2 uv = CAUSTIC_ABSOLUTE_TO_UV
         * (entry_pos.xz - u_caustic_advection);
     float path_m = max(surface_y - world_pos.y, 0.0) * path_per_metre;
-    vec4 rel_lut = CausticSampleBspline(uv, u_caustic_time) / CAUSTIC_REFERENCE;
+    vec4 rel_lut = SampleCaustics(uv, u_caustic_time) / CAUSTIC_REFERENCE;
     float blended = CausticDepthBlend(rel_lut, path_m);
     float delta = (blended - 1.0) * CAUSTIC_GAIN;
 

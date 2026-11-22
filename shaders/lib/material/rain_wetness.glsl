@@ -26,14 +26,17 @@ bool ApplyRainWetness(
     bool wettable_material = material_id == 0 || material_id >= 256;
     if (wettable_material) {
         // Dry roster: hot/lit stone (264-266, 269, 271), lantern/torch metal (425-426) and
-        // wood (453-454), stone machines (480), amethyst (547-548), packed/blue ice (577-578),
-        // dark arcane (610), wax (677) and glow organics (679), sculk (704-735), fire (736-767).
+        // wood (453-454), lit copper bulbs (427-430), stone machines (480), amethyst
+        // (547-548), packed/blue ice (577-578), dark arcane (610), wax (677), jack
+        // o'lantern (679) and glow bodies (681), sculk (704-735), fire (736-767).
         wettable_material = !(material_id == 264 || material_id == 265 || material_id == 266
             || material_id == 269 || material_id == 271 || material_id == 425
-            || material_id == 426 || material_id == 453 || material_id == 454
-            || material_id == 480 || material_id == 547 || material_id == 548
-            || material_id == 577 || material_id == 578 || material_id == 610
-            || material_id == 677 || material_id == 679 || material_id >= 704);
+            || material_id == 426 || material_id == 427 || material_id == 428
+            || material_id == 429 || material_id == 430 || material_id == 453
+            || material_id == 454 || material_id == 480 || material_id == 547
+            || material_id == 548 || material_id == 577 || material_id == 578
+            || material_id == 610 || material_id == 677 || material_id == 679
+            || material_id == 681 || material_id >= 704);
     }
     if (!wettable_material) return false;
 #ifdef RAIN_PUDDLES

@@ -165,6 +165,15 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout Opaq
             m.perceptual_roughness = var == 4
                 ? mix(0.84, 0.66, BuiltinPBRRamp(luminance, 37.0 / 255.0, 245.0 / 255.0))
                 : mix(0.86, 0.70, BuiltinPBRRamp(luminance, 37.0 / 255.0, 245.0 / 255.0));
+#ifdef ORE_SPECKLE_EMISSION
+            // Artistic mineral glint on the chromatic speckles. Both host
+            // matrices are neutral (stone chroma 0, deepslate <= 6) so the
+            // window never fires on host rock; coal's neutral speckles and
+            // nether ores (chromatic netherrack host) sit outside entirely.
+            float chroma = max(albedo_srgb.r, max(albedo_srgb.g, albedo_srgb.b))
+                - min(albedo_srgb.r, min(albedo_srgb.g, albedo_srgb.b));
+            m.emission = 0.35 * BuiltinPBRRamp(chroma, 35.0 / 255.0, 110.0 / 255.0);
+#endif
         } else if (var == 7) {
             // Honed finish: satin, out of the SSR band by one byte.
             m.perceptual_roughness = mix(0.68, 0.52,
@@ -175,12 +184,13 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout Opaq
         } else if (var == 8) {
             m.perceptual_roughness = mix(0.72, 0.55,
                 BuiltinPBRRamp(luminance, 75.0 / 255.0, 255.0 / 255.0));
-            m.emission = 0.95 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 240.0 / 255.0);
+            // L15 lamp: floored so even the dark pores stay emissive.
+            m.emission = 0.60 + 0.35 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 240.0 / 255.0);
         } else if (var == 9) {
-            // Glassy lamp shell; the one reflective stone.
+            // Glassy lamp shell; the one reflective stone. Floored like v8.
             m.perceptual_roughness = mix(0.38, 0.26,
                 BuiltinPBRRamp(luminance, 116.0 / 255.0, 234.0 / 255.0));
-            m.emission = 0.95 * BuiltinPBRRamp(luminance, 200.0 / 255.0, 234.0 / 255.0);
+            m.emission = 0.80 + 0.15 * BuiltinPBRRamp(luminance, 180.0 / 255.0, 234.0 / 255.0);
         } else if (var == 15) {
             // Matte caging; only the lit face's bright texels emit.
             m.perceptual_roughness = mix(0.75, 0.55,
@@ -197,9 +207,6 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout Opaq
         } else if (var == 3) {
             m.perceptual_roughness = mix(0.86, 0.68,
                 BuiltinPBRRamp(luminance, 37.0 / 255.0, 116.0 / 255.0));
-        } else if (var == 6) {
-            m.perceptual_roughness = mix(0.88, 0.70,
-                BuiltinPBRRamp(luminance, 17.0 / 255.0, 250.0 / 255.0));
         } else if (var == 11) {
             m.perceptual_roughness = mix(0.80, 0.62,
                 BuiltinPBRRamp(luminance, 90.0 / 255.0, 200.0 / 255.0));
@@ -333,6 +340,32 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout Opaq
                     BuiltinPBRRamp(luminance, 140.0 / 255.0, 248.0 / 255.0));
                 m.emission = 0.88 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 248.0 / 255.0);
                 m.specular_selector = 1.0;
+            } else if (var == 11) {
+                // Lit copper bulbs: the stage finish plus a glow keyed on the
+                // lit art (unlit copper never exceeds luminance 149).
+                m.perceptual_roughness = mix(0.36, 0.26,
+                    BuiltinPBRRamp(luminance, 86.0 / 255.0, 149.0 / 255.0));
+                m.emission = 0.90 * BuiltinPBRRamp(luminance, 165.0 / 255.0, 240.0 / 255.0);
+                m.specular_selector = 1.0;
+            } else if (var == 12) {
+                m.perceptual_roughness = mix(0.40, 0.30,
+                    BuiltinPBRRamp(luminance, 99.0 / 255.0, 154.0 / 255.0))
+                    + 0.22 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
+                        -10.0 / 255.0, 40.0 / 255.0);
+                m.emission = 0.85 * BuiltinPBRRamp(luminance, 165.0 / 255.0, 225.0 / 255.0);
+                m.specular_selector = 1.0;
+            } else if (var == 13) {
+                m.perceptual_roughness = mix(0.42, 0.32,
+                    BuiltinPBRRamp(luminance, 104.0 / 255.0, 168.0 / 255.0))
+                    + 0.22 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
+                        0.0 / 255.0, 60.0 / 255.0);
+                m.emission = 0.75 * BuiltinPBRRamp(luminance, 165.0 / 255.0, 205.0 / 255.0);
+                m.specular_selector = 1.0;
+            } else if (var == 14) {
+                m.perceptual_roughness = mix(0.70, 0.55,
+                    BuiltinPBRRamp(luminance, 89.0 / 255.0, 176.0 / 255.0));
+                m.emission = 0.60 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 180.0 / 255.0);
+                m.specular_selector = BuiltinDielectricSelector(17.0);
             } else {
                 // Full verdigris crust: a dielectric mineral, not a metal.
                 m.perceptual_roughness = mix(0.70, 0.55,
@@ -455,9 +488,17 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout Opaq
             m.perceptual_roughness = mix(0.86, 0.70,
                 BuiltinPBRRamp(luminance, 12.0 / 255.0, 253.0 / 255.0));
         } else if (var == 7) {
+            // Jack o'lantern: only the carved face glows (face art starts at
+            // luminance 200; the pumpkin body stops at 175).
             m.perceptual_roughness = mix(0.68, 0.52,
                 BuiltinPBRRamp(luminance, 73.0 / 255.0, 254.0 / 255.0));
-            m.emission = 0.92 * BuiltinPBRRamp(luminance, 180.0 / 255.0, 250.0 / 255.0);
+            m.emission = 0.92 * BuiltinPBRRamp(luminance, 190.0 / 255.0, 235.0 / 255.0);
+        } else if (var == 9) {
+            // Uniform glow bodies (shroomlight, froglights): floored emission
+            // keeps every texel of the L15 lamp lit.
+            m.perceptual_roughness = mix(0.68, 0.52,
+                BuiltinPBRRamp(luminance, 73.0 / 255.0, 254.0 / 255.0));
+            m.emission = 0.70 + 0.25 * BuiltinPBRRamp(luminance, 180.0 / 255.0, 250.0 / 255.0);
         } else {
             // Resin is amber: genuinely glossy.
             m.perceptual_roughness = mix(0.40, 0.30,

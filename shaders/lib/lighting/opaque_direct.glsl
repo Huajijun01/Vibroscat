@@ -18,6 +18,11 @@
 
 #if defined(SHADOW_PCSS)
 
+// Backlit sheen tuning: strength scales the highlight; white mix is 0 for pure
+// white and 1 for the albedo-tinted endpoint.
+const float PLANT_BACKLIGHT_SHEEN_STRENGTH = 0.45;
+const float PLANT_SHEEN_WHITE_MIX = 0.95;
+
 vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         int material_id, float vertex_ao, float sky_light,
         vec3 normal_world, vec3 geo_normal, vec3 view_pos, vec3 world_pos,
@@ -135,10 +140,10 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         // SSS keeps its depth attenuation independent of PCSS visibility.
         vec3 tissue_scatter = 2.0 * sigma_s * phase * attenuation;
         float sun_alignment = saturate(-light_view);
-        float backlight_sheen = 0.35 * amount * Pow4(sun_alignment * sun_alignment)
-            * shadow_visibility;
+        float backlight_sheen = PLANT_BACKLIGHT_SHEEN_STRENGTH * amount
+            * Pow4(sun_alignment * sun_alignment) * shadow_visibility;
         vec3 sheen_tint = mix(vec3(1.0),
-            albedo / max(max(albedo.r, albedo.g), albedo.b), 0.75);
+            albedo / max(max(albedo.r, albedo.g), albedo.b), PLANT_SHEEN_WHITE_MIX);
         scatter = SHADOW_SSS_TRANSMISSION * material.diffuse_weight
             * (tissue_scatter + backlight_sheen * sheen_tint);
     }

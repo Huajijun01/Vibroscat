@@ -216,11 +216,17 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout Opaq
         }
     } else if (fam == MATF_GRANULAR) {
         if (var == 0) {
-            m.perceptual_roughness = mix(1.00, 0.88,
-                BuiltinPBRRamp(luminance, 105.0 / 255.0, 230.0 / 255.0));
+            // Quartz-grain sparkle: the ramp rides the measured sand envelope
+            // (p5..p95 = 196..220) so each grain's luminance spreads across
+            // matte-to-satin; the floor stays above the SSR threshold, and red
+            // sand's iron-oxide-coated grains sit below the window, matte.
+            m.perceptual_roughness = mix(1.00, 0.58,
+                BuiltinPBRRamp(luminance, 196.0 / 255.0, 220.0 / 255.0));
+            m.specular_selector = BuiltinDielectricSelector(12.0);
         } else if (var == 1) {
-            m.perceptual_roughness = mix(0.96, 0.82,
-                BuiltinPBRRamp(luminance, 93.0 / 255.0, 174.0 / 255.0));
+            // Bright pebbles glint; the mixed stone keeps the default F0.
+            m.perceptual_roughness = mix(0.96, 0.62,
+                BuiltinPBRRamp(luminance, 104.0 / 255.0, 174.0 / 255.0));
         } else {
             m.perceptual_roughness = mix(1.00, 0.86,
                 BuiltinPBRRamp(luminance, 16.0 / 255.0, 247.0 / 255.0));

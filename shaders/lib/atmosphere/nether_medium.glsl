@@ -17,8 +17,6 @@ vec3 NetherEnvironmentTint() {
     return mix(vec3(1.0), color / Luminance(color), NETHER_BIOME_SATURATION);
 }
 
-const float NETHER_ENVIRONMENT_VERTICAL_SLOPE = 0.3;
-
 // Duration-weighted spatial mean of the vanilla lava_still animation: the exact
 // sRGB-decoded mean converted to scene Rec.2020. Texture RGB is a color with an
 // arbitrary emission scale, not physical radiance.
@@ -26,11 +24,6 @@ const vec3 NETHER_VIRTUAL_LAVA_COLOR = vec3(0.4520095022, 0.1477021050, 0.027340
 
 vec3 NetherEnvironmentBaseRadiance() {
     return NetherEnvironmentTint() * (NETHER_AMBIENT_STRENGTH / PI);
-}
-
-vec3 NetherEnvironmentRadiance(vec3 direction_world) {
-    return NetherEnvironmentBaseRadiance()
-        * (1.0 + NETHER_ENVIRONMENT_VERTICAL_SLOPE * direction_world.y);
 }
 
 vec3 NetherFogRadiance() {

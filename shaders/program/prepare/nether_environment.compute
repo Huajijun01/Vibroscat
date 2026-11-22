@@ -11,15 +11,15 @@ const ivec3 workGroups = ivec3(1, 1, 1);
 void main() {
     vec3 radiance = NetherEnvironmentBaseRadiance();
 #if defined(NETHER_VIRTUAL_LAVA_DIFFUSE)
-    // Environment source: the analytic medium above the horizon, the virtual
+    // Environment source: the uniform medium above the horizon, the virtual
     // lava sea below it. Both pieces depend on the up axis only, so this exact
     // L0/L1 projection is the complete SH of the source.
     vec3 lava = NETHER_VIRTUAL_LAVA_COLOR * NETHER_VIRTUAL_LAVA_STRENGTH;
-    vec3 sh0 = PI * SH_Y0 * (radiance * (2.0 + NETHER_ENVIRONMENT_VERTICAL_SLOPE) + 2.0 * lava);
-    vec3 sh1y = PI * SH_Y1 * (radiance * (1.0 + NETHER_ENVIRONMENT_VERTICAL_SLOPE * (2.0 / 3.0)) - lava);
+    vec3 sh0 = 2.0 * PI * SH_Y0 * (radiance + lava);
+    vec3 sh1y = PI * SH_Y1 * (radiance - lava);
 #else
     vec3 sh0 = radiance / SH_Y0;
-    vec3 sh1y = radiance * (NETHER_ENVIRONMENT_VERTICAL_SLOPE / SH_Y1);
+    vec3 sh1y = vec3(0.0);
 #endif
     sky_sh_r0 = vec4(sh0.r, sh1y.r, 0.0, 0.0);
     sky_sh_g0 = vec4(sh0.g, sh1y.g, 0.0, 0.0);

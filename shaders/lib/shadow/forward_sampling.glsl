@@ -6,6 +6,8 @@
 #include "/lib/core/coordinates.glsl"
 #include "/lib/cloud/shadow.glsl"
 
+// Only dimensions with a shadow pass compile these; the Nether has none.
+#if !defined(WORLD_NETHER)
 float ApplyForwardCloudShadow(float visibility, vec3 view_pos) {
 #if defined(CLOUD_SHADOW_ACTIVE)
     return visibility * CloudShadowTransmittance(ViewToWorldSpace(view_pos));
@@ -15,11 +17,8 @@ float ApplyForwardCloudShadow(float visibility, vec3 view_pos) {
 }
 
 float SampleForwardShadowPCF(vec3 shadow_proj, vec3 view_pos) {
-#if defined(WORLD_NETHER)
-    return 0.0;
-#else
     return ApplyForwardCloudShadow(textureLod(shadowtex1, shadow_proj, 0.0), view_pos);
-#endif
 }
+#endif
 
 #endif // LIB_SHADOW_FORWARD_SAMPLING_GLSL

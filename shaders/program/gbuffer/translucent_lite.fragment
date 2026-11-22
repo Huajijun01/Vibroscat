@@ -3,6 +3,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/geometry/fragment_position.glsl"
 #include "/lib/color/spaces.glsl"
@@ -19,7 +20,9 @@ flat in vec3 v_normal;
 in vec3 v_view_pos;
 #endif
 in vec3 v_ambient_col;
+#if !defined(WORLD_NETHER)
 in vec3 v_shadow_proj_pos;
+#endif
 in vec4 v_color;
 in vec3 v_texcoord;
 
@@ -37,21 +40,11 @@ void main() {
     albedo *= v_color;
     vec3 base_color = DecodeSRGBToScene(albedo.rgb);
 
-#if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-    // World up in view space: a literal (0,1,0) would be screen up and flip lighting with camera pitch.
-    vec3 surface_normal_view = normalize(gbufferModelView[1].xyz);
-#else
+#ifndef PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT
     // Same BRDF configuration as deferred5 (shared BRDF helper).
     // v_normal is flat and unit from the vertex stage; per-primitive interpolation preserves that, so no renormalize.
     vec3 surface_normal_view = v_normal;
 #endif
-
-#if defined(PROGRAM_GBUFFERS_HAND_WATER)
-    vec3 view_pos = v_view_pos;
-#else
-    vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
-#endif
-    vec3 view_to_eye = -normalize(view_pos);
     // Translucent particles carry no PBR data: fixed dielectric defaults, never the specular atlas.
     // No _s atlas: Iris binds a 1x1 placeholder, so the fetch stays guarded and the zero default holds.
 #ifdef PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT
@@ -61,6 +54,24 @@ void main() {
     if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord.xy);
     Material mat = MaterialDefaults(spec_tex);
 #endif
+#if defined(WORLD_NETHER)
+    // The Nether has no directional light; forward translucents keep the ambient and torch terms only.
+    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, mat.metalness);
+    vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
+    vec3 lit = lambert_brdf * v_ambient_col
+             + diffuse_reflectance * TORCH_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
+#else
+#ifdef PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT
+    // World vertical in view space: a literal (0,1,0) would be screen up and flip lighting with camera pitch.
+    vec3 surface_normal_view = normalize(gbufferModelView[1].xyz);
+#endif
+
+#if defined(PROGRAM_GBUFFERS_HAND_WATER)
+    vec3 view_pos = v_view_pos;
+#else
+    vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
+#endif
+    vec3 view_to_eye = -normalize(view_pos);
     vec3 direct_lighting;
     vec3 lambert_brdf;
     vec3 diffuse_reflectance;
@@ -70,6 +81,7 @@ void main() {
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
              + diffuse_reflectance * TORCH_LIGHT_COLOR * torch_light;
+#endif
 
     out_layer_color = vec4(lit * albedo.a, albedo.a);
     // Packed view-space normal, water flag 0. Particles write the dummy view normal; their

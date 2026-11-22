@@ -32,7 +32,9 @@ flat in vec3 v_normal;
 flat in vec3 v_world_tangent;
 #endif
 in vec3 v_ambient_col;
+#if !defined(WORLD_NETHER)
 in vec3 v_shadow_proj_pos;
+#endif
 in vec3 v_color;
 in vec4 v_texcoord;
 
@@ -68,6 +70,13 @@ void main() {
     vec4 spec_tex = vec4(0.0);
     if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord.xy);
     Material mat = MaterialDefaults(spec_tex);
+#if defined(WORLD_NETHER)
+    // The Nether has no directional light; forward translucents keep the ambient and torch terms only.
+    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(diffuse.rgb, mat.metalness);
+    vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
+        vec3 lit = lambert_brdf * v_ambient_col
+                 + diffuse_reflectance * TORCH_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
+#else
     // Same BRDF configuration as deferred5 (shared BRDF helper).
     vec3 surface_normal_view = normalize(v_normal);
     vec3 view_to_eye = -normalize(view_pos);
@@ -79,6 +88,7 @@ void main() {
         float torch_light = BlockLightFromLm(v_texcoord.z);
         vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
                  + diffuse_reflectance * TORCH_LIGHT_COLOR * torch_light;
+#endif
         out_layer_color = vec4(lit * diffuse.a, diffuse.a);
         PackTranslucentSurface(v_normal * 0.5 + 0.5, 0.0, out_surface_data, out_surface_high);
         return;
@@ -192,10 +202,10 @@ void main() {
         // Sky hits reproject at their reported far-plane depth: nearer current-frame water over that pixel must not become the history sample.
 #if defined(TAAU_ACTIVE)
         float trace_scene_depth = trace_hit_sky ? trace_pos.z
-            : texture(depthtex0, SceneTextureUV(trace_coord)).x;
+            : textureLod(depthtex0, SceneTextureUV(trace_coord), 0.0).x;
 #else
         float trace_scene_depth = trace_hit_sky ? trace_pos.z
-            : texture(depthtex0, trace_coord).x;
+            : textureLod(depthtex0, trace_coord, 0.0).x;
 #endif
         prev_coord = ToPrevious(vec3(trace_coord, trace_scene_depth));
         history_hit = ScreenUVInside(prev_coord.xy);
@@ -213,21 +223,20 @@ void main() {
         }
     }
 
-    // Glint is masked exactly when the history hit already reflects geometry (no double ground term);
-    // the shadow fetch and the GGX chain feed only this term, so they ride the same mask.
-    float sun_spec_mask = (history_hit && !trace_hit_sky) ? 0.0 : 1.0;
-
     vec3 view_to_eye = -view_dir;
 
     float ndotv = saturate(dot(current_normal, view_to_eye));
     vec3 base_color = is_water ? vec3(0.0)
         : DecodeSRGBToScene(diffuse.rgb * v_color.rgb);
 
+    vec3 sun_reflect = vec3(0.0);
+#if !defined(WORLD_NETHER)
+    // Glint is masked exactly when the history hit already reflects geometry (no double ground term);
+    // the shadow fetch and the GGX chain feed only this term, so they ride the same mask.
+    float sun_spec_mask = (history_hit && !trace_hit_sky) ? 0.0 : 1.0;
     const float f0 = 0.1;
     const float water_f0 = 0.02;
     const float sun_roughness = 0.02;
-
-    vec3 sun_reflect = vec3(0.0);
     if (sun_spec_mask > 0.0) {
         // Single hardware-PCF shadow sample (no PCSS on water).
         float shadow = SampleForwardShadowPCF(v_shadow_proj_pos, view_pos);
@@ -248,6 +257,7 @@ void main() {
         }
         sun_reflect = sun_light * (sun_specular) * ndotl;
     }
+#endif
 
     float out_alpha = 0.0;
 

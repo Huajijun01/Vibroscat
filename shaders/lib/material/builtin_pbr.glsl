@@ -93,13 +93,21 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout Opaq
 
     if (fam == MATF_EARTH) {
         if (var == 1) {
-            // Vegetated tops, dirt and snow share this fit: grass-side dirt meets dirt
-            // blocks and snowy tops meet snow without a seam. The grass ramp is the
-            // measured grass_block_top envelope (snow saturates the satin end); the
-            // additive matte lift returns the darker dirt texels to a rough floor.
-            float grass_ramp = BuiltinPBRRamp(luminance, 124.0 / 255.0, 180.0 / 255.0);
-            float dirt_matte = 1.0 - BuiltinPBRRamp(luminance, 66.0 / 255.0, 124.0 / 255.0);
-            m.perceptual_roughness = mix(0.82, 0.55, grass_ramp) + 0.18 * dirt_matte;
+            // The resolver reads the untinted atlas sample (biome tint rides
+            // v_color into albedo only), and vanilla draws the grass overlay as
+            // pure grayscale: g-r is exactly 0 on every tinted texel vs
+            // -52..-28 on the brown dirt strip (measured 26.3 sprites), so the
+            // window below sits in an empty, tint-independent gap. The dirt
+            // branch is the EARTH v0 fit verbatim, so grass-side dirt meets dirt
+            // blocks exactly; vegetation keeps the waxy ramp, and snow texels
+            // saturate its bright end to the SNOW v0 seam.
+            float vegetation = BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
+                -22.0 / 255.0, -10.0 / 255.0);
+            float dirt_roughness = mix(1.00, 0.86,
+                BuiltinPBRRamp(luminance, 42.0 / 255.0, 158.0 / 255.0));
+            float grass_roughness = mix(0.82, 0.55,
+                BuiltinPBRRamp(luminance, 124.0 / 255.0, 180.0 / 255.0));
+            m.perceptual_roughness = mix(dirt_roughness, grass_roughness, vegetation);
         } else if (var == 0) {
             m.perceptual_roughness = mix(1.00, 0.86,
                 BuiltinPBRRamp(luminance, 42.0 / 255.0, 158.0 / 255.0));

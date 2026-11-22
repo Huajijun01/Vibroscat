@@ -22,6 +22,9 @@
 #if defined(RAIN_WETNESS_ACTIVE)
 #include "/lib/material/rain_wetness.glsl"
 #endif
+#if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
+#include "/lib/material/builtin_pbr.glsl"
+#endif
 
 in vec2 v_texcoord;
 in vec2 v_lmcoord;
@@ -96,7 +99,11 @@ void main() {
     vec3 albedo = albedo_tex.rgb * v_color.rgb;
 
 #if defined(GBUFFER_MATERIAL_ID_VARYING)
+#if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
+    int mat_id = v_material_id & 255;
+#else
     int mat_id = v_material_id;
+#endif
 #elif defined(PROGRAM_GBUFFERS_HAND)
     int mat_id = 64;  // player hand / held item
 #elif defined(PROGRAM_GBUFFERS_BEACONBEAM)
@@ -170,9 +177,16 @@ void main() {
     // The explicit zero default is rough, non-metallic and non-emissive.
     vec4 spec_tex = vec4(0.0);
 #ifndef PROGRAM_GBUFFERS_PARTICLES
+#if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
+    // Integrated and Basic terrain synthesize the material; no specular atlas read.
+#else
     if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord);
 #endif
+#endif
     OpaqueMaterial mat = DecodeOpaqueMaterial(spec_tex);
+#if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
+    ResolveBuiltinTerrainMaterial(v_material_id >> 11, albedo_tex.rgb, mat);
+#endif
 
 #ifdef PROGRAM_GBUFFERS_BEACONBEAM
     mat.emission = 1.0;

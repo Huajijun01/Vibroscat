@@ -190,6 +190,7 @@ const float ambientOcclusionLevel = 1.0;
 // 0 = LabPBR: specular B=aux, A=emission, G>=230 metal; normal XY+Z, B=AO.
 // 1 = oldPBR: specular G=metalness, B=emission; RGB tangent normals.
 #define MATERIAL_FORMAT 0 // [0 1] 0=LabPBR 1=oldPBR
+#define TERRAIN_PBR_SOURCE 1 // [0 1 2] 0=Resource Pack 1=Integrated 2=Basic
 
 // Shared by deferred5 and the forward translucent passes; brightness scales intensity only.
 // 0.025 places light level 15 near the noon-sunlit diffuse level.

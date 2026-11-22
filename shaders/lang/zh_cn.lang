@@ -318,6 +318,11 @@ option.MATERIAL_FORMAT = 材质贴图格式
 option.MATERIAL_FORMAT.comment = 读取资源包高光与法线贴图时使用的约定。LabPBR 是现行标准；oldPBR（seusPBR）是 1.14 之前的旧约定。按资源包实际使用的格式选择——并非所有包都带有游戏识别所需的声明。主机侧的 PBR mipmap 质量仍由资源包自身的声明决定。
 value.MATERIAL_FORMAT.0 = LabPBR
 value.MATERIAL_FORMAT.1 = oldPBR
+option.TERRAIN_PBR_SOURCE = 地形 PBR 来源
+option.TERRAIN_PBR_SOURCE.comment = 地形粗糙度、反射与自发光的来源。资源包模式沿用已选的材质贴图格式，法线贴图不受影响。
+value.TERRAIN_PBR_SOURCE.0 = 资源包
+value.TERRAIN_PBR_SOURCE.1 = 内置
+value.TERRAIN_PBR_SOURCE.2 = 基础
 
 #AO
 option.AO_MODE = 环境光遮蔽模式

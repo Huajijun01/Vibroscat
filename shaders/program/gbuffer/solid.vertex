@@ -110,7 +110,11 @@ void main() {
 
 #if defined(GBUFFER_MATERIAL_ID_VARYING)
 #if defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
+#if TERRAIN_PBR_SOURCE == 1
+    v_material_id = int(mc_Entity.x + 0.5);
+#else
     v_material_id = int(mc_Entity.x + 0.5) & 255;
+#endif
 #elif defined(PROGRAM_GBUFFERS_BLOCK)
     v_material_id = int(mc_Entity.x + 0.5);
 #else

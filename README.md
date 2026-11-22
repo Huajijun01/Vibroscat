@@ -40,7 +40,10 @@ Vibroscat profile.
 - Wind-swayed grass and foliage with matching shadows
 - Selectable global illumination: none, screen-space (SSGI), or reflective
   shadow map (RSM) GI
-- Reflections on solid surfaces; LabPBR (default) and oldPBR material maps
+- Reflections on solid surfaces, with built-in PBR for vanilla terrain: a
+  per-pixel default fit for every block plus categorized metals, gems, polished
+  stone, wood, ice, obsidian and light sources; LabPBR (default) and oldPBR
+  material maps for resource packs
 - TAA antialiasing, plus optional temporal upscaling (TAAU) at a 50-85% render
   scale
 - Automatic exposure, bloom with optional fog and underwater glow, depth of
@@ -74,6 +77,11 @@ Download the release archive and place it in the `shaderpacks` directory. Keep
 the archive intact, or extract it so that `shaders` is directly inside the
 Vibroscat folder. Select Vibroscat from the Iris shader-pack menu, then choose
 a quality profile in Shader Pack Settings.
+
+Using a resource pack with PBR textures? Set Lighting → Terrain PBR Source →
+Resource Pack and pick the matching Material Map Format. The default
+Integrated source synthesizes terrain materials from the vanilla textures;
+Basic gives neutral terrain reflectance with no synthesized emission.
 
 ## License
 

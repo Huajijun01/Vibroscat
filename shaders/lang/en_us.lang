@@ -318,6 +318,11 @@ option.MATERIAL_FORMAT = Material Map Format
 option.MATERIAL_FORMAT.comment = Convention used to read the resource pack's specular and normal maps. LabPBR is the current standard; oldPBR (seusPBR) is the pre-1.14 convention. Pick what your textures actually use - a pack may omit the declaration the game keys on. Host-side PBR mipmap quality still follows the resource pack's own declaration.
 value.MATERIAL_FORMAT.0 = LabPBR
 value.MATERIAL_FORMAT.1 = oldPBR
+option.TERRAIN_PBR_SOURCE = Terrain PBR Source
+option.TERRAIN_PBR_SOURCE.comment = Source of terrain roughness, reflectance and emission. Resource Pack follows your Material Map Format. Normal maps keep their existing settings.
+value.TERRAIN_PBR_SOURCE.0 = Resource Pack
+value.TERRAIN_PBR_SOURCE.1 = Integrated
+value.TERRAIN_PBR_SOURCE.2 = Basic
 
 #AO
 option.AO_MODE = Ambient Occlusion Mode

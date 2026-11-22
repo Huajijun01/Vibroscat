@@ -150,6 +150,9 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 #define CONTACT_SHADOW_THICKNESS 0.02 // [0.02 0.05 0.1 0.25 0.5 1.0] near-field occluder thickness slab (m); it also widens with view distance.
 const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion guard (m)
 
+// Zero sky light means no direct sunlight regardless of the shadow map.
+#define UNDERGROUND_LEAK_FIX
+
 // 5. GLOBAL ILLUMINATION - Diffuse indirect (SSGI / RSM)
 
 // Both SSGI and RSM supply SH for uncovered directions.
@@ -537,6 +540,8 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #ifdef SHADOW_SSS_SCREEN
 #endif
 #ifdef CONTACT_SHADOW
+#endif
+#ifdef UNDERGROUND_LEAK_FIX
 #endif
 // Ambient occlusion
 #ifdef AO_TEMPORAL

@@ -84,7 +84,11 @@ void main() {
     vec3 lambert_brdf;
     vec3 diffuse_reflectance;
     EvaluateBRDF(diffuse.rgb, mat, surface_normal_view, view_to_eye, ViewLightDir(), direct_lighting, lambert_brdf, diffuse_reflectance);
-        float shadow = SampleForwardShadowPCF(v_shadow_proj_pos, view_pos);
+        float sunlight_gate = SunlightLeakGate(v_texcoord.w);
+        float shadow = 0.0;
+        if (sunlight_gate > 0.0) {
+            shadow = sunlight_gate * SampleForwardShadowPCF(v_shadow_proj_pos, view_pos);
+        }
         float torch_light = BlockLightFromLm(v_texcoord.z);
         vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
                  + diffuse_reflectance * TORCH_LIGHT_COLOR * torch_light;
@@ -238,9 +242,13 @@ void main() {
     const float water_f0 = 0.02;
     const float sun_roughness = 0.02;
     if (sun_spec_mask > 0.0) {
-        // Single hardware-PCF shadow sample (no PCSS on water).
-        float shadow = SampleForwardShadowPCF(v_shadow_proj_pos, view_pos);
-        vec3 sun_light = ground_light.rgb * shadow;
+        float sunlight_gate = SunlightLeakGate(v_texcoord.w);
+        float shadow = 0.0;
+        if (sunlight_gate > 0.0) {
+            // Single hardware-PCF shadow sample (no PCSS on water).
+            shadow = SampleForwardShadowPCF(v_shadow_proj_pos, view_pos);
+        }
+        vec3 sun_light = ground_light.rgb * shadow * sunlight_gate;
         float ndotl = saturate(dot(current_normal, ViewLightDir()));
         vec3 sun_specular = vec3(0.0);
         if (ndotl > 1e-4) {

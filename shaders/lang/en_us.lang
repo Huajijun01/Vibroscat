@@ -312,6 +312,8 @@ suffix.CONTACT_SHADOW_MAX_DISTANCE = \ m
 option.CONTACT_SHADOW_MAX_DISTANCE.comment = Maximum reach in metres; actual reach also scales with your view distance.
 option.CONTACT_SHADOW_THICKNESS = Contact Shadow Thickness
 option.CONTACT_SHADOW_THICKNESS.comment = Assumed thickness of shadow casters: higher = more forgiving and softer; lower = sharper but can miss thin blockers.
+option.UNDERGROUND_LEAK_FIX = Underground Leak Fix
+option.UNDERGROUND_LEAK_FIX.comment = Removes direct sunlight where the sky-light level is zero, closing cave leaks of the shadow map. Overworld only.
 
 #Material format
 option.MATERIAL_FORMAT = Material Map Format

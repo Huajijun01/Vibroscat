@@ -18,7 +18,7 @@ in vec3 v_ambient_col;
 in vec3 v_shadow_proj_pos;
 #endif
 in vec4 v_color;
-in vec3 v_texcoord;
+in vec4 v_texcoord;
 
 layout(location = 0) out vec4 out_layer_color;
 layout(location = 1) out vec4 out_surface_data;
@@ -50,7 +50,11 @@ void main() {
     vec3 diffuse_reflectance;
     EvaluateBRDF(base_color, mat, surface_normal_view, view_to_eye, ViewLightDir(), direct_lighting, lambert_brdf, diffuse_reflectance);
 
-    float shadow = SampleForwardShadowPCF(v_shadow_proj_pos, view_pos);
+    float sunlight_gate = SunlightLeakGate(v_texcoord.w);
+    float shadow = 0.0;
+    if (sunlight_gate > 0.0) {
+        shadow = sunlight_gate * SampleForwardShadowPCF(v_shadow_proj_pos, view_pos);
+    }
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
              + diffuse_reflectance * TORCH_LIGHT_COLOR * torch_light;

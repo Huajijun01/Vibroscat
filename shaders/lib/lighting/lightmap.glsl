@@ -27,4 +27,15 @@ float SkyLightFromLm(float lm_sky) {
 #endif
 }
 
+// Direct-sunlight cave gate: the smoothstep band spans one light unit (1/15 of
+// stored lmcoord), so sky-light level 0 loses the sun and level 1 and above
+// keep it untouched. Overworld only.
+float SunlightLeakGate(float lm_sky) {
+#if defined(UNDERGROUND_LEAK_FIX) && defined(WORLD_OVERWORLD)
+    return smoothstep(0.0, 1.0 / 15.0, lm_sky);
+#else
+    return 1.0;
+#endif
+}
+
 #endif // LIB_LIGHTING_LIGHTMAP_GLSL

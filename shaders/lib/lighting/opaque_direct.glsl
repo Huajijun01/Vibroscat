@@ -9,6 +9,7 @@
 #include "/lib/core/noise.glsl"
 #include "/lib/cloud/shadow.glsl"
 #include "/lib/lighting/brdf.glsl"
+#include "/lib/lighting/lightmap.glsl"
 #include "/lib/lighting/plant_subsurface.glsl"
 #include "/lib/material/model.glsl"
 #include "/lib/scattering/phase.glsl"
@@ -30,6 +31,10 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         out vec3 diffuse_reflectance) {
     caustic_brdf = vec3(0.0);
     diffuse_reflectance = vec3(0.0);
+    float sunlight_gate = SunlightLeakGate(sky_light);
+    if (sunlight_gate <= 0.0) {
+        return albedo * material.emission * OPAQUE_PBR_EMISSION_SCALE;
+    }
     float ndotl = saturate(dot(normal_world, WorldLightDir()));
     float amount = 0.0;
 #if defined(WORLD_OVERWORLD) || defined(WORLD_END)
@@ -147,6 +152,8 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         scatter = SHADOW_SSS_TRANSMISSION * material.diffuse_weight
             * (tissue_scatter + backlight_sheen * sheen_tint);
     }
+    reflected *= sunlight_gate;
+    scatter *= sunlight_gate;
 #if defined(CLOUD_SHADOW_ACTIVE)
     float cloud_shadow = CloudShadowTransmittance(world_pos);
     caustic_brdf = reflected * cloud_shadow;
@@ -167,6 +174,10 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         out vec3 diffuse_reflectance) {
     caustic_brdf = vec3(0.0);
     diffuse_reflectance = vec3(0.0);
+    float sunlight_gate = SunlightLeakGate(sky_light);
+    if (sunlight_gate <= 0.0) {
+        return albedo * material.emission * OPAQUE_PBR_EMISSION_SCALE;
+    }
     float ndotl = saturate(dot(normal_world, WorldLightDir()));
 #if defined(SHADOW_SSS) && (defined(WORLD_OVERWORLD) || defined(WORLD_END))
     float transmission_prior = PlantTransmissionPrior(material_id);
@@ -271,6 +282,8 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
             reflected += direct_brdf * ndotl * shadow_occlusion;
         }
     }
+    reflected *= sunlight_gate;
+    transmitted *= sunlight_gate;
     // Underwater caustics consume reflected light only, including GGX.
 #if defined(CLOUD_SHADOW_ACTIVE)
     float cloud_shadow = CloudShadowTransmittance(world_pos);

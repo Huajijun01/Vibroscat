@@ -312,6 +312,8 @@ suffix.CONTACT_SHADOW_MAX_DISTANCE = 米
 option.CONTACT_SHADOW_MAX_DISTANCE.comment = 最远作用距离，实际距离还会随视距缩放。
 option.CONTACT_SHADOW_THICKNESS = 接触阴影厚度
 option.CONTACT_SHADOW_THICKNESS.comment = 投影物体的假设厚度：越高越柔和，越低越锐利但可能漏掉细小遮挡物。
+option.UNDERGROUND_LEAK_FIX = 地下防漏光
+option.UNDERGROUND_LEAK_FIX.comment = 天空光照等级为零时判定没有太阳直射，封堵阴影贴图在洞穴里的漏光。仅主世界生效。
 
 #材质格式
 option.MATERIAL_FORMAT = 材质贴图格式

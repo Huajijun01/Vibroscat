@@ -26,6 +26,11 @@ const ivec3 workGroups = ivec3(1024, 1, 1);
 layout(rgba16f) uniform writeonly image2D uimg_epipolar_term;
 
 void main() {
+#if !defined(AIR_EPIPOLAR_ACTIVE)
+    // Water-only workspace: the term image is read only for underwater rays, so
+    // surface-camera frames have no consumer for any of these texels.
+    if (isEyeInWater != 1) return;
+#endif
     uint slice = gl_WorkGroupID.x * 2u + gl_LocalInvocationID.x;
     if (slice >= uint(SliceCount())) return;
     vec4 line = texelFetch(usam_epipolar_endpoints, ivec2(int(slice), 0), 0);

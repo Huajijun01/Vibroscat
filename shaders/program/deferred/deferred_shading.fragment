@@ -134,9 +134,9 @@ void main() {
     vec3 held_to_eye_world = EyePositionWorldSpace() - ViewToWorldSpace(view_pos);
     float held_distance_m = length(held_to_eye_world);
     float held_ndotv = saturate(dot(normal_world, held_to_eye_world / held_distance_m));
-    float held_falloff = 1.0 / (192.0 * held_distance_m * held_distance_m
+    float held_falloff = 1.0 / (128.0 * held_distance_m * held_distance_m
         / (u_held_light_radius_m * u_held_light_radius_m) + 1.0);
-    held_falloff = saturate((held_falloff - 0.01) / 0.99);
+    held_falloff = saturate((held_falloff - 0.005) / 0.995);
     color += diffuse_reflectance * u_held_light_color * (held_ndotv * held_falloff);
 #endif
 

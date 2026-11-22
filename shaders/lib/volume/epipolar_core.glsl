@@ -42,7 +42,7 @@ float ShadowVisibility(vec3 shadow_clip_start, vec3 shadow_clip_end, float u) {
     vec2 uv = clip.xy / GetDistortFactor(clip.xy) * 0.5 + 0.5;
     float shadow_depth = ProtectShadowDepth(clip.z * 0.5 + 0.5);
     if (!(any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))) || shadow_depth <= 0.0 || shadow_depth >= 1.0)) {
-        result = texture(shadowtex1, vec3(uv, shadow_depth));
+        result = textureLod(shadowtex1, vec3(uv, shadow_depth), 0.0);
     }
     return result;
 }

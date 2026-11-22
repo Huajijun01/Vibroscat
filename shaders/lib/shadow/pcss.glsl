@@ -99,7 +99,7 @@ bool ShadowFindBlocker(vec3 sp, vec3 clip_pos, vec2 projection_scale, vec2 depth
 float ShadowFilterHardwarePCF(vec3 sp, vec3 clip_pos, vec2 depth_gradient) {
     // The caller (deferred_shading) gates sp into [0,1]^3 before calling.
     sp.z -= ShadowReceiverBias(abs(clip_pos.xy), depth_gradient, 1.0);
-    return texture(shadowtex1, sp);
+    return textureLod(shadowtex1, sp, 0.0);
 }
 
 // Plants keep their full sample budget and a small class-based cutout footprint.
@@ -159,7 +159,7 @@ float ShadowFilterPCSS(vec3 sp, vec3 clip_pos, vec2 depth_gradient, float stbn_d
     for (int i = 0; i < early_samples; ++i) {
         vec2 offset = filter_offset_scale * ShadowDiskOffset(dir, radius_sq, inv_pcf);
         vec2 uv = clamp(DistortShadowClip(clip_pos.xy + offset), vec2(0.0), vec2(1.0));
-        shadow += texture(shadowtex1, vec3(uv, receiver_depth + dot(depth_gradient, offset)));
+        shadow += textureLod(shadowtex1, vec3(uv, receiver_depth + dot(depth_gradient, offset)), 0.0);
     }
     // Plants complete their smaller budget so partial visibility is not
     // rounded to black/white.
@@ -173,7 +173,7 @@ float ShadowFilterPCSS(vec3 sp, vec3 clip_pos, vec2 depth_gradient, float stbn_d
         for (int i = 4; i < step_count; ++i) {
             vec2 offset = filter_offset_scale * ShadowDiskOffset(dir, radius_sq, inv_pcf);
             vec2 uv = saturate(DistortShadowClip(clip_pos.xy + offset));
-            shadow += texture(shadowtex1, vec3(uv, receiver_depth + dot(depth_gradient, offset)));
+            shadow += textureLod(shadowtex1, vec3(uv, receiver_depth + dot(depth_gradient, offset)), 0.0);
         }
     }
     shadow *= 1.0 / float(step_count);

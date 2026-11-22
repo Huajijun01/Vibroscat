@@ -49,7 +49,7 @@ CloudFrame CloudSampleCurrentBilinear(ivec2 full_res_texel) {
     vec2 current_uv = (grid_position + 0.5) * low_texel_size;
     current_uv = clamp(current_uv, 0.5 * low_texel_size, vec2(1.0) - 0.5 * low_texel_size);
     current_uv *= low_size / vec2(textureSize(colortex12, 0));
-    vec4 value = texture(colortex12, current_uv);
+    vec4 value = textureLod(colortex12, current_uv, 0.0);
 
     ivec2 nearest_texel = clamp(
         ivec2(floor(grid_position + 0.5)),

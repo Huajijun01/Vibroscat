@@ -46,15 +46,15 @@ CloudSignal MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec
     float sample_distance = march_start + stbn_jitter.x * step_length;
     vec3 sample_position = camera_atmosphere_pos + view_dir * sample_distance;
     float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
-    float sample_distribution = texture(utex_cloud_distribution_tex,
-        CloudDistributionUV(sample_position.xz, layer_frame)).r;
+    float sample_distribution = textureLod(utex_cloud_distribution_tex,
+        CloudDistributionUV(sample_position.xz, layer_frame), 0.0).r;
     for (int i = 0; i < CLOUD_VIEW_MAX_STEPS; ++i) {
         if (i >= step_count) break;
         float next_distance = march_start + (float(i + 1) + stbn_jitter.x) * step_length;
         vec3 next_position = camera_atmosphere_pos + view_dir * next_distance;
         float next_altitude_km = length(next_position) - ATM_PLANET_R;
-        float next_distribution = texture(utex_cloud_distribution_tex,
-            CloudDistributionUV(next_position.xz, layer_frame)).r;
+        float next_distribution = textureLod(utex_cloud_distribution_tex,
+            CloudDistributionUV(next_position.xz, layer_frame), 0.0).r;
 
         if (sample_altitude_km > CLOUD_BASE_ALTITUDE && sample_altitude_km < CLOUD_TOP_ALTITUDE) {
             CloudHeightProfile sample_height = CloudHeightProfileFor(sample_altitude_km);

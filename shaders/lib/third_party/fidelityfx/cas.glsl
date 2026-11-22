@@ -34,11 +34,11 @@
 #include "/lib/color/spaces.glsl"
 
 vec3 CASSharpen(sampler2D source, vec2 uv, vec2 pixel_size, float sharpness) {
-    vec3 center = texture(source, uv).rgb;
-    vec3 north = texture(source, uv + vec2(0.0, -pixel_size.y)).rgb;
-    vec3 south = texture(source, uv + vec2(0.0, pixel_size.y)).rgb;
-    vec3 west = texture(source, uv + vec2(-pixel_size.x, 0.0)).rgb;
-    vec3 east = texture(source, uv + vec2(pixel_size.x, 0.0)).rgb;
+    vec3 center = textureLod(source, uv, 0.0).rgb;
+    vec3 north = textureLod(source, uv + vec2(0.0, -pixel_size.y), 0.0).rgb;
+    vec3 south = textureLod(source, uv + vec2(0.0, pixel_size.y), 0.0).rgb;
+    vec3 west = textureLod(source, uv + vec2(-pixel_size.x, 0.0), 0.0).rgb;
+    vec3 east = textureLod(source, uv + vec2(pixel_size.x, 0.0), 0.0).rgb;
 
     float center_luma = Rec709Luminance(center);
     float north_luma = Rec709Luminance(north);

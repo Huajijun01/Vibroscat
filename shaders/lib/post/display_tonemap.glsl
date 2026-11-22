@@ -14,16 +14,16 @@
 vec3 ApplyDisplayTonemap(vec2 uv) {
     // Motion blur leaves the display color in colortex0; otherwise only in colortex5.
 #ifdef MOTION_BLUR
-    vec3 hdr = texture(colortex0, uv).rgb;
+    vec3 hdr = textureLod(colortex0, uv, 0.0).rgb;
 #else
-    vec3 hdr = texture(colortex5, uv).rgb;
+    vec3 hdr = textureLod(colortex5, uv, 0.0).rgb;
 #endif
 
 #ifdef BLOOM
     // Clamp to tile centers so adjacent atlas tiles cannot bleed in.
     vec2 bloom_uv = uv * 0.5;
     bloom_uv = clamp(bloom_uv, 0.5 * u_view_pixel_size, u_bloom_max_uv);
-    vec3 bloom = texture(colortex12, bloom_uv).rgb * (1.0 / 7.0);
+    vec3 bloom = textureLod(colortex12, bloom_uv, 0.0).rgb * (1.0 / 7.0);
 #if defined(BLOOMY_FOG_ACTIVE)
     // The fog scalar lives on the scene grid: remove the current-frame TAA jitter and
     // map into the active render rectangle before sampling.
@@ -31,7 +31,7 @@ vec3 ApplyDisplayTonemap(vec2 uv) {
 #ifdef TAA
     fog_uv += u_taa_offset * 0.5;
 #endif
-    float fog_transmittance = texture(colortex11, SceneTextureUV(fog_uv)).r;
+    float fog_transmittance = textureLod(colortex11, SceneTextureUV(fog_uv), 0.0).r;
     hdr = mix(hdr, bloom, BLOOMY_FOG_STRENGTH * (1.0 - fog_transmittance));
 #endif
     hdr += bloom * BLOOM_STRENGTH;

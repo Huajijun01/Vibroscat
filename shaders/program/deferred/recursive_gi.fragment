@@ -182,18 +182,18 @@ vec3 TraceGI(vec3 origin_view_position, vec3 origin_normal_view, vec3 stbn_noise
     vec2 sample_uv = origin_coord + step_dir * step_size;
     step_size *= step_scale;
 #if defined(TAAU_ACTIVE)
-    float sample_fetch = texture(depthtex2, SceneTextureUV(sample_uv)).r;
+    float sample_fetch = textureLod(depthtex2, SceneTextureUV(sample_uv), 0.0).r;
 #else
-    float sample_fetch = texture(depthtex2, sample_uv).r;
+    float sample_fetch = textureLod(depthtex2, sample_uv, 0.0).r;
 #endif
     for (int i = 0; i < SSGI_STEPS; ++i) {
         if (any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)))) break;
         vec2 next_uv = origin_coord + step_dir * step_size;
         step_size *= step_scale;
 #if defined(TAAU_ACTIVE)
-        float next_fetch = texture(depthtex2, SceneTextureUV(next_uv)).r;
+        float next_fetch = textureLod(depthtex2, SceneTextureUV(next_uv), 0.0).r;
 #else
-        float next_fetch = texture(depthtex2, next_uv).r;
+        float next_fetch = textureLod(depthtex2, next_uv, 0.0).r;
 #endif
         float sample_depth = sample_fetch;
         sample_fetch = next_fetch;

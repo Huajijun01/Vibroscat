@@ -78,7 +78,7 @@ float RiverTextureLayerHeight(vec2 xz, float time, int j, float gain) {
     uv += RIVER_TEX_PHASE[j];
 #endif
     return RIVER_TEX_AMP[j] * gain
-         * (texture(utex_mother_river, uv).r - RIVER_TEX_CENTER);
+         * (textureLod(utex_mother_river, uv, 0.0).r - RIVER_TEX_CENTER);
 }
 
 
@@ -99,7 +99,7 @@ void RiverTextureNormal(vec2 xz, float time, out vec3 normal) {
 #if WATER_SURFACE_QUALITY == 1
         uv += RIVER_TEX_PHASE[j];
 #endif
-        vec2 slope = texture(utex_mother_river_slope, uv).rg
+        vec2 slope = textureLod(utex_mother_river_slope, uv, 0.0).rg
                    * RIVER_SLOPE_RANGE_UV + RIVER_SLOPE_MIN_UV;
         slope = vec2(rot.x * slope.x - rot.y * slope.y,
                      rot.y * slope.x + rot.x * slope.y);

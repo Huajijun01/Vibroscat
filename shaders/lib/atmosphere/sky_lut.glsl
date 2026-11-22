@@ -45,7 +45,7 @@ vec2 SkyLutLookupUV(vec3 direction_world) {
 
 // Clear-air in-scatter only; requires an atmosphere LUT producer, never call in Nether.
 vec3 SampleClearSkyInscatter(vec3 direction_world) {
-    return texture(usam_skylut, SkyLutLookupUV(direction_world)).rgb;
+    return textureLod(usam_skylut, SkyLutLookupUV(direction_world), 0.0).rgb;
 }
 
 vec3 SampleClearSkyInscatterLod0(vec3 direction_world) {

@@ -18,7 +18,7 @@ float SampleForwardShadowPCF(vec3 shadow_proj, vec3 view_pos) {
 #if defined(WORLD_NETHER)
     return 0.0;
 #else
-    return ApplyForwardCloudShadow(texture(shadowtex1, shadow_proj), view_pos);
+    return ApplyForwardCloudShadow(textureLod(shadowtex1, shadow_proj, 0.0), view_pos);
 #endif
 }
 

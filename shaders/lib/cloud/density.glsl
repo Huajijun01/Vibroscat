@@ -70,8 +70,8 @@ float DecodeCloudDensity(vec3 atmosphere_position, CloudDensityFrame frame, Clou
     if (!(distribution_density < 0.001)) {
         float lq_density = CloudBaseDensity(distribution_density, profile);
         if (!(lq_density < 0.001)) {
-            float detailed_noise = texture(utex_cloud_voronoise_tex,
-                vec3(density_absolute_km, length(atmosphere_position) - ATM_PLANET_R) * CLOUD_FINE_EROSION_SCALE).r;
+            float detailed_noise = textureLod(utex_cloud_voronoise_tex,
+                vec3(density_absolute_km, length(atmosphere_position) - ATM_PLANET_R) * CLOUD_FINE_EROSION_SCALE, 0.0).r;
             float hq_density = CloudRemapErosion(lq_density,
                 detailed_noise * CLOUD_FINE_EROSION_STRENGTH * profile.fine_exposure);
             result = hq_density;
@@ -98,8 +98,8 @@ float SampleCloudDensityLowQuality(vec3 atmosphere_position, CloudDensityFrame f
 ) {
     float result = 0.0;
     float distribution_density = saturate((
-        texture(utex_cloud_distribution_tex,
-            CloudDistributionUV(atmosphere_position.xz, frame)).r
+        textureLod(utex_cloud_distribution_tex,
+            CloudDistributionUV(atmosphere_position.xz, frame), 0.0).r
         - frame.distribution_floor) * frame.inv_coverage);
     if (!(distribution_density < 0.001)) {
         result = CloudDensityLowQuality(distribution_density, profile);

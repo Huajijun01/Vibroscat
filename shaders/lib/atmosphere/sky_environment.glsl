@@ -12,7 +12,7 @@ vec3 SampleSkyEnvironment(vec3 direction_world) {
 #if defined(WORLD_NETHER)
     return NetherEnvironmentRadiance(direction_world);
 #else
-    return texture(usam_sky_radiance, SkyRadianceUV(direction_world)).rgb;
+    return textureLod(usam_sky_radiance, SkyRadianceUV(direction_world), 0.0).rgb;
 #endif
 }
 

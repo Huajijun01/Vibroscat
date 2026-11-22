@@ -173,10 +173,10 @@ void main() {
 #else
             vec2 refract_scene_uv = refract_coord;
 #endif
-            comp_color = texture(colortex0, refract_scene_uv).rgb;
+            comp_color = textureLod(colortex0, refract_scene_uv, 0.0).rgb;
 
             // Caustics need an opaque receiver: refracted sky texels are skipped (no receiver, colortex5 unwritten at sky).
-            float refract_d = texture(depthtex1, refract_scene_uv).x;
+            float refract_d = textureLod(depthtex1, refract_scene_uv, 0.0).x;
             vec3 view_pos_refr = NDCToView(vec3(refract_coord * 2.0 - 1.0, refract_d * 2.0 - 1.0));
             if (isEyeInWater == 0 && refract_d < 1.0) {
                 vec3 caustic_absolute_pos = ViewToWorldSpace(view_pos_refr) + cameraPosition;

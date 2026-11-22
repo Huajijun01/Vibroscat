@@ -263,7 +263,7 @@ vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
                     if (material_id == 0) {
                         history_limit = min(history_limit, 16.0);
                     }
-                    if ((material_id >= 128 && material_id <= 137)
+                    if ((material_id >= 32 && material_id < 64)
                             || (wetness > 0.01 && geo_normal_world.y > 0.9)) {
                         history_limit = min(history_limit, 4.0);
                     }

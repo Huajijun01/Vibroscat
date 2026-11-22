@@ -99,18 +99,17 @@ void main() {
     vec3 albedo = albedo_tex.rgb * v_color.rgb;
 
 #if defined(GBUFFER_MATERIAL_ID_VARYING)
-#if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
-    int mat_id = v_material_id & 255;
-#else
     int mat_id = v_material_id;
-#endif
 #elif defined(PROGRAM_GBUFFERS_HAND)
     int mat_id = 64;  // player hand / held item
 #elif defined(PROGRAM_GBUFFERS_BEACONBEAM)
-    int mat_id = 112; // emissive class
+    int mat_id = 0;   // beam has no deferred material consumer
 #else
     int mat_id = 0;
 #endif
+    // Built-in PBR family IDs (>= 256) are gbuffer-only: they rewrite to 0
+    // before the deferred ID write, so post passes see semantic-or-zero.
+    int deferred_mat_id = mat_id < 256 ? mat_id : 0;
 
 #ifdef PROGRAM_GBUFFERS_ENTITIES
     // entityColor is a host tint overlay (e.g. sheep wool, dyed leather armor).
@@ -218,7 +217,7 @@ void main() {
 #endif
 
     out_albedo_material.rgb = albedo;
-    out_albedo_material.a   = float(mat_id) / 255.0;
+    out_albedo_material.a   = float(deferred_mat_id) / 255.0;
 #if defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
     // Half-LSB dither defeats the RGBA8 quantization that deferred blocklight falloff amplifies into bands; the
     // STBN slice advances per frame under TAA, else stays 0 for a static hatch.

@@ -18,10 +18,24 @@ bool ApplyRainWetness(
         float geo_normal_y, float sky_light, int material_id,
         inout OpaqueMaterial material, inout vec3 normal_world,
         inout vec3 albedo_srgb) {
-    // Wet ground is ordinary terrain (< 80) and metal (96-111); water, emissive blocks, and vegetation stay dry.
-    bool wettable_material = material_id < 80 || (material_id >= 96 && material_id < 112);
+    // Default (0) and family terrain (>= 256) get wet except the dry roster; plants (32-63),
+    // translucent classes (16-23) and the portal (1) stay dry. Cheap uniform rejects first,
+    // so dry weather never walks the roster.
     if (u_wetness_weight <= 0.001 || isEyeInWater != 0 ||
-        geo_normal_y <= 0.95 || sky_light <= 15.0 / 16.0 || !wettable_material) return false;
+        geo_normal_y <= 0.95 || sky_light <= 15.0 / 16.0) return false;
+    bool wettable_material = material_id == 0 || material_id >= 256;
+    if (wettable_material) {
+        // Dry roster: hot/lit stone (264-266, 269, 271), lantern/torch metal (425-426) and
+        // wood (453-454), stone machines (480), amethyst (547-548), packed/blue ice (577-578),
+        // dark arcane (610), wax (677) and glow organics (679), sculk (704-735), fire (736-767).
+        wettable_material = !(material_id == 264 || material_id == 265 || material_id == 266
+            || material_id == 269 || material_id == 271 || material_id == 425
+            || material_id == 426 || material_id == 453 || material_id == 454
+            || material_id == 480 || material_id == 547 || material_id == 548
+            || material_id == 577 || material_id == 578 || material_id == 610
+            || material_id == 677 || material_id == 679 || material_id >= 704);
+    }
+    if (!wettable_material) return false;
 #ifdef RAIN_PUDDLES
     if (RAIN_PUDDLE_COVERAGE <= 0.0) return false;
 #endif

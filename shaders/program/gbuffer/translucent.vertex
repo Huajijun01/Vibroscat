@@ -67,11 +67,11 @@ void main() {
 #endif
 
 #if defined(PROGRAM_GBUFFERS_WATER)
-    // gbuffers_water also receives glass/ice: the water flag comes from block.properties (block.80), not the program.
-    int surface_flags = mc_Entity.x == 80.0 ? 1 : 0;
-    // block.properties: 160 = glass/panes, 161 = ice, 163-167 = stained glass; 162 (slime/honey) is not glass.
-    if (mc_Entity.x == 160.0 || mc_Entity.x == 161.0
-            || (mc_Entity.x >= 163.0 && mc_Entity.x <= 167.0)) {
+    // gbuffers_water also receives glass/ice: the water flag comes from block.properties (block.16), not the program.
+    int surface_flags = mc_Entity.x == 16.0 ? 1 : 0;
+    // block.properties: 17 = ice, 18 = glass/panes, 19 = tinted glass, 20 = stained glass;
+    // 21 (slime) and 22 (honey) are not glass.
+    if (mc_Entity.x >= 17.0 && mc_Entity.x <= 20.0) {
         surface_flags |= 2;
     }
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)

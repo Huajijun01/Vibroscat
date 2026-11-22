@@ -5,112 +5,467 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/material/model.glsl"
 
-// Categories carried in bits 11-14 of mc_Entity.x (block.properties).
-const int BUILTIN_CAT_METAL = 1;
-const int BUILTIN_CAT_GEM = 2;
-const int BUILTIN_CAT_POLISHED = 3;
-const int BUILTIN_CAT_WOOD = 4;
-const int BUILTIN_CAT_ICE = 5;
-const int BUILTIN_CAT_OBSIDIAN = 6;
-const int BUILTIN_CAT_LIGHT_MAIN = 7;
-const int BUILTIN_CAT_LIGHT_SOUL = 8;
-const int BUILTIN_CAT_LIGHT_GLOW = 9;
-const int BUILTIN_CAT_EMBER = 10;
-const int BUILTIN_CAT_SCULK = 11;
-const int BUILTIN_CAT_GRASS = 12;
-
-// Semantic byte of the canopy wind row (block.1153): every tree's leaves, and
-// only those, so the default-fit path can give them the waxy-cuticle fit.
-const int BUILTIN_LEAVES_SEMANTIC = 129;
+// Family indices of the >= 256 ID space: ID = 256 + family*32 + variant
+// (block.properties). Plant values 32-63 carry their own fits.
+const int MATF_STONE = 0;
+const int MATF_EARTH = 1;
+const int MATF_GRANULAR = 2;
+const int MATF_MASONRY = 3;
+const int MATF_SMOOTH_MINERAL = 4;
+const int MATF_METAL = 5;
+const int MATF_WOOD = 6;
+const int MATF_CONSTRUCT = 7;
+const int MATF_FABRIC = 8;
+const int MATF_CRYSTAL = 9;
+const int MATF_SNOW_ICE = 10;
+const int MATF_OBSIDIAN = 11;
+const int MATF_CORAL = 12;
+const int MATF_ORGANIC = 13;
+const int MATF_SCULK = 14;
+const int MATF_FIRE = 15;
 
 float BuiltinPBRRamp(float s, float lo, float hi) {
     return saturate((s - lo) / (hi - lo));
 }
 
-float BuiltinDielectricSelector() {
+// f0_byte floors to byte k at (k + 0.5)/255 under MATERIAL_FORMAT 0 (LabPBR
+// dielectric F0 = byte/255); oldPBR has no dielectric selector byte.
+float BuiltinDielectricSelector(float f0_byte) {
 #if MATERIAL_FORMAT == 0
-    // 10.5/255 floors to byte 10 (F0 0.039), the pack's standard dielectric.
-    return 10.5 / 255.0;
+    return (f0_byte + 0.5) / 255.0;
 #else
     return 0.0;
 #endif
 }
 
-// Roughness/selector constants are fits over the vanilla sprite luminance
-// envelopes measured in research/builtin-pbr-categories; thresholds are sRGB
-// bytes expressed as byte / 255. The category dispatch is a binary split over
-// BUILTIN_CAT_METAL..BUILTIN_CAT_GRASS: unmapped fragments (category 0) leave
-// after the range guard, categorized fragments take at most four compares.
+// Fits are albedo-keyed ramps over the measured 26.3 sprite luminance
+// envelopes (brighter texels read as smoother finish); selector bytes are
+// IOR-derived F0, emission gains follow vanilla light-level tiers. Constants
+// and their sources: research/pbr-material-ids/fit-design.md. The dispatch
+// decodes fam = (id - 256) >> 5, var = (id - 256) & 31 and walks a tree
+// ordered by survival surface frequency (grass > vegetation > wood > stone >
+// sand > man-made), so the champion paths finish in 3-4 compares and the
+// default fit (ID 0) exits after the range guard.
 void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout OpaqueMaterial m) {
-    int category = material_id >> 11;
     float luminance = dot(albedo_srgb, vec3(0.2126, 0.7152, 0.0722));
     m.perceptual_roughness = 1.0 - 0.35 * BuiltinPBRRamp(luminance, 80.0 / 255.0, 215.0 / 255.0);
-    m.specular_selector = BuiltinDielectricSelector();
+    m.specular_selector = BuiltinDielectricSelector(10.0);
 
-    if (category < BUILTIN_CAT_METAL || category > BUILTIN_CAT_GRASS) {
-        // The cuticle sheen rides the direct GGX term only: the envelope stays
-        // above OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD, so leaves never enter the
-        // SH/SSR environment reflection. Endpoints are oak_leaves lum p5/p95.
-        if ((material_id & 255) == BUILTIN_LEAVES_SEMANTIC) {
-            m.perceptual_roughness = mix(0.72, 0.55,
-                BuiltinPBRRamp(luminance, 101.0 / 255.0, 187.0 / 255.0));
+    if (material_id < 256) {
+        if (material_id >= 32) {
+            if (material_id == 41) {
+                // Canopy leaves: waxy cuticle sheen riding the direct GGX term only;
+                // the envelope stays above the SSR roughness threshold.
+                m.perceptual_roughness = mix(0.72, 0.55,
+                    BuiltinPBRRamp(luminance, 101.0 / 255.0, 187.0 / 255.0));
+            } else if (material_id < 48) {
+                m.perceptual_roughness = mix(0.72, 0.58,
+                    BuiltinPBRRamp(luminance, 60.0 / 255.0, 185.0 / 255.0));
+                if (material_id == 44) {
+                    // Glow-vine berries.
+                    m.emission = 0.60 * BuiltinPBRRamp(luminance, 110.0 / 255.0, 132.0 / 255.0);
+                }
+            } else if (material_id < 50) {
+                if (material_id == 48) {
+                    m.perceptual_roughness = mix(0.78, 0.60,
+                        BuiltinPBRRamp(luminance, 77.0 / 255.0, 235.0 / 255.0));
+                } else {
+                    m.perceptual_roughness = mix(0.94, 0.80,
+                        BuiltinPBRRamp(luminance, 78.0 / 255.0, 143.0 / 255.0));
+                    // Glow lichen's brighter texels.
+                    m.emission = 0.35 * BuiltinPBRRamp(luminance, 140.0 / 255.0, 172.0 / 255.0);
+                }
+            } else {
+                m.perceptual_roughness = mix(0.72, 0.58,
+                    BuiltinPBRRamp(luminance, 60.0 / 255.0, 185.0 / 255.0));
+                if (material_id == 51) {
+                    m.emission = 0.55 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 240.0 / 255.0);
+                } else if (material_id == 57) {
+                    m.emission = 0.50 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 250.0 / 255.0);
+                }
+            }
         }
         return;
     }
-    if (category <= 6) {
-        if (category <= 3) {
-            if (category <= 2) {
-                if (category == BUILTIN_CAT_METAL) {
-                    float patina = BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r, -20.0 / 255.0, 92.0 / 255.0);
-                    m.perceptual_roughness = clamp(mix(0.52, 0.32, BuiltinPBRRamp(luminance, 0.0, 240.0 / 255.0)) + 0.45 * patina, 0.30, 0.95);
-                    m.specular_selector = 1.0;
-                } else {
-                    m.perceptual_roughness = mix(0.60, 0.33, BuiltinPBRRamp(luminance, 40.0 / 255.0, 235.0 / 255.0));
-                }
+
+    int fam = (material_id - 256) >> 5;
+    int var = (material_id - 256) & 31;
+
+    if (fam == MATF_EARTH) {
+        if (var == 1) {
+            // Vegetated tops, dirt and snow share this fit: grass-side dirt meets dirt
+            // blocks and snowy tops meet snow without a seam. The grass ramp is the
+            // measured grass_block_top envelope (snow saturates the satin end); the
+            // additive matte lift returns the darker dirt texels to a rough floor.
+            float grass_ramp = BuiltinPBRRamp(luminance, 124.0 / 255.0, 180.0 / 255.0);
+            float dirt_matte = 1.0 - BuiltinPBRRamp(luminance, 66.0 / 255.0, 124.0 / 255.0);
+            m.perceptual_roughness = mix(0.82, 0.55, grass_ramp) + 0.18 * dirt_matte;
+        } else if (var == 0) {
+            m.perceptual_roughness = mix(1.00, 0.86,
+                BuiltinPBRRamp(luminance, 42.0 / 255.0, 158.0 / 255.0));
+        } else if (var == 2) {
+            m.perceptual_roughness = mix(0.92, 0.78,
+                BuiltinPBRRamp(luminance, 29.0 / 255.0, 142.0 / 255.0));
+        } else if (var == 3) {
+            m.perceptual_roughness = mix(0.92, 0.80,
+                BuiltinPBRRamp(luminance, 47.0 / 255.0, 74.0 / 255.0));
+        } else if (var == 4) {
+            m.perceptual_roughness = mix(0.78, 0.66,
+                BuiltinPBRRamp(luminance, 153.0 / 255.0, 185.0 / 255.0));
+        } else {
+            m.perceptual_roughness = mix(0.94, 0.82,
+                BuiltinPBRRamp(luminance, 43.0 / 255.0, 101.0 / 255.0));
+        }
+    } else if (fam == MATF_WOOD) {
+        if (var == 2) {
+            m.perceptual_roughness = mix(0.72, 0.55,
+                BuiltinPBRRamp(luminance, 38.0 / 255.0, 252.0 / 255.0));
+        } else if (var == 0) {
+            m.perceptual_roughness = mix(0.90, 0.74,
+                BuiltinPBRRamp(luminance, 30.0 / 255.0, 240.0 / 255.0));
+        } else if (var == 4) {
+            m.perceptual_roughness = mix(0.76, 0.58,
+                BuiltinPBRRamp(luminance, 40.0 / 255.0, 240.0 / 255.0));
+        } else if (var == 1) {
+            m.perceptual_roughness = mix(0.76, 0.58,
+                BuiltinPBRRamp(luminance, 62.0 / 255.0, 162.0 / 255.0));
+        } else if (var == 3) {
+            m.perceptual_roughness = mix(0.68, 0.52,
+                BuiltinPBRRamp(luminance, 96.0 / 255.0, 215.0 / 255.0));
+        } else if (var == 5) {
+            // Two plateaus: matte logs, smooth emitting fire.
+            m.perceptual_roughness = 0.68;
+            m.emission = (0.90 - 0.10 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
+                60.0 / 255.0, 140.0 / 255.0))
+                * BuiltinPBRRamp(luminance, 160.0 / 255.0, 240.0 / 255.0);
+        } else {
+            m.perceptual_roughness = 0.60;
+            m.emission = (0.92 - 0.10 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
+                60.0 / 255.0, 167.0 / 255.0))
+                * BuiltinPBRRamp(luminance, 150.0 / 255.0, 248.0 / 255.0);
+        }
+    } else if (fam < MATF_EARTH) {
+        // STONE: matte rock chain first, glow lamps and molten last.
+        if (var == 0) {
+            m.perceptual_roughness = mix(0.92, 0.68,
+                BuiltinPBRRamp(luminance, 20.0 / 255.0, 220.0 / 255.0));
+        } else if (var == 2) {
+            m.perceptual_roughness = mix(0.88, 0.72,
+                BuiltinPBRRamp(luminance, 48.0 / 255.0, 121.0 / 255.0));
+        } else if (var >= 4 && var < 6) {
+            // Ore veins: mineral speckles stay sub-texel, tracing them shimmers.
+            m.perceptual_roughness = var == 4
+                ? mix(0.84, 0.66, BuiltinPBRRamp(luminance, 37.0 / 255.0, 245.0 / 255.0))
+                : mix(0.86, 0.70, BuiltinPBRRamp(luminance, 37.0 / 255.0, 245.0 / 255.0));
+        } else if (var == 7) {
+            // Honed finish: satin, out of the SSR band by one byte.
+            m.perceptual_roughness = mix(0.68, 0.52,
+                BuiltinPBRRamp(luminance, 21.0 / 255.0, 214.0 / 255.0));
+        } else if (var == 1) {
+            m.perceptual_roughness = mix(0.94, 0.74,
+                BuiltinPBRRamp(luminance, 53.0 / 255.0, 181.0 / 255.0));
+        } else if (var == 8) {
+            m.perceptual_roughness = mix(0.72, 0.55,
+                BuiltinPBRRamp(luminance, 75.0 / 255.0, 255.0 / 255.0));
+            m.emission = 0.95 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 240.0 / 255.0);
+        } else if (var == 9) {
+            // Glassy lamp shell; the one reflective stone.
+            m.perceptual_roughness = mix(0.38, 0.26,
+                BuiltinPBRRamp(luminance, 116.0 / 255.0, 234.0 / 255.0));
+            m.emission = 0.95 * BuiltinPBRRamp(luminance, 200.0 / 255.0, 234.0 / 255.0);
+        } else if (var == 15) {
+            // Matte caging; only the lit face's bright texels emit.
+            m.perceptual_roughness = mix(0.75, 0.55,
+                BuiltinPBRRamp(luminance, 30.0 / 255.0, 221.0 / 255.0));
+            m.emission = 0.85 * BuiltinPBRRamp(luminance, 160.0 / 255.0, 215.0 / 255.0);
+        } else if (var == 13) {
+            m.perceptual_roughness = 0.60;
+            m.emission = 0.95 * BuiltinPBRRamp(luminance, 87.0 / 255.0, 180.0 / 255.0);
+        } else if (var == 10) {
+            m.perceptual_roughness = mix(0.82, 0.55,
+                BuiltinPBRRamp(luminance, 31.0 / 255.0, 171.0 / 255.0));
+            m.emission = 0.70 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.b,
+                12.0 / 255.0, 80.0 / 255.0);
+        } else if (var == 3) {
+            m.perceptual_roughness = mix(0.86, 0.68,
+                BuiltinPBRRamp(luminance, 37.0 / 255.0, 116.0 / 255.0));
+        } else if (var == 6) {
+            m.perceptual_roughness = mix(0.88, 0.70,
+                BuiltinPBRRamp(luminance, 17.0 / 255.0, 250.0 / 255.0));
+        } else if (var == 11) {
+            m.perceptual_roughness = mix(0.80, 0.62,
+                BuiltinPBRRamp(luminance, 90.0 / 255.0, 200.0 / 255.0));
+        } else {
+            m.perceptual_roughness = mix(0.90, 0.70,
+                BuiltinPBRRamp(luminance, 34.0 / 255.0, 211.0 / 255.0));
+        }
+    } else if (fam == MATF_GRANULAR) {
+        if (var == 0) {
+            m.perceptual_roughness = mix(1.00, 0.88,
+                BuiltinPBRRamp(luminance, 105.0 / 255.0, 230.0 / 255.0));
+        } else if (var == 1) {
+            m.perceptual_roughness = mix(0.96, 0.82,
+                BuiltinPBRRamp(luminance, 93.0 / 255.0, 174.0 / 255.0));
+        } else {
+            m.perceptual_roughness = mix(1.00, 0.86,
+                BuiltinPBRRamp(luminance, 16.0 / 255.0, 247.0 / 255.0));
+        }
+    } else if (fam < MATF_WOOD) {
+        if (fam == MATF_MASONRY) {
+            if (var == 0) {
+                m.perceptual_roughness = mix(0.94, 0.80,
+                    BuiltinPBRRamp(luminance, 73.0 / 255.0, 152.0 / 255.0));
+            } else if (var == 1) {
+                m.perceptual_roughness = mix(0.90, 0.76,
+                    BuiltinPBRRamp(luminance, 88.0 / 255.0, 154.0 / 255.0));
+            } else if (var == 2) {
+                m.perceptual_roughness = mix(0.92, 0.78,
+                    BuiltinPBRRamp(luminance, 10.0 / 255.0, 43.0 / 255.0));
+            } else if (var == 3) {
+                m.perceptual_roughness = mix(0.90, 0.76,
+                    BuiltinPBRRamp(luminance, 17.0 / 255.0, 76.0 / 255.0));
+            } else if (var == 4) {
+                m.perceptual_roughness = mix(0.88, 0.74,
+                    BuiltinPBRRamp(luminance, 26.0 / 255.0, 110.0 / 255.0));
+            } else if (var == 5) {
+                m.perceptual_roughness = mix(0.86, 0.70,
+                    BuiltinPBRRamp(luminance, 26.0 / 255.0, 88.0 / 255.0));
+            } else if (var == 6) {
+                m.perceptual_roughness = mix(0.90, 0.76,
+                    BuiltinPBRRamp(luminance, 65.0 / 255.0, 142.0 / 255.0));
+            } else if (var == 7) {
+                m.perceptual_roughness = mix(0.94, 0.82,
+                    BuiltinPBRRamp(luminance, 76.0 / 255.0, 139.0 / 255.0));
+            } else if (var == 8) {
+                m.perceptual_roughness = mix(0.88, 0.74,
+                    BuiltinPBRRamp(luminance, 175.0 / 255.0, 233.0 / 255.0));
+            } else if (var == 9) {
+                m.perceptual_roughness = mix(0.88, 0.74,
+                    BuiltinPBRRamp(luminance, 90.0 / 255.0, 138.0 / 255.0));
+            } else if (var == 10) {
+                m.perceptual_roughness = mix(0.86, 0.70,
+                    BuiltinPBRRamp(luminance, 57.0 / 255.0, 194.0 / 255.0));
+            } else if (var == 11) {
+                m.perceptual_roughness = mix(0.86, 0.72,
+                    BuiltinPBRRamp(luminance, 160.0 / 255.0, 242.0 / 255.0));
+            } else if (var == 12) {
+                // Amber satin.
+                m.perceptual_roughness = mix(0.78, 0.60,
+                    BuiltinPBRRamp(luminance, 76.0 / 255.0, 171.0 / 255.0));
+                m.specular_selector = BuiltinDielectricSelector(12.0);
+            } else if (var == 13) {
+                m.perceptual_roughness = mix(0.88, 0.72,
+                    BuiltinPBRRamp(luminance, 44.0 / 255.0, 114.0 / 255.0));
             } else {
-                m.perceptual_roughness = mix(0.66, 0.46, BuiltinPBRRamp(luminance, 20.0 / 255.0, 140.0 / 255.0));
+                m.perceptual_roughness = mix(0.88, 0.72,
+                    BuiltinPBRRamp(luminance, 116.0 / 255.0, 214.0 / 255.0));
             }
-        } else if (category <= 5) {
-            if (category == BUILTIN_CAT_WOOD) {
-                m.perceptual_roughness = mix(0.85, 0.62, BuiltinPBRRamp(luminance, 40.0 / 255.0, 200.0 / 255.0));
+        } else if (fam == MATF_SMOOTH_MINERAL) {
+            if (var == 0) {
+                // Hue-only sprites: vanilla encodes color, not finish, here.
+                m.perceptual_roughness = 0.62;
+            } else if (var == 1) {
+                m.perceptual_roughness = mix(0.76, 0.68,
+                    BuiltinPBRRamp(luminance, 66.0 / 255.0, 188.0 / 255.0));
             } else {
-                m.perceptual_roughness = mix(0.52, 0.30, BuiltinPBRRamp(luminance, 150.0 / 255.0, 195.0 / 255.0));
-#if MATERIAL_FORMAT == 0
-                m.specular_selector = 5.5 / 255.0; // floors to byte 5: Fresnel F0 of IOR 1.31 ice
-#else
-                m.specular_selector = 0.0;
-#endif
+                // Glaze is a true glass coat: the full-SSR common block.
+                m.perceptual_roughness = mix(0.30, 0.14,
+                    BuiltinPBRRamp(luminance, 57.0 / 255.0, 230.0 / 255.0));
+                m.specular_selector = BuiltinDielectricSelector(11.0);
             }
         } else {
-            m.perceptual_roughness = mix(0.50, 0.38, BuiltinPBRRamp(luminance, 0.0, 45.0 / 255.0));
-            m.emission = 0.24 * BuiltinPBRRamp(albedo_srgb.b - albedo_srgb.g, 60.0 / 255.0, 170.0 / 255.0);
-        }
-    } else if (category <= 9) {
-        if (category <= 8) {
-            // Emission gains stay below 1.0: the packer's byte 255 means "no emission".
-            if (category == BUILTIN_CAT_LIGHT_MAIN) {
-                m.emission = 0.95 * BuiltinPBRRamp(luminance, 140.0 / 255.0, 185.0 / 255.0);
+            // METAL: clean alloys first, oxidized patina last.
+            if (var == 0) {
+                m.perceptual_roughness = mix(0.38, 0.30,
+                    BuiltinPBRRamp(luminance, 56.0 / 255.0, 242.0 / 255.0));
+                m.specular_selector = 1.0;
+            } else if (var == 5) {
+                m.perceptual_roughness = mix(0.36, 0.26,
+                    BuiltinPBRRamp(luminance, 86.0 / 255.0, 149.0 / 255.0));
+                m.specular_selector = 1.0;
+            } else if (var == 1) {
+                m.perceptual_roughness = mix(0.34, 0.22,
+                    BuiltinPBRRamp(luminance, 148.0 / 255.0, 250.0 / 255.0));
+                m.specular_selector = 1.0;
+            } else if (var == 2) {
+                m.perceptual_roughness = mix(0.75, 0.55,
+                    BuiltinPBRRamp(luminance, 84.0 / 255.0, 242.0 / 255.0));
+                m.specular_selector = 1.0;
+            } else if (var == 3) {
+                m.perceptual_roughness = mix(0.68, 0.52,
+                    BuiltinPBRRamp(luminance, 31.0 / 255.0, 88.0 / 255.0));
+                m.specular_selector = 1.0;
+            } else if (var == 4) {
+                m.perceptual_roughness = mix(0.70, 0.55,
+                    BuiltinPBRRamp(luminance, 33.0 / 255.0, 72.0 / 255.0));
+                m.specular_selector = 1.0;
+            } else if (var == 6) {
+                // Bimodal patina sprites: patchy coverage keyed on chroma.
+                m.perceptual_roughness = mix(0.40, 0.30,
+                    BuiltinPBRRamp(luminance, 99.0 / 255.0, 154.0 / 255.0))
+                    + 0.22 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
+                        -10.0 / 255.0, 40.0 / 255.0);
+                m.specular_selector = 1.0;
+            } else if (var == 7) {
+                m.perceptual_roughness = mix(0.42, 0.32,
+                    BuiltinPBRRamp(luminance, 104.0 / 255.0, 168.0 / 255.0))
+                    + 0.22 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
+                        0.0 / 255.0, 60.0 / 255.0);
+                m.specular_selector = 1.0;
+            } else if (var == 9) {
+                // Two plateaus: matte cage, smooth flame.
+                m.perceptual_roughness = mix(0.55, 0.35,
+                    BuiltinPBRRamp(luminance, 140.0 / 255.0, 240.0 / 255.0));
+                m.emission = (0.90 - 0.10 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
+                    80.0 / 255.0, 150.0 / 255.0))
+                    * BuiltinPBRRamp(luminance, 150.0 / 255.0, 240.0 / 255.0);
+                m.specular_selector = 1.0;
+            } else if (var == 10) {
+                m.perceptual_roughness = mix(0.55, 0.35,
+                    BuiltinPBRRamp(luminance, 140.0 / 255.0, 248.0 / 255.0));
+                m.emission = 0.88 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 248.0 / 255.0);
+                m.specular_selector = 1.0;
             } else {
-                m.emission = 0.84 * BuiltinPBRRamp(luminance, 140.0 / 255.0, 185.0 / 255.0);
+                // Full verdigris crust: a dielectric mineral, not a metal.
+                m.perceptual_roughness = mix(0.70, 0.55,
+                    BuiltinPBRRamp(luminance, 89.0 / 255.0, 176.0 / 255.0));
+                m.specular_selector = BuiltinDielectricSelector(17.0);
             }
-        } else {
-            m.emission = 0.60 * BuiltinPBRRamp(luminance, 110.0 / 255.0, 132.0 / 255.0);
         }
-    } else if (category <= 11) {
-        if (category == BUILTIN_CAT_EMBER) {
-            m.perceptual_roughness = mix(0.82, 0.55, BuiltinPBRRamp(luminance, 40.0 / 255.0, 150.0 / 255.0));
-            m.emission = 0.70 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.b, 12.0 / 255.0, 80.0 / 255.0);
+    } else if (fam == MATF_CONSTRUCT) {
+        if (var == 0) {
+            m.perceptual_roughness = mix(0.80, 0.62,
+                BuiltinPBRRamp(luminance, 30.0 / 255.0, 200.0 / 255.0));
+            m.emission = 0.80 * BuiltinPBRRamp(luminance, 190.0 / 255.0, 255.0 / 255.0);
+        } else if (var == 1) {
+            // Charged anchor: the shared charge ID keys emission on core
+            // luminance; the charge tiers ride the vanilla block light.
+            m.perceptual_roughness = mix(0.80, 0.62,
+                BuiltinPBRRamp(luminance, 30.0 / 255.0, 200.0 / 255.0));
+            m.emission = 0.90 * BuiltinPBRRamp(luminance, 120.0 / 255.0, 185.0 / 255.0);
         } else {
-            m.emission = 0.20 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r, 10.0 / 255.0, 40.0 / 255.0);
+            m.perceptual_roughness = mix(0.70, 0.50,
+                BuiltinPBRRamp(luminance, 32.0 / 255.0, 255.0 / 255.0));
+            m.emission = 0.80 * BuiltinPBRRamp(luminance, 140.0 / 255.0, 240.0 / 255.0);
         }
+    } else if (fam == MATF_FABRIC) {
+        if (var == 0) {
+            // Hue-only sprites: wool felt is diffuse.
+            m.perceptual_roughness = 0.88;
+        } else {
+            m.perceptual_roughness = mix(0.94, 0.78,
+                BuiltinPBRRamp(luminance, 27.0 / 255.0, 240.0 / 255.0));
+        }
+    } else if (fam == MATF_CRYSTAL) {
+        if (var == 0) {
+            // Milky quartz reads as honed stone, not a gem.
+            m.perceptual_roughness = mix(0.65, 0.55,
+                BuiltinPBRRamp(luminance, 217.0 / 255.0, 239.0 / 255.0));
+            m.specular_selector = BuiltinDielectricSelector(12.0);
+        } else if (var == 1) {
+            m.perceptual_roughness = mix(0.70, 0.55,
+                BuiltinPBRRamp(luminance, 48.0 / 255.0, 93.0 / 255.0));
+        } else if (var == 2) {
+            m.perceptual_roughness = mix(0.36, 0.22,
+                BuiltinPBRRamp(luminance, 150.0 / 255.0, 255.0 / 255.0));
+            m.specular_selector = BuiltinDielectricSelector(44.0);
+        } else if (var == 3) {
+            m.perceptual_roughness = mix(0.40, 0.26,
+                BuiltinPBRRamp(luminance, 55.0 / 255.0, 216.0 / 255.0));
+            m.specular_selector = BuiltinDielectricSelector(12.0);
+        } else if (var == 4) {
+            m.perceptual_roughness = mix(0.40, 0.26,
+                BuiltinPBRRamp(luminance, 83.0 / 255.0, 251.0 / 255.0));
+            m.emission = 0.45 * BuiltinPBRRamp(luminance, 200.0 / 255.0, 250.0 / 255.0);
+            m.specular_selector = BuiltinDielectricSelector(12.0);
+        } else {
+            m.perceptual_roughness = mix(0.38, 0.24,
+                BuiltinPBRRamp(luminance, 118.0 / 255.0, 216.0 / 255.0));
+            m.specular_selector = BuiltinDielectricSelector(13.0);
+        }
+    } else if (fam == MATF_SNOW_ICE) {
+        // Snow/ice IOR 1.31.
+        m.specular_selector = BuiltinDielectricSelector(5.0);
+        if (var == 0) {
+            // Seam-coupled to the grass fit's satin end: snowy grass tops
+            // meet snow blocks without a step.
+            m.perceptual_roughness = 0.55;
+        } else if (var == 1) {
+            m.perceptual_roughness = mix(0.40, 0.28,
+                BuiltinPBRRamp(luminance, 153.0 / 255.0, 210.0 / 255.0));
+        } else {
+            m.perceptual_roughness = mix(0.36, 0.24,
+                BuiltinPBRRamp(luminance, 153.0 / 255.0, 197.0 / 255.0));
+        }
+    } else if (fam == MATF_OBSIDIAN) {
+        if (var == 0) {
+            m.perceptual_roughness = mix(0.40, 0.30,
+                BuiltinPBRRamp(luminance, 0.0 / 255.0, 47.0 / 255.0));
+        } else if (var == 1) {
+            m.perceptual_roughness = mix(0.40, 0.30,
+                BuiltinPBRRamp(luminance, 0.0 / 255.0, 47.0 / 255.0));
+            m.emission = 0.24 * BuiltinPBRRamp(albedo_srgb.b - albedo_srgb.g,
+                60.0 / 255.0, 170.0 / 255.0);
+        } else {
+            m.perceptual_roughness = mix(0.70, 0.55,
+                BuiltinPBRRamp(luminance, 0.0 / 255.0, 240.0 / 255.0));
+            m.emission = 0.45 * BuiltinPBRRamp(luminance, 200.0 / 255.0, 255.0 / 255.0);
+        }
+    } else if (fam == MATF_CORAL) {
+        if (var == 0) {
+            m.perceptual_roughness = mix(0.72, 0.55,
+                BuiltinPBRRamp(luminance, 47.0 / 255.0, 152.0 / 255.0));
+        } else {
+            m.perceptual_roughness = mix(0.90, 0.75,
+                BuiltinPBRRamp(luminance, 91.0 / 255.0, 161.0 / 255.0));
+        }
+    } else if (fam == MATF_ORGANIC) {
+        if (var == 0) {
+            m.perceptual_roughness = mix(0.80, 0.60,
+                BuiltinPBRRamp(luminance, 19.0 / 255.0, 205.0 / 255.0));
+        } else if (var == 1) {
+            m.perceptual_roughness = mix(0.94, 0.82,
+                BuiltinPBRRamp(luminance, 112.0 / 255.0, 216.0 / 255.0));
+        } else if (var == 2) {
+            m.perceptual_roughness = mix(0.68, 0.52,
+                BuiltinPBRRamp(luminance, 60.0 / 255.0, 172.0 / 255.0));
+        } else if (var == 3) {
+            m.perceptual_roughness = mix(0.66, 0.50,
+                BuiltinPBRRamp(luminance, 72.0 / 255.0, 241.0 / 255.0));
+        } else if (var == 4) {
+            // Enamel IOR ~1.6.
+            m.perceptual_roughness = mix(0.68, 0.55,
+                BuiltinPBRRamp(luminance, 190.0 / 255.0, 229.0 / 255.0));
+            m.specular_selector = BuiltinDielectricSelector(14.0);
+        } else if (var == 5) {
+            // Beeswax IOR 1.44; lit candle flames.
+            m.perceptual_roughness = mix(0.72, 0.55,
+                BuiltinPBRRamp(luminance, 65.0 / 255.0, 245.0 / 255.0));
+            m.emission = 0.35 * BuiltinPBRRamp(luminance, 200.0 / 255.0, 255.0 / 255.0);
+            m.specular_selector = BuiltinDielectricSelector(8.0);
+        } else if (var == 6) {
+            m.perceptual_roughness = mix(0.86, 0.70,
+                BuiltinPBRRamp(luminance, 12.0 / 255.0, 253.0 / 255.0));
+        } else if (var == 7) {
+            m.perceptual_roughness = mix(0.68, 0.52,
+                BuiltinPBRRamp(luminance, 73.0 / 255.0, 254.0 / 255.0));
+            m.emission = 0.92 * BuiltinPBRRamp(luminance, 180.0 / 255.0, 250.0 / 255.0);
+        } else {
+            // Resin is amber: genuinely glossy.
+            m.perceptual_roughness = mix(0.40, 0.30,
+                BuiltinPBRRamp(luminance, 84.0 / 255.0, 184.0 / 255.0));
+            m.specular_selector = BuiltinDielectricSelector(12.0);
+        }
+    } else if (fam == MATF_SCULK) {
+        m.perceptual_roughness = mix(0.86, 0.68,
+            BuiltinPBRRamp(luminance, 17.0 / 255.0, 84.0 / 255.0));
+        m.emission = 0.20 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
+            10.0 / 255.0, 40.0 / 255.0);
     } else {
-        // Non-snowy grass blocks and dirt share this fit so the side-face dirt
-        // meets dirt blocks without a seam. The grass ramp is the measured
-        // grass_block_top envelope; the additive matte lift returns the darker
-        // dirt texels (lum 66..124) to a rough floor before the ramp starts.
-        float grass_ramp = BuiltinPBRRamp(luminance, 124.0 / 255.0, 180.0 / 255.0);
-        float dirt_matte = 1.0 - BuiltinPBRRamp(luminance, 66.0 / 255.0, 124.0 / 255.0);
-        m.perceptual_roughness = mix(0.82, 0.60, grass_ramp) + 0.18 * dirt_matte;
+        m.perceptual_roughness = 0.60;
+        m.emission = var == 0
+            ? 0.95 * BuiltinPBRRamp(luminance, 90.0 / 255.0, 200.0 / 255.0)
+            : 0.85 * BuiltinPBRRamp(luminance, 100.0 / 255.0, 220.0 / 255.0);
     }
 }
 

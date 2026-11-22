@@ -7,10 +7,11 @@
 // Specular channels follow MATERIAL_FORMAT (contract/settings.glsl): both store smoothness
 // in R and the F0/metalness byte in G. LabPBR: R perceptual (roughness = 1 - R), B auxiliary,
 // A emission (255 = none). oldPBR: R smoothness, G continuous metalness, B emission, A reserved.
-// materialID (assigned in block.properties): 80-95 water, 96-111 metal, 112-127 emissive,
-// 128-137 vegetation (135 rigid opaque), 160-191 translucent.
+// materialID (assigned in block.properties): 0 no property, 1 end portal, 16-23
+// translucent, 32-63 plants (one fused SSS/wind enum), 64 opaque hand via entityId,
+// >= 256 built-in PBR only (rewritten to 0 before the deferred ID write).
 
-const int MATERIAL_END_PORTAL = 123;
+const int MATERIAL_END_PORTAL = 1;
 
 struct OpaqueMaterial {
     float perceptual_roughness;
@@ -67,27 +68,31 @@ PBRMaterial ResolveOpaquePBR(vec3 albedo, float roughness, float selector,
 }
 
 // Empirical SSS class amounts; LOW uses them as thin-layer transmission priors.
+// Classes are the plant enum 32-63 in block.properties.
 float PlantTransmissionPrior(int id) {
-    if (id == 128) return 0.35;
-    if (id == 129 || id == 130) return 0.30;
-    if (id == 131) return 0.25;
-    if (id == 132) return 0.10;
-    if (id == 133) return 0.20;
-    if (id == 134 || id == 137) return 0.03;
-    if (id == 136) return 0.06;
+    if (id == 32 || id == 33 || id == 34 || id == 35) return 0.35;
+    if (id == 38 || (id >= 41 && id <= 44) || id == 53 || id == 54) return 0.30;
+    if (id == 39 || id == 45 || (id >= 55 && id <= 57)) return 0.25;
+    if (id == 40 || id == 47) return 0.20;
+    if (id == 46 || id == 51 || id == 52) return 0.10;
+    if (id == 49) return 0.06;
+    if (id == 36 || id == 37) return 0.03;
+    if (id == 50) return 0.02;
     return 0.0;
 }
 
 // Geometric cutout averaging footprint, independent of optical transport.
 float PlantShadowFootprint(int id) {
-    if (id == 129) return 0.040;
-    if (id == 128 || id == 130 || id == 131 || id == 133) return 0.020;
-    if (id == 132 || id == 134 || id == 136 || id == 137) return 0.010;
+    if (id == 41) return 0.040;
+    if (id == 32 || id == 33 || id == 34 || id == 35 || id == 38 || id == 40
+        || (id >= 42 && id <= 45) || id == 47 || (id >= 53 && id <= 57)) return 0.020;
+    if (id == 36 || id == 37 || id == 46 || (id >= 49 && id <= 52)) return 0.010;
     return 0.0;
 }
 
 bool PlantUsesTiltedSheets(int id) {
-    return id == 128 || id == 130 || id == 131 || id == 133 || id == 134 || id == 137;
+    return (id >= 32 && id <= 38) || id == 40 || (id >= 42 && id <= 45) || id == 47
+        || (id >= 53 && id <= 57);
 }
 
 // LabPBR normals: XY remapped [0,1] -> [-1,1], Z reconstructed positive. oldPBR: full RGB,

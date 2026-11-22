@@ -48,7 +48,7 @@ void SetupGbufferVertex() {
     vec4 view_pos = gl_ModelViewMatrix * gl_Vertex;
 #if defined(PLANT_WIND_TERRAIN_ACTIVE)
     int block_id = int(mc_Entity.x + 0.5);
-    if (block_id >= 256 && block_id < 1280) {
+    if (block_id >= 32 && block_id < 64) {
         vec3 world_pos = (gbufferModelViewInverse * view_pos).xyz;
         vec3 offset_world = PlantWindOffset(world_pos, at_midBlock.xyz / 64.0, block_id);
         view_pos.xyz += mat3(gbufferModelView) * offset_world;
@@ -110,11 +110,7 @@ void main() {
 
 #if defined(GBUFFER_MATERIAL_ID_VARYING)
 #if defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
-#if TERRAIN_PBR_SOURCE == 1
     v_material_id = int(mc_Entity.x + 0.5);
-#else
-    v_material_id = int(mc_Entity.x + 0.5) & 255;
-#endif
 #elif defined(PROGRAM_GBUFFERS_BLOCK)
     v_material_id = int(mc_Entity.x + 0.5);
 #else

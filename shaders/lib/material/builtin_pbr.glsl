@@ -17,6 +17,7 @@ const int BUILTIN_CAT_LIGHT_SOUL = 8;
 const int BUILTIN_CAT_LIGHT_GLOW = 9;
 const int BUILTIN_CAT_EMBER = 10;
 const int BUILTIN_CAT_SCULK = 11;
+const int BUILTIN_CAT_GRASS = 12;
 
 // Semantic byte of the canopy wind row (block.1153): every tree's leaves, and
 // only those, so the default-fit path can give them the waxy-cuticle fit.
@@ -38,7 +39,7 @@ float BuiltinDielectricSelector() {
 // Roughness/selector constants are fits over the vanilla sprite luminance
 // envelopes measured in research/builtin-pbr-categories; thresholds are sRGB
 // bytes expressed as byte / 255. The category dispatch is a binary split over
-// BUILTIN_CAT_METAL..BUILTIN_CAT_SCULK: unmapped fragments (category 0) leave
+// BUILTIN_CAT_METAL..BUILTIN_CAT_GRASS: unmapped fragments (category 0) leave
 // after the range guard, categorized fragments take at most four compares.
 void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout OpaqueMaterial m) {
     int category = material_id >> 11;
@@ -46,7 +47,7 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout Opaq
     m.perceptual_roughness = 1.0 - 0.35 * BuiltinPBRRamp(luminance, 80.0 / 255.0, 215.0 / 255.0);
     m.specular_selector = BuiltinDielectricSelector();
 
-    if (category < BUILTIN_CAT_METAL || category > BUILTIN_CAT_SCULK) {
+    if (category < BUILTIN_CAT_METAL || category > BUILTIN_CAT_GRASS) {
         // The cuticle sheen rides the direct GGX term only: the envelope stays
         // above OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD, so leaves never enter the
         // SH/SSR environment reflection. Endpoints are oak_leaves lum p5/p95.
@@ -95,11 +96,21 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout Opaq
         } else {
             m.emission = 0.60 * BuiltinPBRRamp(luminance, 110.0 / 255.0, 132.0 / 255.0);
         }
-    } else if (category == BUILTIN_CAT_EMBER) {
-        m.perceptual_roughness = mix(0.82, 0.55, BuiltinPBRRamp(luminance, 40.0 / 255.0, 150.0 / 255.0));
-        m.emission = 0.70 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.b, 12.0 / 255.0, 80.0 / 255.0);
+    } else if (category <= 11) {
+        if (category == BUILTIN_CAT_EMBER) {
+            m.perceptual_roughness = mix(0.82, 0.55, BuiltinPBRRamp(luminance, 40.0 / 255.0, 150.0 / 255.0));
+            m.emission = 0.70 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.b, 12.0 / 255.0, 80.0 / 255.0);
+        } else {
+            m.emission = 0.20 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r, 10.0 / 255.0, 40.0 / 255.0);
+        }
     } else {
-        m.emission = 0.20 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r, 10.0 / 255.0, 40.0 / 255.0);
+        // Non-snowy grass blocks and dirt share this fit so the side-face dirt
+        // meets dirt blocks without a seam. The grass ramp is the measured
+        // grass_block_top envelope; the additive matte lift returns the darker
+        // dirt texels (lum 66..124) to a rough floor before the ramp starts.
+        float grass_ramp = BuiltinPBRRamp(luminance, 124.0 / 255.0, 180.0 / 255.0);
+        float dirt_matte = 1.0 - BuiltinPBRRamp(luminance, 66.0 / 255.0, 124.0 / 255.0);
+        m.perceptual_roughness = mix(0.82, 0.60, grass_ramp) + 0.18 * dirt_matte;
     }
 }
 

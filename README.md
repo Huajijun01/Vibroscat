@@ -42,8 +42,9 @@ Vibroscat profile.
   shadow map (RSM) GI
 - Reflections on solid surfaces, with built-in PBR for vanilla terrain: a
   per-pixel default fit for every block plus categorized metals, gems, polished
-  stone, wood, ice, obsidian and light sources; LabPBR (default) and oldPBR
-  material maps for resource packs
+  stone, wood, ice, obsidian, light sources and grass, plus waxy-sheen fits
+  for tree leaves; LabPBR (default) and oldPBR material maps for resource
+  packs
 - TAA antialiasing, plus optional temporal upscaling (TAAU) at a 50-85% render
   scale
 - Automatic exposure, bloom with optional fog and underwater glow, depth of

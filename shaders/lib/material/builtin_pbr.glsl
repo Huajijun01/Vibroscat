@@ -18,6 +18,10 @@ const int BUILTIN_CAT_LIGHT_GLOW = 9;
 const int BUILTIN_CAT_EMBER = 10;
 const int BUILTIN_CAT_SCULK = 11;
 
+// Semantic byte of the canopy wind row (block.1153): every tree's leaves, and
+// only those, so the default-fit path can give them the waxy-cuticle fit.
+const int BUILTIN_LEAVES_SEMANTIC = 129;
+
 float BuiltinPBRRamp(float s, float lo, float hi) {
     return saturate((s - lo) / (hi - lo));
 }
@@ -36,12 +40,20 @@ float BuiltinDielectricSelector() {
 // bytes expressed as byte / 255. The category dispatch is a binary split over
 // BUILTIN_CAT_METAL..BUILTIN_CAT_SCULK: unmapped fragments (category 0) leave
 // after the range guard, categorized fragments take at most four compares.
-void ResolveBuiltinTerrainMaterial(int category, vec3 albedo_srgb, inout OpaqueMaterial m) {
+void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout OpaqueMaterial m) {
+    int category = material_id >> 11;
     float luminance = dot(albedo_srgb, vec3(0.2126, 0.7152, 0.0722));
     m.perceptual_roughness = 1.0 - 0.35 * BuiltinPBRRamp(luminance, 80.0 / 255.0, 215.0 / 255.0);
     m.specular_selector = BuiltinDielectricSelector();
 
     if (category < BUILTIN_CAT_METAL || category > BUILTIN_CAT_SCULK) {
+        // The cuticle sheen rides the direct GGX term only: the envelope stays
+        // above OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD, so leaves never enter the
+        // SH/SSR environment reflection. Endpoints are oak_leaves lum p5/p95.
+        if ((material_id & 255) == BUILTIN_LEAVES_SEMANTIC) {
+            m.perceptual_roughness = mix(0.72, 0.55,
+                BuiltinPBRRamp(luminance, 101.0 / 255.0, 187.0 / 255.0));
+        }
         return;
     }
     if (category <= 6) {

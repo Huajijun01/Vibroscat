@@ -185,7 +185,7 @@ void main() {
 #endif
     OpaqueMaterial mat = DecodeOpaqueMaterial(spec_tex);
 #if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
-    ResolveBuiltinTerrainMaterial(v_material_id >> 11, albedo_tex.rgb, mat);
+    ResolveBuiltinTerrainMaterial(v_material_id, albedo_tex.rgb, mat);
 #endif
 
 #ifdef PROGRAM_GBUFFERS_BEACONBEAM

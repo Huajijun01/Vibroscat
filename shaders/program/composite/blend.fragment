@@ -190,6 +190,7 @@ void main() {
                     caustic_surface_absolute_pos.y, caustic_surface_absolute_pos.y,
                     WorldLightDir(), water_path_per_metre);
             }
+#endif
 
             view_pos1 = view_pos_refr;
         }
@@ -234,21 +235,25 @@ void main() {
         color = color * (1.0 - trans_color.a) + trans_color.rgb;
     }
 
+#if defined(WORLD_OVERWORLD) && defined(BOUNDARY_FOG)
+    if (isEyeInWater == 0 && frag_depth < 1.0) {
+        vec3 boundary_view_pos = NDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0));
+        vec3 boundary_world_pos = ViewToWorldSpace(boundary_view_pos);
+        vec3 boundary_world_dir = normalize(boundary_world_pos - EyePositionWorldSpace());
+        float amount = BoundaryFogAmount(boundary_world_pos, boundary_world_dir, frag_depth, far);
+        if (amount > 0.0) {
+            vec3 boundary_clear_sky = SampleClearSkyInscatterLod0(boundary_world_dir);
+#if defined(CLOUD_LAYERS_ACTIVE)
+            vec3 boundary_sky = ApplyCloudLayer(cloud_background, boundary_clear_sky);
+#else
+            vec3 boundary_sky = boundary_clear_sky;
+#endif
+            color = mix(color, boundary_sky, amount);
+        }
+    }
+#endif
 #if defined(WORLD_OVERWORLD) && defined(CLOUD_LAYERS_ACTIVE)
     if (isEyeInWater != 1) {
-#if defined(BOUNDARY_FOG)
-        if (isEyeInWater == 0 && frag_depth < 1.0) {
-            vec3 boundary_view_pos = NDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0));
-            vec3 boundary_world_pos = ViewToWorldSpace(boundary_view_pos);
-            vec3 boundary_world_dir = normalize(boundary_world_pos - EyePositionWorldSpace());
-            float amount = BoundaryFogAmount(boundary_world_pos, boundary_world_dir, frag_depth, far);
-            if (amount > 0.0) {
-                vec3 boundary_clear_sky = SampleClearSkyInscatterLod0(boundary_world_dir);
-                vec3 boundary_sky = ApplyCloudLayer(cloud_background, boundary_clear_sky);
-                color = mix(color, boundary_sky, amount);
-            }
-        }
-#endif
         color = ApplyCloudLayer(cloud_foreground, color);
     }
 #endif

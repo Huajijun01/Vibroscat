@@ -24,8 +24,8 @@ vec3 WaterRadiance(vec3 start_world, vec3 direction_world, float distance_m, flo
     vec3 start_absolute_pos = start_world + cameraPosition;
     // No refraction. This projection has zero derivative along worldSunDir.
     vec2 entry_xz = start_absolute_pos.xz + u_sun_slope * (CAUSTIC_PLANE_Y - start_absolute_pos.y);
-    vec2 source_uv = CAUSTIC_ABSOLUTE_TO_UV * (entry_xz - u_caustic_advection);
-    vec2 source_delta = CAUSTIC_ABSOLUTE_TO_UV * (ray_delta.xz - u_sun_slope * ray_delta.y);
+    vec2 source_uv = GODRAY_CAUSTIC_ABSOLUTE_TO_UV * (entry_xz - u_caustic_advection);
+    vec2 source_delta = GODRAY_CAUSTIC_ABSOLUTE_TO_UV * (ray_delta.xz - u_sun_slope * ray_delta.y);
 
     vec3 shadow_start = ProjectToShadowClip(start_world);
     vec3 shadow_end = ProjectToShadowClip(start_world + ray_delta);

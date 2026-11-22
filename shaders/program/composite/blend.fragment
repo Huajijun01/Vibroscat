@@ -25,16 +25,17 @@ layout(location = 0) out vec3 out_color;
 
 // utex_caustics is baked offline: independent dense Phillips water (3928 modes, 4096^2 source,
 // analytic normals) that does not reproduce the runtime crest phases or position warp.
-#define CAUSTIC_REFERENCE vec4(0.23672387, 0.05780408, 0.05098761, 0.08843566) // filtered mean light
+#define CAUSTIC_REFERENCE vec4(0.99995225, 0.99974348, 0.99964697, 1.00000487) // clipped mean irradiance
 #define CAUSTIC_GAIN 1.0
 #define CAUSTIC_FADE_DEPTH 1.0 // m of in-water light path for full caustics
 const float CAUSTIC_FRAME_COUNT = 128.0;
+// Caps bound the upper 0.01% tail, accepting saturation of rare bright peaks.
+const vec4 CAUSTIC_INTENSITY_MAX = vec4(3.64818215, 15.31333542, 15.07991982, 10.64628220);
 
-// RGB and alpha encode the square-root intensities at 1/4/9/16 m.
+// RGBA stores normalized linear irradiance at 1/4/9/16 m.
 vec4 SampleCaustics(vec2 uv, float time) {
     // Linear spatial/time filtering is enabled by the raw texture metadata.
-    vec4 encoded = texture(utex_caustics, vec3(uv, time + 0.5 / CAUSTIC_FRAME_COUNT));
-    return encoded * encoded;
+    return textureLod(utex_caustics, vec3(uv, time + 0.5 / CAUSTIC_FRAME_COUNT), 0.0) * CAUSTIC_INTENSITY_MAX;
 }
 
 float CausticDepthBlend(vec4 lin, float path) {
@@ -52,7 +53,7 @@ vec3 CausticLightContribution(vec3 world_pos, vec3 brdf, vec3 transmission, floa
 ) {
     float reach = (sample_y - world_pos.y) / max(light_dir.y, 1.0e-3);
     vec3 entry_pos = world_pos + light_dir * max(reach, 0.0);
-    vec2 uv = CAUSTIC_ABSOLUTE_TO_UV
+    vec2 uv = SURFACE_CAUSTIC_ABSOLUTE_TO_UV
         * (entry_pos.xz - u_caustic_advection);
     float path_m = max(surface_y - world_pos.y, 0.0) * path_per_metre;
     vec4 rel_lut = SampleCaustics(uv, u_caustic_time) / CAUSTIC_REFERENCE;
@@ -208,6 +209,7 @@ void main() {
             comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf, vec3(1.0),
                 caustic_surface_fade_y, CAUSTIC_PLANE_Y, WorldLightDir(), water_path_per_metre);
             }
+#endif
 #if defined(WORLD_OVERWORLD) && defined(CLOUD_LAYERS_ACTIVE)
             comp_color = ApplyCloudLayer(cloud_background, comp_color);
 #endif

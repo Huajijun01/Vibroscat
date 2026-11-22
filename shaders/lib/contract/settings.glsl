@@ -201,6 +201,10 @@ const float ambientOcclusionLevel = 1.0;
 // Scene-linear Rec.2020 color.
 const vec3 TORCH_LIGHT_COLOR = vec3(0.8007080200, 0.5311399600, 0.2395171100) * 3.0 * TORCH_BRIGHTNESS;
 
+// Held glowing items add an eye-coincident colored point light in deferred
+// shading; item.properties maps items to its color/level categories.
+#define HELD_ITEM_LIGHT
+
 // Scales the SH sky ambient; direct sun, AMBIENT_FLOOR and SH reflections are outside it.
 #define SKY_AMBIENT_STRENGTH 1.0 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5 1.55 1.6 1.65 1.7 1.75 1.8 1.85 1.9 1.95 2.0] sky SH ambient light intensity multiplier
 
@@ -568,6 +572,9 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #endif
 // Nether
 #ifdef NETHER_VIRTUAL_LAVA_DIFFUSE
+#endif
+// Ambient light
+#ifdef HELD_ITEM_LIGHT
 #endif
 
 #endif // LIB_CONTRACT_SETTINGS_GLSL

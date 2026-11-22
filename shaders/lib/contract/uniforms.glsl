@@ -199,6 +199,10 @@ uniform float u_rain_biome; // smoothed rain eligibility of the camera biome, [0
 uniform float u_snow_biome; // smoothed snow eligibility of the camera biome, [0, 1]
 uniform float u_rain_ripple_time_uv; // CPU-corrected volume Z, including half-texel alignment
 uniform float u_rain_ripple_gain; // CPU-fitted subframe slope gain, [1, 1.534]
+#if defined(HELD_ITEM_LIGHT)
+uniform vec3 u_held_light_color; // scene-linear Rec.2020, main plus offhand sum; zero when both hands are dark
+uniform float u_held_light_radius_m; // reach of the brighter hand in m; 1.0 when both hands are dark
+#endif
 
 // The End replaces the host-driven light direction with the fixed pack basis;
 // every other dimension reads the shader.properties uniforms.

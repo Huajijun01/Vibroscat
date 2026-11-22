@@ -42,7 +42,7 @@ screen.REFLECTION.comment = Screen-space reflections on solid surfaces: range, q
 screen.GI = Global Illumination
 screen.GI.comment = Bounced sunlight: light landing on one surface softly tints its surroundings, like a red carpet glowing onto nearby walls. SSGI traces it on screen; RSM (reflective shadow map) computes it from the sun's shadow map.
 screen.AMBIENT = Ambient Light
-screen.AMBIENT.comment = A guaranteed minimum light level and the brightness of block lights.
+screen.AMBIENT.comment = A guaranteed minimum light level, the brightness of block lights, and held item light.
 screen.SHADOWS = Shadows
 screen.SHADOWS.comment = Shadow sharpness, realistic soft edges, and sunlight through leaves.
 screen.PCSS = PCSS Soft Shadows
@@ -478,6 +478,8 @@ option.SKY_AMBIENT_STRENGTH = Sky Ambient Strength
 option.SKY_AMBIENT_STRENGTH.comment = Brightness of the sky's ambient light on surfaces: lowering it dims the fill on shaded sides; direct sunlight is unaffected.
 option.TORCH_BRIGHTNESS = Block Light Brightness
 option.TORCH_BRIGHTNESS.comment = Brightness of every block light: torches, lanterns, glowstone, lava and more. They share one warm tint; the tint itself does not change.
+option.HELD_ITEM_LIGHT = Held Item Light
+option.HELD_ITEM_LIGHT.comment = Held glowing items light nearby surfaces from the eye with their own color and reach: torches, soul fire, froglights, amethyst and more. Main and offhand add up; no shadows are cast.
 option.STAR_MAP_INTENSITY = Star Brightness
 option.STAR_MAP_INTENSITY.comment = Brightness of the stars, drawn from a 4K NASA star map. 0 = starless sky.
 option.STAR_MAP_CONTRAST = Star Contrast

@@ -124,6 +124,17 @@ void main() {
     color += lambert_brdf * sky_ambient * ao_effective;
 #endif
     color += diffuse_reflectance * TORCH_LIGHT_COLOR * block_light * ao_effective;
+#if defined(HELD_ITEM_LIGHT)
+    // Eye-coincident point light: NoV is the exact Lambert cosine for it, with
+    // no shadow or occlusion term. The reach else value keeps the divisor
+    // nonzero for dark hands; their color is zero, so the term vanishes anyway.
+    vec3 held_to_eye_world = EyePositionWorldSpace() - ViewToWorldSpace(view_pos);
+    float held_distance_m = length(held_to_eye_world);
+    float held_falloff = saturate(1.0 - held_distance_m / u_held_light_radius_m);
+    float held_ndotv = saturate(dot(normal_world, held_to_eye_world / held_distance_m));
+    color += diffuse_reflectance * u_held_light_color
+        * (held_ndotv * held_falloff * held_falloff);
+#endif
 
     // Dielectric gate zeroes at the roughness cutoff; metalness shifts the cutoff rougher.
     float reflection_smoothness = 1.0 - material.perceptual_roughness;

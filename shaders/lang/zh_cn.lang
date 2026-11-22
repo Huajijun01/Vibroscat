@@ -42,7 +42,7 @@ screen.REFLECTION.comment = 实体表面的屏幕空间反射：作用距离、�
 screen.GI = 全局光照
 screen.GI.comment = 反弹阳光：光落到一个表面后，再柔和地映亮周围，比如红地毯映亮旁边的墙。SSGI 在屏幕内计算；RSM（反射阴影贴图）由太阳阴影贴图推算。
 screen.AMBIENT = 环境光
-screen.AMBIENT.comment = 保底亮度与方块光源亮度。
+screen.AMBIENT.comment = 保底亮度、方块光亮度与手持光源。
 screen.SHADOWS = 阴影
 screen.SHADOWS.comment = 阴影锐度、真实的软阴影边缘，以及透叶阳光。
 screen.PCSS = PCSS 软阴影
@@ -478,6 +478,8 @@ option.SKY_AMBIENT_STRENGTH = 天空环境光强度
 option.SKY_AMBIENT_STRENGTH.comment = 表面接收的天空环境光亮度：调低只压暗背光面的填充光，直射阳光不变。
 option.TORCH_BRIGHTNESS = 方块光亮度
 option.TORCH_BRIGHTNESS.comment = 所有方块光源的亮度：火把、灯笼、萤石、岩浆等。它们共用同一暖色调，色调不随此滑条变化。
+option.HELD_ITEM_LIGHT = 手持光源
+option.HELD_ITEM_LIGHT.comment = 手持发光物品以自身颜色与照射距离照亮附近表面：火把、灵魂火、蛙明体、紫水晶簇等。主手与副手效果叠加，不投射阴影。
 option.STAR_MAP_INTENSITY = 星空亮度
 option.STAR_MAP_INTENSITY.comment = 星星的亮度，星图来自 NASA 4K 星图。0 = 无星夜空。
 option.STAR_MAP_CONTRAST = 星星对比度

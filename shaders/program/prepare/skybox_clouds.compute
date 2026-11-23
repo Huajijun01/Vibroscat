@@ -1,13 +1,17 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
+#if defined(VOLUMETRIC_CLOUDS)
 #include "/lib/core/noise.glsl"
+#endif
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/celestial.glsl"
 #include "/lib/atmosphere/sky_lut.glsl"
 #include "/lib/atmosphere/skybox_uv.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
+#if defined(WORLD_END)
 #include "/lib/atmosphere/end_sky.glsl"
+#endif
 // Reduced march budget: the skybox only feeds the SH probe and reflection fallbacks.
 #define CLOUD_SKYBOX_VIEW_STEPS 24
 #define CLOUD_SKYBOX_MIN_STEPS 12
@@ -18,10 +22,14 @@
 #define CLOUD_VIEW_MIN_STEPS CLOUD_SKYBOX_MIN_STEPS
 #undef CLOUD_LIGHT_STEPS
 #define CLOUD_LIGHT_STEPS CLOUD_SKYBOX_LIGHT_STEPS
+#if defined(CLOUD_LAYERS_ACTIVE)
 #include "/lib/cloud/composite.glsl"
+#endif
+#if defined(VOLUMETRIC_CLOUDS)
 #include "/lib/cloud/geometry.glsl"
 #include "/lib/cloud/signal.glsl"
 #include "/lib/cloud/volumetric.glsl"
+#endif
 
 layout(local_size_x = 8, local_size_y = 8) in;
 const ivec3 workGroups = ivec3(16, 16, 1);

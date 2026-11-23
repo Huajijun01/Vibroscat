@@ -75,42 +75,6 @@ vec4 SampleStarMapFastBicubic(sampler2D source, vec2 uv) {
     return row0 * w0.y + row1 * s0.y + row2 * w3.y;
 }
 
-// Cubic B-spline in 4 hardware bilinear taps (Sigg & Hadwiger, "Fast Third-Order Texture
-// Filtering"): C1, non-ringing. u wraps at RA 0/360 via sampler repeat; v clamped at the poles.
-vec4 SampleStarMapLowresBspline(sampler2D source, vec2 uv) {
-    const vec2 resolution = vec2(256.0, 128.0);
-    vec2 rcp_resolution = 1.0 / resolution;
-
-    vec2 texel = uv * resolution - 0.5;
-    vec2 base = floor(texel);
-    vec2 f = texel - base;
-
-    vec2 f2 = f * f;
-    vec2 f3 = f2 * f;
-    vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) * (1.0 / 6.0);
-    vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) * (1.0 / 6.0);
-    vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) * (1.0 / 6.0);
-    vec2 w3 = f3 * (1.0 / 6.0);
-
-    vec2 weight_a = w0 + w1;
-    vec2 weight_b = w2 + w3;
-    vec2 offset_a = w1 / weight_a;
-    vec2 offset_b = w3 / weight_b;
-
-    vec2 coord_a = base - 1.0 + offset_a + 0.5;
-    vec2 coord_b = base + 1.0 + offset_b + 0.5;
-    vec2 uv_a = vec2(coord_a.x * rcp_resolution.x, saturate(coord_a.y * rcp_resolution.y));
-    vec2 uv_b = vec2(coord_b.x * rcp_resolution.x, saturate(coord_b.y * rcp_resolution.y));
-
-    vec4 sample_aa = textureLod(source, uv_a, 0.0);
-    vec4 sample_ba = textureLod(source, vec2(uv_b.x, uv_a.y), 0.0);
-    vec4 sample_ab = textureLod(source, vec2(uv_a.x, uv_b.y), 0.0);
-    vec4 sample_bb = textureLod(source, uv_b, 0.0);
-
-    return sample_aa * (weight_a.x * weight_a.y) + sample_ba * (weight_b.x * weight_a.y)
-        + sample_ab * (weight_a.x * weight_b.y) + sample_bb * (weight_b.x * weight_b.y);
-}
-
 // The NaN guard absorbs the atan branch cut at the antimeridian.
 vec2 StarMapEquirectUV(vec3 rd) {
     float a = atan(rd.z, rd.x);
@@ -188,7 +152,7 @@ vec3 RenderMilkyWayGlow(vec3 view_dir, vec4 view_transmittance, CelestialContext
     if (context.horizon_occluded) return vec3(0.0);
 
     vec2 uv = StarMapEquirectUV(StarMapDirection(view_dir, context.sun_dir));
-    vec3 glow_color = LogLuv32ToLinear(SampleStarMapLowresBspline(utex_starmap_lowres, uv));
+    vec3 glow_color = LogLuv32ToLinear(textureLod(utex_starmap_lowres, uv, 0.0));
     return LINEAR_REC709_TO_REC2020 * StarMapGrade(glow_color)
         * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0))
         * u_star_night_fade * STAR_MAP_INTENSITY;

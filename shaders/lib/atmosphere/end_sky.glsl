@@ -44,7 +44,7 @@ vec3 RenderEndStarMap(vec3 world_dir, vec4 view_transmittance) {
 // Low-resolution panorama for the environment bake, matching RenderEndStarMap.
 vec3 RenderEndStarMapGlow(vec3 world_dir, vec4 view_transmittance) {
     vec2 uv = StarMapEquirectUV(EndStarMapDirection(world_dir));
-    return LINEAR_REC709_TO_REC2020 * LogLuv32ToLinear(SampleStarMapLowresBspline(utex_end_sky_lowres, uv))
+    return LINEAR_REC709_TO_REC2020 * LogLuv32ToLinear(textureLod(utex_end_sky_lowres, uv, 0.0))
         * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0)) * END_SKY_INTENSITY;
 }
 

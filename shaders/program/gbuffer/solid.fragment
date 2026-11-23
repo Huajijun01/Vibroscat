@@ -150,8 +150,19 @@ void main() {
     vec3 normal_tex = vec3(0.5, 0.5, 1.0);
     bool has_normal_texture = any(notEqual(textureSize(normals, 0), ivec2(1)));
     if (has_normal_texture) normal_tex = texture(normals, v_texcoord).rgb;
-#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+    vec3 ts_normal = vec3(0.0, 0.0, 1.0);
+    bool has_shading_normal = has_normal_texture;
     if (has_normal_texture) {
+        ts_normal = DecodeMaterialNormal(normal_tex);
+    }
+#if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1 && defined(BUILTIN_PBR_COLOR_NORMALS)
+    else {
+        ts_normal = BuiltinPBRColorNormal(v_texcoord);
+        has_shading_normal = true;
+    }
+#endif
+#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+    if (has_shading_normal) {
         vec3 u_plane = vec3(plane_x.y, plane_y.y, plane_z.y);
         vec3 v_plane = vec3(plane_x.z, plane_y.z, plane_z.z);
         vec3 tangent_view = normalize(cross(v_plane, normal_view));
@@ -159,15 +170,13 @@ void main() {
         float uv_sign = sign(dot(u_plane, tangent_view));
         tangent_view *= uv_sign;
         vec3 bitangent_view = cross(normal_view, tangent_view) * uv_sign;
-        vec3 ts_normal = DecodeMaterialNormal(normal_tex);
         vec3 shading_normal_view = tangent_view * ts_normal.x
             + bitangent_view * ts_normal.y + normal_view * ts_normal.z;
         w_normal = normalize(mat3(gbufferModelViewInverse) * shading_normal_view);
     }
 #elif defined(HAS_AT_TANGENT)
-    if (has_normal_texture) {
+    if (has_shading_normal) {
         mat3 tbn = mat3(v_world_tangent, v_world_bitangent, v_world_normal);
-        vec3 ts_normal = DecodeMaterialNormal(normal_tex);
         w_normal = normalize(tbn * ts_normal);
     }
 #endif
@@ -210,7 +219,7 @@ void main() {
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(PROGRAM_GBUFFERS_HAND)
     // The view reconstruction is valid for the world gbuffer projection only; the hand keeps its unclamped normal.
-    if (has_normal_texture
+    if (has_shading_normal
 #if defined(RAIN_WETNESS_ACTIVE)
             || wetness_applied
 #endif

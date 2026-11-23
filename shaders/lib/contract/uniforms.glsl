@@ -108,6 +108,7 @@ uniform sampler2D depthtex2;
 
 // -- Scene / GBuffer textures --
 uniform sampler2D gtexture;       // block/entity albedo atlas
+uniform ivec2 atlasSize;          // bound atlas dimensions in base-level texels
 uniform sampler2D normals;        // LabPBR normal atlas (1x1 fallback = none)
 uniform sampler2D specular;       // LabPBR specular atlas (1x1 fallback = none)
 uniform sampler2D colortex0;      // deferred1 direct RGB + emission, then scene color

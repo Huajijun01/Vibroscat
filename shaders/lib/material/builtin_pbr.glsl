@@ -2,6 +2,7 @@
 #define LIB_MATERIAL_BUILTIN_PBR_GLSL
 
 #include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/material/model.glsl"
 
@@ -28,6 +29,25 @@ float BuiltinPBRRamp(float s, float lo, float hi) {
     return saturate((s - lo) / (hi - lo));
 }
 
+// Rec. 709 weights apply to the gamma-encoded sample; there is no linearization.
+float BuiltinPBRLuminance(vec3 albedo_srgb) {
+    return dot(albedo_srgb, vec3(0.2126, 0.7152, 0.0722));
+}
+
+// Tangent-space normal from one-atlas-texel central differences of the
+// gamma-encoded albedo luminance; the tangent basis +Z axis is the geometric
+// normal.
+vec3 BuiltinPBRColorNormal(vec2 uv) {
+    vec2 texel_uv = 1.0 / vec2(atlasSize);
+    float luminance_u_minus = BuiltinPBRLuminance(texture(gtexture, uv - vec2(texel_uv.x, 0.0)).rgb);
+    float luminance_u_plus = BuiltinPBRLuminance(texture(gtexture, uv + vec2(texel_uv.x, 0.0)).rgb);
+    float luminance_v_minus = BuiltinPBRLuminance(texture(gtexture, uv - vec2(0.0, texel_uv.y)).rgb);
+    float luminance_v_plus = BuiltinPBRLuminance(texture(gtexture, uv + vec2(0.0, texel_uv.y)).rgb);
+    float slope_u = 0.5 * (luminance_u_plus - luminance_u_minus);
+    float slope_v = 0.5 * (luminance_v_plus - luminance_v_minus);
+    return normalize(vec3(-slope_u, -slope_v, 1.0));
+}
+
 // f0_byte floors to byte k at (k + 0.5)/255 under MATERIAL_FORMAT 0 (LabPBR
 // dielectric F0 = byte/255); oldPBR has no dielectric selector byte.
 float BuiltinDielectricSelector(float f0_byte) {
@@ -47,7 +67,7 @@ float BuiltinDielectricSelector(float f0_byte) {
 // sand > man-made), so the champion paths finish in 3-4 compares and the
 // default fit (ID 0) exits after the range guard.
 void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout OpaqueMaterial m) {
-    float luminance = dot(albedo_srgb, vec3(0.2126, 0.7152, 0.0722));
+    float luminance = BuiltinPBRLuminance(albedo_srgb);
     m.perceptual_roughness = 1.0 - 0.35 * BuiltinPBRRamp(luminance, 80.0 / 255.0, 215.0 / 255.0);
     m.specular_selector = BuiltinDielectricSelector(10.0);
 

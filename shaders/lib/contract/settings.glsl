@@ -198,6 +198,10 @@ const float ambientOcclusionLevel = 1.0;
 // Artistic glint on the chromatic mineral speckles of stone and deepslate
 // ores (Integrated terrain mode only).
 #define ORE_SPECKLE_EMISSION
+// Tangent-space terrain normals from gamma-space Rec. 709 luminance, using
+// one-atlas-texel central differences (Integrated terrain mode only; a
+// resource-pack normal atlas keeps priority).
+//#define BUILTIN_PBR_COLOR_NORMALS
 
 // Shared by deferred5 and the forward translucent passes; brightness scales intensity only.
 // 0.025 places light level 15 near the noon-sunlit diffuse level.
@@ -601,6 +605,8 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #endif
 // Material
 #ifdef ORE_SPECKLE_EMISSION
+#endif
+#ifdef BUILTIN_PBR_COLOR_NORMALS
 #endif
 
 #endif // LIB_CONTRACT_SETTINGS_GLSL

@@ -325,6 +325,8 @@ option.TERRAIN_PBR_SOURCE.comment = Source of terrain roughness, reflectance and
 value.TERRAIN_PBR_SOURCE.0 = Resource Pack
 value.TERRAIN_PBR_SOURCE.1 = Integrated
 value.TERRAIN_PBR_SOURCE.2 = Basic
+option.BUILTIN_PBR_COLOR_NORMALS = Color-Derived Normals
+option.BUILTIN_PBR_COLOR_NORMALS.comment = Tangent-space terrain normals from one-atlas-texel central differences of gamma-space Rec. 709 albedo luminance. Integrated terrain PBR only; a resource-pack normal atlas keeps priority.
 option.ORE_SPECKLE_EMISSION = Ore Speckle Glow
 option.ORE_SPECKLE_EMISSION.comment = Artistic glint on the colored mineral speckles of stone and deepslate ores. Integrated terrain PBR only.
 

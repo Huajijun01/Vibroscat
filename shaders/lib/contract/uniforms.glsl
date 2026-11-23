@@ -2,7 +2,9 @@
 #define LIB_CONTRACT_UNIFORMS_GLSL
 
 #include "/lib/contract/settings.glsl"
+#if defined(WORLD_END)
 #include "/lib/shadow/end_light_basis.glsl"
+#endif
 
 // Consolidated uniform contract: every uniform shared libraries use is declared
 // here exactly once. Image uniforms (uimg_*) declare per compute entry, whose

@@ -4,7 +4,9 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
+#if defined(WORLD_END)
 #include "/lib/shadow/end_light_basis.glsl"
+#endif
 
 vec3 ViewToWorldSpace(vec3 view_pos) {
     return (gbufferModelViewInverse * vec4(view_pos, 1.0)).xyz;
@@ -154,11 +156,13 @@ float ShadowDepthGapFromWorld(float world_gap) {
     return 0.5 * SHADOW_DEPTH_SCALE * abs(shadowProjection[2].z) * world_gap;
 }
 
+#if defined(WORLD_END)
 // End shadow-view translation: the fixed basis keeps the host world-axis snap
 // offset (shadowIntervalSize) as its origin; the host attitude rotation cancels.
 vec3 EndShadowTranslation() {
     return END_SHADOW_ROT * (mat3(shadowModelViewInverse) * shadowModelView[3].xyz);
 }
+#endif
 
 vec3 WorldToShadowView(vec3 world_pos) {
 #if defined(WORLD_END)

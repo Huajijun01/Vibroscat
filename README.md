@@ -68,9 +68,9 @@ The End uses a supernova panorama with spectral atmospheric scattering, spherica
 ## Performance
 
 Vibroscat is developed and tested on an NVIDIA GeForce RTX 5070 Ti Laptop GPU
-(Windows). Four quality profiles (Low, Medium, High, Ultra) are built into
-the settings, and the defaults equal Medium. If the frame rate is too low,
-pick a lower profile.
+(Windows). Four quality profiles (Performance, Balanced, Quality, Ultra) are
+built into the settings, and the defaults equal Balanced. If the frame rate is
+too low, pick a lower profile.
 
 ## Installation
 
@@ -79,8 +79,8 @@ the archive intact, or extract it so that `shaders` is directly inside the
 Vibroscat folder. Select Vibroscat from the Iris shader-pack menu, then choose
 a quality profile in Shader Pack Settings.
 
-Using a resource pack with PBR textures? Set Lighting → Terrain PBR Source →
-Resource Pack and pick the matching Material Map Format. The default
+Using a resource pack with PBR textures? Set Materials → Terrain Material
+Source → Resource Pack and pick the matching Resource Pack Format. The default
 Integrated source synthesizes terrain materials from the vanilla textures;
 Basic gives neutral terrain reflectance with no synthesized emission.
 

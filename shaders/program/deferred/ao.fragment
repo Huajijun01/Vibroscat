@@ -1,0 +1,26 @@
+#include "/lib/contract/settings.glsl"
+/* RENDERTARGETS: 7 */
+
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/core/noise.glsl"
+#include "/lib/lighting/ao_history.glsl"
+#include "/lib/lighting/gtao.glsl"
+#include "/lib/lighting/temporal_ao.glsl"
+
+layout(location = 0) out vec2 out_ao_history;
+
+void main() {
+    ivec2 half_texel = ivec2(gl_FragCoord.xy);
+    if (any(greaterThanEqual(half_texel, ivec2(u_ao_half_res)))) discard;
+    ivec2 sample_pixel = half_texel * 2;
+    float scene_depth = texelFetch(depthtex2, sample_pixel, 0).r;
+    if (scene_depth >= 1.0) discard;
+
+    vec2 normal_oct = texelFetch(colortex4, sample_pixel, 0).xy;
+    vec2 uv = (vec2(sample_pixel) + 0.5) * u_render_pixel_size;
+    vec2 stbn_noise = SampleSTBNPair(half_texel, frameCounter, STBN_STREAM_3, ivec2(0));
+    float ao = ComputeGTAOFromGeometry(uv, scene_depth, normal_oct, stbn_noise);
+    vec3 history = ReprojectAOHistory(sample_pixel, scene_depth, normal_oct);
+    vec2 accumulated = ResolveTemporalAO(history, ao);
+    out_ao_history = EncodeAOHistory(accumulated, scene_depth);
+}

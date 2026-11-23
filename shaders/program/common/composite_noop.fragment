@@ -1,0 +1,9 @@
+/* RENDERTARGETS: 8 */
+
+// Placeholder draw keeping the unnumbered composite entry alive outside the
+// Overworld so its pass-level flip.composite.colortex12 returns the borrowed
+// colortex12 side. discard writes nothing; colortex8 has no consumers with
+// VOLUMETRIC_CLOUDS undefined in these dimensions.
+void main() {
+    discard;
+}

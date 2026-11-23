@@ -23,8 +23,8 @@ bool CloudProjectToPrevious(vec3 view_dir_world, float distance_km, out vec2 pre
         && all(lessThanEqual(previous_uv, vec2(1.0)));
 }
 
-// Active lower-left cloud rectangle in colortex12's deferred borrow (the
-// non-translucent side), matching clouds_render.
+// Active lower-left cloud rectangle in colortex12's composite-entry borrow
+// (the non-translucent side), matching clouds_render.
 ivec2 CloudCurrentImageSize() {
     return max(ivec2(u_render_res * CLOUD_CURRENT_SCALE), ivec2(1));
 }

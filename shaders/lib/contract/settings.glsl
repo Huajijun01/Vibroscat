@@ -267,6 +267,9 @@ const vec3 TORCH_LIGHT_COLOR = vec3(0.8007080200, 0.5311399600, 0.2395171100) * 
 // 0 = small waves, 1 = medium-large (more normal / POM layers).
 #define WATER_SURFACE_QUALITY 0 // [0 1]
 
+// 0 = 128 volume, one hardware sample; 1 = 128 volume, partial B-spline; 2 = 256 volume, partial B-spline.
+#define CAUSTIC_SAMPLING 1 // [0 1 2]
+
 // Small-wave height and slope gain.
 #define WATER_RIVER_GAIN 1.0 // [0.5 1.0 1.5 2.0 2.5 3.0 3.69 5.0]
 

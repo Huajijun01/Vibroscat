@@ -361,6 +361,11 @@ option.WATER_SURFACE_QUALITY = Water Surface Quality
 option.WATER_SURFACE_QUALITY.comment = Low = small gentle waves. High = larger waves and finer surface detail at higher cost.
 value.WATER_SURFACE_QUALITY.0 = Low
 value.WATER_SURFACE_QUALITY.1 = High
+option.CAUSTIC_SAMPLING = Caustic Sampling
+option.CAUSTIC_SAMPLING.comment = Low = 128 texture with hardware bilinear. Medium = 128 texture with near-field B-spline. High = 256 texture with near-field B-spline.
+value.CAUSTIC_SAMPLING.0 = Low (128, bilinear)
+value.CAUSTIC_SAMPLING.1 = Medium (128, B-spline)
+value.CAUSTIC_SAMPLING.2 = High (256, B-spline)
 option.WATER_SSR = Water Reflections
 option.WATER_SSR.comment = Water reflects the actual world in front of it - mountains, buildings, trees - instead of only the sky.
 option.WATER_SSR_STEPS = Water Reflection Steps

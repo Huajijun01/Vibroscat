@@ -361,6 +361,11 @@ option.WATER_SURFACE_QUALITY = 水面质量
 option.WATER_SURFACE_QUALITY.comment = 低 = 细小平缓的波纹；高 = 更大的浪形和更细的表面细节，开销更高。
 value.WATER_SURFACE_QUALITY.0 = 低
 value.WATER_SURFACE_QUALITY.1 = 高
+option.CAUSTIC_SAMPLING = 焦散采样
+option.CAUSTIC_SAMPLING.comment = 低 = 128 纹理 + 硬件双线性；中 = 128 纹理 + 近场 B-spline；高 = 256 纹理 + 近场 B-spline。
+value.CAUSTIC_SAMPLING.0 = 低（128，双线性）
+value.CAUSTIC_SAMPLING.1 = 中（128，B-spline）
+value.CAUSTIC_SAMPLING.2 = 高（256，B-spline）
 option.WATER_SSR = 水面反射
 option.WATER_SSR.comment = 水面反射眼前的真实景物（山、建筑、树木），而不只是天空。
 option.WATER_SSR_STEPS = 水面反射步数

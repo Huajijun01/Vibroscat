@@ -37,7 +37,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
     }
     float ndotl = saturate(dot(normal_world, WorldLightDir()));
     float amount = 0.0;
-#if defined(WORLD_OVERWORLD) || defined(WORLD_END)
+#if defined(DIM_OVERWORLD_OR_END)
     amount = PlantTransmissionPrior(material_id);
 #endif
     bool plant_receiver = amount > 0.0;
@@ -87,7 +87,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
     float screen_visibility = 1.0;
     float screen_depth = 0.0;
     bool screen_eligible = false;
-#if defined(SHADOW_SSS_SCREEN) && (defined(WORLD_OVERWORLD) || defined(WORLD_END))
+#if defined(SHADOW_SSS_SCREEN) && defined(DIM_OVERWORLD_OR_END)
     screen_eligible = plant_receiver && shadow_needed && plant_prior > 0.0 && map_confidence < 1.0;
     if (screen_eligible) {
         vec2 jitter_uv = vec2(0.0);
@@ -102,7 +102,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
     }
 #endif
 
-#if defined(CONTACT_SHADOW) && (defined(WORLD_OVERWORLD) || defined(WORLD_END))
+#if defined(CONTACT_SHADOW) && defined(DIM_OVERWORLD_OR_END)
     if (!plant_receiver && shadow_needed && shadow_visibility > 0.0) {
         vec3 geo_view_normal = normalize(mat3(gbufferModelView) * geo_normal);
         float contact_shadow = ContactShadowOcclusion(view_pos, geo_view_normal,
@@ -179,7 +179,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         return albedo * material.emission * OPAQUE_PBR_EMISSION_SCALE;
     }
     float ndotl = saturate(dot(normal_world, WorldLightDir()));
-#if defined(SHADOW_SSS) && (defined(WORLD_OVERWORLD) || defined(WORLD_END))
+#if defined(SHADOW_SSS) && defined(DIM_OVERWORLD_OR_END)
     float transmission_prior = PlantTransmissionPrior(material_id);
 #else
     float transmission_prior = 0.0;
@@ -229,7 +229,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
 
     float screen_blocking = 0.0;
     bool screen_eligible = false;
-#if defined(SHADOW_SSS_SCREEN) && (defined(WORLD_OVERWORLD) || defined(WORLD_END))
+#if defined(SHADOW_SSS_SCREEN) && defined(DIM_OVERWORLD_OR_END)
     screen_eligible = plant_receiver && shadow_needed && plant_prior > 0.0 && map_confidence < 1.0;
     if (screen_eligible) {
         vec2 jitter_uv = vec2(0.0);
@@ -246,7 +246,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
     }
 #endif
 
-#if defined(CONTACT_SHADOW) && (defined(WORLD_OVERWORLD) || defined(WORLD_END))
+#if defined(CONTACT_SHADOW) && defined(DIM_OVERWORLD_OR_END)
     if (!plant_receiver && shadow_needed && shadow_occlusion > 0.0) {
         vec3 geo_view_normal = normalize(mat3(gbufferModelView) * geo_normal);
         float contact_shadow = ContactShadowOcclusion(view_pos, geo_view_normal,

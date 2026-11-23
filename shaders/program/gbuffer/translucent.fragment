@@ -32,7 +32,7 @@ flat in vec3 v_normal;
 flat in vec3 v_world_tangent;
 #endif
 in vec3 v_ambient_col;
-#if !defined(WORLD_NETHER)
+#if defined(DIM_OVERWORLD_OR_END)
 in vec3 v_shadow_proj_pos;
 #endif
 in vec3 v_color;
@@ -232,7 +232,7 @@ void main() {
         : DecodeSRGBToScene(diffuse.rgb * v_color.rgb);
 
     vec3 sun_reflect = vec3(0.0);
-#if !defined(WORLD_NETHER)
+#if defined(DIM_OVERWORLD_OR_END)
     // Glint is masked exactly when the history hit already reflects geometry (no double ground term);
     // the shadow fetch and the GGX chain feed only this term, so they ride the same mask.
     float sun_spec_mask = (history_hit && !trace_hit_sky) ? 0.0 : 1.0;

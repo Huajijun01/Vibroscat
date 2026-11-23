@@ -4,7 +4,7 @@
 #include "/lib/core/coordinates.glsl"
 
 // Only dimensions with a shadow pass compile this; the Nether has none.
-#if !defined(WORLD_NETHER)
+#if defined(DIM_OVERWORLD_OR_END)
 vec3 ProjectForwardShadowPosition(vec3 world_pos, vec3 normal) {
     vec3 shadow_clip = ProjectToShadowClip(world_pos + normal * 0.025);
     vec2 shadow_ndc_xy = DistortShadowClip(shadow_clip.xy);

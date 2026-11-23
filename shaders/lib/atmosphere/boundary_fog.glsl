@@ -14,7 +14,7 @@ float BoundaryFogAmount(vec3 world_pos, vec3 world_dir, float scene_depth, float
         float boundary_edge = smoothstep(BOUNDARY_FOG_START, 1.0, boundary_ratio);
         boundary_edge *= boundary_edge;
         boundary_amount = boundary_edge * BOUNDARY_FOG_STRENGTH;
-#if !defined(WORLD_NETHER)
+#if defined(DIM_OVERWORLD_OR_END)
         float boundary_up = smoothstep(0.0, 0.15, world_dir.y);
         boundary_amount *= 1.0 - boundary_up * BOUNDARY_FOG_HEIGHT_FADE;
 #endif

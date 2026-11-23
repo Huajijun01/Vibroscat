@@ -20,7 +20,7 @@ flat in vec3 v_normal;
 in vec3 v_view_pos;
 #endif
 in vec3 v_ambient_col;
-#if !defined(WORLD_NETHER)
+#if defined(DIM_OVERWORLD_OR_END)
 in vec3 v_shadow_proj_pos;
 #endif
 in vec4 v_color;

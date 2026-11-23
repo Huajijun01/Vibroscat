@@ -7,7 +7,7 @@
 #include "/lib/cloud/shadow.glsl"
 
 // Only dimensions with a shadow pass compile these; the Nether has none.
-#if !defined(WORLD_NETHER)
+#if defined(DIM_OVERWORLD_OR_END)
 float ApplyForwardCloudShadow(float visibility, vec3 view_pos) {
 #if defined(CLOUD_SHADOW_ACTIVE)
     return visibility * CloudShadowTransmittance(ViewToWorldSpace(view_pos));

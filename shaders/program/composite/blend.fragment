@@ -244,7 +244,7 @@ void main() {
 
             float refract_d = textureLod(depthtex1, refract_scene_uv, 0.0).x;
             vec3 view_pos_refr = NDCToView(vec3(refract_coord * 2.0 - 1.0, refract_d * 2.0 - 1.0));
-#if !defined(WORLD_NETHER)
+#if defined(DIM_OVERWORLD_OR_END)
             // Caustics are sun-driven and need an opaque receiver: refracted sky texels are
             // skipped (no receiver, colortex5 unwritten at sky).
             if (isEyeInWater == 0 && refract_d < 1.0) {
@@ -274,7 +274,7 @@ void main() {
             FastWaterFogRender(comp_color, max(length(view_pos1) - view_len0, 0.0), fast_fog_radiance);
             comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
         } else if (isEyeInWater == 1) {
-#if !defined(WORLD_NETHER)
+#if defined(DIM_OVERWORLD_OR_END)
             // Sun-driven caustics; the Nether has no directional light.
             if (!is_water) {
                 vec3 caustic_receiver_world = ViewToWorldSpace(view_pos0);

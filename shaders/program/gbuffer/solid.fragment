@@ -57,6 +57,8 @@ layout(location = 0) out vec4 out_albedo_material;
 layout(location = 1) out vec4 out_geometry;
 layout(location = 2) out vec4 out_surface;
 
+const float GBUFFER_NORMAL_ZERO_EPSILON = 1.0 / 255.0;
+
 // Terrain programs do not alpha test, so they can run early depth tests.
 #if defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID)
 layout(early_fragment_tests) in;
@@ -136,7 +138,12 @@ void main() {
 #else
     vec3 geo_normal_world = normalize(v_world_normal);
 #endif
+#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+    // Stabilize derivative residuals at octahedral zero-component boundaries.
+    geo_normal_world *= step(vec3(GBUFFER_NORMAL_ZERO_EPSILON), abs(geo_normal_world));
+#endif
     vec3 w_normal = geo_normal_world;
+    // albedo = w_normal;
 #if !defined(PROGRAM_GBUFFERS_PARTICLES)
     // Iris binds a 1x1 fallback without a normal atlas.
     vec3 normal_tex = vec3(0.5, 0.5, 1.0);

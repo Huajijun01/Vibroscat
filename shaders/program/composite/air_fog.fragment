@@ -8,7 +8,7 @@
 /* RENDERTARGETS: 0 */
 #endif
 
-#if defined(WORLD_OVERWORLD)
+#if defined(EPIPOLAR_ACTIVE)
 #define EPIPOLAR_POLE_VARYING
 
 // Read by the shared epipolar library under EPIPOLAR_POLE_VARYING.

@@ -1,4 +1,4 @@
-/* RENDERTARGETS: 12,2 */
+/* RENDERTARGETS: 12 */
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/sky_light_data.glsl"
@@ -27,7 +27,6 @@ in vec4 v_color;
 in vec4 v_texcoord;
 
 layout(location = 0) out vec4 out_layer_color;
-layout(location = 1) out vec4 out_surface_data;
 
 // Lightweight forward translucent for hand-held items, translucent entities and particles:
 // deferred5-compatible BRDF (shared BRDF helper), alpha passes straight through.
@@ -88,11 +87,4 @@ void main() {
 #endif
 
     out_layer_color = vec4(lit * albedo.a, albedo.a);
-    // Packed view-space normal, water flag 0. Particles write the dummy view normal; their
-    // lighting normal is world up, not a gbuffer surface normal.
-#ifdef PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT
-    out_surface_data = vec4(0.5, 0.5, 1.0, 0.0);
-#else
-    out_surface_data = vec4(surface_normal_view * 0.5 + 0.5, 0.0);
-#endif
 }

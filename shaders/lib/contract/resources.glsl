@@ -15,8 +15,9 @@
 //   colortex1   RGBA8            GBuffer: albedo sRGB / materialID
 //   colortex2   RGBA8            alt: half-res AO workspace (AO, oct8 normal,
 //                                age/255) borrowed during the deferred stage;
-//                                main: translucent RGB UNORM16 low bytes/flag,
-//                                paired with colortex1 high bytes/material ID
+//                                main: translucent water perturbation XY as
+//                                11-bit codes (RG high 8 bits, A low 3+3 bits
+//                                behind the bit-7 water flag) + B sky lightmap
 //   colortex3   R11F_G11F_B10F   Unblurred demodulated reflection mean, direct RGB
 //                                in scene basis
 //   colortex4   RGBA8            Main: geometric world normal RG + lightmap BA;

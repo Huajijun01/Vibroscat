@@ -26,17 +26,14 @@ float WaterLightPathPerMetre() {
 }
 
 // Lightmap proxy matches caustics at ~1 m near-surface depth; shared with the
-// underwater reflection fallback.
-vec3 FastWaterFogRadiance(vec3 light_color, vec3 ambient_color, float light_view_cosine) {
+// underwater reflection fallback. skylight is the raw sky lightmap in 0..1
+// driving both the brightness gates and the (1 - skylight) * 15 m column:
+// the eye column underwater, the water surface lightmap above water.
+vec3 FastWaterFogRadiance(vec3 light_color, vec3 ambient_color, float light_view_cosine, float skylight) {
     float phase = PhaseCornetteShanks(light_view_cosine, FAST_WATERFOG_PHASE_G);
-#if defined(WORLD_END)
-    vec3 direct_transmittance = exp(-FAST_WATERFOG_EXTINCTION
-        * (u_water_column_depth * WaterLightPathPerMetre()));
-#else
-    vec3 direct_transmittance = u_water_direct_transmittance;
-#endif
-    vec3 illumination = (LINEAR_REC2020_TO_REC709 * ambient_color) * u_water_ambient_transmittance * (PHASE_ISOTROPIC * u_water_skylight)
-        + (LINEAR_REC2020_TO_REC709 * light_color) * direct_transmittance * (phase * u_water_skylight * u_water_skylight);
+    vec3 water_tau = FAST_WATERFOG_EXTINCTION * max((1.0 - skylight) * 15.0, 1.0);
+    vec3 illumination = (LINEAR_REC2020_TO_REC709 * ambient_color) * exp(-water_tau) * (PHASE_ISOTROPIC * skylight)
+        + (LINEAR_REC2020_TO_REC709 * light_color) * exp(-water_tau * WaterLightPathPerMetre()) * (phase * skylight * skylight);
     return LINEAR_REC709_TO_REC2020 * (FAST_WATERFOG_SCATTERING / FAST_WATERFOG_EXTINCTION
         * illumination * u_water_wetness_gain);
 }

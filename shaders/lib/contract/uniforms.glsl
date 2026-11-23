@@ -56,10 +56,8 @@ uniform float u_cam_sun_dot;        // u_camera_radius_km * u_world_sun_dir.y
 uniform vec2 u_cloud_absolute_km_offset; // cameraPosition.xz * 0.001
 uniform vec2 u_r2_offset;             // R2 sub-pixel offset for frameCounter
 uniform float u_water_skylight;       // clamp(eyeBrightness.y / 240, 0, 1)
-uniform float u_water_column_depth;   // max((1 - skylight) * 15, 1)
 uniform float u_water_light_path;     // 1 / max(refracted.y, 1e-3)
 uniform vec3 u_water_ambient_transmittance; // local linear Rec.709 ambient attenuation
-uniform vec3 u_water_direct_transmittance;  // local linear Rec.709 direct attenuation
 uniform float u_water_wetness_gain;   // 1 - wetness * 0.6
 uniform float u_eye_sky_access;       // SkyLightFromLm(eyeBrightness.y / 240)
 uniform vec3 u_view_light_dir;        // gbufferModelView * u_world_light_dir; read via ViewLightDir()
@@ -112,7 +110,7 @@ uniform sampler2D normals;        // LabPBR normal atlas (1x1 fallback = none)
 uniform sampler2D specular;       // LabPBR specular atlas (1x1 fallback = none)
 uniform sampler2D colortex0;      // deferred1 direct RGB + emission, then scene color
 uniform sampler2D colortex1;      // GBuffer albedo sRGB / materialID
-uniform sampler2D colortex2;      // AO workspace alt during deferred; translucent surface data main
+uniform sampler2D colortex2;      // AO workspace alt during deferred; translucent perturbation/lightmap/flag main
 uniform sampler2D colortex3;      // direct demodulated temporal RGB mean
 uniform sampler2D colortex4;      // geometric normal/lightmap main; weather alt
 uniform sampler2D colortex5;      // TAA history; the deferred1 direct fragment writes the caustic BRDF to the opposite side

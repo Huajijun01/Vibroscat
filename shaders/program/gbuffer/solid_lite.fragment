@@ -1,4 +1,4 @@
-/* RENDERTARGETS: 12,2 */
+/* RENDERTARGETS: 12 */
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/sky_light_data.glsl"
@@ -21,7 +21,6 @@ in vec4 v_color;
 in vec4 v_texcoord;
 
 layout(location = 0) out vec4 out_layer_color;
-layout(location = 1) out vec4 out_surface_data;
 
 void main() {
 #if defined(TAAU_ACTIVE)
@@ -60,6 +59,4 @@ void main() {
              + diffuse_reflectance * TORCH_LIGHT_COLOR * torch_light;
 #endif
     out_layer_color = vec4(lit * albedo.a, albedo.a);
-    // Dummy (0,0,1) view normal, water flag 0; the world-up lighting normal is not a gbuffer surface normal.
-    out_surface_data = vec4(0.5, 0.5, 1.0, 0.0);
 }

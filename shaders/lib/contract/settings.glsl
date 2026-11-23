@@ -595,5 +595,8 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 // Ambient light
 #ifdef HELD_ITEM_LIGHT
 #endif
+// Material
+#ifdef ORE_SPECKLE_EMISSION
+#endif
 
 #endif // LIB_CONTRACT_SETTINGS_GLSL

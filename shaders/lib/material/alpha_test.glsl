@@ -10,4 +10,4 @@ void DiscardBelowAlphaTest(float texture_alpha, float reference_floor) {
     if (texture_alpha < max(reference_floor, min(alphaTestRef, 1.0))) discard;
 }
 
-#endif
+#endif // LIB_MATERIAL_ALPHA_TEST_GLSL

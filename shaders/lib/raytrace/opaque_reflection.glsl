@@ -6,8 +6,6 @@
 #include "/lib/core/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
-#include "/lib/atmosphere/sky_environment.glsl"
-#include "/lib/lighting/lightmap.glsl"
 #include "/lib/raytrace/ssr.glsl"
 
 // This pass's registered STBN stream: the pair keeps the GGX lobe sample and
@@ -48,11 +46,6 @@ vec3 OpaqueReflectionDirection(vec3 normal_world, vec3 view_dir,
     half_dir = frame * local_h;
     vec3 light_dir = reflect(-view_dir, half_dir);
     return dot(normal_world, light_dir) > 1e-5 ? light_dir : vec3(0.0);
-}
-
-vec3 SampleOpaqueEnvironment(vec3 direction, float sky_light) {
-    if (dot(direction, direction) < 1e-8) return vec3(0.0);
-    return SkyLightFromLm(sky_light) * SampleSkyEnvironment(direction);
 }
 
 // Projected footprint heuristic, not a GGX convolution (widening the color

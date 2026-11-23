@@ -17,6 +17,7 @@
 #include "/lib/raytrace/ssr.glsl"
 #include "/lib/raytrace/opaque_reflection.glsl"
 #include "/lib/raytrace/opaque_reflection_history.glsl"
+#include "/lib/raytrace/reflection_environment.glsl"
 
 #if OPAQUE_SSR_COLOR_MIPS > 0
 // Mips cover only the physical history side this pass reads, built before tracing.
@@ -85,8 +86,8 @@ void main() {
         float recursion_decay = min(OPAQUE_SSR_RECURSION_DECAY, 0.989);
         reflection_radiance = recursion_decay * history;
     } else {
-        reflection_radiance = SampleOpaqueEnvironment(
-            reflection_direction, geometry_data.w);
+        reflection_radiance = SampleReflectionEnvironment(
+            reflection_direction, material_data.r, geometry_data.w);
     }
 
     PBRMaterial material = ResolveOpaquePBR(DecodeSRGBToScene(albedo_data.rgb),

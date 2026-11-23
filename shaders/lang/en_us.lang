@@ -38,7 +38,7 @@ screen.ANTIALIASING.comment = Smooths jagged edges, then re-sharpens the image. 
 screen.LIGHTING = Lighting
 screen.LIGHTING.comment = The material map format, reflections, bounced sunlight, shadows, corner darkening and light brightness.
 screen.REFLECTION = Reflections
-screen.REFLECTION.comment = Screen-space reflections on solid surfaces: range, quality, and the blend into the sky sheen.
+screen.REFLECTION.comment = Screen-space reflections on solid surfaces: range, quality, and the blend into the environment fallback.
 screen.GI = Global Illumination
 screen.GI.comment = Bounced sunlight: light landing on one surface softly tints its surroundings, like a red carpet glowing onto nearby walls. SSGI traces it on screen; RSM (reflective shadow map) computes it from the sun's shadow map.
 screen.AMBIENT = Ambient Light
@@ -394,7 +394,9 @@ option.BOUNDARY_FOG_HEIGHT_FADE.comment = How much the haze weakens toward the s
 
 #Lighting
 option.OPAQUE_REFLECTION = Solid Surface Reflections
-option.OPAQUE_REFLECTION.comment = Shiny solid blocks reflect the actual scene around them. Off = only a generic sky-based sheen.
+option.OPAQUE_REFLECTION.comment = Shiny solid blocks reflect the actual scene around them. Off = SH environment reflection; enable Skybox Opaque Reflection for the baked-sky fallback.
+option.OPAQUE_SKYBOX_REFLECTION = Skybox Opaque Reflection
+option.OPAQUE_SKYBOX_REFLECTION.comment = When Solid Surface Reflections is off: sample the clouded sky instead of the SH environment. Off = SH environment reflection. The Nether always uses its lava SH.
 option.OPAQUE_SSR_STEPS = Opaque Reflection Steps
 option.OPAQUE_SSR_FILTER = Reflection Denoising
 option.OPAQUE_SSR_FILTER.comment = Temporally denoises solid reflections independently of TAA. Moving surfaces use shorter history.
@@ -423,9 +425,9 @@ option.SSR_INTERPOLATION.comment = Refines where the reflection ray hits the sur
 option.SSR_QUARTER_DEPTH = Quarter-Resolution SSR Depth
 option.SSR_QUARTER_DEPTH.comment = Reflections use a reduced depth buffer: faster, but small silhouettes are less accurate. Off = full depth.
 option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD = Surface Roughness Cutoff
-option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = How matte a surface may be and still mirror the scene: higher = more surfaces get real reflections (more cost); lower = only near-mirrors.
+option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = How matte a surface may be and still show reflections: higher = more surfaces reflect (more cost); lower = only near-mirrors.
 option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION = Surface Roughness Blend
-option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION.comment = Width of the blend between real reflections and the sky sheen, so surfaces do not pop between the two.
+option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION.comment = Width of the blend between screen-space reflections and the environment fallback, so surfaces do not pop between the two.
 option.GI_MODE = Global Illumination Mode
 option.GI_MODE.comment = SSGI bounces visible direct light and emission; RSM samples the sun shadow map. Both fill missing directions with environment light. RSM uses no GI in the Nether.
 value.GI_MODE.0 = None

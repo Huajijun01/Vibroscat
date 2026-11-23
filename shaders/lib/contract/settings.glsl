@@ -209,7 +209,7 @@ const vec3 TORCH_LIGHT_COLOR = vec3(0.8007080200, 0.5311399600, 0.2395171100) * 
 // shading; item.properties maps items to its color/level categories.
 #define HELD_ITEM_LIGHT
 
-// Scales the SH sky ambient; direct sun, AMBIENT_FLOOR and SH reflections are outside it.
+// Scales the SH sky ambient; direct sun, AMBIENT_FLOOR and environment reflections are outside it.
 #define SKY_AMBIENT_STRENGTH 1.0 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5 1.55 1.6 1.65 1.7 1.75 1.8 1.85 1.9 1.95 2.0] sky SH ambient light intensity multiplier
 
 // Ambient floor so caves never render fully black (lib/lighting/ambient_light.glsl).
@@ -228,9 +228,11 @@ const vec3 TORCH_LIGHT_COLOR = vec3(0.8007080200, 0.5311399600, 0.2395171100) * 
 #define RAIN_PUDDLE_SCALE_M 64 // [16 32 64 128 256] world-space wrap of the puddle pattern (m)
 #define RAIN_RIPPLE_STRENGTH 4.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0 3.5 4.0] slope strength on wet ground and water
 
-// #define OPAQUE_REFLECTION // opaque screen-space reflection toggle; off = sky SH only
-#define OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD 0.5 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0] roughness at which opaque reflections become SH-only and dielectric reflection fades out
-#define OPAQUE_REFLECTION_ROUGHNESS_TRANSITION 0.1 // [0.01 0.05 0.1 0.15 0.2 0.25 0.3 0.4 0.5] roughness span used to blend SSR into SH
+// #define OPAQUE_REFLECTION // opaque screen-space reflection toggle; off = SH environment reflection (see OPAQUE_SKYBOX_REFLECTION)
+// Low-performance Overworld/End opaque reflection samples the baked clouded environment instead of the SH reflection.
+//#define OPAQUE_SKYBOX_REFLECTION
+#define OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD 0.5 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0] roughness at which dielectric reflections fade out; SSR (OPAQUE_REFLECTION on) blends into the SH fallback here
+#define OPAQUE_REFLECTION_ROUGHNESS_TRANSITION 0.1 // [0.01 0.05 0.1 0.15 0.2 0.25 0.3 0.4 0.5] roughness span used to blend SSR into the SH fallback
 // 0 = unfiltered, 1 = temporal denoising.
 #define OPAQUE_SSR_FILTER 1 // [0 1]
 #define OPAQUE_SSR_DEMODULATION
@@ -569,6 +571,8 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #endif
 // Water
 #ifdef OPAQUE_REFLECTION
+#endif
+#ifdef OPAQUE_SKYBOX_REFLECTION
 #endif
 #ifdef OPAQUE_SSR_DEMODULATION
 #endif

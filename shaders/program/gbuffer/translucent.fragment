@@ -10,13 +10,13 @@
 #include "/lib/core/noise.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/geometry/fragment_position.glsl"
-#include "/lib/atmosphere/sky_environment.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/lighting/lightmap.glsl"
 #include "/lib/lighting/brdf.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/legacy.glsl"
 #include "/lib/material/translucent_surface.glsl"
+#include "/lib/raytrace/reflection_environment.glsl"
 #include "/lib/raytrace/ssr.glsl"
 #include "/lib/shadow/forward_sampling.glsl"
 #include "/lib/water/fog.glsl"
@@ -221,7 +221,8 @@ void main() {
             reflect_color = WaterFogCol(view_pos);
         } else {
             vec3 view_refl_dir = normalize(mat3(gbufferModelViewInverse) * reflect_dir);
-            reflect_color = SkyLightFromLm(v_texcoord.w) * SampleSkyEnvironment(view_refl_dir);
+            reflect_color = SampleReflectionEnvironment(
+                view_refl_dir, 0.0, v_texcoord.w);
         }
     }
 

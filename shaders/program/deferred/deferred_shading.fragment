@@ -24,6 +24,7 @@
 #include "/lib/material/opaque_surface.glsl"
 #include "/lib/raytrace/opaque_reflection.glsl"
 #include "/lib/raytrace/opaque_reflection_history.glsl"
+#include "/lib/raytrace/reflection_environment.glsl"
 
 const float COLOR_JITTER_SEED = 11.0;
 
@@ -158,41 +159,58 @@ void main() {
         vec3 world_pos = ViewToWorldSpace(view_pos);
         vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
         float ndotv = saturate(dot(normal_world, view_to_eye));
+        float mean_ao = dot(ao_effective, vec3(1.0 / 3.0));
+        float specular_occlusion = SpecularOcclusion(
+            ndotv, mean_ao, material.perceptual_roughness);
+        vec3 environment_specular = vec3(0.0);
+        bool need_environment = true;
+#if defined(OPAQUE_SSR)
         float sh_weight = smoothstep(
             OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD
                 - OPAQUE_REFLECTION_ROUGHNESS_TRANSITION,
             OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD,
             material.perceptual_roughness);
         float ssr_weight = 1.0 - sh_weight;
-
-        float mean_ao = dot(ao_effective, vec3(1.0 / 3.0));
-        float specular_occlusion = SpecularOcclusion(
-            ndotv, mean_ao, material.perceptual_roughness);
-        vec3 sh_specular = vec3(0.0);
-        bool need_sh = true;
-#if defined(OPAQUE_SSR)
-        need_sh = ssr_weight < 1.0;
+        need_environment = ssr_weight < 1.0;
 #endif
-        if (need_sh) {
-            vec3 sh_reflection_direction = reflect(-view_to_eye, normal_world);
-            float sh_reflection_ndotl = saturate(
-                dot(normal_world, sh_reflection_direction));
-            // SH fallback is gated by sky light visibility so occluded surfaces keep no uniform sheen.
-            vec3 sh_environment = EvalSkyRadiance(
-                sh_reflection_direction, material.perceptual_roughness)
+        if (need_environment) {
+            vec3 reflection_direction = reflect(-view_to_eye, normal_world);
+            float reflection_ndotl = saturate(
+                dot(normal_world, reflection_direction));
+#if defined(OPAQUE_SSR)
+            // Rough surfaces blend into the roughness-convolved SH fallback here.
+            vec3 environment_radiance = EvalSkyRadiance(
+                reflection_direction, material.perceptual_roughness)
                 * SkyLightFromLm(geometry_data.w);
-            // SH environment is already roughness-convolved; Fresnel lift stays at grazing angles.
-            vec3 sh_fresnel = FresnelSchlick(
+#else
+#if defined(OPAQUE_SKYBOX_REFLECTION)
+            // Optional environment fallback; the helper applies SkyLightFromLm
+            // so occluded surfaces keep no uniform sheen.
+            vec3 environment_radiance = SampleReflectionEnvironment(
+                reflection_direction, material.perceptual_roughness,
+                geometry_data.w);
+#else
+            // Default low-performance fallback: the roughness-convolved SH
+            // environment, still gated by the sky lightmap.
+            vec3 environment_radiance = EvalSkyRadiance(
+                reflection_direction, material.perceptual_roughness)
+                * SkyLightFromLm(geometry_data.w);
+#endif
+            // AO-modulate the environment so flat reflections do not read as a
+            // uniform sheen.
+            environment_radiance *= ao_effective;
+#endif
+            vec3 environment_fresnel = FresnelSchlick(
                 ndotv, material.f0);
-            sh_specular = sh_environment * sh_fresnel
+            environment_specular = environment_radiance * environment_fresnel
                 * VisibleGGXVisibility(
                     ndotv,
-                    sh_reflection_ndotl,
+                    reflection_ndotl,
                     material.alpha);
-            sh_specular *= specular_occlusion;
+            environment_specular *= specular_occlusion;
         }
 
-        indirect_specular = sh_specular;
+        indirect_specular = environment_specular;
 #if defined(OPAQUE_SSR)
         if (ssr_weight > 0.0) {
             vec3 ssr_z = texelFetch(colortex3, tx, 0).rgb;
@@ -202,7 +220,7 @@ void main() {
             vec3 ssr_specular = ssr_z;
 #endif
             ssr_specular *= specular_occlusion;
-            indirect_specular = mix(sh_specular, ssr_specular, ssr_weight);
+            indirect_specular = mix(environment_specular, ssr_specular, ssr_weight);
         }
 #endif
         indirect_specular *= reflection_strength;

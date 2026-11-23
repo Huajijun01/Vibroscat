@@ -1,0 +1,23 @@
+#ifndef LIB_RAYTRACE_REFLECTION_ENVIRONMENT_GLSL
+#define LIB_RAYTRACE_REFLECTION_ENVIRONMENT_GLSL
+
+#include "/lib/contract/settings.glsl"
+#include "/lib/atmosphere/sky_environment.glsl"
+#include "/lib/atmosphere/sky_light.glsl"
+#include "/lib/lighting/lightmap.glsl"
+
+// direction_world is a unit world-space vector. Returns scene Rec.2020 radiance
+// attenuated by the sky lightmap. The Nether uses its lava environment SH; other
+// dimensions sample the baked environment LUT.
+vec3 SampleReflectionEnvironment(vec3 direction_world,
+        float perceptual_roughness, float sky_light) {
+    if (dot(direction_world, direction_world) < 1e-8) return vec3(0.0);
+#if defined(WORLD_NETHER)
+    return SkyLightFromLm(sky_light)
+        * EvalSkyRadiance(direction_world, perceptual_roughness);
+#else
+    return SkyLightFromLm(sky_light) * SampleSkyEnvironment(direction_world);
+#endif
+}
+
+#endif // LIB_RAYTRACE_REFLECTION_ENVIRONMENT_GLSL

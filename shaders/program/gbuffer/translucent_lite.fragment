@@ -13,7 +13,7 @@
 #include "/lib/material/legacy.glsl"
 #include "/lib/shadow/forward_sampling.glsl"
 
-#ifndef PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT
+#if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
 flat in vec3 v_normal;
 #endif
 #if defined(PROGRAM_GBUFFERS_HAND_WATER)
@@ -39,14 +39,14 @@ void main() {
     albedo *= v_color;
     vec3 base_color = DecodeSRGBToScene(albedo.rgb);
 
-#ifndef PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT
+#if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // Same BRDF configuration as deferred5 (shared BRDF helper).
     // v_normal is flat and unit from the vertex stage; per-primitive interpolation preserves that, so no renormalize.
     vec3 surface_normal_view = v_normal;
 #endif
     // Translucent particles carry no PBR data: fixed dielectric defaults, never the specular atlas.
     // No _s atlas: Iris binds a 1x1 placeholder, so the fetch stays guarded and the zero default holds.
-#ifdef PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT
+#if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     Material mat = MaterialDefaults(vec4(0.0));
 #else
     vec4 spec_tex = vec4(0.0);
@@ -60,7 +60,7 @@ void main() {
     vec3 lit = lambert_brdf * v_ambient_col
              + diffuse_reflectance * TORCH_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
-#ifdef PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT
+#if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // World vertical in view space: a literal (0,1,0) would be screen up and flip lighting with camera pitch.
     vec3 surface_normal_view = normalize(gbufferModelView[1].xyz);
 #endif

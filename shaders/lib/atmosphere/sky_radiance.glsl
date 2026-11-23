@@ -46,7 +46,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
     bool ground_hit = false;
     {
         float ground_radius = ATM_PLANET_R;
-#if defined(ATM_HORIZON_DIP) && !defined(WORLD_END)
+#if defined(ATM_HORIZON_DIP) && defined(WORLD_OVERWORLD)
         ground_radius = max(ATM_PLANET_R - ATM_HORIZON_DIP_SCALE, 1.0);
 #endif
         float t_entry;
@@ -62,7 +62,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
     // Precondition: the only caller passes AtmosphereCameraPosition() and the LUT sun direction.
     float phase_rayleigh   = PhaseRayleigh(cos_vs);
     float phase_mie   = AtmMiePhase(cos_vs);
-#ifndef WORLD_END
+#if defined(WORLD_OVERWORLD)
     float phase_mie_moon = AtmMiePhase(-cos_vs);  // moon=-sun, Rayleigh is even
 #endif
 
@@ -71,7 +71,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
     vec4 acc_ray = vec4(0.0);
     vec4 acc_mie = vec4(0.0);
     vec4 acc_x = vec4(0.0);
-#ifndef WORLD_END
+#if defined(WORLD_OVERWORLD)
     vec4 acc_ray_moon = vec4(0.0);
     vec4 acc_mie_moon = vec4(0.0);
 #endif
@@ -113,7 +113,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
         vec4 rs_mid      = trans_mid * media.sigma_s_ray;
         vec4 ms_raw_mid  = trans_mid * media.sigma_s_mie;
         vec4 xs_mid      = media.sigma_s * ms_mid;
-#ifndef WORLD_END
+#if defined(WORLD_OVERWORLD)
         vec4 rs_moon_mid = ts_moon_mid * media.sigma_s_ray;
         vec4 ms_moon_mid = ts_moon_mid * media.sigma_s_mie;
 #endif
@@ -126,7 +126,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
         acc_ray += w * rs_mid;
         acc_mie += w * ms_raw_mid;
         acc_x += w * xs_mid;
-#ifndef WORLD_END
+#if defined(WORLD_OVERWORLD)
         acc_ray_moon += w * rs_moon_mid;
         acc_mie_moon += w * ms_moon_mid;
 #endif

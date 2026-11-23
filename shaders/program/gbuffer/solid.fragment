@@ -28,7 +28,7 @@
 
 in vec2 v_texcoord;
 in vec2 v_lmcoord;
-#ifdef PROGRAM_GBUFFERS_PARTICLES
+#if defined(PROGRAM_GBUFFERS_PARTICLES)
 in vec3 v_color;
 #else
 in vec4 v_color;
@@ -92,7 +92,7 @@ void main() {
     vec4 albedo_tex = texture(gtexture, v_texcoord);
 
     // USE_DISCARD is set by the gbuffer wrapper.
-#ifdef USE_DISCARD
+#if defined(USE_DISCARD)
     DiscardBelowAlphaTest(albedo_tex.a, 0.001);
 #endif
 
@@ -111,11 +111,11 @@ void main() {
     // before the deferred ID write, so post passes see semantic-or-zero.
     int deferred_mat_id = mat_id < 256 ? mat_id : 0;
 
-#ifdef PROGRAM_GBUFFERS_ENTITIES
+#if defined(PROGRAM_GBUFFERS_ENTITIES)
     // entityColor is a host tint overlay (e.g. sheep wool, dyed leather armor).
     albedo = mix(albedo, entityColor.rgb, entityColor.a);
 #endif
-#ifdef PROGRAM_GBUFFERS_BEACONBEAM
+#if defined(PROGRAM_GBUFFERS_BEACONBEAM)
     // Vanilla leaves the beam untested; its soft edge would render as a solid box.
     if (albedo_tex.a < 0.5) discard;
 #endif
@@ -137,7 +137,7 @@ void main() {
     vec3 geo_normal_world = normalize(v_world_normal);
 #endif
     vec3 w_normal = geo_normal_world;
-#ifndef PROGRAM_GBUFFERS_PARTICLES
+#if !defined(PROGRAM_GBUFFERS_PARTICLES)
     // Iris binds a 1x1 fallback without a normal atlas.
     vec3 normal_tex = vec3(0.5, 0.5, 1.0);
     bool has_normal_texture = any(notEqual(textureSize(normals, 0), ivec2(1)));
@@ -175,7 +175,7 @@ void main() {
 
     // The explicit zero default is rough, non-metallic and non-emissive.
     vec4 spec_tex = vec4(0.0);
-#ifndef PROGRAM_GBUFFERS_PARTICLES
+#if !defined(PROGRAM_GBUFFERS_PARTICLES)
 #if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
     // Integrated and Basic terrain synthesize the material; no specular atlas read.
 #else
@@ -187,7 +187,7 @@ void main() {
     ResolveBuiltinTerrainMaterial(v_material_id, albedo_tex.rgb, mat);
 #endif
 
-#ifdef PROGRAM_GBUFFERS_BEACONBEAM
+#if defined(PROGRAM_GBUFFERS_BEACONBEAM)
     mat.emission = 1.0;
 #endif
 

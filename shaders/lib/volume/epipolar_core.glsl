@@ -146,7 +146,7 @@ void SelectKey(vec4 keys, float pixel_key, int slice0, int row,
 vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
     bool pole_in_screen;
     vec2 pole;
-#ifdef EPIPOLAR_POLE_VARYING
+#if defined(EPIPOLAR_POLE_VARYING)
     pole_in_screen = v_epipolar_pole_in_screen != 0;
     pole = v_epipolar_pole;
 #else

@@ -42,7 +42,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
 #endif
     bool plant_receiver = amount > 0.0;
     float plant_skylight = sky_light;
-#ifdef WORLD_END
+#if defined(WORLD_END)
     plant_skylight = 1.0;
 #endif
     bool scatter_active = false;
@@ -198,7 +198,7 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         : ndotl > 1.0e-3;
 
     float plant_skylight = sky_light;
-#ifdef WORLD_END
+#if defined(WORLD_END)
     plant_skylight = 1.0;
 #endif
     float plant_prior = PlantDistantPrior(plant_skylight);

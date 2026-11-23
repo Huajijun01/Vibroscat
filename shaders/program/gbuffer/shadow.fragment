@@ -32,14 +32,14 @@ void main() {
     vec4 albedo = texture(gtexture, v_texcoord);
 #endif
 
-#ifdef USE_DISCARD
+#if defined(USE_DISCARD)
     DiscardBelowAlphaTest(albedo.a, 0.01);
 #endif
 
 #if defined(SHADOW_RSM_PAYLOAD_ACTIVE)
     // Translucent depth in shadowtex0 must never pick up an opaque VPL's payload.
     vec3 tinted_albedo = albedo.rgb * v_color;
-#ifdef PROGRAM_SHADOW_ENTITIES
+#if defined(PROGRAM_SHADOW_ENTITIES)
     tinted_albedo = mix(tinted_albedo, entityColor.rgb, entityColor.a);
 #endif
     vec3 linear_albedo = DecodeSRGBToScene(tinted_albedo);

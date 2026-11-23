@@ -9,7 +9,7 @@
 // vertex writer (travel flat); particles carry no normal and no alpha, shaded world-up with AO 1.
 out vec2 v_texcoord;
 out vec2 v_lmcoord;
-#ifdef PROGRAM_GBUFFERS_PARTICLES
+#if defined(PROGRAM_GBUFFERS_PARTICLES)
 out vec3 v_color;
 #else
 out vec4 v_color;
@@ -34,7 +34,7 @@ out vec3 v_world_bitangent;
 #endif
 #endif
 
-#ifdef HAS_MC_ENTITY
+#if defined(HAS_MC_ENTITY)
 in vec4 mc_Entity;
 #endif
 #if defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
@@ -67,7 +67,7 @@ void SetupGbufferVertex() {
     gl_Position = ScaleSceneClipPosition(gl_Position);
 #endif
 
-#ifdef PROGRAM_GBUFFERS_PARTICLES
+#if defined(PROGRAM_GBUFFERS_PARTICLES)
     v_color = gl_Color.rgb;
 #else
     v_color = gl_Color;
@@ -81,7 +81,7 @@ void SetupGbufferVertex() {
     vec3 normal_world = normalize(gl_Normal);
     v_world_normal = normal_world;
 
-#ifdef HAS_AT_TANGENT
+#if defined(HAS_AT_TANGENT)
     vec3 tangent = normalize(at_tangent.xyz);
     vec3 bitangent = cross(tangent, normal_world) * sign(at_tangent.w);
     v_world_tangent = tangent;
@@ -91,7 +91,7 @@ void SetupGbufferVertex() {
     vec3 normal_world = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal));
     v_world_normal = normal_world;
 
-#ifdef HAS_AT_TANGENT
+#if defined(HAS_AT_TANGENT)
     vec3 tangent = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * at_tangent.xyz));
     vec3 bitangent = cross(tangent, normal_world) * sign(at_tangent.w);
     v_world_tangent = tangent;

@@ -180,7 +180,7 @@ const float ambientOcclusionLevel = 1.0;
 #define GTAO_HORIZON_STEPS 3 // [2 3 4 6 8] depth samples per horizon side
 #define GTAO_FALLOFF_START 0.75 // [0.0 0.25 0.5 0.6 0.7 0.75 0.8 0.9 1.0] radius fraction where the falloff begins
 #define GTAO_MULTIBOUNCE // albedo-dependent energy recovery (paper Eq. 12).
-// Temporal accumulation details: lib/lighting/temporal_ao.glsl and ao.fragment.
+// Temporal accumulation details: lib/lighting/temporal_ao.glsl and ao.compute.
 #define AO_TEMPORAL // temporal toggle: enables the history accumulation
 #define AO_HISTORY_FRAMES 12 // [2 4 6 8 10 12 16 24 32 48] accumulated-average length cap (frames); fresh weight settles at 1/N
 #define AO_HISTORY_DISTANCE_LIMIT 0.2 // [0.1 0.2 0.25 0.5 1.0 2.0] history rejection: max receiver-plane distance (m)

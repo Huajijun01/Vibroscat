@@ -25,12 +25,12 @@ const vec2 workGroupsRender = vec2(0.333333, 0.333333);
 const vec2 workGroupsRender = vec2(0.25, 0.25);
 #endif
 
-// Writes the non-translucent side composite_pre selects for the composite
-// entry's trace; opaque inputs stay readable in colortex11.
+// Writes the alt workspace deferred_pre selected; opaque inputs stay readable in colortex11.
 layout(rgba16f) uniform restrict writeonly image2D colorimg12;
 
 void main() {
 #ifndef VOLUMETRIC_CLOUDS
+    // The following AO letter keeps this entry loadable even without clouds.
     return;
 #endif
     ivec2 id = ivec2(gl_GlobalInvocationID.xy);
@@ -67,7 +67,7 @@ void main() {
     // Sky pixels keep the no-cloud sentinel as the interval end: no opaque
     // surface to trace up to.
     float terrain_end_km = CLOUD_NO_CLOUD_DISTANCE;
-    float sample_depth = texelFetch(depthtex1, sample_pos_i, 0).r;
+    float sample_depth = texelFetch(depthtex0, sample_pos_i, 0).r;
     if (sample_depth < 1.0) {
         vec3 surface_view_pos = NDCToViewSparse(uv * 2.0 - 1.0, sample_depth * 2.0 - 1.0);
         terrain_end_km = length(surface_view_pos) * 0.001;

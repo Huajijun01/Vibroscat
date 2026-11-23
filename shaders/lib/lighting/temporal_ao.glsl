@@ -5,8 +5,15 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/coordinates.glsl"
 #include "/lib/core/packing.glsl"
+#include "/lib/core/render_scale.glsl"
 #include "/lib/lighting/ao_history.glsl"
+#include "/lib/raytrace/ssr_depth.glsl"
 
+// History uses the merged colortex8 encoding published by the deferred
+// accumulation fragment: R = AO code, G = age, B = encoded view depth.
+
+// receiver_prev_view: reuse the forward push the caller computed for
+// AOHistoryWeight.
 bool AOReprojectToPrevious(vec3 world_pos, out vec2 previous_uv, out vec3 receiver_prev_view) {
     vec4 previous_view = gbufferPreviousModelView * vec4(world_pos + u_camera_delta, 1.0);
     receiver_prev_view = previous_view.xyz;
@@ -20,21 +27,33 @@ bool AOReprojectToPrevious(vec3 world_pos, out vec2 previous_uv, out vec3 receiv
         && all(lessThanEqual(previous_uv, vec2(1.0)));
 }
 
+// Decodes the EncodeSquaredDepth curve to linear view depth (m). The decode
+// constant is FOV-independent; it only changes when near/far change.
+float AOHistoryViewDepth(float encoded) {
+    return sqrt(max(encoded, 0.0)) * u_squared_depth_decode;
+}
+
 // Reconstruct the history tap at its actual previous jittered pixel center.
-vec3 AOHistoryViewPosition(vec2 history_uv, float encoded_depth) {
+vec3 AOHistoryViewPosition(vec2 history_uv, vec4 history) {
     vec2 projection_uv = history_uv;
 #ifdef TAA
     projection_uv -= u_taa_offset_previous * 0.5;
 #endif
     vec2 previous_ray = (projection_uv * 2.0 - 1.0 + gbufferPreviousProjection[2].xy)
         / vec2(gbufferPreviousProjection[0].x, gbufferPreviousProjection[1].y);
-    return vec3(previous_ray, -1.0) * AOHistoryViewDepth(encoded_depth);
+    return vec3(previous_ray, -1.0) * AOHistoryViewDepth(history.b);
 }
 
-float AOHistoryNormalWeight(vec3 sample_prev_view, vec3 receiver_prev_view, vec3 receiver_view,
+float AOHistoryWeight(vec3 sample_prev_view, vec3 receiver_prev_view, vec3 receiver_view,
         vec3 normal_world) {
     vec3 delta_world = transpose(mat3(gbufferPreviousModelView))
         * (sample_prev_view - receiver_prev_view);
+    // Only displacement off the receiver plane is a depth mismatch; same-surface
+    // separation is valid, even on a grazing plane.
+    float displacement = abs(dot(delta_world, normal_world));
+    float distance_weight = 1.0 - smoothstep(0.0, AO_HISTORY_DISTANCE_LIMIT, displacement);
+    if (distance_weight <= 0.0) return 0.0;
+
     // No previous-normal buffer: project the previous tap's surface into this
     // frame before reading the current normal; jitter substitution is wrong in motion.
     vec3 sample_view = receiver_view + mat3(gbufferModelView) * delta_world;
@@ -52,41 +71,24 @@ float AOHistoryNormalWeight(vec3 sample_prev_view, vec3 receiver_prev_view, vec3
     float normal_weight = smoothstep(
         AO_HISTORY_NORMAL_DOT_FLOOR, 1.0, dot(history_normal, normal_world));
 
-    return normal_weight;
+    return distance_weight * normal_weight;
 }
 
+// colortex8 tap: R=AO, G=age, B=encoded view depth. Do not round history_uv
+// to any texel lattice; snapping causes jumps and biased feedback.
 vec3 SampleAOHistory(vec3 receiver_prev_view, vec3 receiver_view, vec3 normal_world, vec2 history_uv) {
-    // Half texel h represents full pixel 2*h, whose center is 2*h+0.5.
-    vec2 half_position = clamp((history_uv * u_render_res - 0.5) * 0.5,
-        vec2(0.0), u_ao_half_res - 1.0);
-    ivec2 base_texel = ivec2(floor(half_position));
-    vec2 fraction = fract(half_position);
-    vec2 history_sum = vec2(0.0);
-    vec3 position_sum = vec3(0.0);
-    vec3 normal_prev_view = mat3(gbufferPreviousModelView) * normal_world;
-    float receiver_plane = dot(receiver_prev_view, normal_prev_view);
-    float weight_sum = 0.0;
-    for (int i = 0; i < 4; ++i) {
-        ivec2 offset = ivec2(i & 1, i >> 1);
-        vec2 axis_weight = mix(1.0 - fraction, fraction, notEqual(offset, ivec2(0)));
-        float weight = axis_weight.x * axis_weight.y;
-        if (weight <= 0.0) continue;
-        ivec2 sample_texel = min(base_texel + offset, ivec2(u_ao_half_res) - 1);
-        vec2 history = texelFetch(colortex7, sample_texel, 0).rg;
-        float age = AOHistoryAge(history.r);
-        if (age < 1.0) continue;
-        vec2 sample_uv = (vec2(sample_texel * 2) + 0.5) * u_render_pixel_size;
-        vec3 sample_prev_view = AOHistoryViewPosition(sample_uv, history.g);
-        float displacement = abs(dot(sample_prev_view, normal_prev_view) - receiver_plane);
-        weight *= 1.0 - smoothstep(0.0, AO_HISTORY_DISTANCE_LIMIT, displacement);
-        history_sum += vec2(DecodeAOHistory(history.r), age) * weight;
-        position_sum += sample_prev_view * weight;
-        weight_sum += weight;
-    }
-    if (weight_sum <= 1.0e-5) return vec3(1.0, 0.0, 0.0);
-    float normal_weight = AOHistoryNormalWeight(position_sum / weight_sum,
-        receiver_prev_view, receiver_view, normal_world);
-    return vec3(history_sum / weight_sum, weight_sum * normal_weight);
+    vec2 sample_uv = clamp(history_uv, 0.5 * u_render_pixel_size, 1.0 - 0.5 * u_render_pixel_size);
+#if defined(TAAU_ACTIVE)
+    vec4 history = textureLod(colortex8, SceneTextureUV(sample_uv), 0.0);
+#else
+    vec4 history = textureLod(colortex8, sample_uv, 0.0);
+#endif
+    if (!isnan(history.a) || history.g < 1.0 || history.b <= 0.0
+            || any(isnan(history.rgb)) || any(isinf(history.rgb))) return vec3(1.0, 0.0, 0.0);
+    vec3 sample_prev_view = AOHistoryViewPosition(sample_uv, history);
+    float trust = AOHistoryWeight(sample_prev_view, receiver_prev_view, receiver_view,
+        normal_world);
+    return vec3(DecodeAOHistory(history.r), history.g, trust);
 }
 
 // Fresh weight is the capped running average 1/(age+1), settling at
@@ -100,7 +102,8 @@ float AOAccumulate(float fresh_ao, float hist_ao, float hist_age,
     return mix(hist_ao, fresh_ao, alpha);
 }
 
-// Only generation reads the previous side; lighting reconstruction stays out of feedback.
+// Only generation reads AO history; reconstruction publishes the full-res
+// result without another reprojection.
 vec3 ReprojectAOHistory(ivec2 texel, float scene_depth, vec2 normal_oct) {
 #if defined(AO_TEMPORAL_ENABLED)
     if (scene_depth < 1.0 && frameCounter > 0) {
@@ -121,6 +124,8 @@ vec3 ReprojectAOHistory(ivec2 texel, float scene_depth, vec2 normal_oct) {
     return vec3(1.0, 0.0, 0.0);
 }
 
+// Caller issues ReprojectAOHistory before its AO kernel and hands the fetched
+// history in here.
 vec2 ResolveTemporalAO(vec3 history, float fresh_ao) {
     float next_age = 1.0;
 #if defined(AO_TEMPORAL_ENABLED)

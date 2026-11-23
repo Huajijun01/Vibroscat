@@ -12,7 +12,9 @@ float Pack2x8(float hi, float lo) {
 
 // Channel ownership: colortex4 RG = geometric world normal, shadowcolor0 BA =
 // shadow-view RSM normal, colortex10 R = GI receiver world normal.
+// The octahedral +Z pole maps to world -Y.
 vec2 EncodeOctahedralNormal(vec3 unit_normal) {
+    unit_normal = vec3(unit_normal.x, unit_normal.z, -unit_normal.y);
     unit_normal.xy /= abs(unit_normal.x) + abs(unit_normal.y) + abs(unit_normal.z);
     unit_normal.xy = unit_normal.z >= 0.0 ? unit_normal.xy : (vec2(1.0) - abs(unit_normal.yx)) * vec2(unit_normal.x >= 0.0 ? 1.0 : -1.0,
             unit_normal.y >= 0.0 ? 1.0 : -1.0);
@@ -25,7 +27,7 @@ vec3 DecodeOctahedralNormal(vec2 encoded) {
     float t = saturate(-unit_normal.z);
     unit_normal.x += unit_normal.x >= 0.0 ? -t : t;
     unit_normal.y += unit_normal.y >= 0.0 ? -t : t;
-    return normalize(unit_normal);
+    return normalize(vec3(unit_normal.x, -unit_normal.z, unit_normal.y));
 }
 
 #endif // LIB_CORE_PACKING_GLSL

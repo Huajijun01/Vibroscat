@@ -57,7 +57,9 @@ layout(location = 0) out vec4 out_albedo_material;
 layout(location = 1) out vec4 out_geometry;
 layout(location = 2) out vec4 out_surface;
 
-const float GBUFFER_NORMAL_ZERO_EPSILON = 1.0 / 255.0;
+// Derivatives leave sub-oct8 residuals whose sign flips per pixel; zeroing them
+// snaps the geometric normal and the tangent basis to exact axis directions.
+const float GBUFFER_DERIVATIVE_ZERO_EPSILON = 1.0 / 255.0;
 
 // Terrain programs do not alpha test, so they can run early depth tests.
 #if defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID)
@@ -139,8 +141,7 @@ void main() {
     vec3 geo_normal_world = normalize(v_world_normal);
 #endif
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-    // Stabilize derivative residuals at octahedral zero-component boundaries.
-    geo_normal_world *= step(vec3(GBUFFER_NORMAL_ZERO_EPSILON), abs(geo_normal_world));
+    geo_normal_world *= step(vec3(GBUFFER_DERIVATIVE_ZERO_EPSILON), abs(geo_normal_world));
 #endif
     vec3 w_normal = geo_normal_world;
     // albedo = w_normal;
@@ -154,6 +155,7 @@ void main() {
         vec3 u_plane = vec3(plane_x.y, plane_y.y, plane_z.y);
         vec3 v_plane = vec3(plane_x.z, plane_y.z, plane_z.z);
         vec3 tangent_view = normalize(cross(v_plane, normal_view));
+        tangent_view *= step(vec3(GBUFFER_DERIVATIVE_ZERO_EPSILON), abs(tangent_view));
         float uv_sign = sign(dot(u_plane, tangent_view));
         tangent_view *= uv_sign;
         vec3 bitangent_view = cross(normal_view, tangent_view) * uv_sign;

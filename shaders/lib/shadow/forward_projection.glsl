@@ -1,6 +1,7 @@
 #ifndef LIB_SHADOW_FORWARD_PROJECTION_GLSL
 #define LIB_SHADOW_FORWARD_PROJECTION_GLSL
 
+#include "/lib/contract/settings.glsl"
 #include "/lib/core/coordinates.glsl"
 
 // Only dimensions with a shadow pass compile this; the Nether has none.

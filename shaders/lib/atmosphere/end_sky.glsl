@@ -37,7 +37,7 @@ vec3 EndStarMapDirection(vec3 world_dir) {
 
 vec3 RenderEndStarMap(vec3 world_dir, vec4 view_transmittance) {
     vec2 uv = StarMapEquirectUV(EndStarMapDirection(world_dir));
-    return LINEAR_REC709_TO_REC2020 * LogLuv32ToLinear(SampleStarMapFastBicubic(utex_end_sky, uv))
+    return LINEAR_REC709_TO_REC2020 * LogLuv32ToLinear(SampleStarMapFiltered(utex_end_sky, uv))
         * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0)) * END_SKY_INTENSITY;
 }
 

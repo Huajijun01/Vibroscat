@@ -14,6 +14,7 @@
 // Artistic grade applied before the transmittance and night fades (celestial.glsl).
 #define STAR_MAP_CONTRAST 2.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 2.0] star map contrast exponent
 #define STAR_MAP_BRIGHT_BOOST 4.0 // [0.0 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0] luminance-keyed bright star gain
+#define STAR_MAP_BICUBIC
 
 // Disc radii (radians), shared by the sky renderer and the GGX area light so
 // the specular glint matches the visible sky.
@@ -510,6 +511,8 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #ifdef PURKINJE_EFFECT
 #endif
 // Sky
+#ifdef STAR_MAP_BICUBIC
+#endif
 #ifdef PLANT_WIND
 #endif
 // Terrain

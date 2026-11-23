@@ -75,6 +75,15 @@ vec4 SampleStarMapFastBicubic(sampler2D source, vec2 uv) {
     return row0 * w0.y + row1 * s0.y + row2 * w3.y;
 }
 
+// Full-resolution star maps: Catmull-Rom taps when enabled, hardware bilinear otherwise.
+vec4 SampleStarMapFiltered(sampler2D source, vec2 uv) {
+#ifdef STAR_MAP_BICUBIC
+    return SampleStarMapFastBicubic(source, uv);
+#else
+    return textureLod(source, uv, 0.0);
+#endif
+}
+
 // The NaN guard absorbs the atan branch cut at the antimeridian.
 vec2 StarMapEquirectUV(vec3 rd) {
     float a = atan(rd.z, rd.x);
@@ -135,7 +144,7 @@ vec3 RenderStarMap(vec3 view_dir, vec4 view_transmittance, CelestialContext cont
 
     vec3 rd = StarMapDirection(view_dir, context.sun_dir);
 
-    vec3 star_color = LogLuv32ToLinear(SampleStarMapFastBicubic(utex_starmap, StarMapEquirectUV(rd)));
+    vec3 star_color = LogLuv32ToLinear(SampleStarMapFiltered(utex_starmap, StarMapEquirectUV(rd)));
 
     star_color = LINEAR_REC709_TO_REC2020 * StarMapGrade(star_color);
 

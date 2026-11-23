@@ -37,13 +37,15 @@ screen.MATERIALS.comment = Material sources, map formats and solid-surface refle
 screen.MATERIALS_REFLECTION_QUALITY = Reflection Quality
 screen.MATERIALS_REFLECTION_QUALITY.comment = Precision parameters for reflection tracing and filtering.
 screen.SKY = Sky & Clouds
-screen.SKY.comment = Cloud layers, cloud shadows, wind, stars and the horizon.
+screen.SKY.comment = Entry point for cloud layers, cloud rendering, stars and the horizon.
 screen.SKY_STARS = Stars
 screen.SKY_STARS.comment = Star contrast and bright-star boost.
+screen.SKY_CLOUD_SHAPE = Cloud Shape
+screen.SKY_CLOUD_SHAPE.comment = Cloud layer height, thickness, density, weather pattern, wind and erosion detail.
 screen.SKY_CLOUD_LIGHTING = Cloud Lighting
 screen.SKY_CLOUD_LIGHTING.comment = Sky light, sunlight penetration and silver lining for clouds.
 screen.SKY_CLOUD_QUALITY = Cloud Quality
-screen.SKY_CLOUD_QUALITY.comment = Cloud render resolution and sampling steps.
+screen.SKY_CLOUD_QUALITY.comment = Cloud history length and view sampling steps.
 screen.SKY_CLOUD_ADVANCED = Multiple Scattering
 screen.SKY_CLOUD_ADVANCED.comment = Advanced parameters for light bouncing inside clouds.
 screen.WATER_WEATHER = Water & Weather
@@ -383,25 +385,18 @@ option.CLOUD_SHADOWS = Cloud Shadows
 option.CLOUD_SHADOWS.comment = Sunlight shadows cast on the ground as clouds move; also affects RSM bounce light. Requires volumetric clouds; fades out automatically at low sun angles.
 option.CIRRUS = Cirrus Clouds
 option.CIRRUS.comment = A thin high-altitude cloud layer with silver-lining lighting. Far cheaper than volumetric clouds and independent of them.
-option.CIRRUS_WIND_SPEED = Cirrus Wind Speed
-suffix.CIRRUS_WIND_SPEED = \ km/s
-option.CIRRUS_WIND_SPEED.comment = Speed at which cirrus drifts across the sky (km/s): 0 stops the drift.
 option.CLOUD_COVERAGE = Cloud Coverage
 option.CLOUD_COVERAGE.comment = How much of the sky is covered: higher = more connected cloud decks, lower = more scattered clouds and blue sky. Rain still turns the sky overcast automatically.
-option.CLOUD_BASE_ALTITUDE = Cloud Base Height
-suffix.CLOUD_BASE_ALTITUDE = \ km
-option.CLOUD_BASE_ALTITUDE.comment = Height at which the cloud layer floats (km): higher = farther overhead.
-option.CLOUD_THICKNESS_KM = Cloud Layer Thickness
-suffix.CLOUD_THICKNESS_KM = \ km
-option.CLOUD_THICKNESS_KM.comment = Vertical thickness of the cloud layer (km): higher = taller clouds with deeper interior shadows.
-option.CLOUD_ALPHA_EXTINCTION_SRGB_GRAY = Cloud Density
-option.CLOUD_ALPHA_EXTINCTION_SRGB_GRAY.comment = Opacity of the densest cloud: higher = denser clouds with deeper self-shadowing.
-option.CLOUD_WIND_SPEED = Wind Speed
-suffix.CLOUD_WIND_SPEED = \ km/s
-option.CLOUD_WIND_SPEED.comment = Speed at which cloud masses drift across the sky (km/s).
-option.CLOUD_DISTRIBUTION_SCALE_KM = Weather Pattern Size
-suffix.CLOUD_DISTRIBUTION_SCALE_KM = \ km
-option.CLOUD_DISTRIBUTION_SCALE_KM.comment = Tiling size of the overall weather pattern (km): larger = bigger, more scattered cloud masses; smaller = more, denser ones.
+option.CLOUD_TEMPORAL_UPSCALING = Cloud Render Scale
+option.CLOUD_TEMPORAL_UPSCALING.comment = Cloud render resolution: full resolution is sharpest and slowest; 1/4 resolution is fastest and may smear slightly when turning quickly.
+value.CLOUD_TEMPORAL_UPSCALING.1 = Full Res
+value.CLOUD_TEMPORAL_UPSCALING.2 = 1/2 Res
+value.CLOUD_TEMPORAL_UPSCALING.3 = 1/3 Res
+value.CLOUD_TEMPORAL_UPSCALING.4 = 1/4 Res
+option.CLOUD_RECONSTRUCTION_MODE = Cloud Reconstruction
+option.CLOUD_RECONSTRUCTION_MODE.comment = Continuous reconstruction refreshes the whole cloud image every frame; checkerboard updates only half the pixels and reuses history for the rest, at lower cost. Both modes support every resolution level.
+value.CLOUD_RECONSTRUCTION_MODE.0 = Continuous
+value.CLOUD_RECONSTRUCTION_MODE.1 = Checkerboard
 option.STAR_MAP_INTENSITY = Star Brightness
 option.STAR_MAP_INTENSITY.comment = Brightness of the stars, from a NASA 4K star map: 0 = starless sky.
 option.ATM_HORIZON_DIP = Horizon Haze Band
@@ -418,15 +413,38 @@ option.STAR_MAP_BRIGHT_BOOST.comment = Extra brightness for the brightest stars 
 option.STAR_MAP_BICUBIC = Star Map Bicubic
 option.STAR_MAP_BICUBIC.comment = Uses Catmull-Rom five-tap filtering on the star map for rounder stars; off uses hardware bilinear. Off by default on low-end tiers.
 
+#Sky: cloud shape
+option.CLOUD_BASE_ALTITUDE = Cloud Base Height
+suffix.CLOUD_BASE_ALTITUDE = \ km
+option.CLOUD_BASE_ALTITUDE.comment = Height at which the cloud layer floats (km): higher = farther overhead.
+option.CLOUD_THICKNESS_KM = Cloud Layer Thickness
+suffix.CLOUD_THICKNESS_KM = \ km
+option.CLOUD_THICKNESS_KM.comment = Vertical thickness of the cloud layer (km): higher = taller clouds with deeper interior shadows.
+option.CLOUD_ALPHA_EXTINCTION_SRGB_GRAY = Cloud Density
+option.CLOUD_ALPHA_EXTINCTION_SRGB_GRAY.comment = Opacity of the densest cloud: higher = denser clouds with deeper self-shadowing.
+option.CLOUD_DISTRIBUTION_SCALE_KM = Weather Pattern Size
+suffix.CLOUD_DISTRIBUTION_SCALE_KM = \ km
+option.CLOUD_DISTRIBUTION_SCALE_KM.comment = Tiling size of the overall weather pattern (km): larger = bigger, more scattered cloud masses; smaller = more, denser ones.
+option.CLOUD_WIND_SPEED = Wind Speed
+suffix.CLOUD_WIND_SPEED = \ km/s
+option.CLOUD_WIND_SPEED.comment = Speed at which cloud masses drift across the sky (km/s).
+option.CIRRUS_WIND_SPEED = Cirrus Wind Speed
+suffix.CIRRUS_WIND_SPEED = \ km/s
+option.CIRRUS_WIND_SPEED.comment = Speed at which cirrus drifts across the sky (km/s): 0 stops the drift.
+option.CLOUD_FINE_EROSION_SCALE = Detail Cell Size
+option.CLOUD_FINE_EROSION_SCALE.comment = Cell size of the fine erosion detail inside clouds: higher = smaller, denser detail.
+option.CLOUD_FINE_EROSION_STRENGTH = Detail Erosion Strength
+option.CLOUD_FINE_EROSION_STRENGTH.comment = Strength of the erosion applied to cloud shape and sunlight: higher = more broken cloud edges and finer light detail.
+
 #Sky: cloud lighting
 option.CLOUD_AMBIENT_STRENGTH = Cloud Sky Fill
 option.CLOUD_AMBIENT_STRENGTH.comment = Multiplier on the average sky light received by volumetric clouds: higher = brighter shaded sides and cloud bases.
+option.CLOUD_LIGHT_STEPS = Sun Ray Steps
+option.CLOUD_LIGHT_STEPS.comment = Steps used to trace sunlight through clouds: higher = better in-cloud light and shadow detail, slower.
 option.CLOUD_SKY_LIGHT_STRENGTH = Cirrus Sky Fill
 option.CLOUD_SKY_LIGHT_STRENGTH.comment = Sky fill received by cirrus: higher = brighter shaded regions.
 option.CIRRUS_MS_ISOTROPIC = Cirrus Inner Fill
 option.CIRRUS_MS_ISOTROPIC.comment = Multiple-scattering fill inside cirrus that varies with thickness: higher = fuller, brighter cloud bodies.
-option.CLOUD_LIGHT_STEPS = Sun Ray Steps
-option.CLOUD_LIGHT_STEPS.comment = Steps used to trace sunlight through clouds: higher = better in-cloud light and shadow detail, slower.
 option.CLOUD_LIGHT_START_OFFSET_KM = Self-Shadow Start Offset
 suffix.CLOUD_LIGHT_START_OFFSET_KM = \ km
 option.CLOUD_LIGHT_START_OFFSET_KM.comment = Distance skipped toward the light before integrating cloud self-shadow (km): larger = brighter rims on backlit clouds, less shadow detail near surfaces.
@@ -437,25 +455,11 @@ option.CLOUD_PHASE_FORWARD_G = Silver Lining
 option.CLOUD_PHASE_FORWARD_G.comment = Silver lining when looking toward the sun through clouds: higher = a brighter, tighter glow around the sun.
 option.CLOUD_PHASE_BACKWARD_G = Backscatter Brightness
 option.CLOUD_PHASE_BACKWARD_G.comment = Cloud brightness with the sun behind you: higher = brighter clouds opposite the sun.
-option.CLOUD_FINE_EROSION_SCALE = Detail Cell Size
-option.CLOUD_FINE_EROSION_SCALE.comment = Cell size of the fine erosion detail inside clouds: higher = smaller, denser detail.
-option.CLOUD_FINE_EROSION_STRENGTH = Detail Erosion Strength
-option.CLOUD_FINE_EROSION_STRENGTH.comment = Strength of the erosion applied to cloud shape and sunlight: higher = more broken cloud edges and finer light detail.
 
 #Sky: cloud quality
-option.CLOUD_TEMPORAL_UPSCALING = Cloud Render Scale
-option.CLOUD_TEMPORAL_UPSCALING.comment = Cloud render resolution: full resolution is sharpest and slowest; 1/4 resolution is fastest and may smear slightly when turning quickly.
-value.CLOUD_TEMPORAL_UPSCALING.1 = Full Res
-value.CLOUD_TEMPORAL_UPSCALING.2 = 1/2 Res
-value.CLOUD_TEMPORAL_UPSCALING.3 = 1/3 Res
-value.CLOUD_TEMPORAL_UPSCALING.4 = 1/4 Res
-option.CLOUD_RECONSTRUCTION_MODE = Reconstruction Mode
-option.CLOUD_RECONSTRUCTION_MODE.comment = Continuous reconstruction refreshes the whole cloud image every frame; checkerboard updates only half the pixels and reuses history for the rest, at lower cost. Both modes support every resolution level.
-value.CLOUD_RECONSTRUCTION_MODE.0 = Continuous
-value.CLOUD_RECONSTRUCTION_MODE.1 = Checkerboard
 option.CLOUD_HISTORY_FRAMES = History Length Limit
 option.CLOUD_HISTORY_FRAMES.comment = Cloud history frame cap: higher = smoother but slower to respond; checkerboard mode scales it by the interval between frames.
-option.CLOUD_VIEW_TARGET_STEP_KM = Step Density
+option.CLOUD_VIEW_TARGET_STEP_KM = Step Distance
 suffix.CLOUD_VIEW_TARGET_STEP_KM = \ km
 option.CLOUD_VIEW_TARGET_STEP_KM.comment = Step distance at which the view ray scans the cloud layer (km): smaller = smoother shapes, slower.
 option.CLOUD_VIEW_MIN_STEPS = Min Cloud Steps

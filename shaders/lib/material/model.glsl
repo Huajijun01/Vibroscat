@@ -75,7 +75,7 @@ float PlantTransmissionPrior(int id) {
     if (id == 39 || id == 45 || (id >= 55 && id <= 57)) return 0.25;
     if (id == 40 || id == 47) return 0.20;
     if (id == 46 || id == 51 || id == 52) return 0.10;
-    if (id == 49) return 0.06;
+    if (id == 49 || id == 58) return 0.06;
     if (id == 36 || id == 37) return 0.03;
     if (id == 50) return 0.02;
     return 0.0;
@@ -86,7 +86,7 @@ float PlantShadowFootprint(int id) {
     if (id == 41) return 0.040;
     if (id == 32 || id == 33 || id == 34 || id == 35 || id == 38 || id == 40
         || (id >= 42 && id <= 45) || id == 47 || (id >= 53 && id <= 57)) return 0.020;
-    if (id == 36 || id == 37 || id == 46 || (id >= 49 && id <= 52)) return 0.010;
+    if (id == 36 || id == 37 || id == 46 || (id >= 49 && id <= 52) || id == 58) return 0.010;
     return 0.0;
 }
 

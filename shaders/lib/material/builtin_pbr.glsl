@@ -70,11 +70,16 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout Opaq
                     m.perceptual_roughness = mix(0.78, 0.60,
                         BuiltinPBRRamp(luminance, 77.0 / 255.0, 235.0 / 255.0));
                 } else {
+                    // Moss and litter: velvet matte, never emissive.
                     m.perceptual_roughness = mix(0.94, 0.80,
                         BuiltinPBRRamp(luminance, 78.0 / 255.0, 143.0 / 255.0));
-                    // Glow lichen's brighter texels.
-                    m.emission = 0.35 * BuiltinPBRRamp(luminance, 140.0 / 255.0, 172.0 / 255.0);
                 }
+            } else if (material_id == 58) {
+                // Glow lichen keeps the moss velvet plus its L7 emission ramp
+                // (only 5.7% of its texels clear the window, by design).
+                m.perceptual_roughness = mix(0.94, 0.80,
+                    BuiltinPBRRamp(luminance, 78.0 / 255.0, 143.0 / 255.0));
+                m.emission = 0.35 * BuiltinPBRRamp(luminance, 140.0 / 255.0, 172.0 / 255.0);
             } else {
                 m.perceptual_roughness = mix(0.72, 0.58,
                     BuiltinPBRRamp(luminance, 60.0 / 255.0, 185.0 / 255.0));

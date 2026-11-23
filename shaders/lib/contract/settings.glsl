@@ -359,7 +359,15 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 
 // 11. DERIVED STATE - internal pass toggles computed from the options above
 
+// Canonical dimension sets; content guards use these instead of raw set tests.
+#if defined(WORLD_OVERWORLD) || defined(WORLD_END)
+#define DIM_OVERWORLD_OR_END
+#endif
 #if defined(WORLD_NETHER) || defined(WORLD_END)
+#define DIM_NETHER_OR_END
+#endif
+
+#if defined(DIM_NETHER_OR_END)
 #undef VOLUMETRIC_CLOUDS
 #undef CIRRUS
 #undef CLOUD_SHADOWS

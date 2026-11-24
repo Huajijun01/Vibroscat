@@ -26,7 +26,9 @@ flat in int v_epipolar_pole_in_screen;
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #endif
 #include "/lib/atmosphere/boundary_fog.glsl"
-#if defined(DIM_NETHER_OR_END)
+#if defined(WORLD_OVERWORLD)
+#include "/lib/atmosphere/sky_lut.glsl"
+#else
 #include "/lib/atmosphere/sky_background.glsl"
 #endif
 #if defined(WORLD_NETHER)
@@ -110,14 +112,16 @@ void main() {
     // Frame-constant tint; the boundary fade and the medium fog below share one evaluation.
     vec3 nether_fog_radiance = NetherFogRadiance();
 #endif
-#if defined(BOUNDARY_FOG) && defined(DIM_NETHER_OR_END)
+#if defined(BOUNDARY_FOG)
     // Masks the loaded-area edge by fading geometry into the dimension's sky before air extinction.
     float boundary_amount = BoundaryFogAmount(world_pos, world_dir, scene_depth, far);
     if (boundary_amount > 0.0) {
 #if defined(WORLD_NETHER)
         scene = mix(scene, nether_fog_radiance, boundary_amount);
-#else
+#elif defined(WORLD_END)
         scene = mix(scene, SampleSkyBackground(world_dir), boundary_amount);
+#else
+        scene = mix(scene, SampleClearSkyInscatter(world_dir), boundary_amount);
 #endif
     }
 #endif
@@ -127,9 +131,6 @@ void main() {
     scene = ApplyNetherFog(scene, nether_fog_radiance, view_pos, nether_transmittance);
 #if defined(BLOOMY_FOG_ACTIVE)
     out_fog_transmittance = nether_transmittance;
-#if defined(BOUNDARY_FOG)
-    out_fog_transmittance *= 1.0 - boundary_amount;
-#endif
 #endif
 #elif defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
     float distance_m = length(eye_delta_world);
@@ -148,6 +149,10 @@ void main() {
         out_fog_transmittance = Luminance(effective_transmittance);
     }
 #endif
+#endif
+#if defined(BLOOMY_FOG_ACTIVE) && defined(BOUNDARY_FOG)
+    // Every medium path above has returned or run with a dry camera.
+    out_fog_transmittance *= 1.0 - boundary_amount;
 #endif
 
     out_color = scene;

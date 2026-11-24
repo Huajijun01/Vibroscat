@@ -9,20 +9,22 @@
 #include "/lib/color/tonemap_gt7.glsl"
 #include "/lib/color/tonemap_hable.glsl"
 #include "/lib/color/tonemap_hejl2015.glsl"
+#include "/lib/color/tonemap_lpm.glsl"
 #include "/lib/color/tonemap_opendrt.glsl"
 
 
 // Takes scene-linear Rec.2020, returns display-linear Rec.709.
-// Modes 6-8 and 10 key scene 0.18 gray near 0.14-0.18 display-linear.
 vec3 Tonemap(vec3 linear_rgb) {
 #if TONEMAP_MODE == 0
     return TonemapAGX(LINEAR_REC2020_TO_REC709 * linear_rgb);
 #elif TONEMAP_MODE == 3
     return TonemapOpenDRT(linear_rgb);
+#elif TONEMAP_MODE == 4
+    return TonemapLPM(LINEAR_REC2020_TO_REC709 * linear_rgb);
 #elif TONEMAP_MODE == 6
-    return TonemapACESFitted(linear_rgb * 1.25);
+    return TonemapACESFitted(linear_rgb);
 #elif TONEMAP_MODE == 7
-    return TonemapHable(max(LINEAR_REC2020_TO_REC709 * linear_rgb, vec3(0.0)) * 1.25);
+    return TonemapHable(max(LINEAR_REC2020_TO_REC709 * linear_rgb, vec3(0.0)));
 #elif TONEMAP_MODE == 8
     return TonemapACESFilmic(max(LINEAR_REC2020_TO_REC709 * linear_rgb, vec3(0.0)) * 0.6);
 #elif TONEMAP_MODE == 10

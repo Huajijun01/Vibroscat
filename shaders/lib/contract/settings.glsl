@@ -294,8 +294,23 @@ const vec3 TORCH_LIGHT_COLOR = vec3(0.8007080200, 0.5311399600, 0.2395171100) * 
 #define AE_ADAPTATION_STRENGTH 0.70 // [0.0 0.25 0.40 0.55 0.70 0.85 1.0] Scene-key EV compensation; 0=fixed exposure, 1=full compensation
 #define AE_MAX_EXPOSURE 12.0 // [2.0 4.0 6.0 8.0 12.0 16.0 24.0 32.0] Auto-exposure gain ceiling; caps brightening of dark scenes
 
-#define TONEMAP_MODE 5 // [0 3 5 6 7 8 10] Tonemap: 0=AgX-HSV 3=OpenDRT 5=GT7 6=ACES-Fitted 7=Hable 8=ACESFilmic 10=Hejl2015
+#define TONEMAP_MODE 5 // [0 3 4 5 6 7 8 10] Tonemap: 0=AgX-HSV 3=OpenDRT 4=AMD LPM 5=GT7 6=ACES-Fitted 7=Hable 8=ACESFilmic 10=Hejl2015
 #define TONEMAP_EXPOSURE 0.0 // [-2.0 -1.5 -1.0 -0.75 -0.5 -0.25 0.0 0.25 0.5 0.75 1.0 1.5 2.0] Manual exposure (EV), applied before auto-exposure
+
+// AgX-HSV look: ASC-CDL grade followed by a luma-preserving saturation blend,
+// applied after hue repair in the encoded display domain.
+#define AGX_LOOK
+#define AGX_LOOK_PRESET 2 // [0 1 2 3] 0=Default 1=Golden 2=Punchy 3=Custom
+#define AGX_LOOK_OFFSET_R 0.0 // [-0.10 -0.075 -0.05 -0.025 0.0 0.025 0.05 0.075 0.10] red lift
+#define AGX_LOOK_OFFSET_G 0.0 // [-0.10 -0.075 -0.05 -0.025 0.0 0.025 0.05 0.075 0.10] green lift
+#define AGX_LOOK_OFFSET_B 0.0 // [-0.10 -0.075 -0.05 -0.025 0.0 0.025 0.05 0.075 0.10] blue lift
+#define AGX_LOOK_SLOPE_R 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4] red gain
+#define AGX_LOOK_SLOPE_G 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4] green gain
+#define AGX_LOOK_SLOPE_B 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4] blue gain
+#define AGX_LOOK_POWER_R 1.35 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.35 1.5] red gamma
+#define AGX_LOOK_POWER_G 1.35 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.35 1.5] green gamma
+#define AGX_LOOK_POWER_B 1.35 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.35 1.5] blue gamma
+#define AGX_LOOK_SATURATION 1.4 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5] look saturation
 
 // #define PURKINJE_EFFECT // Requires AE: rod-vision night grading driven by the exposure state.
 #define PURKINJE_STRENGTH 0.8 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0] Night vision strength
@@ -439,6 +454,11 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #define BLOOMY_FOG_ACTIVE
 #endif
 
+// The Default look preset is identity; compile it out with the disabled toggle.
+#if defined(AGX_LOOK) && AGX_LOOK_PRESET != 0
+#define AGX_LOOK_ACTIVE
+#endif
+
 #if defined(RAIN_WETNESS) && defined(WORLD_OVERWORLD) && (defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT) || defined(PROGRAM_GBUFFERS_BLOCK))
 #define RAIN_WETNESS_ACTIVE
 #endif
@@ -519,6 +539,8 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #ifdef COLOR_DITHER
 #endif
 #ifdef AE
+#endif
+#ifdef AGX_LOOK
 #endif
 #ifdef CAS
 #endif

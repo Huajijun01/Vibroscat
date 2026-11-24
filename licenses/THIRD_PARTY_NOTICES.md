@@ -86,3 +86,55 @@ Copyright (c) 2016 MJP. The full MIT license is retained in that file.
 ## 8. GT-VBGI 屏幕空间 GI（CC0 1.0）
 
 `shaders/program/deferred/recursive_gi.fragment` 的屏幕空间可见性位掩码 GI 移植自 Mirko Salm 的 GT-VBGI 参考实现（Shadertoy：<https://www.shadertoy.com/view/XcdBWf>）。该源码以 CC0 1.0 Universal 与 MIT 双许可发布，本包依据 CC0 1.0 Universal 使用：<https://creativecommons.org/publicdomain/zero/1.0/>
+
+## 9. AMD FidelityFX LPM（MIT）
+
+`shaders/lib/color/tonemap_lpm.glsl` 改编自 AMD FidelityFX LPM `ffx-lpm/ffx_lpm.h`（[GPUOpen-Effects/FidelityFX-LPM](https://github.com/GPUOpen-Effects/FidelityFX-LPM)，版本 1.20200225，提交 `ed6ecd5b8963d2ec24603809b90ecfa00a1c3614`）。本包使用 `LPM_CONFIG_709_709` 与官方示例的观感设置。
+
+> MIT License
+>
+> Copyright (c) 2017-2019 Advanced Micro Devices, Inc. All rights reserved.
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+## 10. AgX look 预设（MIT）
+
+`shaders/lib/color/tonemap_agx.glsl` 的 Golden 与 Punchy look 参数取自 Benjamin Wrensch 的 "Minimal AgX Implementation"（IOLITE，2023；<https://iolite-engine.com/blog_posts/minimal_agx_implementation>）。
+
+> MIT License
+>
+> Copyright (c) 2024 Missing Deadlines (Benjamin Wrensch)
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.

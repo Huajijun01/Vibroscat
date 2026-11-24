@@ -75,9 +75,6 @@ const float GT7_CHROMA_FADE_START = 0.98;
 const float GT7_CHROMA_FADE_END = 1.16;
 // UCS luma I of the paper-white gray (2.5, 2.5, 2.5); I is luma (0.5*(L+M), no S).
 const float GT7_TARGET_LUMA_UCS = 0.6025591550;
-// Scales the Rec.2020 scene input by 2.0: 18% gray enters the curve at 0.36
-// and keys at ~0.14 display-linear.
-const float GT7_MID_GREY_SCALE = 2.0;
 
 float GT7Curve(float x) {
     if (x <= 0.0) return 0.0;
@@ -91,7 +88,7 @@ float GT7Curve(float x) {
 }
 
 vec3 TonemapGT7(vec3 linear_rgb) {
-    vec3 rgb = GT7_MID_GREY_SCALE * max(linear_rgb, 0.0);
+    vec3 rgb = max(linear_rgb, 0.0);
     vec3 ucs = RGBToICtCp(rgb);
 
     vec3 skewed = vec3(GT7Curve(rgb.r), GT7Curve(rgb.g), GT7Curve(rgb.b));

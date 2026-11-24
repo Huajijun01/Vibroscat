@@ -8,7 +8,9 @@
 
 // AgX-HSV (mode 0), ported from DRT Bench agx_hsv.wgsl, AgxParameters::hsv_default()
 // (GPL-3.0-only, modified; licenses/THIRD_PARTY_NOTICES.md section 1).
-// Scene-linear in, display-linear out (0.18 scene -> 0.18).
+// Scene-linear in, display-linear out; the look stage grades the mapped value.
+// Golden and Punchy look parameters follow Benjamin Wrensch's Minimal AgX
+// Implementation (MIT; licenses/THIRD_PARTY_NOTICES.md section 10).
 
 const float AGX_GAMUT_COMPRESSION = 0.05;
 const float AGX_MIN_LOG2 = -12.473931188332412333;    // log2(0.18) - 10 EV
@@ -58,6 +60,34 @@ vec3 AgXRepairHue(vec3 original_linear, vec3 mapped) {
     return HSVToRGB(vec3(mapped_hsv.x, saturate(mapped_hsv.y), mapped_hsv.z));
 }
 
+#if defined(AGX_LOOK_ACTIVE)
+// ASC-CDL look in the encoded display domain, then a luma-preserving saturation blend.
+vec3 AgXLook(vec3 val) {
+    vec3 offset = vec3(0.0);
+    vec3 slope = vec3(1.0);
+    vec3 power = vec3(1.0);
+    float saturation = 1.0;
+
+#if AGX_LOOK_PRESET == 1
+    slope = vec3(1.0, 0.9, 0.5);
+    power = vec3(0.8);
+    saturation = 0.8;
+#elif AGX_LOOK_PRESET == 2
+    power = vec3(1.35);
+    saturation = 1.4;
+#elif AGX_LOOK_PRESET == 3
+    offset = vec3(AGX_LOOK_OFFSET_R, AGX_LOOK_OFFSET_G, AGX_LOOK_OFFSET_B);
+    slope = vec3(AGX_LOOK_SLOPE_R, AGX_LOOK_SLOPE_G, AGX_LOOK_SLOPE_B);
+    power = vec3(AGX_LOOK_POWER_R, AGX_LOOK_POWER_G, AGX_LOOK_POWER_B);
+    saturation = AGX_LOOK_SATURATION;
+#endif
+
+    val = pow(max(val * slope + offset, vec3(0.0)), power);
+    float luma = Rec709Luminance(val);
+    return luma + saturation * (val - luma);
+}
+#endif
+
 vec3 TonemapAGX(vec3 linear_rgb) {
     vec3 original = max(linear_rgb, 0.0);
 
@@ -70,6 +100,10 @@ vec3 TonemapAGX(vec3 linear_rgb) {
     working = AgXOutset(working);
 
     working = AgXRepairHue(original, working);
+
+#if defined(AGX_LOOK_ACTIVE)
+    working = AgXLook(working);
+#endif
 
     return ToLinear(saturate(working));
 }

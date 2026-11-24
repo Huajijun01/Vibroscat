@@ -26,10 +26,10 @@ flat in int v_epipolar_pole_in_screen;
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #endif
 #include "/lib/atmosphere/boundary_fog.glsl"
-#if defined(WORLD_OVERWORLD)
-#include "/lib/atmosphere/sky_lut.glsl"
-#else
+#if defined(DIM_NETHER_OR_END)
 #include "/lib/atmosphere/sky_background.glsl"
+#else
+#include "/lib/atmosphere/sky_lut.glsl"
 #endif
 #if defined(WORLD_NETHER)
 #include "/lib/atmosphere/nether_medium.glsl"

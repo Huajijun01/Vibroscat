@@ -12,7 +12,7 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/sky_background.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
-#ifdef WORLD_OVERWORLD
+#if defined(WORLD_OVERWORLD)
 #include "/lib/atmosphere/sky_lut.glsl"
 #if defined(CLOUD_LAYERS_ACTIVE)
 #include "/lib/cloud/composite.glsl"

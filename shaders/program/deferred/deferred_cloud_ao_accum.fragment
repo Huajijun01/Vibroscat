@@ -10,12 +10,9 @@
 #include "/lib/cloud/geometry.glsl"
 #include "/lib/cloud/signal.glsl"
 #include "/lib/cloud/temporal.glsl"
-#include "/lib/lighting/ao_history.glsl"
-#include "/lib/lighting/ao_reconstruction.glsl"
-#include "/lib/raytrace/ssr_depth.glsl"
 
-// One merged colortex8 history frame: sky pixels carry the accumulated cloud
-// frame, geometry pixels the full-res AO proxy. A = NaN marks "not cloud".
+// One colortex8 cloud history frame: sky pixels carry the accumulated cloud
+// frame; A = NaN marks every texel without cloud data.
 
 layout(location = 0) out vec4 out_history;
 
@@ -124,20 +121,9 @@ void main() {
         return;
     }
 
-#if defined(GTAO)
-    // Full-res publish of the half-res AO workspace; deferred5 reads it back
-    // directly, so no second reconstruction happens there.
-    vec2 geometry_normal_oct = texelFetch(colortex4, tx, 0).xy;
-    vec2 resolved_ao = ReconstructAO(tx, scene_depth, geometry_normal_oct);
-    out_history = vec4(EncodeAOHistory(resolved_ao.x), resolved_ao.y,
-        EncodeSquaredDepth(scene_depth), HISTORY_NO_CLOUD_DATA);
-#if defined(VOLUMETRIC_CLOUDS) && CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
-    imageStore(uimg_clouds_age, tx, vec4(0.0));
-#endif
-#else
-#ifdef VOLUMETRIC_CLOUDS
+    // Geometry texels carry no cloud; the NaN marker rejects stale history.
     out_history = vec4(0.0, 0.0, 1.0, HISTORY_NO_CLOUD_DATA);
+#ifdef VOLUMETRIC_CLOUDS
     imageStore(uimg_clouds_age, tx, vec4(0.0));
-#endif
 #endif
 }

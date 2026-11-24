@@ -13,9 +13,7 @@
 //                                composite21 writes the tonemapped display-linear
 //                                Rec.709 color
 //   colortex1   RGBA8            GBuffer: albedo sRGB / materialID
-//   colortex2   RGBA8            alt: half-res AO workspace (AO, oct8 normal,
-//                                age/255) borrowed during the deferred stage;
-//                                main: translucent water perturbation XY as
+//   colortex2   RGBA8            Translucent water perturbation XY as
 //                                11-bit codes (RG high 8 bits, A low 3+3 bits
 //                                behind the bit-7 water flag) + B sky lightmap
 //   colortex3   R11F_G11F_B10F   Unblurred demodulated reflection mean, direct RGB
@@ -28,11 +26,11 @@
 //                                then H; optional SSR mips only on H.
 //   colortex6   RGBA16UI         SSR depth16/rough8/selector8/unused8/age5/state3/
 //                                log-variance16; no historical normal or M
-//   colortex8   RGBA16F          Merged persistent history: sky pixels carry the
-//                                cloud frame (primary, sky, T, distance); geometry
-//                                pixels the full-res AO proxy (AO code, age,
-//                                encoded view depth) with A = NaN "not cloud";
-//                                deferred2 publishes, deferred5 relights/composes
+//   colortex7   RG16             Half-res AO history: R packs AO10/age6;
+//                                G stores squared-depth FP16 bits; deferred4 flip
+//   colortex8   RGBA16F          Cloud history frame (primary, sky, T, distance)
+//                                on sky pixels; A = NaN marks every texel without
+//                                cloud data; deferred2 accumulates, deferred5 composes
 //   shadowcolor0 RGBA8           RSM: RGB565 Rec.2020 reflectance (RG), oct8 shadow-view normal (BA)
 //   colortex9   RGB16F           Half-res unblurred temporal GI irradiance in
 //                                scene RGB, including uncovered SH; deferred4 flip history
@@ -68,7 +66,8 @@ const int colortex3Format  = R11F_G11F_B10F;
 const int colortex4Format  = RGBA8;            // geometric world normal (octahedral RG) + lightmap
 const int colortex5Format  = R11F_G11F_B10F;
 const int colortex6Format  = RGBA16UI;
-const int colortex8Format  = RGBA16F;  // sky: primary/sky weights, T, km; geometry: AO code, age, view depth, A=NaN
+const int colortex7Format  = RG16;
+const int colortex8Format  = RGBA16F;  // cloud: primary/sky weights, T, km; A=NaN marks not-cloud
 const int colortex9Format  = RGB16F; // half-res temporal irradiance (deferred4)
 const int colortex10Format = RGBA16F; // half-res GI geometry/age history (deferred4)
 const int colortex11Format = RGBA16;          // normalized opaque surface packet
@@ -85,7 +84,8 @@ const bool colortex3Clear  = false;
 const bool colortex4Clear  = true;    // weather alt must start transparent
 const bool colortex5Clear  = false;
 const bool colortex6Clear  = false;
-const bool colortex8Clear  = false;   // persistent cloud/AO history
+const bool colortex7Clear  = false;
+const bool colortex8Clear  = false;   // persistent cloud history
 const bool colortex9Clear  = false;
 const bool colortex10Clear = false;
 const bool colortex11Clear = false;

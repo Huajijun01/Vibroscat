@@ -4,7 +4,9 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/lighting/ao_history.glsl"
+#if defined(GTAO)
+#include "/lib/lighting/ao_reconstruction.glsl"
+#endif
 
 // Shared by standalone AO and RSM; RSM filters AO-weighted irradiance, not AO
 // separately.
@@ -21,13 +23,14 @@ vec3 ApplySurfaceAO(float screen_ao, vec3 albedo) {
     return vec3(screen_ao);
 }
 
-// One surface AO for every indirect term: merged-history GTAO when active,
+// One surface AO for every indirect term: reconstructed GTAO when active,
 // vanilla vertex AO otherwise. GI replaces only its own ambient term's
 // visibility; the fallback ambient and torch light keep this AO.
-vec3 ResolveSurfaceAO(ivec2 texel, vec3 albedo, float vertex_ao, bool is_hand) {
+vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, vec2 normal_oct,
+        vec3 albedo, float vertex_ao, bool is_hand) {
     if (is_hand) return vec3(1.0);
 #if defined(GTAO)
-    return ApplySurfaceAO(DecodeAOHistory(texelFetch(colortex8, texel, 0).r), albedo);
+    return ApplySurfaceAO(ReconstructAO(texel, scene_depth, normal_oct), albedo);
 #else
     return vec3(vertex_ao);
 #endif

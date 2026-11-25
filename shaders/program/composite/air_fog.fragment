@@ -150,8 +150,9 @@ void main() {
     }
 #endif
 #endif
-#if defined(BLOOMY_FOG_ACTIVE) && defined(BOUNDARY_FOG)
-    // Every medium path above has returned or run with a dry camera.
+#if defined(BLOOMY_FOG_ACTIVE) && defined(BOUNDARY_FOG) && defined(WORLD_NETHER)
+    // Only the Nether boundary fade is part of the medium bloom fog softens; the
+    // Overworld and End fades blend geometry toward the sky and leave transmission.
     out_fog_transmittance *= 1.0 - boundary_amount;
 #endif
 

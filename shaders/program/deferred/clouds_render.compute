@@ -61,37 +61,28 @@ void main() {
         ivec2(u_render_res) - ivec2(1)
     );
 #endif
+    // Vanilla terrain stays below the cloud shell; ground texels carry no cloud.
+    if (texelFetch(depthtex0, sample_pos_i, 0).r < 1.0) {
+        imageStore(colorimg12, id, vec4(0.0, 0.0, 1.0, 0.0));
+        return;
+    }
+
     vec2 uv = sample_pos * u_render_pixel_size;
     vec3 view_dir = WorldRayFromScreenUV(uv);
-
-    // Sky pixels keep the no-cloud sentinel as the interval end: no opaque
-    // surface to trace up to.
-    float terrain_end_km = CLOUD_NO_CLOUD_DISTANCE;
-    float sample_depth = texelFetch(depthtex0, sample_pos_i, 0).r;
-    if (sample_depth < 1.0) {
-        vec3 surface_view_pos = NDCToViewSparse(uv * 2.0 - 1.0, sample_depth * 2.0 - 1.0);
-        terrain_end_km = length(surface_view_pos) * 0.001;
-    }
 
     vec3 camera_atmosphere_pos = AtmosphereCameraPosition();
     float march_start = 0.0;
     float march_end = 0.0;
-    float cloud_top_distance = terrain_end_km;
+    float cloud_top_distance = CLOUD_NO_CLOUD_DISTANCE;
     bool cloud_visible = CloudShellInterval(camera_atmosphere_pos, view_dir, march_start, march_end);
     int step_count = 0;
     if (cloud_visible) {
-        march_end = min(march_end, terrain_end_km);
-        cloud_visible = march_end > march_start + 1.0e-5;
-        if (cloud_visible) {
-            // min()/max() keep the clamp defined when the two step sliders are
-            // inverted (GLSL clamp is undefined for min > max).
-            step_count = clamp(int(ceil((march_end - march_start) / CLOUD_VIEW_TARGET_STEP_KM)),
-                min(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS),
-                max(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS));
-            cloud_top_distance = (view_dir.y < 0.0 && march_start > 0.0) ? march_start : march_end;
-        } else {
-            cloud_top_distance = march_end;
-        }
+        // min()/max() keep the clamp defined when the two step sliders are
+        // inverted (GLSL clamp is undefined for min > max).
+        step_count = clamp(int(ceil((march_end - march_start) / CLOUD_VIEW_TARGET_STEP_KM)),
+            min(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS),
+            max(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS));
+        cloud_top_distance = (view_dir.y < 0.0 && march_start > 0.0) ? march_start : march_end;
     }
 
     vec3 surface_position;

@@ -159,7 +159,9 @@ const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion gu
 // Both SSGI and RSM supply SH for uncovered directions.
 #define GI_MODE 0 // [0 1 2] 0=None 1=SSGI 2=ReflectiveShadowMap
 // Trace implementation (GI_MODE 1): recursive_gi.fragment.
-#define SSGI_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 3.0 4.0] Bounce gain after the bounce-only radiance limit; does not scale sky ambient.
+#define SSGI_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 3.0 4.0] Bounce gain after the bounce-only radiance limit; does not scale sky ambient. Ignored with SSGI_RECURSIVE_BOUNCE.
+// Traces the previous frame's resolved scene color instead of current direct light; SSGI_STRENGTH is bypassed for energy conservation.
+//#define SSGI_RECURSIVE_BOUNCE
 #define SSGI_STEPS 16 // [4 8 12 16 24 32 48 64] Geometric march steps per pixel; higher = smoother distant bounce light, linear cost.
 #define SSGI_MARCH_PIXELS 512.0 // [128.0 256.0 384.0 512.0 768.0 1024.0] March width cap in screen pixels.
 #define SSGI_THICKNESS 0.5 // [0.1 0.25 0.5 0.75 1.0 1.5 2.0] Sample geometry thickness in view-depth meters.
@@ -598,6 +600,8 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #ifdef GTAO_MULTIBOUNCE
 #endif
 // GI
+#ifdef SSGI_RECURSIVE_BOUNCE
+#endif
 #ifdef RSM_DIRECTIONAL_SKY
 #endif
 #ifdef SSGI_DIRECTIONAL_SKY

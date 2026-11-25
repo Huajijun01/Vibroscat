@@ -7,7 +7,8 @@
 // 1. SKY - atmosphere and celestial
 
 #define ATM_HORIZON_DIP // Horizon below-dip; off keeps the ellipsoid ground line.
-#define ATM_HORIZON_DIP_SCALE 8.0 // [0.0 2.0 4.0 6.0 8.0 12.0 16.0 24.0 32.0 48.0 64.0] below-surface dip depth (km)
+// Below-surface dip depth (km); internal constant, not exposed as an option.
+#define ATM_HORIZON_DIP_SCALE 8.0
 
 // Linear gain after the LogLuv32 decode (celestial.glsl).
 #define STAR_MAP_INTENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] night star brightness

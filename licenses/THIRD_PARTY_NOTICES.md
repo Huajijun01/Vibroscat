@@ -42,7 +42,7 @@
 
 ## 4. OpenDRT（GPL-3.0）
 
-`shaders/lib/color/tonemap_opendrt.glsl` 移植自 Jed Smith 的 [OpenDRT](https://github.com/jedypod/open-display-transform) v1.1.0 `display-transforms/opendrt/OpenDRT.dctl`（GPL-3.0），本包对其做了修改。
+`shaders/lib/color/tonemap_opendrt.glsl` 与 `shaders/lib/color/tonemap_opendrt_presets.glsl` 移植自 Jed Smith 的 [OpenDRT](https://github.com/jedypod/open-display-transform) v1.1.0 `display-transforms/opendrt/OpenDRT.dctl`（GPL-3.0），本包对其做了修改。
 
 ## 5. UE SkyAtmosphere 透射率 LUT（MIT）
 

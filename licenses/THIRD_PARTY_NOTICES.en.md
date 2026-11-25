@@ -42,7 +42,7 @@ Source: <https://blog.selfshadow.com/publications/s2025-shading-course/pdi/suppl
 
 ## 4. OpenDRT (GPL-3.0)
 
-`shaders/lib/color/tonemap_opendrt.glsl` is ported from Jed Smith's [OpenDRT](https://github.com/jedypod/open-display-transform) v1.1.0 `display-transforms/opendrt/OpenDRT.dctl` (GPL-3.0); this pack modified it.
+`shaders/lib/color/tonemap_opendrt.glsl` and `shaders/lib/color/tonemap_opendrt_presets.glsl` are ported from Jed Smith's [OpenDRT](https://github.com/jedypod/open-display-transform) v1.1.0 `display-transforms/opendrt/OpenDRT.dctl` (GPL-3.0); this pack modified it.
 
 ## 5. UE SkyAtmosphere transmittance LUT (MIT)
 

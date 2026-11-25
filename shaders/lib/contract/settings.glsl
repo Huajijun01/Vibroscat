@@ -306,6 +306,11 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define TONEMAP_MODE 5 // [0 3 4 5 6 7 8 10] Tonemap: 0=AgX-HSV 3=OpenDRT 4=AMD LPM 5=GT7 6=ACES-Fitted 7=Hable 8=ACESFilmic 10=Hejl2015
 #define TONEMAP_EXPOSURE 0.0 // [-2.0 -1.5 -1.0 -0.75 -0.5 -0.25 0.0 0.25 0.5 0.75 1.0 1.5 2.0] Manual exposure (EV), applied before auto-exposure
 
+// OpenDRT official presets; every raw DRT parameter is fixed in
+// lib/color/tonemap_opendrt_presets.glsl.
+#define TONEMAP_ODT_LOOK 0 // [0 1 2 3 4 5 6] OpenDRT v1.1.0 look preset
+#define TONEMAP_ODT_TONESCALE 0 // [0 1 2 3 4 5 6 7 8 9 10 11 12 13] OpenDRT tonescale preset; 0 uses the selected look
+
 // AgX-HSV look: ASC-CDL grade followed by a luma-preserving saturation blend,
 // applied after hue repair in the encoded display domain.
 #define AGX_LOOK

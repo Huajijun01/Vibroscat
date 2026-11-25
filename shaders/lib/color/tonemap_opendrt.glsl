@@ -7,10 +7,13 @@
 
 #if TONEMAP_MODE == 3
 
+#include "/lib/color/tonemap_opendrt_presets.glsl"
 
 // OpenDRT (mode 3), ported from github.com/jedypod/open-display-transform,
 // display-transforms/opendrt/OpenDRT.dctl (GPL-3.0, modified;
-// licenses/THIRD_PARTY_NOTICES.md section 4).
+// licenses/THIRD_PARTY_NOTICES.md section 4). The look and tonescale selectors
+// choose complete official parameter sets from the included preset library;
+// all remaining parameters are fixed there.
 
 // Input takes scene Rec.2020 to P3D65 (the inverse primary matrix acts first);
 // output takes P3D65 to display Rec.709. Each vec3 is one column, so each mat3
@@ -23,68 +26,6 @@ const mat3 ODT_P3D65_TO_SRGB = mat3(
     vec3(1.2249401763, -0.0420569547, -0.0196375546),
     vec3(-0.2249401763, 1.0420569547, -0.0786360456),
     vec3(0.0000000000, 0.0000000000, 1.0982736001));
-
-// The official Standard look preset of OpenDRT v1.1.0.
-const float ODT_CONTRAST = 1.66;
-const float ODT_SHOULDER_CLIP = 0.5;
-const float ODT_TOE = 0.003;
-const float ODT_OFFSET = 0.005;
-const int ODT_HIGH_CONTRAST_ENABLE = 0;
-const float ODT_HIGH_CONTRAST = 0.0;
-const float ODT_HIGH_CONTRAST_PIVOT = 1.0;
-const float ODT_HIGH_CONTRAST_EXTENSION = 4.0;
-const int ODT_LOW_CONTRAST_ENABLE = 0;
-const float ODT_LOW_CONTRAST = 0.0;
-const float ODT_LOW_CONTRAST_WIDTH = 0.5;
-const float ODT_CREATIVE_WHITE_RANGE = 0.25;
-const float ODT_RENDER_SATURATION = 0.35;
-const float ODT_RENDER_WEIGHT_R = 0.25;
-const float ODT_RENDER_WEIGHT_B = 0.55;
-const float ODT_PURITY_LOW = 0.25;
-const float ODT_PURITY_LOW_R = 0.5;
-const float ODT_PURITY_LOW_G = 0.0;
-const float ODT_PURITY_LOW_B = 0.1;
-const float ODT_PURITY_HIGH = 0.25;
-const float ODT_PURITY_HIGH_R = 0.5;
-const float ODT_PURITY_HIGH_B = 0.0;
-const float ODT_PURITY_SOFTCLIP_C = 0.06;
-const float ODT_PURITY_SOFTCLIP_M = 0.08;
-const float ODT_PURITY_SOFTCLIP_Y = 0.06;
-const float ODT_MID_PURITY_LOW = 0.4;
-const float ODT_MID_PURITY_LOW_RANGE = 0.25;
-const float ODT_MID_PURITY_LOW_STRENGTH = 0.5;
-const float ODT_MID_PURITY_HIGH = -0.8;
-const float ODT_MID_PURITY_HIGH_RANGE = 0.35;
-const float ODT_MID_PURITY_HIGH_STRENGTH = 0.4;
-const float ODT_BRILLIANCE = 0.0;
-const float ODT_BRILLIANCE_R = -2.5;
-const float ODT_BRILLIANCE_G = -1.5;
-const float ODT_BRILLIANCE_B = -1.5;
-const float ODT_BRILLIANCE_RANGE = 0.5;
-const float ODT_BRILLIANCE_STRENGTH = 0.35;
-const float ODT_POST_BRILLIANCE = -0.5;
-const float ODT_POST_BRILLIANCE_R = -1.25;
-const float ODT_POST_BRILLIANCE_G = -1.25;
-const float ODT_POST_BRILLIANCE_B = -0.25;
-const float ODT_HUE_CONTRAST_R = 1.0;
-const float ODT_HUE_CONTRAST_RANGE = 0.3;
-const float ODT_HUE_SHIFT_R = 0.6;
-const float ODT_HUE_SHIFT_R_RANGE = 0.6;
-const float ODT_HUE_SHIFT_G = 0.35;
-const float ODT_HUE_SHIFT_G_RANGE = 1.0;
-const float ODT_HUE_SHIFT_B = 0.66;
-const float ODT_HUE_SHIFT_B_RANGE = 1.0;
-const float ODT_HUE_SHIFT_C = 0.25;
-const float ODT_HUE_SHIFT_C_RANGE = 1.0;
-const float ODT_HUE_SHIFT_M = 0.0;
-const float ODT_HUE_SHIFT_M_RANGE = 1.0;
-const float ODT_HUE_SHIFT_Y = 0.0;
-const float ODT_HUE_SHIFT_Y_RANGE = 1.0;
-const mat3 ODT_CREATIVE_WHITE_MATRIX = mat3(
-    vec3(1.224940176280561, -0.042056954709688, -0.019637554590334),
-    vec3(-0.224940176280560, 1.042056954709688, -0.078636045550632),
-    vec3(0.000000000000000, -0.000000000000000, 1.098273600140966));
-const float ODT_CREATIVE_WHITE_NORMALIZATION = 1.000000000000;
 
 const float ODT_PI = 3.14159265358979323846;
 const float ODT_SQRT3_INVERSE = 0.57735026918962576;

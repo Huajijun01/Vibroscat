@@ -70,10 +70,9 @@ void main() {
 #else
     vec3 view_to_eye = -normalize(view_pos);
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-    // World vertical in view space: a literal (0,1,0) would be screen up and flip lighting with camera pitch.
-    vec3 surface_normal_view = normalize(gbufferModelView[1].xyz);
+    // Camera-facing billboard normal: the sprite is lit as a surface that always turns toward the eye.
+    vec3 surface_normal_view = view_to_eye;
 #endif
-    vec3 view_to_eye = -normalize(view_pos);
     vec3 direct_lighting;
     vec3 lambert_brdf;
     vec3 diffuse_reflectance;

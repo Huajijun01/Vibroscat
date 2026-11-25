@@ -84,7 +84,7 @@ const float eyeBrightnessHalflife = 3.0;
 #define AIR_FOG_INTENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0 3.0 5.0]
 #define AIR_FOG_DENSITY_DAY 20.0 // [0.0 1.0 2.0 5.0 10.0 15.0 20.0 30.0 40.0 60.0]
 #define AIR_FOG_DENSITY_DUSK 160.0 // [0.0 1.0 2.0 5.0 10.0 15.0 20.0 30.0 40.0 60.0 80.0 100.0 120.0 160.0 200.0 240.0 300.0]
-#define AIR_FOG_DENSITY_NIGHT 80.0 // [0.0 1.0 2.0 5.0 10.0 15.0 20.0 30.0 40.0 60.0 80.0]
+#define AIR_FOG_DENSITY_NIGHT 80.0 // [0.0 1.0 2.0 5.0 10.0 15.0 20.0 30.0 40.0 60.0 80.0 100.0 120.0 160.0 200.0 240.0 300.0]
 #define AIR_FOG_DENSITY_RAIN 160.0 // [0.0 5.0 10.0 20.0 30.0 40.0 60.0 80.0 100.0 120.0 160.0 200.0 256.0]
 #define AIR_FOG_REFERENCE_HEIGHT_M 64.0 // [0.0 32.0 64.0 96.0 128.0]
 #define AIR_FOG_SCALE_HEIGHT_M 8.0 // [8.0 12.0 32.0 48.0 64.0 96.0 128.0 192.0 256.0]
@@ -196,12 +196,12 @@ const float ambientOcclusionLevel = 1.0;
 // 0 = LabPBR: specular B=aux, A=emission, G>=230 metal; normal XY+Z, B=AO.
 // 1 = oldPBR: specular G=metalness, B=emission; RGB tangent normals.
 #define MATERIAL_FORMAT 0 // [0 1] 0=LabPBR 1=oldPBR
-#define TERRAIN_PBR_SOURCE 1 // [0 1 2] 0=Resource Pack 1=Integrated 2=Basic
+#define TERRAIN_PBR_SOURCE 1 // [0 1 2] 0=PBR Resource Pack 1=Built-in PBR 2=No PBR
 // Artistic glint on the chromatic mineral speckles of stone and deepslate
-// ores (Integrated terrain mode only).
+// ores (Built-in PBR terrain mode only).
 #define ORE_SPECKLE_EMISSION
 // Tangent-space terrain normals from gamma-space Rec. 709 luminance, using
-// one-atlas-texel central differences (Integrated terrain mode only; a
+// one-atlas-texel central differences (Built-in PBR terrain mode only; a
 // resource-pack normal atlas keeps priority).
 //#define BUILTIN_PBR_COLOR_NORMALS
 

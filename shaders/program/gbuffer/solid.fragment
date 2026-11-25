@@ -191,7 +191,7 @@ void main() {
     vec4 spec_tex = vec4(0.0);
 #if !defined(PROGRAM_GBUFFERS_PARTICLES)
 #if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
-    // Integrated and Basic terrain synthesize the material; no specular atlas read.
+    // Built-in PBR and No PBR modes synthesize the material; no specular atlas read.
 #else
     if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord);
 #endif

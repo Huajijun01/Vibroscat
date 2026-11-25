@@ -7,8 +7,9 @@
 
 // Radius scale and cap in display pixels, specified at 1080p; sources order by an
 // uncapped affine inverse-depth coordinate, independent of the blur cap.
-const float DOF_LENS_SCALE = 80.0;
+const float DOF_LENS_SCALE = 8.0;
 const float DOF_RADIUS_LIMIT = 8.0;
+const float DOF_FOREGROUND_COC_TOLERANCE_PX = 0.05;
 const float DOF_FOCUS_HALFLIFE_SECONDS = 0.15;
 // Largest finite half: distinct from any scene CoC, exactly preserved by the RGBA16F workspace.
 const float DOF_HAND_COC = 65504.0;

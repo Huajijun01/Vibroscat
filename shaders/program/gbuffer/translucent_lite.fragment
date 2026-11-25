@@ -68,6 +68,7 @@ void main() {
     vec3 lit = lambert_brdf * v_ambient_col
              + diffuse_reflectance * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
+    vec3 view_to_eye = -normalize(view_pos);
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // World vertical in view space: a literal (0,1,0) would be screen up and flip lighting with camera pitch.
     vec3 surface_normal_view = normalize(gbufferModelView[1].xyz);

@@ -129,14 +129,10 @@ void main() {
     vec3 normal_view = -face_sign * normalize(vec3(plane_x.x, plane_y.x, plane_z.x));
     vec3 geo_normal_world = mat3(gbufferModelViewInverse) * normal_view;
 #elif defined(PROGRAM_GBUFFERS_PARTICLES)
-    // Camera-facing sprites: the mesh normal points at the eye and no atlas covers them; a fixed vertical
-    // basis keeps deferred lighting consistent. Nether particles take the down basis: the lava sea, not
-    // the medium hemisphere, drives their ambient.
-#if defined(WORLD_NETHER)
-    vec3 geo_normal_world = vec3(0.0, -1.0, 0.0);
-#else
-    vec3 geo_normal_world = vec3(0.0, 1.0, 0.0);
-#endif
+    // Sprites billboard toward the eye: the lighting normal is the per-fragment direction to the camera, so
+    // deferred direct light and ambient follow the view instead of a fixed world axis.
+    vec3 geo_normal_world = mat3(gbufferModelViewInverse)
+        * -normalize(ReconstructGbufferViewPosition(gl_FragCoord));
 #else
     vec3 geo_normal_world = normalize(v_world_normal);
 #endif

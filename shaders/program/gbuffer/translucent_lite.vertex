@@ -57,13 +57,8 @@ void main() {
         : normal_view * inversesqrt(normal_view_sq);
     vec3 normal_world = mat3(gbufferModelViewInverse) * v_normal;
 #else
-    // Translucent particles shade along the world vertical: the billboard normal points at the eye and swaps
-    // zenith/ground sky ambient with camera pitch. Nether particles take the down basis for the lava-sea ambient.
-#if defined(WORLD_NETHER)
-    vec3 normal_world = vec3(0.0, -1.0, 0.0);
-#else
-    vec3 normal_world = vec3(0.0, 1.0, 0.0);
-#endif
+    // Translucent sprites billboard toward the eye: the ambient basis is the per-vertex direction to the camera.
+    vec3 normal_world = mat3(gbufferModelViewInverse) * -normalize(view_pos);
 #endif
     v_ambient_col = AmbientLight(normal_world, vec3(1.0), lmcoord.y);
 }

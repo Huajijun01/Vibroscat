@@ -6,7 +6,7 @@
 #include "/lib/geometry/plant_wind.glsl"
 
 // GBuffer vertex interface and shared setup. Terrain N/T/B are per-face constants from the chunk
-// vertex writer (travel flat); particles carry no normal and no alpha, shaded world-up with AO 1.
+// vertex writer (travel flat); particles carry no normal and no alpha, shaded camera-facing with AO 1.
 out vec2 v_texcoord;
 out vec2 v_lmcoord;
 #if defined(PROGRAM_GBUFFERS_PARTICLES)

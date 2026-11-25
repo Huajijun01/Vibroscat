@@ -163,7 +163,7 @@ void main() {
     vec3 sky_ambient = AmbientLight(normal_world, ao_effective, geometry_data.w);
     color += lambert_brdf * sky_ambient * ao_effective;
 #endif
-    color += diffuse_reflectance * TORCH_LIGHT_COLOR * block_light * ao_effective;
+    color += diffuse_reflectance * VANILLA_LIGHT_COLOR * block_light * ao_effective;
 #if defined(HELD_ITEM_LIGHT)
     // Eye-coincident point light: NoV is the exact Lambert cosine for it, with
     // no shadow or occlusion term. Inverse-square falloff with a unity

@@ -74,7 +74,7 @@ void main() {
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(diffuse.rgb, mat.metalness);
     vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
         vec3 lit = lambert_brdf * v_ambient_col
-                 + diffuse_reflectance * TORCH_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
+                 + diffuse_reflectance * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
     // Same BRDF configuration as deferred5 (shared BRDF helper).
     vec3 surface_normal_view = normalize(v_normal);
@@ -90,7 +90,7 @@ void main() {
         }
         float torch_light = BlockLightFromLm(v_texcoord.z);
         vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
-                 + diffuse_reflectance * TORCH_LIGHT_COLOR * torch_light;
+                 + diffuse_reflectance * VANILLA_LIGHT_COLOR * torch_light;
 #endif
         out_layer_color = vec4(lit * diffuse.a, diffuse.a);
         out_surface_data = PackTranslucentSurface(vec2(0.0), v_texcoord.w, 0.0);

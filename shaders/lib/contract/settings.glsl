@@ -299,9 +299,9 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 // 9. POST - Exposure, tonemapping, and screen effects
 
 #define AE
-#define AE_TARGET_LUMINANCE 0.18 // [0.08 0.10 0.12 0.15 0.18 0.21 0.24 0.28 0.32 0.40] Auto-exposure reference display key; 0.18 is middle gray
-#define AE_ADAPTATION_STRENGTH 0.70 // [0.0 0.25 0.40 0.55 0.70 0.85 1.0] Scene-key EV compensation; 0=fixed exposure, 1=full compensation
-#define AE_MAX_EXPOSURE 12.0 // [2.0 4.0 6.0 8.0 12.0 16.0 24.0 32.0] Auto-exposure gain ceiling; caps brightening of dark scenes
+#define AE_TARGET_LUMINANCE 0.18 // [0.08 0.10 0.12 0.14 0.16 0.18 0.20 0.22 0.24 0.26 0.28 0.30 0.32 0.34 0.36 0.38 0.40] Auto-exposure reference display key; 0.18 is middle gray
+#define AE_ADAPTATION_STRENGTH 0.70 // [0.0 0.05 0.10 0.15 0.20 0.25 0.30 0.35 0.40 0.45 0.50 0.55 0.60 0.65 0.70 0.75 0.80 0.85 0.90 0.95 1.0] Scene-key EV compensation; 0=fixed exposure, 1=full compensation
+#define AE_MAX_EXPOSURE 12.0 // [2.0 4.0 6.0 8.0 10.0 12.0 14.0 16.0 20.0 24.0 32.0] Auto-exposure gain ceiling; caps brightening of dark scenes
 
 #define TONEMAP_MODE 5 // [0 3 4 5 6 7 8 10] Tonemap: 0=AgX-HSV 3=OpenDRT 4=AMD LPM 5=GT7 6=ACES-Fitted 7=Hable 8=ACESFilmic 10=Hejl2015
 #define TONEMAP_EXPOSURE 0.0 // [-2.0 -1.5 -1.0 -0.75 -0.5 -0.25 0.0 0.25 0.5 0.75 1.0 1.5 2.0] Manual exposure (EV), applied before auto-exposure
@@ -349,7 +349,7 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #define DOF_STRENGTH 1.0 // [0.5 1.0 1.5 2.0 3.0 4.0] Lens scale; radius capped at 8 pixels at 1080p
 #define DOF_QUALITY 1 // [0 1 2] Support/color taps: 6/8, 10/12, 12/24
 //#define MOTION_BLUR
-#define MB_STRENGTH 0.8 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0]
+#define MB_STRENGTH 1.0 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0]
 
 #define TAA
 //#define TAAU

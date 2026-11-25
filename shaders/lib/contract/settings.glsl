@@ -314,17 +314,15 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 // AgX-HSV look: ASC-CDL grade followed by a luma-preserving saturation blend,
 // applied after hue repair in the encoded display domain.
 #define AGX_LOOK
-#define AGX_LOOK_PRESET 2 // [0 1 2 3] 0=Default 1=Golden 2=Punchy 3=Custom
-#define AGX_LOOK_OFFSET_R 0.0 // [-0.10 -0.075 -0.05 -0.025 0.0 0.025 0.05 0.075 0.10] red lift
-#define AGX_LOOK_OFFSET_G 0.0 // [-0.10 -0.075 -0.05 -0.025 0.0 0.025 0.05 0.075 0.10] green lift
-#define AGX_LOOK_OFFSET_B 0.0 // [-0.10 -0.075 -0.05 -0.025 0.0 0.025 0.05 0.075 0.10] blue lift
-#define AGX_LOOK_SLOPE_R 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4] red gain
-#define AGX_LOOK_SLOPE_G 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4] green gain
-#define AGX_LOOK_SLOPE_B 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4] blue gain
-#define AGX_LOOK_POWER_R 1.35 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.35 1.5] red gamma
-#define AGX_LOOK_POWER_G 1.35 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.35 1.5] green gamma
-#define AGX_LOOK_POWER_B 1.35 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.35 1.5] blue gamma
-#define AGX_LOOK_SATURATION 1.4 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5] look saturation
+#define AGX_LOOK_PRESET 3 // [0 1 2 3] 0=Default 1=Golden 2=Punchy 3=Custom
+#define AGX_LOOK_OFFSET_R 0.0 // [-0.10 -0.09 -0.08 -0.07 -0.06 -0.05 -0.04 -0.03 -0.02 -0.01 0.0 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10] red lift
+#define AGX_LOOK_OFFSET_G 0.0 // [-0.10 -0.09 -0.08 -0.07 -0.06 -0.05 -0.04 -0.03 -0.02 -0.01 0.0 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10] green lift
+#define AGX_LOOK_OFFSET_B 0.0 // [-0.10 -0.09 -0.08 -0.07 -0.06 -0.05 -0.04 -0.03 -0.02 -0.01 0.0 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10] blue lift
+#define AGX_LOOK_SLOPE_R 1.0 // [0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5] red gain
+#define AGX_LOOK_SLOPE_G 1.0 // [0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5] green gain
+#define AGX_LOOK_SLOPE_B 1.05 // [0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5] blue gain
+#define AGX_LOOK_CONTRAST 1.2 // [0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5 1.55 1.6] contrast (gamma applied to all channels)
+#define AGX_LOOK_SATURATION 1.1 // [0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5] look saturation
 
 // #define PURKINJE_EFFECT // Requires AE: rod-vision night grading driven by the exposure state.
 #define PURKINJE_STRENGTH 0.8 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0] Night vision strength

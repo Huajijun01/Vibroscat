@@ -78,7 +78,7 @@ vec3 AgXLook(vec3 val) {
 #elif AGX_LOOK_PRESET == 3
     offset = vec3(AGX_LOOK_OFFSET_R, AGX_LOOK_OFFSET_G, AGX_LOOK_OFFSET_B);
     slope = vec3(AGX_LOOK_SLOPE_R, AGX_LOOK_SLOPE_G, AGX_LOOK_SLOPE_B);
-    power = vec3(AGX_LOOK_POWER_R, AGX_LOOK_POWER_G, AGX_LOOK_POWER_B);
+    power = vec3(AGX_LOOK_CONTRAST);
     saturation = AGX_LOOK_SATURATION;
 #endif
 

@@ -26,6 +26,7 @@
 #include "/lib/lighting/lightmap.glsl"
 #include "/lib/lighting/ambient_occlusion.glsl"
 #include "/lib/lighting/brdf.glsl"
+#include "/lib/lighting/held_item_light.glsl"
 #include "/lib/lighting/specular_material_factor.glsl"
 #include "/lib/lighting/plant_subsurface.glsl"
 #include "/lib/lighting/gi_denoise.glsl"
@@ -165,19 +166,7 @@ void main() {
 #endif
     color += diffuse_reflectance * VANILLA_LIGHT_COLOR * block_light * ao_effective;
 #if defined(HELD_ITEM_LIGHT)
-    // Eye-coincident point light: NoV is the exact Lambert cosine for it, with
-    // no shadow or occlusion term. Inverse-square falloff with a unity
-    // near-field floor, k = 192 / R^2: 0.5% at the reach uniform (the vanilla
-    // light distance), half attenuation at R / 14; the 1%-to-zero remap ends
-    // the tail at 0.72 R. The 1.0 reach else value keeps the divisor nonzero
-    // for dark hands, whose color is zero anyway.
-    vec3 held_to_eye_world = EyePositionWorldSpace() - ViewToWorldSpace(view_pos);
-    float held_distance_m = length(held_to_eye_world);
-    float held_ndotv = saturate(dot(normal_world, held_to_eye_world / held_distance_m));
-    float held_falloff = 1.0 / (128.0 * held_distance_m * held_distance_m
-        / (u_held_light_radius_m * u_held_light_radius_m) + 1.0);
-    held_falloff = saturate((held_falloff - 0.005) / 0.995);
-    color += diffuse_reflectance * u_held_light_color * (held_ndotv * held_falloff);
+    color += diffuse_reflectance * HeldItemLight(normal_world, view_pos);
 #endif
 
     // Dielectric gate zeroes at the roughness cutoff; metalness shifts the cutoff rougher.

@@ -9,6 +9,7 @@
 #include "/lib/color/spaces.glsl"
 #include "/lib/lighting/lightmap.glsl"
 #include "/lib/lighting/brdf.glsl"
+#include "/lib/lighting/held_item_light.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/legacy.glsl"
 #include "/lib/shadow/forward_sampling.glsl"
@@ -33,8 +34,9 @@ void main() {
     vec3 base_color = DecodeSRGBToScene(albedo.rgb);
     // Particles carry no PBR data: fixed dielectric defaults, never the specular atlas.
     Material mat = MaterialDefaults(vec4(0.0));
+    vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
 #if defined(WORLD_NETHER)
-    // The Nether has no directional light; particles keep the ambient and torch terms only.
+    // The Nether has no directional light; particles keep the ambient, block and held light terms.
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, mat.metalness);
     vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
     vec3 lit = lambert_brdf * v_ambient_col
@@ -42,7 +44,6 @@ void main() {
 #else
     // World vertical in view space: a literal (0,1,0) would be screen up and flip lighting with camera pitch.
     vec3 surface_normal_view = normalize(gbufferModelView[1].xyz);
-    vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
     vec3 view_to_eye = -normalize(view_pos);
     vec3 direct_lighting;
     vec3 lambert_brdf;
@@ -58,5 +59,10 @@ void main() {
     vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
              + diffuse_reflectance * VANILLA_LIGHT_COLOR * torch_light;
 #endif
+
+#if defined(HELD_ITEM_LIGHT)
+    lit += diffuse_reflectance * HeldItemLightParticles(view_pos);
+#endif
+
     out_layer_color = vec4(lit * albedo.a, albedo.a);
 }

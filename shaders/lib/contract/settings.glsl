@@ -216,8 +216,8 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(VANILLA_LIGHT_COLOR_R, VANILLA_LIGHT_COLOR
 const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #endif
 
-// Held glowing items add an eye-coincident colored point light in deferred
-// shading; item.properties maps items to its color/level categories.
+// Held glowing items add an eye-coincident colored point light on opaque and
+// forward-lit surfaces; item.properties maps items to its color/level categories.
 #define HELD_ITEM_LIGHT
 
 // Scales the SH sky ambient; direct sun, AMBIENT_FLOOR and environment reflections are outside it.

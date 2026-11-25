@@ -9,6 +9,7 @@
 #include "/lib/color/spaces.glsl"
 #include "/lib/lighting/lightmap.glsl"
 #include "/lib/lighting/brdf.glsl"
+#include "/lib/lighting/held_item_light.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/legacy.glsl"
 #include "/lib/shadow/forward_sampling.glsl"
@@ -53,8 +54,15 @@ void main() {
     if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord.xy);
     Material mat = MaterialDefaults(spec_tex);
 #endif
+    vec3 view_pos;
+#if defined(PROGRAM_GBUFFERS_HAND_WATER)
+    view_pos = v_view_pos;
+#else
+    view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
+#endif
+
 #if defined(WORLD_NETHER)
-    // The Nether has no directional light; forward translucents keep the ambient and torch terms only.
+    // The Nether has no directional light; forward translucents keep the ambient, block and held light terms.
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, mat.metalness);
     vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
     vec3 lit = lambert_brdf * v_ambient_col
@@ -63,12 +71,6 @@ void main() {
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // World vertical in view space: a literal (0,1,0) would be screen up and flip lighting with camera pitch.
     vec3 surface_normal_view = normalize(gbufferModelView[1].xyz);
-#endif
-
-#if defined(PROGRAM_GBUFFERS_HAND_WATER)
-    vec3 view_pos = v_view_pos;
-#else
-    vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
 #endif
     vec3 view_to_eye = -normalize(view_pos);
     vec3 direct_lighting;
@@ -84,6 +86,15 @@ void main() {
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
              + diffuse_reflectance * VANILLA_LIGHT_COLOR * torch_light;
+#endif
+
+#if defined(HELD_ITEM_LIGHT)
+#if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
+    lit += diffuse_reflectance * HeldItemLightParticles(view_pos);
+#else
+    lit += diffuse_reflectance * HeldItemLight(
+        mat3(gbufferModelViewInverse) * surface_normal_view, view_pos);
+#endif
 #endif
 
     out_layer_color = vec4(lit * albedo.a, albedo.a);

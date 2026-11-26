@@ -541,9 +541,6 @@ option.CLOUD_PHASE_BACKWARD_G.comment = 云的后向相位函数 G 值：越高�
 #Sky: cloud quality
 option.CLOUD_HISTORY_FRAMES = 云平滑帧数
 option.CLOUD_HISTORY_FRAMES.comment = 云历史长度上限：越高越平滑、反应越慢；棋盘格模式按渲染帧计衰减周期。
-option.CLOUD_VIEW_TARGET_STEP_KM = 云采样目标间距
-suffix.CLOUD_VIEW_TARGET_STEP_KM = \ 千米
-option.CLOUD_VIEW_TARGET_STEP_KM.comment = 云采样步长的目标间距（千米）：越小采样越密，越慢。
 option.CLOUD_VIEW_MIN_STEPS = 云最小步数
 option.CLOUD_VIEW_MIN_STEPS.comment = 近处云的最少采样步数：越高近处云缘越少空洞，越慢。
 option.CLOUD_VIEW_MAX_STEPS = 云最大步数

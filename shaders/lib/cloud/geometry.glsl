@@ -2,6 +2,7 @@
 #define LIB_CLOUD_GEOMETRY_GLSL
 
 #include "/lib/contract/settings.glsl"
+#include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 
 bool CloudShellInterval(vec3 origin_km, vec3 direction_world, out float march_start_km, out float march_end_km
@@ -76,6 +77,16 @@ float CloudDistanceToShellExit(vec3 position_km, vec3 direction_world) {
         }
     }
     return distance_to_exit;
+}
+
+// View steps ramp with the fraction of the chord beyond one layer thickness,
+// from the smaller slider at that minimum path toward the larger one at the horizon.
+int CloudStepCountForChord(float chord_km) {
+    float thickness_km = CLOUD_TOP_ALTITUDE - CLOUD_BASE_ALTITUDE;
+    float ramp = saturate(1.0 - thickness_km / chord_km);
+    int low = min(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS);
+    int high = max(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS);
+    return low + int(ramp * float(high - low) + 0.5);
 }
 
 #endif // LIB_CLOUD_GEOMETRY_GLSL

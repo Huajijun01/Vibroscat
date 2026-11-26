@@ -77,11 +77,7 @@ void main() {
     bool cloud_visible = CloudShellInterval(camera_atmosphere_pos, view_dir, march_start, march_end);
     int step_count = 0;
     if (cloud_visible) {
-        // min()/max() keep the clamp defined when the two step sliders are
-        // inverted (GLSL clamp is undefined for min > max).
-        step_count = clamp(int(ceil((march_end - march_start) / CLOUD_VIEW_TARGET_STEP_KM)),
-            min(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS),
-            max(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS));
+        step_count = CloudStepCountForChord(march_end - march_start);
         cloud_top_distance = (view_dir.y < 0.0 && march_start > 0.0) ? march_start : march_end;
     }
 

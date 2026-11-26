@@ -99,9 +99,7 @@ void main() {
             cloud_exit
         );
         if (cloud_visible) {
-            int step_count = clamp(int(ceil((cloud_exit - cloud_entry) / CLOUD_VIEW_TARGET_STEP_KM)),
-                min(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS),
-                max(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS));
+            int step_count = CloudStepCountForChord(cloud_exit - cloud_entry);
             bool hit;
             cloud_signal = MarchVolumetricClouds(
                 camera_atmosphere_pos,

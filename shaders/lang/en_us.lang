@@ -541,9 +541,6 @@ option.CLOUD_PHASE_BACKWARD_G.comment = Backward phase G of the cloud phase func
 #Sky: cloud quality
 option.CLOUD_HISTORY_FRAMES = Cloud Smoothing Frames
 option.CLOUD_HISTORY_FRAMES.comment = Cloud history cap: higher = smoother, slower to react; checkerboard mode uses it as the decay horizon in rendered frames.
-option.CLOUD_VIEW_TARGET_STEP_KM = Cloud Sample Target Spacing
-suffix.CLOUD_VIEW_TARGET_STEP_KM = \ km
-option.CLOUD_VIEW_TARGET_STEP_KM.comment = Target spacing for cloud sample steps (km): smaller = denser sampling, slower.
 option.CLOUD_VIEW_MIN_STEPS = Cloud Min Steps
 option.CLOUD_VIEW_MIN_STEPS.comment = Minimum steps for nearby clouds: higher = fewer holes on close edges, slower.
 option.CLOUD_VIEW_MAX_STEPS = Cloud Max Steps

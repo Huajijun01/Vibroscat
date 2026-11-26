@@ -5,10 +5,26 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/celestial.glsl"
-#include "/lib/atmosphere/end_frame.glsl"
 #include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
 #include "/lib/color/spaces.glsl"
+
+vec3 EndHorizontalLightDirection() {
+    vec2 horizontal_light = WorldLightDir().xz;
+    // A zenith source has no horizontal azimuth; use the native shadow Y axis for that frame.
+    if (dot(horizontal_light, horizontal_light) == 0.0) horizontal_light = -shadowModelViewInverse[1].xz;
+    return normalize(vec3(horizontal_light.x, 0.0, horizontal_light.y));
+}
+
+vec3 WorldToEndSkyFrame(vec3 world_dir) {
+    vec3 forward_world = EndHorizontalLightDirection();
+    vec3 right_world = cross(forward_world, vec3(0.0, 1.0, 0.0));
+    return vec3(dot(world_dir, forward_world), world_dir.y, dot(world_dir, right_world));
+}
+
+float EndLightElevation() {
+    return asin(WorldLightDir().y);
+}
 
 // Camera-to-space transmittance; the End table is indexed by elevation only.
 vec4 EndViewTransmittance(vec3 world_dir) {

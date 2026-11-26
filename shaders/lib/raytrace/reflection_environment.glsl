@@ -2,9 +2,21 @@
 #define LIB_RAYTRACE_REFLECTION_ENVIRONMENT_GLSL
 
 #include "/lib/contract/settings.glsl"
-#include "/lib/atmosphere/sky_environment.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/atmosphere/skybox_uv.glsl"
+#if defined(WORLD_NETHER)
+#include "/lib/atmosphere/nether_medium.glsl"
+#endif
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/lighting/lightmap.glsl"
+
+vec3 SampleSkyEnvironment(vec3 direction_world) {
+#if defined(WORLD_NETHER)
+    return NetherEnvironmentBaseRadiance();
+#else
+    return textureLod(usam_sky_radiance, SkyRadianceUV(direction_world), 0.0).rgb;
+#endif
+}
 
 // direction_world is a unit world-space vector. Returns scene Rec.2020 radiance
 // attenuated by the sky lightmap. The Nether uses its lava environment SH; other

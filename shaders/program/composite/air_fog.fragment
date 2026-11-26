@@ -25,7 +25,6 @@ flat in int v_epipolar_pole_in_screen;
 #include "/lib/atmosphere/air_fog.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #endif
-#include "/lib/atmosphere/boundary_fog.glsl"
 #if defined(DIM_NETHER_OR_END)
 #include "/lib/atmosphere/sky_background.glsl"
 #else
@@ -40,6 +39,25 @@ flat in int v_epipolar_pole_in_screen;
 #include "/lib/scattering/phase.glsl"
 #include "/lib/volume/epipolar_core.glsl"
 #include "/lib/water/fog.glsl"
+
+#if defined(BOUNDARY_FOG)
+float BoundaryFogAmount(vec3 world_pos, vec3 world_dir, float scene_depth, float radius) {
+    float boundary_amount = 0.0;
+    if (scene_depth < 1.0) {
+        float boundary_horizontal = length(world_pos.xz - EyePositionWorldSpace().xz);
+        float boundary_ratio = boundary_horizontal / radius;
+        float boundary_edge = smoothstep(BOUNDARY_FOG_START, 1.0, boundary_ratio);
+        boundary_edge *= boundary_edge;
+        boundary_amount = boundary_edge * BOUNDARY_FOG_STRENGTH;
+#if defined(DIM_OVERWORLD_OR_END)
+        float boundary_up = smoothstep(0.0, 0.15, world_dir.y);
+        boundary_amount *= 1.0 - boundary_up * BOUNDARY_FOG_HEIGHT_FADE;
+#endif
+        boundary_amount = saturate(boundary_amount);
+    }
+    return boundary_amount;
+}
+#endif
 
 layout(location = 0) out vec3 out_color;
 #if defined(BLOOMY_FOG_ACTIVE)

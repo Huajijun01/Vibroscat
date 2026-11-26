@@ -26,7 +26,7 @@ layout(early_fragment_tests) in;
 #endif
 
 void main() {
-    // shadowcolor0's only reader (lib/shadow/reflective_shadow_map.glsl) compiles in only at GI_MODE == 2;
+    // shadowcolor0's only reader (program/deferred/recursive_gi.fragment) compiles in only at GI_MODE == 2;
     // other configurations keep the atlas fetch only for the cutout alpha test and skip the RGBA8 write.
 #if defined(SHADOW_TEXCOORD_ACTIVE)
     vec4 albedo = texture(gtexture, v_texcoord);

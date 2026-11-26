@@ -13,7 +13,7 @@
 #include "/lib/scattering/phase.glsl"
 
 // Extinction (km^-1) times this length (m) gives the dimensionless reference optical depth.
-const float CLOUD_MS_REFERENCE_LENGTH_M = 800.0;
+const float CLOUD_MS_REFERENCE_LENGTH_M = 700.0;
 const int CLOUD_MS_OCTAVES = 6;
 // Sun-to-antisolar handover window; the 1.4-2.7 km layer's own horizon dips 0.021-0.029,
 // so the fade starts just past where the layer stops seeing the sun.

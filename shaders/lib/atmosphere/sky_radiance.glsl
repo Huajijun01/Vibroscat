@@ -100,7 +100,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
         vec4 trans_mid = SampleTransmittance(utex_end_transmittance, r_lut, r2_lut, mu_mid);
         vec4 ms_mid = SampleMultiScatter(utex_end_mslut, r_mid, mu_mid);
 #else
-        // Fetch order deliberate: mslut between the tslut fetches (mirrored-mu driver note in cirrus.glsl).
+        // Fetch order deliberate: mslut between the tslut fetches (mirrored-mu driver note in cloud/composite.glsl).
         vec2 tslut_uv;
         vec2 tslut_uv_moon;
         GetTransmittanceLUTUVPair(r_lut, r2_lut, mu_mid, tslut_uv, tslut_uv_moon);

@@ -24,7 +24,92 @@
 #include "/lib/color/dither.glsl"
 #include "/lib/lighting/ambient_light.glsl"
 #include "/lib/lighting/lightmap.glsl"
-#include "/lib/lighting/ambient_occlusion.glsl"
+#if defined(GTAO)
+#include "/lib/lighting/ao_history.glsl"
+#endif
+
+#if defined(GTAO)
+float ReconstructAO(ivec2 texel, float scene_depth, vec2 normal_oct) {
+    ivec2 half_size = ivec2(u_ao_half_res);
+    ivec2 full_max = ivec2(u_render_res) - 1;
+    ivec2 base_texel = min(texel / 2, half_size - 1);
+    ivec2 lower_pixel = min(base_texel * 2, full_max);
+    ivec2 upper_pixel = min(min(base_texel + 1, half_size - 1) * 2, full_max);
+    // Clamp interpolation to the stored lattice at partial image edges.
+    vec2 fraction = saturate(vec2(texel - lower_pixel) / vec2(max(upper_pixel - lower_pixel, 1)));
+    vec2 fetched_history[4];
+    vec2 fetched_normal[4];
+    for (int i = 0; i < 4; ++i) {
+        ivec2 sample_texel = min(base_texel + ivec2(i & 1, i >> 1), half_size - 1);
+        ivec2 sample_pixel = min(sample_texel * 2, full_max);
+        fetched_history[i] = texelFetch(colortex7, sample_texel, 0).rg;
+        fetched_normal[i] = texelFetch(colortex4, sample_pixel, 0).xy;
+    }
+    vec3 normal_world = DecodeOctahedralNormal(normal_oct);
+    vec3 normal_view = mat3(gbufferModelView) * normal_world;
+    float receiver_depth_m = LinearDepthFromScreenDepth(scene_depth);
+    vec2 plane_xy = normal_view.xy * vec2(
+        gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
+    vec2 receiver_ndc = (vec2(texel) + 0.5) * u_render_pixel_size * 2.0 - 1.0;
+#ifdef TAA
+    receiver_ndc -= u_taa_offset;
+#endif
+    float receiver_ray_plane = dot(plane_xy, receiver_ndc) - normal_view.z;
+    vec2 plane_pixel_step = plane_xy * (2.0 * u_render_pixel_size);
+    // Compare displacement off the receiver ray plane: grazing neighbors share
+    // the surface but differ in view depth.
+    float inv_depth_window = 1.0 / (0.02 + receiver_depth_m * 0.01);
+    float ao_sum = 0.0;
+    float weight_sum = 0.0;
+    for (int y = 0; y < 2; ++y) {
+        for (int x = 0; x < 2; ++x) {
+            vec2 weights = mix(vec2(1.0) - fraction, fraction, bvec2(x != 0, y != 0));
+            float weight = weights.x * weights.y;
+            vec2 history = fetched_history[y * 2 + x];
+            float sample_depth_m = AOHistoryViewDepth(history.g);
+            ivec2 sample_pixel = min(min(base_texel + ivec2(x, y), half_size - 1) * 2, full_max);
+            float plane_distance = abs((sample_depth_m - receiver_depth_m) * receiver_ray_plane
+                + sample_depth_m * dot(plane_pixel_step, vec2(sample_pixel - texel)));
+            float depth_weight = saturate(1.0 - plane_distance * inv_depth_window);
+            vec3 sample_normal = DecodeOctahedralNormal(fetched_normal[y * 2 + x]);
+            float normal_weight = saturate((dot(normal_world, sample_normal) - 0.85) * (1.0 / 0.15));
+            weight *= depth_weight * normal_weight * float(AOHistoryAge(history.r) > 0.0);
+            ao_sum += DecodeAOHistory(history.r) * weight;
+            weight_sum += weight;
+        }
+    }
+    return weight_sum > 1.0e-5 ? ao_sum / weight_sum : 1.0;
+}
+#endif
+
+// Shared by standalone AO and RSM; RSM filters AO-weighted irradiance, not AO
+// separately.
+vec3 ApplySurfaceAO(float screen_ao, vec3 albedo) {
+    screen_ao = saturate(screen_ao);
+    if (GTAO_STRENGTH != 1.0) screen_ao = pow(screen_ao, GTAO_STRENGTH);
+#ifdef GTAO_MULTIBOUNCE
+    // Jimenez et al. 2016, albedo-dependent multiple-bounce AO.
+    vec3 a = 2.0404 * albedo - 0.3324;
+    vec3 b = -4.7951 * albedo + 0.6417;
+    vec3 c = 2.7552 * albedo + 0.6903;
+    return max(vec3(screen_ao), ((screen_ao * a + b) * screen_ao + c) * screen_ao);
+#endif
+    return vec3(screen_ao);
+}
+
+// One surface AO for every indirect term: reconstructed GTAO when active,
+// vanilla vertex AO otherwise. GI replaces only its own ambient term's
+// visibility; the fallback ambient and torch light keep this AO.
+vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, vec2 normal_oct,
+        vec3 albedo, float vertex_ao, bool is_hand) {
+    if (is_hand) return vec3(1.0);
+#if defined(GTAO)
+    return ApplySurfaceAO(ReconstructAO(texel, scene_depth, normal_oct), albedo);
+#else
+    return vec3(vertex_ao);
+#endif
+}
+
 #include "/lib/lighting/brdf.glsl"
 #include "/lib/lighting/held_item_light.glsl"
 #include "/lib/lighting/specular_material_factor.glsl"

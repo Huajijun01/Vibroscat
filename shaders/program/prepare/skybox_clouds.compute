@@ -13,8 +13,8 @@
 #include "/lib/atmosphere/end_sky.glsl"
 #endif
 // Reduced march budget: the skybox only feeds the SH probe and reflection fallbacks.
-#define CLOUD_SKYBOX_VIEW_STEPS 24
-#define CLOUD_SKYBOX_MIN_STEPS 12
+#define CLOUD_SKYBOX_VIEW_STEPS 14
+#define CLOUD_SKYBOX_MIN_STEPS 8
 #define CLOUD_SKYBOX_LIGHT_STEPS 2
 #undef CLOUD_VIEW_MAX_STEPS
 #define CLOUD_VIEW_MAX_STEPS CLOUD_SKYBOX_VIEW_STEPS

@@ -5,6 +5,10 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 
+// Longest chord through the shell: the horizontal ray from the surface.
+const float CLOUD_HORIZON_CHORD_KM = sqrt(CLOUD_TOP_ALTITUDE * (2.0 * ATM_PLANET_R + CLOUD_TOP_ALTITUDE))
+    - sqrt(CLOUD_BASE_ALTITUDE * (2.0 * ATM_PLANET_R + CLOUD_BASE_ALTITUDE));
+
 bool CloudShellInterval(vec3 origin_km, vec3 direction_world, out float march_start_km, out float march_end_km
 ) {
     float inner_radius = ATM_PLANET_R + CLOUD_BASE_ALTITUDE;
@@ -79,11 +83,11 @@ float CloudDistanceToShellExit(vec3 position_km, vec3 direction_world) {
     return distance_to_exit;
 }
 
-// View steps ramp with the fraction of the chord beyond one layer thickness,
-// from the smaller slider at that minimum path toward the larger one at the horizon.
+// View steps interpolate linearly in chord from the smaller slider at one layer
+// thickness to the larger one at the horizon chord.
 int CloudStepCountForChord(float chord_km) {
     float thickness_km = CLOUD_TOP_ALTITUDE - CLOUD_BASE_ALTITUDE;
-    float ramp = saturate(1.0 - thickness_km / chord_km);
+    float ramp = saturate((chord_km - thickness_km) / (CLOUD_HORIZON_CHORD_KM - thickness_km));
     int low = min(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS);
     int high = max(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS);
     return low + int(ramp * float(high - low) + 0.5);

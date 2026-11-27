@@ -10,7 +10,7 @@
 //                                Rec.2020) to the non-selected side (sky discards);
 //                                the pass flip promotes it; deferred5 writes
 //                                completed scene Rec.2020 color; with CAS,
-//                                composite21 writes the tonemapped display-linear
+//                                composite22 writes the tonemapped display-linear
 //                                Rec.709 color
 //   colortex1   RGBA8            GBuffer: albedo sRGB / materialID
 //   colortex2   RGBA8            Translucent water perturbation XY as
@@ -50,7 +50,7 @@
 //                                1. composite1 refracts, fogs and composites translucency;
 //                                   composite2 still reads A for underwater sky fog coverage
 //                                2. optional DOF (scene-basis HDR RGB, 1/z; hand=-1)
-//                                3. bloom pyramid workspace (scene-basis RGB)
+//                                3. bloom pyramid workspace, then the half-resolution B-spline combine into mip 1 (scene-basis RGB)
 //
 // TAAU uses a cropped lower-left scene rectangle through composite3, then
 // composite4 restores display-sized colortex0/5.

@@ -3,6 +3,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/color/dither.glsl"
+#include "/lib/post/bloom.glsl"
 #include "/lib/post/display_tonemap.glsl"
 
 const float COLOR_JITTER_SEED = 97.0;
@@ -11,7 +12,11 @@ layout(location = 0) out vec4 out_color;
 
 void main() {
     vec2 uv = gl_FragCoord.xy * u_view_pixel_size;
-    vec3 ldr = ApplyDisplayTonemap(uv);
+    vec3 hdr = SampleSceneColor(uv);
+#ifdef BLOOM
+    hdr = ApplyBloom(uv, hdr);
+#endif
+    vec3 ldr = ApplyDisplayTonemap(hdr);
 #ifdef COLOR_DITHER
     vec3 jittered_ldr = JitterR11G11B10F(ldr, gl_FragCoord.xy, COLOR_JITTER_SEED);
 #else

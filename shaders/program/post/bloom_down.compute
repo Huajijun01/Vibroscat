@@ -8,7 +8,6 @@ layout(local_size_x = 16, local_size_y = 16) in;
 layout(rgba16f) uniform image2D colorimg12;
 
 void main() {
-#ifdef BLOOM
     ivec2 full_size = imageSize(colorimg12);
     ivec2 src_origin = GetBloomMipOrigin(full_size, BLOOM_SRC_MIP);
     ivec2 src_size = GetBloomMipSize(full_size, BLOOM_SRC_MIP);
@@ -35,5 +34,4 @@ void main() {
         imageStore(colorimg12, dst_origin + dst_coord,
                    vec4(FilterBloomDownTile(ivec2(gl_LocalInvocationID.xy)), 0.0));
     }
-#endif
 }

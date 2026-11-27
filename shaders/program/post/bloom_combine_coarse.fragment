@@ -1,0 +1,51 @@
+/* RENDERTARGETS: 12 */
+
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/post/bloom.glsl"
+#include "/lib/post/bloom_combine.glsl"
+#include "/lib/post/bloom_down_merge.glsl"
+
+layout(location = 0) out vec4 out_color;
+
+void main() {
+    ivec2 atlas_size = ivec2(u_screen_res);
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    ivec2 origin;
+    ivec2 size;
+
+    origin = GetBloomMipOrigin(atlas_size, 1);
+    size = GetBloomMipSize(atlas_size, 1);
+    if (BloomMergeTileContains(pixel, origin, size)) {
+        out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
+        return;
+    }
+    origin = GetBloomMipOrigin(atlas_size, 2);
+    size = GetBloomMipSize(atlas_size, 2);
+    if (BloomMergeTileContains(pixel, origin, size)) {
+        out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
+        return;
+    }
+    origin = GetBloomMipOrigin(atlas_size, 3);
+    size = GetBloomMipSize(atlas_size, 3);
+    if (BloomMergeTileContains(pixel, origin, size)) {
+        out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
+        return;
+    }
+
+    origin = GetBloomMipOrigin(atlas_size, 4);
+    size = GetBloomMipSize(atlas_size, 4);
+    if (BloomMergeTileContains(pixel, origin, size)) {
+        // The mip-4 texel grid represents the screen at 1/16 resolution; the
+        // stored average keeps four bands at weight 1 for the final combine.
+        vec2 uv = (vec2(pixel - origin) + 0.5) * 16.0 * u_view_pixel_size;
+        vec3 bloom = texelFetch(colortex12, pixel, 0).rgb;
+        bloom += SampleBloomBspline(atlas_size, uv, 5);
+        bloom += SampleBloomBspline(atlas_size, uv, 6);
+        bloom += SampleBloomBspline(atlas_size, uv, 7);
+        out_color = vec4(bloom * 0.25, 0.0);
+        return;
+    }
+
+    discard;
+}

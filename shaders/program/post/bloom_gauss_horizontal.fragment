@@ -26,23 +26,17 @@ void main() {
         out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
         return;
     }
-    origin = GetBloomMipOrigin(full_size, 3);
-    size = GetBloomMipSize(full_size, 3);
-    if (BloomMergeTileContains(pixel, origin, size)) {
-        out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
-        return;
-    }
 
-    ivec2 src_origin = GetBloomMipOrigin(full_size, 3);
-    ivec2 src_size = GetBloomMipSize(full_size, 3);
+    ivec2 src_origin = GetBloomMipOrigin(full_size, 2);
+    ivec2 src_size = GetBloomMipSize(full_size, 2);
     vec2 src_min = vec2(src_origin) + 0.5;
     vec2 src_max = vec2(src_origin + src_size) - 0.5;
 
     // Each prototype axis uses sigma = 0.75 * S truncated at 1.5 * S, where S is
-    // the target decimation of mip 3; adjacent Gaussian taps fold into one fetch.
+    // the target decimation of mip 2; adjacent Gaussian taps fold into one fetch.
 
-    origin = GetBloomPrototypeOrigin(full_size, 4);
-    size = GetBloomPrototypeSize(full_size, 4);
+    origin = GetBloomPrototypeOrigin(full_size, 3);
+    size = GetBloomPrototypeSize(full_size, 3);
     if (BloomMergeTileContains(pixel, origin, size)) {
         ivec2 local = pixel - origin;
         float row = float(src_origin.y + local.y) + 0.5;
@@ -61,8 +55,8 @@ void main() {
         return;
     }
 
-    origin = GetBloomPrototypeOrigin(full_size, 5);
-    size = GetBloomPrototypeSize(full_size, 5);
+    origin = GetBloomPrototypeOrigin(full_size, 4);
+    size = GetBloomPrototypeSize(full_size, 4);
     if (BloomMergeTileContains(pixel, origin, size)) {
         ivec2 local = pixel - origin;
         float row = float(src_origin.y + local.y) + 0.5;
@@ -81,8 +75,8 @@ void main() {
         return;
     }
 
-    origin = GetBloomPrototypeOrigin(full_size, 6);
-    size = GetBloomPrototypeSize(full_size, 6);
+    origin = GetBloomPrototypeOrigin(full_size, 5);
+    size = GetBloomPrototypeSize(full_size, 5);
     if (BloomMergeTileContains(pixel, origin, size)) {
         ivec2 local = pixel - origin;
         float row = float(src_origin.y + local.y) + 0.5;
@@ -101,8 +95,8 @@ void main() {
         return;
     }
 
-    origin = GetBloomPrototypeOrigin(full_size, 7);
-    size = GetBloomPrototypeSize(full_size, 7);
+    origin = GetBloomPrototypeOrigin(full_size, 6);
+    size = GetBloomPrototypeSize(full_size, 6);
     if (BloomMergeTileContains(pixel, origin, size)) {
         ivec2 local = pixel - origin;
         float row = float(src_origin.y + local.y) + 0.5;
@@ -113,6 +107,26 @@ void main() {
             float offset;
             float weight;
             BloomGaussPair(-23.5 + 2.0 * float(i), 144.0, offset, weight);
+            weight_sum += weight;
+            float x = clamp(center_x + offset, src_min.x, src_max.x);
+            sum += LoadBloomGaussTap(full_size, vec2(x, row)) * weight;
+        }
+        out_color = vec4(sum / weight_sum, 0.0);
+        return;
+    }
+
+    origin = GetBloomPrototypeOrigin(full_size, 7);
+    size = GetBloomPrototypeSize(full_size, 7);
+    if (BloomMergeTileContains(pixel, origin, size)) {
+        ivec2 local = pixel - origin;
+        float row = float(src_origin.y + local.y) + 0.5;
+        float center_x = float(src_origin.x + 32 * local.x) + 16.0;
+        vec3 sum = vec3(0.0);
+        float weight_sum = 0.0;
+        for (int i = 0; i < 48; ++i) {
+            float offset;
+            float weight;
+            BloomGaussPair(-47.5 + 2.0 * float(i), 576.0, offset, weight);
             weight_sum += weight;
             float x = clamp(center_x + offset, src_min.x, src_max.x);
             sum += LoadBloomGaussTap(full_size, vec2(x, row)) * weight;

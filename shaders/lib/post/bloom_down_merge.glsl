@@ -4,22 +4,24 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/post/bloom.glsl"
 
-// Horizontal prototypes for mips 4..7: target width x mip-3 height, packed in
-// the free atlas band between mip 2 above and the mip 3..7 row below.
+// Horizontal prototypes for mips 3..7: target width x mip-2 height, packed in
+// the free atlas region below mip 2 and right of the mip-1 tile.
 ivec2 GetBloomPrototypeOrigin(ivec2 full_size, int mip) {
     ivec2 origin = ivec2(GetBloomMipSize(full_size, 1).x, GetBloomMipSize(full_size, 2).y);
     switch (mip) {
-        case 4: return origin;
-        case 5: return origin + ivec2(GetBloomMipSize(full_size, 4).x, 0);
-        case 6: return origin + ivec2(GetBloomMipSize(full_size, 4).x + GetBloomMipSize(full_size, 5).x, 0);
-        case 7: return origin + ivec2(GetBloomMipSize(full_size, 4).x + GetBloomMipSize(full_size, 5).x
-                                    + GetBloomMipSize(full_size, 6).x, 0);
+        case 3: return origin;
+        case 4: return origin + ivec2(GetBloomMipSize(full_size, 3).x, 0);
+        case 5: return origin + ivec2(GetBloomMipSize(full_size, 3).x + GetBloomMipSize(full_size, 4).x, 0);
+        case 6: return origin + ivec2(GetBloomMipSize(full_size, 3).x + GetBloomMipSize(full_size, 4).x
+                                    + GetBloomMipSize(full_size, 5).x, 0);
+        case 7: return origin + ivec2(GetBloomMipSize(full_size, 3).x + GetBloomMipSize(full_size, 4).x
+                                    + GetBloomMipSize(full_size, 5).x + GetBloomMipSize(full_size, 6).x, 0);
     }
     return origin;
 }
 
 ivec2 GetBloomPrototypeSize(ivec2 full_size, int mip) {
-    return ivec2(GetBloomMipSize(full_size, mip).x, GetBloomMipSize(full_size, 3).y);
+    return ivec2(GetBloomMipSize(full_size, mip).x, GetBloomMipSize(full_size, 2).y);
 }
 
 // Raster bounds of the finished tiles and the prototype band. One merged pass
@@ -34,11 +36,12 @@ void GetBloomMergeBounds(ivec2 full_size, out ivec2 min_texel, out ivec2 max_tex
         max_texel = max(max_texel, origin + size);
     }
 
-    ivec2 proto_origin = GetBloomPrototypeOrigin(full_size, 4);
+    ivec2 proto_origin = GetBloomPrototypeOrigin(full_size, 3);
     ivec2 proto_end = proto_origin + ivec2(
-        GetBloomMipSize(full_size, 4).x + GetBloomMipSize(full_size, 5).x
-        + GetBloomMipSize(full_size, 6).x + GetBloomMipSize(full_size, 7).x,
-        GetBloomMipSize(full_size, 3).y);
+        GetBloomMipSize(full_size, 3).x + GetBloomMipSize(full_size, 4).x
+        + GetBloomMipSize(full_size, 5).x + GetBloomMipSize(full_size, 6).x
+        + GetBloomMipSize(full_size, 7).x,
+        GetBloomMipSize(full_size, 2).y);
     min_texel = min(min_texel, proto_origin);
     max_texel = max(max_texel, proto_end);
 }

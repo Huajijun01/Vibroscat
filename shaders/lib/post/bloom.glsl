@@ -25,6 +25,18 @@ ivec2 GetBloomMipOrigin(ivec2 full_size, int mip) {
     return ivec2(0);
 }
 
+// Horizontal blur strips sit below the standard mip 3-7 row and use mip 2's
+// height. Their x offsets are the cumulative widths of mip 3..(mip-1).
+ivec2 GetBloomHorizontalOrigin(ivec2 full_size, int mip) {
+    ivec2 mip3_origin = GetBloomMipOrigin(full_size, 3);
+    ivec2 mip3_size = GetBloomMipSize(full_size, 3);
+    int offset_x = 0;
+    for (int current = 3; current < mip; ++current) {
+        offset_x += GetBloomMipSize(full_size, current).x;
+    }
+    return ivec2(offset_x, mip3_origin.y + mip3_size.y);
+}
+
 // Adds the reconstructed bloom tile to a scene-linear colour. The tile is the
 // half-resolution mip-1 band; its texel centres are clamped so neighbouring
 // atlas tiles cannot bleed in.

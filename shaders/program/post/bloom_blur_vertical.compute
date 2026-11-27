@@ -1,0 +1,115 @@
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/post/bloom.glsl"
+
+layout(local_size_x = 128, local_size_y = 1) in;
+layout(rgba16f) uniform image2D colorimg12;
+
+// Mip 7 uses d=32 and radius 52, so one halo is 53 texels.
+const int BLOOM_BLUR_SEGMENT = 256;
+const int BLOOM_BLUR_HALO = 53;
+const int BLOOM_BLUR_STRIP = 362;
+const int BLOOM_WEIGHT_COUNT = 105;
+
+shared uvec2 bloom_column[BLOOM_BLUR_STRIP];
+shared float bloom_weights[BLOOM_WEIGHT_COUNT];
+shared vec4 bloom_partial[128];
+
+vec3 LoadBloomColumn(int index) {
+    uvec2 packed_value = bloom_column[index];
+    return vec3(unpackHalf2x16(packed_value.x), unpackHalf2x16(packed_value.y).x);
+}
+
+void StoreBloomColumn(int index, vec3 value) {
+    bloom_column[index] = uvec2(packHalf2x16(value.rg), packHalf2x16(vec2(value.b, 0.0)));
+}
+
+int BloomBlurRadius(int d) {
+    return int(ceil(1.6 * float(d)));
+}
+
+void main() {
+    ivec2 full_size = imageSize(colorimg12);
+    ivec2 mip2_size = GetBloomMipSize(full_size, 2);
+    int segments = (mip2_size.y + BLOOM_BLUR_SEGMENT - 1) / BLOOM_BLUR_SEGMENT;
+    uint flat_group = gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x;
+    int remaining = int(flat_group);
+    int level = -1;
+    int column = 0;
+    int segment = 0;
+    for (int candidate = 0; candidate < 5; ++candidate) {
+        int columns = GetBloomMipSize(full_size, candidate + 3).x;
+        int count = columns * segments;
+        if (remaining < count) {
+            level = candidate;
+            column = remaining % columns;
+            segment = remaining / columns;
+            break;
+        }
+        remaining -= count;
+    }
+    if (level < 0) {
+        return;
+    }
+
+    int mip = level + 3;
+    int d = 1 << (level + 1);
+    int radius = BloomBlurRadius(d);
+    float sigma = 0.8 * float(d);
+    ivec2 mip_size = GetBloomMipSize(full_size, mip);
+    int segment_start = segment * BLOOM_BLUR_SEGMENT;
+    int start_y = max(0, (2 * segment_start + d) / (2 * d));
+    int end_y = min(mip_size.y, (2 * segment_start + 2 * BLOOM_BLUR_SEGMENT + d) / (2 * d));
+    if (start_y >= end_y) {
+        return;
+    }
+    ivec2 strip_origin = GetBloomHorizontalOrigin(full_size, mip);
+    int source_start = segment_start - BLOOM_BLUR_HALO;
+
+    for (int index = int(gl_LocalInvocationID.x); index < BLOOM_BLUR_STRIP; index += 128) {
+        int source_y = clamp(source_start + index, 0, mip2_size.y - 1);
+        StoreBloomColumn(index, texelFetch(colortex12, strip_origin + ivec2(column, source_y), 0).rgb);
+    }
+    for (int index = int(gl_LocalInvocationID.x); index < 2 * radius + 1; index += 128) {
+        float distance = float(index - radius) - 0.5;
+        bloom_weights[index] = exp(-0.5 * (distance / sigma) * (distance / sigma));
+    }
+    barrier();
+
+    int local_id = int(gl_LocalInvocationID.x);
+    int outputs = 128 >> level;
+    int lanes = 128 / outputs;
+    int group = local_id / lanes;
+    int lane = local_id % lanes;
+    bool output_active = group < (end_y - start_y);
+
+    vec3 sum = vec3(0.0);
+    float weight_sum = 0.0;
+    if (output_active) {
+        int y = start_y + group;
+        int base = y * d + d / 2 - 1;
+        for (int tap = -radius + lane; tap <= radius; tap += lanes) {
+            int source_y = base + tap;
+            int strip_index = source_y - source_start;
+            if (source_y < 0 || source_y >= mip2_size.y
+                    || strip_index < 0 || strip_index >= BLOOM_BLUR_STRIP) {
+                continue;
+            }
+            float weight = bloom_weights[tap + radius];
+            sum += LoadBloomColumn(strip_index) * weight;
+            weight_sum += weight;
+        }
+    }
+    bloom_partial[local_id] = vec4(sum, weight_sum);
+    barrier();
+
+    if (lane == 0 && output_active) {
+        vec4 total = vec4(0.0);
+        for (int slot = 0; slot < lanes; ++slot) {
+            total += bloom_partial[group * lanes + slot];
+        }
+        vec3 value = total.rgb / total.a;
+        imageStore(colorimg12, GetBloomMipOrigin(full_size, mip)
+                              + ivec2(column, start_y + group), vec4(value, 0.0));
+    }
+}

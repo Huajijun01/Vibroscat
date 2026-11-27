@@ -1,0 +1,40 @@
+/* RENDERTARGETS: 12 */
+
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/post/bloom.glsl"
+
+layout(location = 0) out vec4 out_color;
+
+vec3 SampleBloomExtract(ivec2 source_texel, ivec2 full_size) {
+    vec2 uv = clamp(vec2(source_texel), vec2(0.5), vec2(full_size) - 0.5) / vec2(full_size);
+#ifdef MOTION_BLUR
+    return max(textureLod(colortex0, uv, 0.0).rgb, vec3(0.0));
+#else
+    return max(textureLod(colortex5, uv, 0.0).rgb, vec3(0.0));
+#endif
+}
+
+void main() {
+    ivec2 full_size = ivec2(u_screen_res);
+    ivec2 destination = ivec2(gl_FragCoord.xy);
+    ivec2 local = destination % 16;
+    ivec2 group_base = (destination / 16) * 32;
+    ivec2 center = ivec2(local.x, local.y * 2);
+
+    vec3 result = vec3(0.0);
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 1) + 0, center.y + 2) - 1, full_size) * 0.125;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 0) + 1, center.y + 1) - 1, full_size) * 0.125;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 1) + 1, center.y + 1) - 1, full_size) * 0.125;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 0) + 1, center.y + 3) - 1, full_size) * 0.125;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 1) + 1, center.y + 3) - 1, full_size) * 0.125;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 1) + 0, center.y + 0) - 1, full_size) * 0.0625;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 0) + 0, center.y + 2) - 1, full_size) * 0.0625;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 2) + 0, center.y + 2) - 1, full_size) * 0.0625;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 1) + 0, center.y + 4) - 1, full_size) * 0.0625;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 0) + 0, center.y + 0) - 1, full_size) * 0.03125;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 2) + 0, center.y + 0) - 1, full_size) * 0.03125;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 0) + 0, center.y + 4) - 1, full_size) * 0.03125;
+    result += SampleBloomExtract(group_base + ivec2(2 * (center.x + 2) + 0, center.y + 4) - 1, full_size) * 0.03125;
+    out_color = vec4(result, 0.0);
+}

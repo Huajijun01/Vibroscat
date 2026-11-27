@@ -50,7 +50,7 @@
 //                                1. composite1 refracts, fogs and composites translucency;
 //                                   composite2 still reads A for underwater sky fog coverage
 //                                2. optional DOF (scene-basis HDR RGB, 1/z; hand=-1)
-//                                3. bloom pyramid workspace, then the half-resolution B-spline combine into mip 1 (scene-basis RGB)
+//                                3. bloom pyramid workspace: mip 3-7 horizontal strips below the mip row, then the half-resolution B-spline combine into mip 1 (scene-basis RGB)
 //
 // TAAU uses a cropped lower-left scene rectangle through composite3, then
 // composite4 restores display-sized colortex0/5.

@@ -17,19 +17,19 @@ void main() {
     origin = GetBloomMipOrigin(full_size, 1);
     size = GetBloomMipSize(full_size, 1);
     if (BloomMergeTileContains(pixel, origin, size)) {
-        out_color = vec4(CopyBloomMipTexel(full_size, pixel), 0.0);
+        out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
         return;
     }
     origin = GetBloomMipOrigin(full_size, 2);
     size = GetBloomMipSize(full_size, 2);
     if (BloomMergeTileContains(pixel, origin, size)) {
-        out_color = vec4(CopyBloomMipTexel(full_size, pixel), 0.0);
+        out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
         return;
     }
     origin = GetBloomMipOrigin(full_size, 3);
     size = GetBloomMipSize(full_size, 3);
     if (BloomMergeTileContains(pixel, origin, size)) {
-        out_color = vec4(CopyBloomMipTexel(full_size, pixel), 0.0);
+        out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
         return;
     }
 
@@ -54,7 +54,8 @@ void main() {
             float weight;
             BloomGaussPair(-2.5 + 2.0 * float(i), 2.25, offset, weight);
             weight_sum += weight;
-            sum += LoadBloomGaussTap(full_size, src_min, src_max, vec2(center_x + offset, row)) * weight;
+            float x = clamp(center_x + offset, src_min.x, src_max.x);
+            sum += LoadBloomGaussTap(full_size, vec2(x, row)) * weight;
         }
         out_color = vec4(sum / weight_sum, 0.0);
         return;
@@ -73,7 +74,8 @@ void main() {
             float weight;
             BloomGaussPair(-5.5 + 2.0 * float(i), 9.0, offset, weight);
             weight_sum += weight;
-            sum += LoadBloomGaussTap(full_size, src_min, src_max, vec2(center_x + offset, row)) * weight;
+            float x = clamp(center_x + offset, src_min.x, src_max.x);
+            sum += LoadBloomGaussTap(full_size, vec2(x, row)) * weight;
         }
         out_color = vec4(sum / weight_sum, 0.0);
         return;
@@ -92,7 +94,8 @@ void main() {
             float weight;
             BloomGaussPair(-11.5 + 2.0 * float(i), 36.0, offset, weight);
             weight_sum += weight;
-            sum += LoadBloomGaussTap(full_size, src_min, src_max, vec2(center_x + offset, row)) * weight;
+            float x = clamp(center_x + offset, src_min.x, src_max.x);
+            sum += LoadBloomGaussTap(full_size, vec2(x, row)) * weight;
         }
         out_color = vec4(sum / weight_sum, 0.0);
         return;
@@ -111,7 +114,8 @@ void main() {
             float weight;
             BloomGaussPair(-23.5 + 2.0 * float(i), 144.0, offset, weight);
             weight_sum += weight;
-            sum += LoadBloomGaussTap(full_size, src_min, src_max, vec2(center_x + offset, row)) * weight;
+            float x = clamp(center_x + offset, src_min.x, src_max.x);
+            sum += LoadBloomGaussTap(full_size, vec2(x, row)) * weight;
         }
         out_color = vec4(sum / weight_sum, 0.0);
         return;

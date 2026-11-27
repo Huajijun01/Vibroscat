@@ -47,15 +47,15 @@ bool BloomMergeTileContains(ivec2 pixel, ivec2 origin, ivec2 size) {
     return all(greaterThanEqual(pixel, origin)) && all(lessThan(pixel, origin + size));
 }
 
-vec3 CopyBloomMipTexel(ivec2 full_size, ivec2 texel) {
-    vec2 uv = (vec2(texel) + 0.5) / vec2(full_size);
-    return textureLod(colortex12, uv, 0.0).rgb;
+vec3 CopyBloomMipTexel(ivec2 texel) {
+    return texelFetch(colortex12, texel, 0).rgb;
 }
 
+// Bloom mips are convex combinations of the non-negative extract, so taps need
+// no value clamp; the coordinate clamp keeps the bilinear footprint in-tile.
 vec3 LoadBloomDownTap(ivec2 full_size, vec2 src_min, vec2 src_max, ivec2 texel) {
     vec2 index = clamp(vec2(texel), src_min, src_max);
-    vec3 value = textureLod(colortex12, index / vec2(full_size), 0.0).rgb;
-    return max(value, vec3(0.0));
+    return textureLod(colortex12, index / vec2(full_size), 0.0).rgb;
 }
 
 vec3 SampleBloomDown13(ivec2 full_size, ivec2 src_origin, ivec2 src_size, ivec2 dst_texel) {

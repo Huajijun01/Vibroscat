@@ -16,14 +16,14 @@ void main() {
     origin = GetBloomMipOrigin(full_size, 1);
     size = GetBloomMipSize(full_size, 1);
     if (BloomMergeTileContains(pixel, origin, size)) {
-        out_color = vec4(CopyBloomMipTexel(full_size, pixel), 0.0);
+        out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
         return;
     }
 #if BLOOM_SRC_MIP >= 2
     origin = GetBloomMipOrigin(full_size, 2);
     size = GetBloomMipSize(full_size, 2);
     if (BloomMergeTileContains(pixel, origin, size)) {
-        out_color = vec4(CopyBloomMipTexel(full_size, pixel), 0.0);
+        out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
         return;
     }
 #endif

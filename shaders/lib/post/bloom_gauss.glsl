@@ -3,12 +3,10 @@
 
 #include "/lib/contract/uniforms.glsl"
 
-// Clamping the fetch coordinate to the edge texel centers keeps the bilinear
-// footprint inside the source tile.
-vec3 LoadBloomGaussTap(ivec2 full_size, vec2 src_min, vec2 src_max, vec2 coord) {
-    vec2 clamped = clamp(coord, src_min, src_max);
-    vec3 value = textureLod(colortex12, clamped / vec2(full_size), 0.0).rgb;
-    return max(value, vec3(0.0));
+// The caller clamps the varying coordinate to the tile; the fixed axis always
+// lands on a tile texel centre.
+vec3 LoadBloomGaussTap(ivec2 full_size, vec2 coord) {
+    return textureLod(colortex12, coord / vec2(full_size), 0.0).rgb;
 }
 
 // One bilinear fetch carries the adjacent Gaussian taps t and t + 1: the pair

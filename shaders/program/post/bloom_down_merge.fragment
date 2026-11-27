@@ -1,0 +1,41 @@
+/* RENDERTARGETS: 12 */
+
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/post/bloom.glsl"
+#include "/lib/post/bloom_down_merge.glsl"
+
+layout(location = 0) out vec4 out_color;
+
+void main() {
+    ivec2 full_size = ivec2(u_screen_res);
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    ivec2 origin;
+    ivec2 size;
+
+    origin = GetBloomMipOrigin(full_size, 1);
+    size = GetBloomMipSize(full_size, 1);
+    if (BloomMergeTileContains(pixel, origin, size)) {
+        out_color = vec4(CopyBloomMipTexel(full_size, pixel), 0.0);
+        return;
+    }
+#if BLOOM_SRC_MIP >= 2
+    origin = GetBloomMipOrigin(full_size, 2);
+    size = GetBloomMipSize(full_size, 2);
+    if (BloomMergeTileContains(pixel, origin, size)) {
+        out_color = vec4(CopyBloomMipTexel(full_size, pixel), 0.0);
+        return;
+    }
+#endif
+
+    ivec2 src_origin = GetBloomMipOrigin(full_size, BLOOM_SRC_MIP);
+    ivec2 src_size = GetBloomMipSize(full_size, BLOOM_SRC_MIP);
+    origin = GetBloomMipOrigin(full_size, BLOOM_SRC_MIP + 1);
+    size = GetBloomMipSize(full_size, BLOOM_SRC_MIP + 1);
+    if (BloomMergeTileContains(pixel, origin, size)) {
+        out_color = vec4(SampleBloomDown13(full_size, src_origin, src_size, pixel - origin), 0.0);
+        return;
+    }
+
+    discard;
+}

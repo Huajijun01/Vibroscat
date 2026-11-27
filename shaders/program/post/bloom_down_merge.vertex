@@ -1,0 +1,14 @@
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/post/bloom_down_merge.glsl"
+
+void main() {
+    ivec2 full_size = ivec2(u_screen_res);
+    ivec2 min_texel;
+    ivec2 max_texel;
+    GetBloomMergeBounds(full_size, min_texel, max_texel);
+
+    vec2 ndc_min = vec2(min_texel) / vec2(full_size) * 2.0 - 1.0;
+    vec2 ndc_max = vec2(max_texel) / vec2(full_size) * 2.0 - 1.0;
+    gl_Position = vec4(mix(ndc_min, ndc_max, gl_Vertex.xy), 0.0, 1.0);
+}

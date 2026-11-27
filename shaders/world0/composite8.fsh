@@ -1,3 +1,3 @@
 #version 430 compatibility
 #define WORLD_OVERWORLD
-#include "/program/post/exposure.compute"
+#include "/program/post/bloom_extract.fragment"

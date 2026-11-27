@@ -1,0 +1,30 @@
+/* RENDERTARGETS: 12 */
+
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/post/bloom.glsl"
+
+layout(location = 0) out vec4 out_color;
+
+void main() {
+    ivec2 full_size = ivec2(u_screen_res);
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    vec2 pixel_size = 1.0 / vec2(full_size);
+    vec2 src_min = vec2(0.5);
+    vec2 src_max = vec2(full_size) - 0.5;
+
+    // 3x3 box of 2x2 block centres: nine bilinear fetches cover the 6x6 source footprint.
+    vec3 sum = vec3(0.0);
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            vec2 sample_texel = vec2(pixel * 2 + ivec2(x * 2 + 1, y * 2 + 1));
+            vec2 sample_uv = clamp(sample_texel, src_min, src_max) * pixel_size;
+#ifdef MOTION_BLUR
+            sum += textureLod(colortex0, sample_uv, 0.0).rgb;
+#else
+            sum += textureLod(colortex5, sample_uv, 0.0).rgb;
+#endif
+        }
+    }
+    out_color = vec4(sum * (1.0 / 9.0), 0.0);
+}

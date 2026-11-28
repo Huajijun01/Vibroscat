@@ -94,6 +94,7 @@ const float CONTACT_SHADOW_REACH_MIN_METERS = 0.12;
 const float CONTACT_SHADOW_NORMAL_BIAS_SCALE = 0.75;
 // m/m slab growth: depth precision coarsens with distance.
 const float CONTACT_SHADOW_THICKNESS_GROWTH_PER_METER = 0.0125;
+// One jittered step and one depth sample; TAA averages the binary hit.
 float ContactShadowOcclusion(vec3 receiver_view, vec3 normal_view, float ndotl,
     float stbn_dither) {
     float receiver_distance = -receiver_view.z;
@@ -110,103 +111,28 @@ float ContactShadowOcclusion(vec3 receiver_view, vec3 normal_view, float ndotl,
         max(CONTACT_SHADOW_REACH_MIN_METERS,
             CONTACT_SHADOW_REACH_FRACTION * receiver_distance));
 
-    float step_count = float(CONTACT_SHADOW_STEPS);
-
-    float stride = 1.0;
-    float travelled = 0.0;
-    float total_travel = travelled + step_count + 0.15 * step_count * (step_count - 1.0);
-    float step_scale = march_distance / total_travel;
-    float visibility = 1.0;
-
-    // Projection is linear before the perspective divide: hoist the origin and
-    // stride projections, then reconstruct clip XY per sample with one divide.
-    vec4 clip_row_x = vec4(gbufferProjection[0][0], gbufferProjection[1][0],
-        gbufferProjection[2][0], gbufferProjection[3][0]);
-    vec4 clip_row_y = vec4(gbufferProjection[0][1], gbufferProjection[1][1],
-        gbufferProjection[2][1], gbufferProjection[3][1]);
-    vec3 ray_step = ViewLightDir() * step_scale;
-    vec2 clip_origin = vec2(dot(clip_row_x, vec4(ray_origin, 1.0)),
-        dot(clip_row_y, vec4(ray_origin, 1.0)));
-    vec2 clip_step = vec2(dot(clip_row_x, vec4(ray_step, 0.0)),
-        dot(clip_row_y, vec4(ray_step, 0.0)));
-    // Batched for independent depth reads; stride updates stay ordered to
-    // preserve sample positions.
-    for (int i = 0; i < CONTACT_SHADOW_STEPS; i += 4) {
-        vec4 sample_t;
-        sample_t.x = travelled + stbn_dither * stride;
-        travelled += stride;
-        stride += 0.3;
-        sample_t.y = travelled + stbn_dither * stride;
-        travelled += stride;
-        stride += 0.3;
-        sample_t.z = travelled + stbn_dither * stride;
-        travelled += stride;
-        stride += 0.3;
-        sample_t.w = travelled + stbn_dither * stride;
-        travelled += stride;
-        stride += 0.3;
-        vec4 ray_depth = -(ray_origin.z + ray_step.z * sample_t);
-        vec4 clip_w = max(ray_depth, vec4(0.05));
-        vec4 sample_u = (clip_origin.x + clip_step.x * sample_t)
-            / clip_w * 0.5 + 0.5;
-        vec4 sample_v = (clip_origin.y + clip_step.y * sample_t)
-            / clip_w * 0.5 + 0.5;
-        vec4 edge_distance = min(min(sample_u, 1.0 - sample_u),
-            min(sample_v, 1.0 - sample_v));
-        bvec4 valid = bvec4(
-            i + 0 < CONTACT_SHADOW_STEPS && ray_depth.x >= 0.05 && edge_distance.x >= 0.0,
-            i + 1 < CONTACT_SHADOW_STEPS && ray_depth.y >= 0.05 && edge_distance.y >= 0.0,
-            i + 2 < CONTACT_SHADOW_STEPS && ray_depth.z >= 0.05 && edge_distance.z >= 0.0,
-            i + 3 < CONTACT_SHADOW_STEPS && ray_depth.w >= 0.05 && edge_distance.w >= 0.0
-        );
-        valid.y = valid.x && valid.y;
-        valid.z = valid.y && valid.z;
-        valid.w = valid.z && valid.w;
-        if (!valid.x) break;
-        // deferred1 precedes translucency: depthtex0 == depthtex1 for opaque/hand
-        // depth here, so reuse depthtex0 instead of a second depth texture.
-        vec2 sample_uv_0 = vec2(sample_u.x, sample_v.x);
-        vec2 sample_uv_1 = vec2(sample_u.y, sample_v.y);
-        vec2 sample_uv_2 = vec2(sample_u.z, sample_v.z);
-        vec2 sample_uv_3 = vec2(sample_u.w, sample_v.w);
-#if defined(TAAU_ACTIVE)
-        sample_uv_0 = SceneTextureUV(sample_uv_0);
-        sample_uv_1 = SceneTextureUV(sample_uv_1);
-        sample_uv_2 = SceneTextureUV(sample_uv_2);
-        sample_uv_3 = SceneTextureUV(sample_uv_3);
-#endif
-#if CONTACT_SHADOW_STEPS % 4 == 0
-        vec4 sample_z = vec4(
-            textureLod(depthtex0, sample_uv_0, 0.0).r,
-            textureLod(depthtex0, sample_uv_1, 0.0).r,
-            textureLod(depthtex0, sample_uv_2, 0.0).r,
-            textureLod(depthtex0, sample_uv_3, 0.0).r);
-#else
-        // The six-step option has only two samples in its final batch.
-        vec4 sample_z = vec4(
-            textureLod(depthtex0, sample_uv_0, 0.0).r,
-            textureLod(depthtex0, sample_uv_1, 0.0).r,
-            1.0, 1.0);
-        if (i + 2 < CONTACT_SHADOW_STEPS) {
-            sample_z.z = textureLod(depthtex0, sample_uv_2, 0.0).r;
-            sample_z.w = textureLod(depthtex0, sample_uv_3, 0.0).r;
-        }
-#endif
-        // The slab comparison is precision-sensitive; do not reassociate.
-        vec4 sample_linear = 1.0 / ((sample_z * 2.0 - 1.0) * gbufferProjectionInverse[2][3]
-            + gbufferProjectionInverse[3][3]);
-        vec4 gap = ray_depth - sample_linear;
-        bvec4 hit = bvec4(
-            valid.x && gap.x > minimum_gap && gap.x < thickness,
-            valid.y && gap.y > minimum_gap && gap.y < thickness,
-            valid.z && gap.z > minimum_gap && gap.z < thickness,
-            valid.w && gap.w > minimum_gap && gap.w < thickness
-        );
-        visibility *= (1.0 - float(hit.x)) * (1.0 - float(hit.y))
-            * (1.0 - float(hit.z)) * (1.0 - float(hit.w));
-        if (visibility < 0.015 || !valid.w) break;
+    // Quadratic placement keeps the sample dense near the receiver, where
+    // contact occlusion lives.
+    float sample_t = stbn_dither * stbn_dither * march_distance;
+    vec3 sample_pos = ray_origin + ViewLightDir() * sample_t;
+    float ray_depth = -sample_pos.z;
+    if (ray_depth < 0.05) return 1.0;
+    vec4 clip = gbufferProjection * vec4(sample_pos, 1.0);
+    vec2 sample_uv = clip.xy / clip.w * 0.5 + 0.5;
+    if (any(lessThan(sample_uv, vec2(0.0))) || any(greaterThan(sample_uv, vec2(1.0)))) {
+        return 1.0;
     }
-    return visibility;
+    // deferred1 precedes translucency: depthtex0 == depthtex1 for opaque/hand
+    // depth here, so reuse depthtex0 instead of a second depth texture.
+#if defined(TAAU_ACTIVE)
+    sample_uv = SceneTextureUV(sample_uv);
+#endif
+    float sample_z = textureLod(depthtex0, sample_uv, 0.0).r;
+    // The slab comparison is precision-sensitive; do not reassociate.
+    float sample_linear = 1.0 / ((sample_z * 2.0 - 1.0) * gbufferProjectionInverse[2][3]
+        + gbufferProjectionInverse[3][3]);
+    float gap = ray_depth - sample_linear;
+    return gap > minimum_gap && gap < thickness ? 0.0 : 1.0;
 }
 
 // Percentage-Closer Soft Shadows: R. Fernando, "Percentage-closer soft
@@ -261,11 +187,11 @@ float ShadowReceiverBias(vec2 clip_extent, vec2 depth_gradient, float texel_radi
 
 // dir is the tap-0 disk direction; the walk is local to this call.
 bool ShadowFindBlocker(vec3 sp, vec3 clip_pos, vec2 projection_scale, vec2 depth_gradient,
-    vec2 dir, int blocker_steps, out float blocker_depth) {
+    vec2 dir, float search_radius_m, int blocker_steps, out float blocker_depth) {
     // Convex corners project small false depth deltas; require a world-space
     // gap before counting a blocker (no corner darkening).
     float blocker_bias = ShadowDepthGapFromWorld(SHADOW_BLOCKER_DEPTH_TOLERANCE_M);
-    vec2 blocker_offset_scale = SHADOW_BLOCKER_SEARCH_RADIUS * projection_scale;
+    vec2 blocker_offset_scale = search_radius_m * projection_scale;
     // Nearest depth fetches leave at most half a texel unresolved per axis.
     blocker_bias += ShadowReceiverBias(abs(clip_pos.xy) + blocker_offset_scale, depth_gradient, 0.5);
 
@@ -306,39 +232,35 @@ float ShadowFilterHardwarePCF(vec3 sp, vec3 clip_pos, vec2 depth_gradient) {
     return textureLod(shadowtex1, sp, 0.0);
 }
 
-// Plants keep their full sample budget and a small class-based cutout footprint.
 float ShadowFilterPCSS(vec3 sp, vec3 clip_pos, vec2 depth_gradient, float stbn_dither,
-    bool plant_receiver, float ndotl, float footprint_radius_m, out float sss_depth) {
+    bool plant_receiver, out float sss_depth) {
     float angle = stbn_dither * TAU;
     vec2 dir = vec2(cos(angle), sin(angle));
     vec2 projection_scale = abs(u_shadow_projection_xy);
 
     float blocker_depth;
+    // The blocker gap also sets the SSS depth, so plants use their own radius.
+    float search_radius_m = plant_receiver
+        ? SHADOW_PLANT_BLOCKER_RADIUS : SHADOW_BLOCKER_SEARCH_RADIUS;
     bool blocker_found = ShadowFindBlocker(sp, clip_pos, projection_scale, depth_gradient,
-        dir, SHADOW_BLOCKER_SAMPLES, blocker_depth);
+        dir, search_radius_m, SHADOW_BLOCKER_SAMPLES, blocker_depth);
     float depth_delta = blocker_found ? saturate(sp.z - blocker_depth) : 0.0;
     float world_depth_gap = ShadowDepthGapToWorld(depth_delta);
     // Half the coverage-weighted world separation, in the tissue model's
     // transport units.
     sss_depth = 0.5 * world_depth_gap;
+    // Thin foliage can transmit from the back side and needs real visibility.
     if (!blocker_found && !plant_receiver) {
         return 1.0;
-    }
-
-    // Thin foliage can transmit from the back side and needs real visibility.
-    if (ndotl < 1.0e-3 && !plant_receiver) {
-        return 0.0;
     }
 
     // World-space penumbra: small-angle radius = gap * angular radius; XY
     // distortion must not change its size.
     float penumbra_radius_m = world_depth_gap * SHADOW_SUN_ANGULAR_RADIUS;
-    // World-space cap keeps one maximum across positions/resolutions; the
-    // footprint minimum wins if the controls overlap.
+    // World-space cap keeps one maximum across positions/resolutions.
     float max_penumbra_radius_m = SHADOW_BLOCKER_SEARCH_RADIUS
         * (1.0 + SHADOW_PENUMBRA_CAP_BOOST);
-    max_penumbra_radius_m = max(max_penumbra_radius_m, footprint_radius_m);
-    penumbra_radius_m = clamp(penumbra_radius_m, footprint_radius_m, max_penumbra_radius_m);
+    penumbra_radius_m = clamp(penumbra_radius_m, 0.0, max_penumbra_radius_m);
     vec2 filter_offset_scale = penumbra_radius_m * projection_scale;
 
     // Sample budget from the local texel footprint; the physical disk is
@@ -350,38 +272,20 @@ float ShadowFilterPCSS(vec3 sp, vec3 clip_pos, vec2 depth_gradient, float stbn_d
     int step_count = clamp(int(SHADOW_PCF_MIN_SAMPLES + SHADOW_PCF_GAIN * penumbra_texels),
         min(SHADOW_PCF_MIN_SAMPLES, SHADOW_PCF_MAX_SAMPLES),
         max(SHADOW_PCF_MIN_SAMPLES, SHADOW_PCF_MAX_SAMPLES));
-    if (plant_receiver) step_count = SHADOW_SSS_STEPS;
 
     // HW PCF may compare a texel center almost one texel away; the disk itself
     // is handled by the signed plane correction below, so no radius-sized bias.
     float receiver_depth = sp.z
         - ShadowReceiverBias(abs(clip_pos.xy) + filter_offset_scale, depth_gradient, 1.0);
     float shadow = 0.0;
-    int early_samples = min(4, step_count);
     float inv_pcf = 1.0 / float(step_count);
     float radius_sq = 0.5 * inv_pcf;
-    for (int i = 0; i < early_samples; ++i) {
+    for (int i = 0; i < step_count; ++i) {
         vec2 offset = filter_offset_scale * ShadowDiskOffset(dir, radius_sq, inv_pcf);
         vec2 uv = clamp(DistortShadowClip(clip_pos.xy + offset), vec2(0.0), vec2(1.0));
         shadow += textureLod(shadowtex1, vec3(uv, receiver_depth + dot(depth_gradient, offset)), 0.0);
     }
-    // Plants complete their smaller budget so partial visibility is not
-    // rounded to black/white.
-    if (step_count > 4) {
-        if (!plant_receiver && shadow < 0.5) {
-            return 0.0;
-        }
-        if (!plant_receiver && shadow > 3.5) {
-            return 1.0;
-        }
-        for (int i = 4; i < step_count; ++i) {
-            vec2 offset = filter_offset_scale * ShadowDiskOffset(dir, radius_sq, inv_pcf);
-            vec2 uv = saturate(DistortShadowClip(clip_pos.xy + offset));
-            shadow += textureLod(shadowtex1, vec3(uv, receiver_depth + dot(depth_gradient, offset)), 0.0);
-        }
-    }
-    shadow *= 1.0 / float(step_count);
-    return shadow;
+    return shadow * inv_pcf;
 }
 
 #if defined(SHADOW_PCSS)
@@ -625,16 +529,14 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
             map_confidence = abs(shadow_clip.z) < 1.0
                 ? PlantMapConfidence(shadow_clip, view_pos) : 0.0;
         } else {
-            float clip_edge = max(abs(shadow_clip.x), abs(shadow_clip.y));
-            float xy_coverage = 1.0 - smoothstep(SHADOW_SSS_FADE_START, 1.0, clip_edge);
-            float z_coverage = 1.0 - smoothstep(SHADOW_SSS_FADE_START, 1.0, abs(shadow_clip.z));
-            map_confidence = xy_coverage * z_coverage;
+            // Ordinary receivers trust the map up to its domain edge; outside
+            // it, clamped edge samples are not valid shadow data.
+            map_confidence = all(lessThanEqual(abs(shadow_clip), vec3(1.0))) ? 1.0 : 0.0;
         }
         if (map_confidence > 0.0) {
             vec2 gradient = ShadowReceiverGradient(geo_normal);
             map_visibility = ShadowFilterPCSS(shadow_proj, shadow_clip, gradient,
-                stbn_dither, plant_receiver, ndotl,
-                plant_receiver ? PlantShadowFootprint(material_id) : 0.0, map_depth);
+                stbn_dither, plant_receiver, map_depth);
         }
         shadow_visibility = mix(plant_receiver ? plant_prior : 1.0, map_visibility, map_confidence);
     }
@@ -770,11 +672,8 @@ vec3 EvaluateOpaqueDirectLight(ivec2 tx, vec3 albedo, PBRMaterial material,
         vec3 shadow_proj;
         vec3 shadow_clip;
         ProjectToShadowPair(world_pos, shadow_proj, shadow_clip);
-        float clip_edge = max(abs(shadow_clip.x), abs(shadow_clip.y));
-        float xy_coverage = 1.0 - smoothstep(SHADOW_SSS_FADE_START, 1.0, clip_edge);
-        float z_coverage = 1.0 - smoothstep(SHADOW_SSS_FADE_START, 1.0, abs(shadow_clip.z));
-        float shadow_coverage = xy_coverage * z_coverage;
-        map_confidence = plant_receiver ? PlantMapConfidence(shadow_clip, view_pos) : shadow_coverage;
+        map_confidence = plant_receiver ? PlantMapConfidence(shadow_clip, view_pos)
+            : (all(lessThanEqual(abs(shadow_clip), vec3(1.0))) ? 1.0 : 0.0);
         if (map_confidence > 1.0e-3) {
             vec2 depth_gradient = ShadowReceiverGradient(geo_normal);
             map_visibility = ShadowFilterHardwarePCF(shadow_proj, shadow_clip, depth_gradient);

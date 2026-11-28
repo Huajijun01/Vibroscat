@@ -127,9 +127,11 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 #define SHADOW_PCSS
 #define SHADOW_BLOCKER_SAMPLES 4 // [2 3 4 5 6 8 10 12]
 #define SHADOW_BLOCKER_SEARCH_RADIUS 0.15 // [0.05 0.075 0.1 0.125 0.15 0.2 0.25 0.3] World-space search radius (m).
+// Plant receivers only; the blocker gap also sets the SSS depth scale.
+#define SHADOW_PLANT_BLOCKER_RADIUS 0.15 // [0.05 0.075 0.1 0.125 0.15 0.2 0.25 0.3] World-space search radius (m).
 #define SHADOW_SUN_ANGULAR_RADIUS 0.02 // [0.01 0.02 0.03 0.04 0.05 0.06 0.08 0.10 0.12 0.15]
-#define SHADOW_PCF_MIN_SAMPLES 4 // [2 3 4 5 6 8]
-#define SHADOW_PCF_MAX_SAMPLES 16 // [6 8 10 12 16 20 24]
+#define SHADOW_PCF_MIN_SAMPLES 2 // [2 3 4 5 6 8]
+#define SHADOW_PCF_MAX_SAMPLES 8 // [6 8 10 12 16 20 24]
 #define SHADOW_PCF_GAIN 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5]
 #define SHADOW_PENUMBRA_CAP_BOOST 1.0 // [0.0 0.5 1.0 1.5 2.0] Multiplier on the penumbra-radius cap; no sun-height dependence.
 #define SHADOW_BLOCKER_DEPTH_TOLERANCE_M 0.0 // [0.0 0.05 0.1 0.15 0.2 0.3 0.5]
@@ -137,7 +139,6 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 // Colored reference-layer transport; no AO/GI or external layer absorption.
 #define SHADOW_SSS
 #define SHADOW_SSS_TRANSMISSION 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] PCSS scattering gain; LOW thin-layer transmission.
-#define SHADOW_SSS_STEPS 8 // [4 6 8 10 12 16] Near PCSS filter only.
 #define SHADOW_SSS_SCREEN
 #define SHADOW_SSS_SCREEN_DISTANCE 48.0 // [16.0 32.0 48.0 64.0 96.0] Meters; at most 12 depth-only reads.
 #define SHADOW_SSS_FADE_START 0.75 // [0.5 0.6 0.7 0.75 0.8 0.9 0.95]
@@ -145,7 +146,6 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 // Screen-projected ray toward the light; applied as a min() upper bound on the
 // shadow-map result (Overworld and End).
 #define CONTACT_SHADOW // Screen-space contact shadows alongside the shadow map.
-#define CONTACT_SHADOW_STEPS 12 // [4 6 8 12 16 24] depth samples per receiver pixel.
 #define CONTACT_SHADOW_MAX_DISTANCE 24.0 // [4.0 6.0 8.0 10.0 12.0 16.0 24.0] world-space march reach cap (m); the reach scales with view distance.
 #define CONTACT_SHADOW_THICKNESS 0.02 // [0.02 0.05 0.1 0.25 0.5 1.0] near-field occluder thickness slab (m); it also widens with view distance.
 const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion guard (m)

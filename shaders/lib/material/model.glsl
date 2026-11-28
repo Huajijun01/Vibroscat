@@ -81,15 +81,6 @@ float PlantTransmissionPrior(int id) {
     return 0.0;
 }
 
-// Geometric cutout averaging footprint, independent of optical transport.
-float PlantShadowFootprint(int id) {
-    if (id == 41) return 0.040;
-    if (id == 32 || id == 33 || id == 34 || id == 35 || id == 38 || id == 40
-        || (id >= 42 && id <= 45) || id == 47 || (id >= 53 && id <= 57)) return 0.020;
-    if (id == 36 || id == 37 || id == 46 || (id >= 49 && id <= 52) || id == 58) return 0.010;
-    return 0.0;
-}
-
 bool PlantUsesTiltedSheets(int id) {
     return (id >= 32 && id <= 38) || id == 40 || (id >= 42 && id <= 45) || id == 47
         || (id >= 53 && id <= 57);

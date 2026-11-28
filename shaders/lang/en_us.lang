@@ -31,7 +31,7 @@ screen.LIGHTING_PCSS_QUALITY.comment = Sampling settings for soft shadows.
 screen.LIGHTING_PLANT_QUALITY = Plant Shadows
 screen.LIGHTING_PLANT_QUALITY.comment = Sampling and transition for plant shadows (near-field filtering and distant tracing).
 screen.LIGHTING_CONTACT_QUALITY = Contact Shadows
-screen.LIGHTING_CONTACT_QUALITY.comment = Contact shadow switch, distance limit, steps and thickness.
+screen.LIGHTING_CONTACT_QUALITY.comment = Contact shadow switch, distance limit and thickness.
 screen.LIGHTING_GI = Global Illumination
 screen.LIGHTING_GI.comment = Bounce light settings for SSGI and RSM.
 screen.LIGHTING_AO = Ambient Occlusion
@@ -299,11 +299,12 @@ option.SHADOW_PCF_GAIN = PCSS Sample Growth
 option.SHADOW_PCF_GAIN.comment = How fast sample count grows as shadows soften: higher = better soft shadows, higher cost. Requires PCSS.
 
 #Lighting: plant shadow quality
+option.SHADOW_PLANT_BLOCKER_RADIUS = Plant Blocker Radius
+suffix.SHADOW_PLANT_BLOCKER_RADIUS = \ blocks
+option.SHADOW_PLANT_BLOCKER_RADIUS.comment = Search range for the plant shadow blocker (blocks): larger = thicker plant tissue estimate and wider plant shadows. Requires PCSS.
 option.SHADOW_SSS_SCREEN_DISTANCE = Plant Shadow Trace Limit
 suffix.SHADOW_SSS_SCREEN_DISTANCE = \ blocks
 option.SHADOW_SSS_SCREEN_DISTANCE.comment = Maximum distance distant plant shadows are traced toward the light (blocks). Requires Distant Plant Shadows.
-option.SHADOW_SSS_STEPS = Plant Shadow Samples
-option.SHADOW_SSS_STEPS.comment = Near shadow-map filter samples for plant shadows while PCSS is on: higher = softer, cleaner edges, slower. Requires Plant Translucency.
 option.SHADOW_SSS_FADE_START = Plant Shadow Transition Position
 option.SHADOW_SSS_FADE_START.comment = Fraction of the shadow-map range where the switch to distant tracing begins: lower = switches earlier. Requires Distant Plant Shadows.
 
@@ -313,11 +314,9 @@ option.CONTACT_SHADOW.comment = Short shadows where objects meet the ground or a
 option.CONTACT_SHADOW_MAX_DISTANCE = Contact Shadow Distance Limit
 suffix.CONTACT_SHADOW_MAX_DISTANCE = \ blocks
 option.CONTACT_SHADOW_MAX_DISTANCE.comment = Maximum contact shadow reach (blocks); it also scales with view distance. Requires Contact Shadows.
-option.CONTACT_SHADOW_STEPS = Contact Shadow Steps
-option.CONTACT_SHADOW_STEPS.comment = Higher = fewer missing shadows and less noise, slower. Requires Contact Shadows.
 option.CONTACT_SHADOW_THICKNESS = Contact Shadow Thickness
 suffix.CONTACT_SHADOW_THICKNESS = \ blocks
-option.CONTACT_SHADOW_THICKNESS.comment = Assumed object thickness (blocks): higher = softer; lower = sharper but may miss thin objects; it also widens with view distance. Requires Contact Shadows.
+option.CONTACT_SHADOW_THICKNESS.comment = Assumed occluder thickness (blocks): higher catches more distant occluders with fewer gaps, but may over-darken; it also widens with view distance. Requires Contact Shadows.
 
 #Lighting: global illumination
 option.SSGI_STRENGTH = SSGI Bounce Strength

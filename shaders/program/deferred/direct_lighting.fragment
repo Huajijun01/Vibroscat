@@ -22,179 +22,7 @@
 layout(location = 0) out vec3 out_direct_rgb;
 layout(location = 1) out vec3 out_caustic;
 
-// -- Surface header and receiver --------------------------------------------
-
-struct SurfaceHeader {
-    vec3 albedo;
-    vec4 material_data;
-    vec2 normal_oct;
-    int material_id;
-    bool is_hand;
-};
-
-struct DirectSurface {
-    SurfaceHeader header;
-    PBRMaterial material;
-    float sky_light;
-    float sunlight_gate;
-    vec3 normal_world;
-    vec3 geo_normal;
-    vec3 view_pos;
-    vec3 world_pos;
-    vec3 view_to_eye;
-    float ndotv;
-    float ndotl;
-};
-
-struct PlantClass {
-    float transmission_prior;
-    bool tilted_sheets;
-    vec2 angular_weights;
-    float sky_light;
-};
-
-// Ordinary receivers use scalar visibility; plants use the spectral tissue
-// transmittance that already includes the sky-light prior.
-struct ShadowResult {
-    float visibility;
-    vec3 plant_shadow;
-};
-
-struct SurfaceResponse {
-    vec3 reflected;
-    vec3 transmitted;
-    vec3 scatter;
-};
-
-struct DirectLight {
-    vec3 radiance;
-    vec3 caustic_brdf;
-};
-
 const int MATERIAL_OPAQUE_HAND = 64;
-
-SurfaceHeader DecodeSurfaceHeader(ivec2 texel) {
-    vec4 g1 = texelFetch(colortex1, texel, 0);
-    vec4 surface = texelFetch(colortex11, texel, 0);
-    SurfaceHeader header;
-    header.albedo = DecodeSRGBToScene(g1.rgb);
-    header.material_data = UnpackOpaqueMaterial(surface);
-    header.normal_oct = surface.rg;
-    header.material_id = int(g1.a * 255.0 + 0.5);
-    header.is_hand = header.material_id == MATERIAL_OPAQUE_HAND;
-    return header;
-}
-
-void WriteEmissionOnly(SurfaceHeader header) {
-    out_direct_rgb = header.albedo * header.material_data.b * OPAQUE_PBR_EMISSION_SCALE;
-    out_caustic = vec3(0.0);
-}
-
-#if defined(DIM_OVERWORLD_OR_END)
-
-#if !defined(SHADOW_PCSS)
-
-float PlantFresnelComplement(float cosine) {
-    return 1.0 - Pow5(1.0 - cosine);
-}
-
-// Tilted micro-sheet model for vertical cards, collapsing onto the real normal
-// at the horizontal poles; GGX keeps using the original surface normal.
-vec2 PlantAngularWeights(vec3 normal_world, vec3 light_world,
-        vec3 view_to_eye, bool tilted_sheets) {
-    float normal_view = dot(normal_world, view_to_eye);
-    float normal_light = dot(normal_world, light_world);
-    vec2 signed_light;
-    vec2 view_projection;
-    if (tilted_sheets) {
-        float tilt_cosine = sqrt(0.5 + 0.5 * normal_world.y * normal_world.y);
-        float up_view = view_to_eye.y - normal_world.y * normal_view;
-        float up_light = light_world.y - normal_world.y * normal_light;
-        view_projection = tilt_cosine * vec2(normal_view)
-            + vec2(0.7071067811865476, -0.7071067811865476) * up_view;
-        signed_light = tilt_cosine * vec2(normal_light)
-            + vec2(0.7071067811865476, -0.7071067811865476) * up_light;
-    } else {
-        view_projection = vec2(normal_view, 0.0);
-        signed_light = vec2(normal_light, 0.0);
-    }
-    if (view_projection.x < 0.0) signed_light.x = -signed_light.x;
-    if (view_projection.y < 0.0) signed_light.y = -signed_light.y;
-    vec2 projection = abs(view_projection);
-    float projection_sum = projection.x + projection.y;
-    float plus_weight = tilted_sheets
-        ? (projection_sum > 0.0 ? projection.x / projection_sum : 0.5) : 1.0;
-    vec2 weights = vec2(plus_weight, 1.0 - plus_weight);
-    vec2 light_budget = vec2(PlantFresnelComplement(abs(signed_light.x)),
-        PlantFresnelComplement(abs(signed_light.y)));
-    return vec2(dot(weights * light_budget, max(signed_light, vec2(0.0))),
-        dot(weights * light_budget, max(-signed_light, vec2(0.0))));
-}
-
-#endif
-
-DirectSurface DecodeDirectSurface(SurfaceHeader header, ivec2 texel, float scene_depth) {
-    DirectSurface surface;
-    surface.header = header;
-    surface.material = ResolveOpaquePBR(header.albedo,
-        header.material_data.r, header.material_data.g, header.material_data.b, 0.0);
-    vec4 geometry_data = texelFetch(colortex4, texel, 0);
-    surface.sky_light = geometry_data.w;
-    surface.sunlight_gate = SunlightLeakGate(surface.sky_light);
-    surface.normal_world = DecodeOctahedralNormal(header.normal_oct);
-    surface.geo_normal = DecodeOctahedralNormal(geometry_data.xy);
-    vec2 uv = (vec2(texel) + 0.5) * u_render_pixel_size;
-#ifdef TAA
-    uv -= u_taa_offset * 0.5;
-#endif
-    float ndc_depth = scene_depth * 2.0 - 1.0;
-    if (header.is_hand) ndc_depth /= MC_HAND_DEPTH;
-    surface.view_pos = NDCToView(vec3(uv * 2.0 - 1.0, ndc_depth));
-    surface.world_pos = ViewToWorldSpace(surface.view_pos);
-    surface.view_to_eye = normalize(EyePositionWorldSpace() - surface.world_pos);
-    surface.ndotv = saturate(dot(surface.normal_world, surface.view_to_eye));
-    surface.ndotl = saturate(dot(surface.normal_world, WorldLightDir()));
-    return surface;
-}
-
-PlantClass ClassifyPlant(DirectSurface surface) {
-    PlantClass plant;
-    plant.transmission_prior = 0.0;
-    plant.tilted_sheets = false;
-    plant.angular_weights = vec2(0.0);
-    plant.sky_light = surface.sky_light;
-#if defined(WORLD_END)
-    plant.sky_light = 1.0;
-#endif
-
-    // contract: PCSS classifies plants whenever directional light exists; LOW
-    // only with SHADOW_SSS. A zero prior keeps the LOW non-plant path.
-#if defined(SHADOW_PCSS) || defined(SHADOW_SSS)
-    plant.transmission_prior = PlantTransmissionPrior(surface.header.material_id);
-#endif
-
-#if !defined(SHADOW_PCSS)
-    if (plant.transmission_prior > 0.0) {
-        plant.tilted_sheets = PlantUsesTiltedSheets(surface.header.material_id);
-        plant.angular_weights = PlantAngularWeights(surface.normal_world,
-            WorldLightDir(), surface.view_to_eye, plant.tilted_sheets);
-    }
-#endif
-    return plant;
-}
-
-#if defined(SHADOW_PCSS)
-
-bool PlantScatterActive(DirectSurface surface, PlantClass plant) {
-#if defined(SHADOW_SSS)
-    return plant.transmission_prior > 0.0 && surface.material.diffuse_weight > 0.0
-        && SHADOW_SSS_TRANSMISSION > 0.0 && plant.sky_light >= 0.1;
-#else
-    return false;
-#endif
-}
-
-#endif
 
 // -- Shadow map ---------------------------------------------------------------
 
@@ -206,8 +34,6 @@ bool PlantScatterActive(DirectSurface surface, PlantClass plant) {
 const mat2 SHADOW_DISK_STEP = mat2(cos(2.39996323), sin(2.39996323),
     -sin(2.39996323), cos(2.39996323));
 
-#if defined(SHADOW_PCSS)
-
 // Advances the Vogel disk: radius_sq walks (i+0.5)/count in squared units for
 // equal annulus area.
 vec2 ShadowDiskOffset(inout vec2 dir, inout float radius_sq, float inv_count) {
@@ -216,6 +42,8 @@ vec2 ShadowDiskOffset(inout vec2 dir, inout float radius_sq, float inv_count) {
     radius_sq += inv_count;
     return offset;
 }
+
+#if defined(SHADOW_PCSS)
 
 // Local texel -> undistorted clip scale, for PCF sample budgeting only;
 // physical radii stay in world meters.
@@ -353,26 +181,15 @@ float ShadowFilterHardwarePCF(vec3 sp, vec3 clip_pos, vec2 depth_gradient) {
 
 #endif
 
-float FilterShadowMap(vec3 shadow_proj, vec3 shadow_clip, vec2 depth_gradient,
-        float dither) {
-#if defined(SHADOW_PCSS)
-    return ShadowFilterPCSS(shadow_proj, shadow_clip, depth_gradient, dither);
-#else
-    return ShadowFilterHardwarePCF(shadow_proj, shadow_clip, depth_gradient);
-#endif
-}
-
 // -- Plant screen occlusion ---------------------------------------------------
 
-#if defined(SHADOW_SSS_SCREEN) && defined(DIM_OVERWORLD_OR_END) && (defined(SHADOW_PCSS) || defined(SHADOW_SSS))
+#if defined(SHADOW_SSS) && defined(SHADOW_SSS_SCREEN)
 
 struct PlantScreenSample {
     float visibility;
     float transport_m;
     bool blocked;
 };
-
-#if defined(SHADOW_PCSS)
 
 // Depth-only projected ray: one initial tissue segment, then external shelter.
 // Occupancy tolerance 0..20 m view depth; exit distance scales by 0.2 (transport units).
@@ -428,172 +245,68 @@ PlantScreenSample TracePlantShadowProjected(vec3 receiver_view,
     return result;
 }
 
-#else
-
-float PlantPixelWorld(float view_depth) {
-    return 2.0 * view_depth / u_pixel_world_scale;
-}
-
-float PlantDepthQuantum(float view_depth) {
-    return 2.0 * abs(gbufferProjectionInverse[2][3]) * view_depth * view_depth
-        * 0.000000059604644775390625;
-}
-
-float PlantBorderPixels(vec2 scene_uv) {
-    vec2 border = min(scene_uv, vec2(1.0) - scene_uv) * u_render_res;
-    return min(border.x, border.y);
-}
-
-void PlantClipEnd(float origin_plane, float direction_plane, inout float ray_end_m) {
-    if (direction_plane < 0.0) ray_end_m = min(ray_end_m, origin_plane / -direction_plane);
-}
-
-// At most twelve point depth reads per ray, no material/normal data;
-// misses do not prove light.
-PlantScreenSample TracePlantShadowViewMarch(vec3 receiver_view,
-        vec3 receiver_normal_view, vec3 light_view, vec2 jitter_uv,
-        float dither, float maximum_reach_m) {
-    PlantScreenSample result;
-    result.visibility = 1.0;
-    result.transport_m = 0.0;
-    result.blocked = false;
-    float receiver_pixel_m = PlantPixelWorld(-receiver_view.z);
-    float origin_bias_m = clamp(0.25 * receiver_pixel_m, 0.002, 0.05);
-    vec3 p0 = receiver_view + origin_bias_m * light_view;
-    vec4 clip0 = gbufferProjection * vec4(p0, 1.0);
-    vec4 clip_direction = gbufferProjection * vec4(light_view, 0.0);
-    if (clip0.w <= 0.0 || any(greaterThan(abs(clip0.xyz), vec3(clip0.w)))) return result;
-    float ray_end_m = maximum_reach_m - origin_bias_m;
-    PlantClipEnd(clip0.w + clip0.x, clip_direction.w + clip_direction.x, ray_end_m);
-    PlantClipEnd(clip0.w - clip0.x, clip_direction.w - clip_direction.x, ray_end_m);
-    PlantClipEnd(clip0.w + clip0.y, clip_direction.w + clip_direction.y, ray_end_m);
-    PlantClipEnd(clip0.w - clip0.y, clip_direction.w - clip_direction.y, ray_end_m);
-    PlantClipEnd(clip0.w + clip0.z, clip_direction.w + clip_direction.z, ray_end_m);
-    PlantClipEnd(clip0.w - clip0.z, clip_direction.w - clip_direction.z, ray_end_m);
-    if (ray_end_m <= 0.0) return result;
-    vec4 clip1 = clip0 + ray_end_m * clip_direction;
-    vec2 uv0 = clip0.xy / clip0.w * 0.5 + 0.5;
-    vec2 uv1 = clip1.xy / clip1.w * 0.5 + 0.5;
-    vec2 span_pixels = abs(uv1 - uv0) * u_render_res;
-    float major_pixels = max(span_pixels.x, span_pixels.y);
-    if (major_pixels < 2.0) return result;
-    int steps = min(12, int(ceil(major_pixels)));
-    float inverse_steps = 1.0 / float(steps);
-    float k0 = 1.0 / clip0.w;
-    float k1 = 1.0 / clip1.w;
-    float self_radius_m = clamp(2.0 * receiver_pixel_m, 0.02, 0.25);
-    float plane_epsilon_m = clamp(0.25 * receiver_pixel_m, 0.002, 0.03);
-    float span_confidence = smoothstep(2.0, 8.0, major_pixels);
-    ivec2 previous_texel = ivec2(-1);
-    for (int i = 0; i < 12; ++i) {
-        if (i >= steps) break;
-        float fraction = (float(i) + dither) * inverse_steps;
-        vec2 sample_uv = mix(uv0, uv1, fraction);
-        ivec2 texel = ivec2(floor((sample_uv + jitter_uv) * u_render_res));
-        if (any(lessThan(texel, ivec2(0))) || any(greaterThanEqual(texel, ivec2(u_render_res)))) continue;
-        if (all(equal(texel, previous_texel))) {
-            continue;
-        }
-        previous_texel = texel;
-        // Iris copies opaque depth before hand/deferred: this layer excludes
-        // hand geometry without ID reads.
-        float screen_depth = texelFetch(depthtex2, texel, 0).r;
-        if (screen_depth >= 1.0) continue;
-        float surface_depth_m = LinearDepthFromScreenDepth(screen_depth);
-        // Reciprocal W gives exact point depth (clip W is -view Z).
-        float ray_depth_m = 1.0 / mix(k0, k1, fraction);
-        float gap_m = ray_depth_m - surface_depth_m;
-        float quantum_m = PlantDepthQuantum(surface_depth_m);
-        float slab_m = clamp(max(2.0 * PlantPixelWorld(surface_depth_m),
-            2.0 * quantum_m), 0.02, 0.25);
-        if (gap_m <= origin_bias_m || gap_m >= slab_m) continue;
-        // Only near hits need receiver-plane rejection; the normal comes from
-        // direct lighting, no texture read.
-        if (abs(surface_depth_m + receiver_view.z) <= self_radius_m) {
-            vec2 texel_uv = (vec2(texel) + 0.5) / u_render_res - jitter_uv;
-            vec3 surface_view = NDCToView(vec3(texel_uv * 2.0 - 1.0, screen_depth * 2.0 - 1.0));
-            vec3 separation = surface_view - receiver_view;
-            if (dot(separation, separation) <= self_radius_m * self_radius_m
-                    && abs(dot(separation, receiver_normal_view)) <= plane_epsilon_m) {
-                continue;
-            }
-        }
-        result.visibility = 1.0 - span_confidence
-            * smoothstep(0.0, 4.0, PlantBorderPixels(sample_uv))
-            * (1.0 - smoothstep(0.5 * slab_m, slab_m, gap_m))
-            * (1.0 - smoothstep(0.0625, 0.25, quantum_m));
-        break;
-    }
-    return result;
-}
-
 #endif
 
-PlantScreenSample TraceScreenShadow(DirectSurface surface, float dither, vec2 jitter_uv) {
-#if defined(SHADOW_PCSS)
-    return TracePlantShadowProjected(surface.view_pos, ViewLightDir(), jitter_uv,
-        dither, SHADOW_SSS_SCREEN_DISTANCE);
-#else
-    vec3 geo_view = normalize(mat3(gbufferModelView) * surface.geo_normal);
-    return TracePlantShadowViewMarch(surface.view_pos, geo_view, ViewLightDir(),
-        jitter_uv, dither, SHADOW_SSS_SCREEN_DISTANCE);
-#endif
-}
+// -- Plant transmittance ------------------------------------------------------
 
-#endif
+#if defined(SHADOW_SSS)
 
 float PlantMapConfidence(vec3 shadow_clip, vec3 view_pos) {
-#if defined(SHADOW_PCSS)
     float extent = max(max(abs(shadow_clip.x), abs(shadow_clip.y)),
         length(view_pos) / min(shadowDistance, far));
     return 1.0 - smoothstep(SHADOW_SSS_FADE_START, 1.0, extent);
-#else
-    float clip_edge = max(abs(shadow_clip.x), abs(shadow_clip.y));
-    float xy = 1.0 - smoothstep(SHADOW_SSS_FADE_START, 1.0, clip_edge);
-    float z = 1.0 - smoothstep(SHADOW_SSS_FADE_START, 1.0, abs(shadow_clip.z));
-    float radius = 1.0 - smoothstep(SHADOW_SSS_FADE_START, 1.0,
-        length(view_pos) / min(shadowDistance, far));
-    return xy * z * radius;
-#endif
 }
 
-float PlantSkyPrior(float sky_light) {
-#if defined(SHADOW_PCSS)
-    return sky_light * sky_light;
-#else
-    float sky = saturate(sky_light);
-    return sky * sky;
-#endif
+// Reference distance in empirical transport-depth units.
+const float PLANT_TRANSPORT_DISTANCE = 0.25;
+
+// color must be linear; it sets scattering, its complement the absorption.
+void PlantScatteringCoefficients(vec3 color, float amount,
+        out vec3 sigma_a, out vec3 sigma_s) {
+    sigma_a = (vec3(1.0) - color) / PLANT_TRANSPORT_DISTANCE;
+    sigma_s = color * (amount / PLANT_TRANSPORT_DISTANCE);
 }
 
-float ShadowCoverage(vec3 shadow_clip) {
-    return all(lessThanEqual(abs(shadow_clip), vec3(1.0))) ? 1.0 : 0.0;
-}
+// Backlit sheen tuning: strength scales the highlight; white mix is 0 for pure
+// white and 1 for the albedo-tinted endpoint.
+const float PLANT_BACKLIGHT_SHEEN_STRENGTH = 0.45;
+const float PLANT_SHEEN_WHITE_MIX = 0.95;
 
-// LOW skipped the filter for negligible plant coverage; keep that threshold.
-#if defined(SHADOW_PCSS)
-const float SHADOW_FILTER_THRESHOLD = 0.0;
-#else
-const float SHADOW_FILTER_THRESHOLD = 1.0e-3;
-#endif
-
-bool NeedsShadow(DirectSurface surface, PlantClass plant) {
-#if defined(SHADOW_PCSS)
-    return surface.ndotl > 1.0e-3 || PlantScatterActive(surface, plant);
-#else
-    if (plant.transmission_prior > 0.0) {
-        return (surface.material.diffuse_weight > 0.0
-                && plant.angular_weights.x + plant.angular_weights.y > 1.0e-4)
-            || (surface.ndotl > 1.0e-3 && surface.ndotv > 1.0e-5
-                && any(greaterThan(surface.material.f0, vec3(0.0))));
+// Mean per-tap transported blocker gap as tissue thickness. Plants need no
+// coverage or found-gate: no blocker means zero thickness and full
+// transmittance.
+float PlantBlockerThickness(vec3 sp, vec3 clip_pos, vec2 depth_gradient,
+        vec2 dir, float search_radius_m) {
+    // Convex corners project small false depth deltas; require a world-space
+    // gap before counting a blocker (no corner darkening).
+    float blocker_bias = ShadowDepthGapFromWorld(SHADOW_BLOCKER_DEPTH_TOLERANCE_M);
+    vec2 blocker_offset_scale = search_radius_m * abs(u_shadow_projection_xy);
+    // Nearest depth fetches leave at most half a texel unresolved per axis.
+    blocker_bias += ShadowReceiverBias(abs(clip_pos.xy) + blocker_offset_scale, depth_gradient, 0.5);
+    float delta_sum = 0.0;
+    ivec2 shadow_size = ivec2(shadowMapResolution);
+    vec2 shadow_size_f = vec2(shadow_size);
+    float inv_steps = 1.0 / float(SHADOW_PLANT_BLOCKER_SAMPLES);
+    float radius_sq = 0.5 * inv_steps;
+    for (int i = 0; i < SHADOW_PLANT_BLOCKER_SAMPLES; ++i) {
+        vec2 offset = blocker_offset_scale * ShadowDiskOffset(dir, radius_sq, inv_steps);
+        vec2 uv = DistortShadowClip(clip_pos.xy + offset);
+        ivec2 sample_texel = clamp(ivec2(uv * shadow_size_f), ivec2(0), shadow_size - 1);
+        float shadow_depth = texelFetch(shadowtex0, sample_texel, 0).x;
+        // Transport each blocker to the receiver plane first; slopes must not
+        // become tissue thickness.
+        shadow_depth -= dot(depth_gradient, offset);
+        float w = step(shadow_depth, sp.z - blocker_bias);
+        delta_sum += w * (sp.z - shadow_depth);
     }
-    return surface.ndotl > 1.0e-3;
-#endif
+    return 0.5 * ShadowDepthGapToWorld(saturate(delta_sum * inv_steps));
 }
+
+#endif
 
 // -- Contact shadow -----------------------------------------------------------
 
-#if defined(CONTACT_SHADOW) && defined(DIM_OVERWORLD_OR_END)
+#if defined(CONTACT_SHADOW)
 
 const float CONTACT_SHADOW_REACH_FRACTION = 0.07;
 const float CONTACT_SHADOW_REACH_MIN_METERS = 0.12;
@@ -724,309 +437,7 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
 
 #endif
 
-// -- Surface response ---------------------------------------------------------
-
-vec3 EvaluateDirectSurfaceBRDF(DirectSurface surface, vec3 attenuation, bool specular_only) {
-    if (surface.ndotl <= 0.0
-            || max(max(attenuation.r, attenuation.g), attenuation.b) <= 0.0) {
-        return vec3(0.0);
-    }
-    vec3 half_vector = surface.view_to_eye + WorldLightDir();
-    vec3 half_dir = half_vector * inversesqrt(max(dot(half_vector, half_vector), 1e-8));
-    float ndoth = saturate(dot(surface.normal_world, half_dir));
-    float vdoth = saturate(dot(surface.view_to_eye, half_dir));
-    vec3 direct_brdf;
-    if (specular_only) {
-        direct_brdf = EvaluateDirectSpecularBRDF(surface.material.f0,
-            surface.material.perceptual_roughness, surface.ndotv, surface.ndotl, ndoth, vdoth);
-    } else {
-        vec3 diffuse_brdf;
-        direct_brdf = EvaluateDirectBRDF(surface.header.albedo, surface.material.f0,
-            surface.material.diffuse_weight, surface.material.perceptual_roughness,
-            surface.ndotv, surface.ndotl, ndoth, vdoth, vdoth, diffuse_brdf);
-    }
-    return direct_brdf * surface.ndotl * attenuation;
-}
-
-#if defined(SHADOW_PCSS)
-
-// Reference distance in empirical transport-depth units.
-const float PLANT_TRANSPORT_DISTANCE = 0.25;
-
-// color must be linear; it sets scattering, its complement the absorption.
-void PlantScatteringCoefficients(vec3 color, float amount,
-        out vec3 sigma_a, out vec3 sigma_s) {
-    sigma_a = (vec3(1.0) - color) / PLANT_TRANSPORT_DISTANCE;
-    sigma_s = color * (amount / PLANT_TRANSPORT_DISTANCE);
-}
-
-// Backlit sheen tuning: strength scales the highlight; white mix is 0 for pure
-// white and 1 for the albedo-tinted endpoint.
-const float PLANT_BACKLIGHT_SHEEN_STRENGTH = 0.45;
-const float PLANT_SHEEN_WHITE_MIX = 0.95;
-
-SurfaceResponse EvaluatePlantResponse(DirectSurface surface, PlantClass plant,
-        vec3 plant_shadow) {
-    SurfaceResponse response;
-    response.reflected = EvaluateDirectSurfaceBRDF(surface, plant_shadow, false);
-    response.transmitted = vec3(0.0);
-    response.scatter = vec3(0.0);
-    if (!PlantScatterActive(surface, plant)) {
-        return response;
-    }
-
-    vec3 sigma_a;
-    vec3 sigma_s;
-    PlantScatteringCoefficients(surface.header.albedo, plant.transmission_prior, sigma_a, sigma_s);
-
-    // Direct and scatter share the same tissue transmittance.
-    float light_view = dot(WorldLightDir(), surface.view_to_eye);
-    vec3 tissue_scatter = 2.0 * sigma_s * PHASE_ISOTROPIC * plant_shadow;
-    float sun_alignment = saturate(-light_view);
-    vec3 backlight_sheen = PLANT_BACKLIGHT_SHEEN_STRENGTH * plant.transmission_prior
-        * Pow4(sun_alignment * sun_alignment) * plant_shadow;
-    vec3 sheen_tint = mix(vec3(1.0),
-        surface.header.albedo / max(max(surface.header.albedo.r, surface.header.albedo.g),
-            surface.header.albedo.b), PLANT_SHEEN_WHITE_MIX);
-    response.scatter = SHADOW_SSS_TRANSMISSION * surface.material.diffuse_weight
-        * (tissue_scatter + backlight_sheen * sheen_tint);
-    return response;
-}
-
-#else
-
-// Thin-layer model anchored to linear biome-tinted color; R + T <= 1 per channel.
-vec3 PlantTransmission(vec3 color, float transmission_prior) {
-    float luminance = Luminance(color);
-    float dark_gate = luminance / (luminance + 0.04);
-    float prior = min(transmission_prior * SHADOW_SSS_TRANSMISSION, 1.0);
-    return prior * (vec3(1.0) - color) * sqrt(color) * dark_gate;
-}
-
-vec3 PlantInterfaceBudget(vec3 f0, float diffuse_weight, float normal_view) {
-    vec3 complement = vec3(1.0) - f0;
-    return complement * complement
-        * (diffuse_weight * PlantFresnelComplement(abs(normal_view)) / PI);
-}
-
-SurfaceResponse EvaluatePlantResponse(DirectSurface surface, PlantClass plant, ShadowResult shadow) {
-    SurfaceResponse response;
-    response.reflected = vec3(0.0);
-    response.transmitted = vec3(0.0);
-    response.scatter = vec3(0.0);
-    if (shadow.visibility <= 0.0) {
-        return response;
-    }
-
-    if (surface.material.diffuse_weight > 0.0) {
-        vec3 budget = PlantInterfaceBudget(surface.material.f0,
-            surface.material.diffuse_weight, dot(surface.normal_world, surface.view_to_eye))
-            * shadow.visibility;
-        response.reflected = budget * surface.header.albedo * plant.angular_weights.x;
-        response.transmitted = budget * PlantTransmission(surface.header.albedo,
-            plant.transmission_prior) * plant.angular_weights.y;
-    }
-    response.reflected += EvaluateDirectSurfaceBRDF(surface, vec3(shadow.visibility), true);
-    return response;
-}
-
-#endif
-
-SurfaceResponse EvaluateSurfaceResponse(DirectSurface surface, PlantClass plant, ShadowResult shadow) {
-    if (plant.transmission_prior > 0.0) {
-#if defined(SHADOW_PCSS)
-        return EvaluatePlantResponse(surface, plant, shadow.plant_shadow);
-#else
-        return EvaluatePlantResponse(surface, plant, shadow);
-#endif
-    }
-    SurfaceResponse response;
-    response.reflected = EvaluateDirectSurfaceBRDF(surface, vec3(shadow.visibility), false);
-    response.transmitted = vec3(0.0);
-    response.scatter = vec3(0.0);
-    return response;
-}
-
-// -- Direct light assembly ----------------------------------------------------
-
-float ShadowDither(ivec2 texel) {
-#ifdef TAA
-    return SampleSTBN(texel, STBNFrame());
-#else
-    return SampleSTBN(texel, 0);
-#endif
-}
-
-#if defined(SHADOW_PCSS)
-
-// Plant shadows use the blocker gap as tissue thickness; no PCSS filtering.
-vec3 EvaluatePlantShadow(DirectSurface surface, PlantClass plant, ivec2 texel) {
-    if (!NeedsShadow(surface, plant)) {
-        return vec3(1.0);
-    }
-
-    float dither = ShadowDither(texel);
-    float sky_prior = PlantSkyPrior(plant.sky_light);
-    vec3 shadow_proj;
-    vec3 shadow_clip;
-    ProjectToShadowPair(surface.world_pos, shadow_proj, shadow_clip);
-    float coverage = abs(shadow_clip.z) < 1.0
-        ? PlantMapConfidence(shadow_clip, surface.view_pos) : 0.0;
-
-#if defined(SHADOW_SSS)
-    const bool transmissive = SHADOW_SSS_TRANSMISSION > 0.0;
-#else
-    const bool transmissive = false;
-#endif
-
-    vec3 sigma_a = vec3(0.0);
-    vec3 sigma_s = vec3(0.0);
-    if (transmissive) {
-        PlantScatteringCoefficients(surface.header.albedo, plant.transmission_prior,
-            sigma_a, sigma_s);
-    }
-    vec3 sigma_t = sigma_a + sigma_s;
-
-    vec3 map_transmittance = vec3(1.0);
-    if (coverage > 0.0) {
-        vec2 depth_gradient = ShadowReceiverGradient(surface.geo_normal);
-        vec2 projection_scale = abs(u_shadow_projection_xy);
-        float angle = dither * TAU;
-        vec2 dir = vec2(cos(angle), sin(angle));
-        float blocker_gap;
-        float blocker_coverage;
-        ShadowFindBlocker(shadow_proj, shadow_clip, projection_scale, depth_gradient,
-            dir, SHADOW_PLANT_BLOCKER_RADIUS, SHADOW_BLOCKER_SAMPLES,
-            blocker_gap, blocker_coverage);
-        if (transmissive) {
-            float thickness = 0.5 * ShadowDepthGapToWorld(saturate(blocker_gap));
-            map_transmittance = exp(-sigma_t * thickness);
-        } else {
-            map_transmittance = vec3(1.0 - blocker_coverage);
-        }
-    }
-
-    vec3 screen_transmittance = vec3(1.0);
-#if defined(SHADOW_SSS_SCREEN) && defined(DIM_OVERWORLD_OR_END) && (defined(SHADOW_PCSS) || defined(SHADOW_SSS))
-    if (coverage < 1.0 && sky_prior > 0.0) {
-        vec2 jitter_uv = vec2(0.0);
-#ifdef TAA
-        jitter_uv = u_taa_offset * 0.5;
-#endif
-        PlantScreenSample screen = TraceScreenShadow(surface, dither, jitter_uv);
-        if (transmissive) {
-            screen_transmittance = screen.blocked ? vec3(0.0)
-                : (screen.transport_m > 0.0
-                    ? exp(-sigma_t * screen.transport_m) : vec3(screen.visibility));
-        } else {
-            screen_transmittance = vec3(screen.visibility);
-        }
-    }
-#endif
-
-    return mix(sky_prior * screen_transmittance, map_transmittance, coverage);
-}
-
-#else
-
-// LOW keeps the thin-layer model and one hardware-PCF lookup.
-float EvaluateLowPlantShadow(DirectSurface surface, PlantClass plant, ivec2 texel) {
-    if (!NeedsShadow(surface, plant)) {
-        return 0.0;
-    }
-
-    float dither = ShadowDither(texel);
-    float sky_prior = PlantSkyPrior(plant.sky_light);
-    vec3 shadow_proj;
-    vec3 shadow_clip;
-    ProjectToShadowPair(surface.world_pos, shadow_proj, shadow_clip);
-    float coverage = PlantMapConfidence(shadow_clip, surface.view_pos);
-    float map_visibility = 1.0;
-    if (coverage > SHADOW_FILTER_THRESHOLD) {
-        vec2 depth_gradient = ShadowReceiverGradient(surface.geo_normal);
-        map_visibility = FilterShadowMap(shadow_proj, shadow_clip, depth_gradient, dither);
-    }
-    float visibility = mix(sky_prior, map_visibility, coverage);
-
-#if defined(SHADOW_SSS_SCREEN) && defined(DIM_OVERWORLD_OR_END) && (defined(SHADOW_PCSS) || defined(SHADOW_SSS))
-    if (coverage < 1.0 && sky_prior > 0.0) {
-        vec2 jitter_uv = vec2(0.0);
-#ifdef TAA
-        jitter_uv = u_taa_offset * 0.5;
-#endif
-        PlantScreenSample screen = TraceScreenShadow(surface, dither, jitter_uv);
-        visibility = mix(sky_prior * screen.visibility, map_visibility, coverage);
-    }
-#endif
-    return visibility;
-}
-
-#endif
-
-float EvaluateOpaqueShadow(DirectSurface surface, ivec2 texel) {
-    if (surface.ndotl <= 1.0e-3) {
-        return 0.0;
-    }
-
-    float dither = ShadowDither(texel);
-    vec3 shadow_proj;
-    vec3 shadow_clip;
-    ProjectToShadowPair(surface.world_pos, shadow_proj, shadow_clip);
-    float coverage = ShadowCoverage(shadow_clip);
-    float visibility = 1.0;
-    if (coverage > SHADOW_FILTER_THRESHOLD) {
-        vec2 depth_gradient = ShadowReceiverGradient(surface.geo_normal);
-        visibility = FilterShadowMap(shadow_proj, shadow_clip, depth_gradient, dither);
-    }
-
-#if defined(CONTACT_SHADOW) && defined(DIM_OVERWORLD_OR_END)
-    if (visibility > 0.0) {
-        vec3 geo_view_normal = normalize(mat3(gbufferModelView) * surface.geo_normal);
-        float contact_visibility = ContactShadowVisibility(surface.view_pos, geo_view_normal,
-            dot(surface.geo_normal, WorldLightDir()), dither);
-        visibility = min(visibility, contact_visibility);
-    }
-#endif
-    return visibility;
-}
-
-ShadowResult EvaluateShadow(DirectSurface surface, PlantClass plant, ivec2 texel) {
-    ShadowResult result;
-    result.visibility = 1.0;
-    result.plant_shadow = vec3(1.0);
-
-    if (plant.transmission_prior > 0.0) {
-#if defined(SHADOW_PCSS)
-        result.plant_shadow = EvaluatePlantShadow(surface, plant, texel);
-#else
-        result.visibility = EvaluateLowPlantShadow(surface, plant, texel);
-#endif
-        return result;
-    }
-
-    result.visibility = EvaluateOpaqueShadow(surface, texel);
-    return result;
-}
-
-DirectLight AssembleDirectLight(DirectSurface surface, SurfaceResponse response) {
-    DirectLight light;
-    vec3 reflected = response.reflected * surface.sunlight_gate;
-    vec3 transmitted = response.transmitted * surface.sunlight_gate;
-    vec3 scatter = response.scatter * surface.sunlight_gate;
-#if defined(CLOUD_SHADOW_ACTIVE)
-    float cloud_shadow = CloudShadowTransmittance(surface.world_pos);
-    light.caustic_brdf = reflected * cloud_shadow;
-    vec3 color = (reflected + transmitted + scatter) * ground_light.rgb * cloud_shadow;
-#else
-    light.caustic_brdf = reflected;
-    vec3 color = (reflected + transmitted + scatter) * ground_light.rgb;
-#endif
-    light.radiance = color
-        + surface.header.albedo * surface.material.emission * OPAQUE_PBR_EMISSION_SCALE;
-    return light;
-}
-
-#endif // DIM_OVERWORLD_OR_END
+// -- Direct light --------------------------------------------------------------
 
 void main() {
 #if defined(TAAU_ACTIVE)
@@ -1038,26 +449,183 @@ void main() {
         discard;
     }
 
-    SurfaceHeader header = DecodeSurfaceHeader(texel);
-    if (header.material_id == MATERIAL_END_PORTAL) {
-        WriteEmissionOnly(header);
-        return;
-    }
-#if defined(WORLD_NETHER)
-    // No directional light in the Nether: emission is the only direct term and the
-    // caustic export stays zero.
-    WriteEmissionOnly(header);
-#else
-    DirectSurface surface = DecodeDirectSurface(header, texel, scene_depth);
-    if (surface.sunlight_gate <= 0.0) {
-        WriteEmissionOnly(header);
-        return;
-    }
-    PlantClass plant = ClassifyPlant(surface);
-    ShadowResult shadow = EvaluateShadow(surface, plant, texel);
-    SurfaceResponse response = EvaluateSurfaceResponse(surface, plant, shadow);
-    DirectLight light = AssembleDirectLight(surface, response);
-    out_direct_rgb = light.radiance;
-    out_caustic = light.caustic_brdf;
+    vec4 g1 = texelFetch(colortex1, texel, 0);
+    vec4 surface = texelFetch(colortex11, texel, 0);
+    vec3 albedo = DecodeSRGBToScene(g1.rgb);
+    vec4 material_data = UnpackOpaqueMaterial(surface);
+    int material_id = int(g1.a * 255.0 + 0.5);
+    vec3 normal_world = DecodeOctahedralNormal(surface.rg);
+
+    vec4 geometry_data = texelFetch(colortex4, texel, 0);
+    vec3 geo_normal = DecodeOctahedralNormal(geometry_data.xy);
+    float lm_sky = geometry_data.w;
+
+    PBRMaterial material = ResolveOpaquePBR(albedo, material_data.r,
+        material_data.g, material_data.b, 0.0);
+    vec3 emission = albedo * material_data.b * OPAQUE_PBR_EMISSION_SCALE;
+
+    vec2 uv = (vec2(texel) + 0.5) * u_render_pixel_size;
+#ifdef TAA
+    uv -= u_taa_offset * 0.5;
 #endif
+    float ndc_depth = scene_depth * 2.0 - 1.0;
+    if (material_id == MATERIAL_OPAQUE_HAND) ndc_depth /= MC_HAND_DEPTH;
+    vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, ndc_depth));
+    vec3 world_pos = ViewToWorldSpace(view_pos);
+    vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
+    float ndotv = saturate(dot(normal_world, view_to_eye));
+    vec3 light_world = WorldLightDir();
+    float ndotl = saturate(dot(normal_world, light_world));
+    vec3 half_vector = view_to_eye + light_world;
+    vec3 half_dir = half_vector * inversesqrt(max(dot(half_vector, half_vector), 1e-8));
+    float ndoth = saturate(dot(normal_world, half_dir));
+    float vdoth = saturate(dot(view_to_eye, half_dir));
+#ifdef TAA
+    float dither = SampleSTBN(texel, STBNFrame());
+#else
+    float dither = SampleSTBN(texel, 0);
+#endif
+
+    vec3 total = vec3(0.0);
+    // With SHADOW_SSS off the preprocessor strips the branch tokens below and
+    // the opaque block runs unconditionally.
+#if defined(SHADOW_SSS)
+    // Plant receivers turn the blocker gap into tissue thickness, so their
+    // shadow term is a spectral transmittance; ordinary receivers keep the
+    // scalar shadow-mask path.
+    float transmission_prior = PlantTransmissionPrior(material_id);
+    if (transmission_prior <= 0.0)
+#endif
+    {
+        float shadow_mask = 1.0;
+#if defined(UNDERGROUND_LEAK_FIX)
+        shadow_mask *= SunlightLeakGate(lm_sky);
+#endif
+#if defined(CLOUD_SHADOW_ACTIVE)
+        shadow_mask *= CloudShadowTransmittance(world_pos);
+#endif
+        vec3 shadow_proj;
+        vec3 shadow_clip;
+        ProjectToShadowPair(world_pos, shadow_proj, shadow_clip);
+        if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0
+                && all(lessThanEqual(abs(shadow_clip), vec3(1.0)))) {
+            vec2 depth_gradient = ShadowReceiverGradient(geo_normal);
+#if defined(SHADOW_PCSS)
+            shadow_mask *= ShadowFilterPCSS(shadow_proj, shadow_clip,
+                depth_gradient, dither);
+#else
+            shadow_mask *= ShadowFilterHardwarePCF(shadow_proj, shadow_clip, depth_gradient);
+#endif
+        }
+#if defined(CONTACT_SHADOW)
+        if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0) {
+            vec3 geo_view_normal = normalize(mat3(gbufferModelView) * geo_normal);
+            shadow_mask *= ContactShadowVisibility(view_pos, geo_view_normal,
+                dot(geo_normal, light_world), dither);
+        }
+#endif
+        vec3 direct_brdf = vec3(0.0);
+        if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0) {
+            vec3 unused_diffuse;
+            direct_brdf = EvaluateDirectBRDF(albedo, material.f0,
+                material.diffuse_weight, material.perceptual_roughness,
+                ndotv, ndotl, ndoth, vdoth, vdoth, unused_diffuse) * ndotl;
+        }
+        out_caustic = shadow_mask * direct_brdf;
+        total = ground_light.rgb * out_caustic;
+    }
+#if defined(SHADOW_SSS)
+    else {
+        float shadow_mask = 1.0;
+#if defined(UNDERGROUND_LEAK_FIX)
+        shadow_mask *= SunlightLeakGate(lm_sky);
+#endif
+#if defined(CLOUD_SHADOW_ACTIVE)
+        shadow_mask *= CloudShadowTransmittance(world_pos);
+#endif
+        if (shadow_mask > 1.0 / 255.0) {
+            vec3 shadow_proj;
+            vec3 shadow_clip;
+            ProjectToShadowPair(world_pos, shadow_proj, shadow_clip);
+            float coverage = abs(shadow_clip.z) < 1.0
+                ? PlantMapConfidence(shadow_clip, view_pos) : 0.0;
+
+            vec3 sigma_a;
+            vec3 sigma_s;
+            PlantScatteringCoefficients(albedo, transmission_prior, sigma_a, sigma_s);
+            vec3 sigma_t = sigma_a + sigma_s;
+
+            vec3 sss_transmittance = vec3(1.0);
+            if (coverage > 0.99) {
+                vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
+                float thickness = PlantBlockerThickness(shadow_proj, shadow_clip,
+                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS);
+                sss_transmittance = exp(-sigma_t * thickness);
+            } else if (coverage > 0.01) {
+                vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
+                float thickness = PlantBlockerThickness(shadow_proj, shadow_clip,
+                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS);
+                vec3 map_transmittance = exp(-sigma_t * thickness);
+                vec3 screen_transmittance = vec3(1.0);
+#ifdef SHADOW_SSS_SCREEN
+                vec2 jitter_uv = vec2(0.0);
+#ifdef TAA
+                jitter_uv = u_taa_offset * 0.5;
+#endif
+                PlantScreenSample screen = TracePlantShadowProjected(view_pos,
+                    ViewLightDir(), jitter_uv, dither, SHADOW_SSS_SCREEN_DISTANCE);
+                screen_transmittance = screen.blocked ? vec3(0.0)
+                    : (screen.transport_m > 0.0
+                        ? exp(-sigma_t * screen.transport_m) : vec3(screen.visibility));
+#endif
+                sss_transmittance = mix(screen_transmittance, map_transmittance, coverage);
+            } else {
+                vec3 screen_transmittance = vec3(1.0);
+#ifdef SHADOW_SSS_SCREEN
+                vec2 jitter_uv = vec2(0.0);
+#ifdef TAA
+                jitter_uv = u_taa_offset * 0.5;
+#endif
+                PlantScreenSample screen = TracePlantShadowProjected(view_pos,
+                    ViewLightDir(), jitter_uv, dither, SHADOW_SSS_SCREEN_DISTANCE);
+                screen_transmittance = screen.blocked ? vec3(0.0)
+                    : (screen.transport_m > 0.0
+                        ? exp(-sigma_t * screen.transport_m) : vec3(screen.visibility));
+#endif
+                sss_transmittance = screen_transmittance;
+            }
+
+            vec3 direct_brdf = vec3(0.0);
+            if (ndotl > 1.0 / 255.0) {
+                vec3 unused_diffuse;
+                direct_brdf = EvaluateDirectBRDF(albedo, material.f0,
+                    material.diffuse_weight, material.perceptual_roughness,
+                    ndotv, ndotl, ndoth, vdoth, vdoth, unused_diffuse) * ndotl;
+            }
+
+            // Reflection, tissue transmission, and the backlit sheen share
+            // the thickness transmittance; the sun color applies once.
+            float sky_prior = SkyLightFromLm(lm_sky);
+            out_caustic = direct_brdf * sss_transmittance
+                * sky_prior * shadow_mask;
+            vec3 reflection = direct_brdf * sss_transmittance;
+            vec3 transmission = SHADOW_SSS_TRANSMISSION * material.diffuse_weight
+                * (2.0 * sigma_s * PHASE_ISOTROPIC * sss_transmittance);
+            float sun_alignment = saturate(-dot(light_world, view_to_eye));
+            vec3 sheen_tint = mix(vec3(1.0),
+                albedo / max(max(albedo.r, albedo.g), albedo.b),
+                PLANT_SHEEN_WHITE_MIX);
+            vec3 sheen = SHADOW_SSS_TRANSMISSION * material.diffuse_weight
+                * (PLANT_BACKLIGHT_SHEEN_STRENGTH * transmission_prior
+                    * Pow4(sun_alignment * sun_alignment) * sss_transmittance
+                    * sheen_tint);
+            total = ground_light.rgb * sky_prior
+                * (reflection + transmission + sheen) * shadow_mask;
+        } else {
+            out_caustic = vec3(0.0);
+        }
+    }
+#endif
+    total += emission;
+    out_direct_rgb = total;
 }

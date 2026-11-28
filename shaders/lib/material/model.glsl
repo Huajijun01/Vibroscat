@@ -67,8 +67,8 @@ PBRMaterial ResolveOpaquePBR(vec3 albedo, float roughness, float selector,
     return m;
 }
 
-// Empirical plant tissue amounts; PCSS uses them for the transmittance shadow
-// and scatter, LOW for thin-layer transmission. Classes are 32-63 in block.properties.
+// Empirical plant tissue amounts, consumed only by the SHADOW_SSS plant
+// path. Classes are 32-63 in block.properties.
 float PlantTransmissionPrior(int id) {
     if (id == 32 || id == 33 || id == 34 || id == 35) return 0.35;
     if (id == 38 || (id >= 41 && id <= 44) || id == 53 || id == 54) return 0.30;

@@ -277,7 +277,7 @@ option.SHADOW_BLOCKER_SEARCH_RADIUS.comment = Search range for blocker height (b
 option.SHADOW_PENUMBRA_CAP_BOOST = PCSS Max Width
 option.SHADOW_PENUMBRA_CAP_BOOST.comment = Upper limit multiplier for soft shadow width, the same at every sun height: higher lets the widest shadows grow wider, slower. Ordinary surfaces only. Requires PCSS.
 option.SHADOW_SSS = Plant Translucency (SSS)
-option.SHADOW_SSS.comment = SSS (subsurface scattering): sunlight passes through thin leaves and grass, brightening tips and adding a pale backlit glow. Off = plants cast ordinary shadows only.
+option.SHADOW_SSS.comment = SSS (subsurface scattering): sunlight passes through thin leaves and grass, brightening tips and adding a pale backlit glow. Off shades plants as ordinary shadow receivers.
 option.SHADOW_SSS_TRANSMISSION = Plant Translucency Strength
 option.SHADOW_SSS_TRANSMISSION.comment = Brightness of the translucency and backlit glow: 0 keeps ordinary shading but no translucency. Requires Plant Translucency.
 option.SHADOW_SSS_SCREEN = Distant Plant Shadows
@@ -287,10 +287,10 @@ option.UNDERGROUND_LEAK_FIX.comment = Skips direct sunlight where sky light is z
 
 #Lighting: soft shadow quality
 option.SHADOW_BLOCKER_SAMPLES = PCSS Blocker Samples
-option.SHADOW_BLOCKER_SAMPLES.comment = Samples used to measure blocker height and plant occlusion: higher = smoother soft and plant shadows, slower. Requires PCSS.
+option.SHADOW_BLOCKER_SAMPLES.comment = Samples used to measure blocker height: higher = smoother soft shadows, slower. Ordinary surfaces only. Requires PCSS.
 option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M = PCSS Occlusion Error
 suffix.SHADOW_BLOCKER_DEPTH_TOLERANCE_M = \ blocks
-option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M.comment = Treats nearly equal heights as the same ground (blocks): reduces shadow speckle on stairs and fences; too high leaks shadows. 0 = strictest. Requires PCSS.
+option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M.comment = Treats nearly equal heights as the same ground (blocks): reduces shadow speckle on stairs and fences; too high leaks shadows. 0 = strictest. Requires PCSS or Plant Translucency.
 option.SHADOW_PCF_MIN_SAMPLES = PCSS Sample Min
 option.SHADOW_PCF_MIN_SAMPLES.comment = Smoothness of narrow, sharp shadow edges (small penumbra): higher = less grain, slower. Ordinary surfaces only. Requires PCSS.
 option.SHADOW_PCF_MAX_SAMPLES = PCSS Sample Max
@@ -301,7 +301,9 @@ option.SHADOW_PCF_GAIN.comment = How fast sample count grows as shadows soften: 
 #Lighting: plant shadow quality
 option.SHADOW_PLANT_BLOCKER_RADIUS = Plant Blocker Radius
 suffix.SHADOW_PLANT_BLOCKER_RADIUS = \ blocks
-option.SHADOW_PLANT_BLOCKER_RADIUS.comment = Search range for the plant shadow blocker (blocks): larger = thicker tissue estimate and darker, wider plant shadows. Requires PCSS.
+option.SHADOW_PLANT_BLOCKER_RADIUS.comment = Search range for the plant shadow blocker (blocks): larger = thicker tissue estimate and darker, wider plant shadows. Requires Plant Translucency.
+option.SHADOW_PLANT_BLOCKER_SAMPLES = Plant Blocker Samples
+option.SHADOW_PLANT_BLOCKER_SAMPLES.comment = Samples used to estimate plant tissue thickness: higher = smoother plant shadows, slower. Requires Plant Translucency.
 option.SHADOW_SSS_SCREEN_DISTANCE = Plant Shadow Trace Limit
 suffix.SHADOW_SSS_SCREEN_DISTANCE = \ blocks
 option.SHADOW_SSS_SCREEN_DISTANCE.comment = Maximum distance distant plant shadows are traced toward the light (blocks). Requires Distant Plant Shadows.

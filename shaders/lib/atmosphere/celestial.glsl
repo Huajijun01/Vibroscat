@@ -9,7 +9,6 @@
 #include "/lib/atmosphere/spectral.glsl"
 #include "/lib/color/spaces.glsl"
 
-// Disc rendering runs BEFORE the cloud compositor (clouds occlude the discs).
 const float BRIGHTNESS_FACT = 0.03;
 
 // Star map: plate carree equirectangular centered on RA 0h, LogLuv32 in RGBA8.
@@ -92,25 +91,6 @@ vec2 StarMapEquirectUV(vec3 rd) {
     return vec2(u, saturate(v));
 }
 
-// Per-ray context shared by the star and glow renderers; evaluate once per ray.
-struct CelestialContext {
-    vec3 sun_dir;
-    vec3 camera_pos;
-    float camera_r2;
-    bool horizon_occluded;
-};
-
-CelestialContext CelestialContextFor(vec3 view_dir) {
-    CelestialContext context;
-    context.sun_dir = u_world_sun_dir;
-    context.camera_pos = AtmosphereCameraPosition();
-    // Same +y pin as AtmosphereCameraPosition: the radius is R + altitude.
-    context.camera_r2 = AtmosphereCameraRadiusSquaredKm2();
-    context.horizon_occluded = PlanetHorizonOccluded(context.camera_pos,
-        context.camera_r2, view_dir, ATM_PLANET_R2);
-    return context;
-}
-
 // View direction into the baked map's labeling (see STAR_MAP_ALIGNMENT); shared by star and glow.
 vec3 StarMapDirection(vec3 view_dir, vec3 sun_dir) {
     const float path_cos = cos(radians(sunPathRotation));
@@ -136,64 +116,44 @@ vec3 StarMapGrade(vec3 star_color) {
 }
 
 // Host builds the sun direction as R_y(-90) * R_z(T) * R_x(theta) * up, so the path angle is
-// recovered branch-free. The cloud compositor multiplies this by real cloud transmittance.
-vec3 RenderStarMap(vec3 view_dir, vec4 view_transmittance, CelestialContext context) {
-    if (u_star_night_fade <= 0.0) return vec3(0.0);
-
-    if (context.horizon_occluded) return vec3(0.0);
-
-    vec3 rd = StarMapDirection(view_dir, context.sun_dir);
-
+// recovered branch-free. Raw graded radiance: the composition sites apply the view
+// transmittance, night fade and cloud occlusion at their blend.
+vec3 RenderStarMap(vec3 view_dir) {
+    vec3 rd = StarMapDirection(view_dir, u_world_sun_dir);
     vec3 star_color = LogLuv32ToLinear(SampleStarMapFiltered(utex_starmap, StarMapEquirectUV(rd)));
-
-    star_color = LINEAR_REC709_TO_REC2020 * StarMapGrade(star_color);
-
-    vec3 transmittance = TransmittanceToLinearRec2020(view_transmittance, vec4(1.0));
-
-    return star_color * transmittance * u_star_night_fade * STAR_MAP_INTENSITY;
+    return LINEAR_REC709_TO_REC2020 * StarMapGrade(star_color) * STAR_MAP_INTENSITY;
 }
 
 // Low-res glow for area-source consumers (clouded reflection skybox, volumetric transmitted glow);
-// grade, fade and intensity match RenderStarMap. Pass vec4(1.0) when the consumer applies its own fades.
-vec3 RenderMilkyWayGlow(vec3 view_dir, vec4 view_transmittance, CelestialContext context) {
-    if (u_star_night_fade <= 0.0) return vec3(0.0);
-
-    if (context.horizon_occluded) return vec3(0.0);
-
-    vec2 uv = StarMapEquirectUV(StarMapDirection(view_dir, context.sun_dir));
+// raw color contract matches RenderStarMap: the caller applies transmittance, night fade and occlusion.
+vec3 RenderMilkyWayGlow(vec3 view_dir) {
+    vec2 uv = StarMapEquirectUV(StarMapDirection(view_dir, u_world_sun_dir));
     vec3 glow_color = LogLuv32ToLinear(textureLod(utex_starmap_lowres, uv, 0.0));
-    return LINEAR_REC709_TO_REC2020 * StarMapGrade(glow_color)
-        * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0))
-        * u_star_night_fade * STAR_MAP_INTENSITY;
+    return LINEAR_REC709_TO_REC2020 * StarMapGrade(glow_color) * STAR_MAP_INTENSITY;
 }
 
-vec3 RenderCelestialDiscs(vec3 view_dir, vec3 sky_color, vec4 view_transmittance,
-    CelestialContext context) {
-    // Clip must stay per-ray: a disc-center test pops the disc out at the horizon.
-    if (context.horizon_occluded) return sky_color;
-
+// Raw disc radiance; the caller applies the view transmittance, the horizon cull and cloud occlusion.
+vec3 RenderCelestialDiscs(vec3 view_dir) {
     vec3 contribution = vec3(0.0);
 
-    float sun_cos = dot(view_dir, context.sun_dir);
+    float sun_cos = dot(view_dir, u_world_sun_dir);
     if (sun_cos > cos(SUN_GLOW_RADIUS)) {
-        vec3 transmittance = TransmittanceToLinearSRGB(view_transmittance, ATM_SOLAR);
         vec3 sun_radiance = SpectralToLinearSRGB(ATM_SOLAR)
             / (PI * SUN_DISC_RADIUS * SUN_DISC_RADIUS) * ATM_EXPOSURE * BRIGHTNESS_FACT;
-        contribution += sun_radiance * transmittance
+        contribution += sun_radiance
             * CelestialAngularMask(sun_cos, SUN_DISC_RADIUS, SUN_GLOW_RADIUS);
     }
 
     // Host moon dir is the exact negation of the sun dir: bit-identical to dot(view_dir, moon_dir).
     float moon_cos = -sun_cos;
     if (moon_cos > cos(MOON_GLOW_RADIUS)) {
-        vec3 transmittance = TransmittanceToLinearSRGB(view_transmittance, ATM_MOON_IRR);
         vec3 moon_radiance = SpectralToLinearSRGB(ATM_MOON_IRR)
             / (PI * MOON_DISC_RADIUS * MOON_DISC_RADIUS) * ATM_EXPOSURE * BRIGHTNESS_FACT;
-        contribution += moon_radiance * transmittance
+        contribution += moon_radiance
             * CelestialAngularMask(moon_cos, MOON_DISC_RADIUS, MOON_GLOW_RADIUS);
     }
 
-    return sky_color + LINEAR_REC709_TO_REC2020 * (contribution * SRGB_WHITE_BALANCE);
+    return LINEAR_REC709_TO_REC2020 * (contribution * SRGB_WHITE_BALANCE);
 }
 
 #endif // LIB_ATMOSPHERE_CELESTIAL_GLSL

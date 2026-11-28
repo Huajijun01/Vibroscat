@@ -48,8 +48,4 @@ vec3 SampleClearSkyInscatter(vec3 direction_world) {
     return textureLod(usam_skylut, SkyLutLookupUV(direction_world), 0.0).rgb;
 }
 
-vec3 SampleClearSkyInscatterLod0(vec3 direction_world) {
-    return textureLod(usam_skylut, SkyLutLookupUV(direction_world), 0.0).rgb;
-}
-
 #endif // LIB_ATMOSPHERE_SKY_LUT_GLSL

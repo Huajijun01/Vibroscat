@@ -13,6 +13,7 @@
 #elif defined(WORLD_OVERWORLD)
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/celestial.glsl"
+#include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
 #endif
 
@@ -23,19 +24,25 @@ vec3 SampleSkyBackground(vec3 direction_world) {
     return NetherFogRadiance();
 #elif defined(WORLD_END)
     vec4 view_transmittance = EndViewTransmittance(direction_world);
-    return max(SampleClearSkyInscatterLod0(direction_world)
+    return max(SampleClearSkyInscatter(direction_world)
         + RenderEndStarMap(direction_world, view_transmittance), vec3(0.0));
 #else
     vec3 sky_color = SampleClearSkyInscatter(direction_world);
-    float camera_radius_km = AtmosphereCameraRadiusKm();
-    vec4 view_transmittance = SampleTransmittance(utex_tslut, camera_radius_km,
-        AtmosphereCameraRadiusSquaredKm2(),
-        dot(AtmosphereCameraPosition(), direction_world) / camera_radius_km);
-    CelestialContext celestial_context = CelestialContextFor(direction_world);
-    vec3 celestial = RenderStarMap(direction_world, view_transmittance, celestial_context);
-    celestial += RenderCelestialDiscs(direction_world, vec3(0.0), view_transmittance,
-        celestial_context);
-    return sky_color + celestial;
+    bool horizon_occluded = PlanetHorizonOccluded(AtmosphereCameraPosition(),
+        AtmosphereCameraRadiusSquaredKm2(), direction_world, ATM_PLANET_R2);
+    if (!horizon_occluded) {
+        float camera_radius_km = AtmosphereCameraRadiusKm();
+        vec4 view_transmittance = SampleTransmittance(utex_tslut, camera_radius_km,
+            AtmosphereCameraRadiusSquaredKm2(),
+            dot(AtmosphereCameraPosition(), direction_world) / camera_radius_km);
+        vec3 transmittance_rgb = TransmittanceToLinearRec2020(view_transmittance, vec4(1.0));
+        if (u_star_night_fade > 0.0) {
+            sky_color += RenderStarMap(direction_world) * transmittance_rgb
+                * u_star_night_fade;
+        }
+        sky_color += RenderCelestialDiscs(direction_world) * transmittance_rgb;
+    }
+    return sky_color;
 #endif
 }
 

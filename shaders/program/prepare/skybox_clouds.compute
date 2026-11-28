@@ -8,6 +8,7 @@
 #include "/lib/atmosphere/celestial.glsl"
 #include "/lib/atmosphere/sky_lut.glsl"
 #include "/lib/atmosphere/skybox_uv.glsl"
+#include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
 #if defined(WORLD_END)
 #include "/lib/atmosphere/end_sky.glsl"
@@ -24,6 +25,7 @@
 #define CLOUD_LIGHT_STEPS CLOUD_SKYBOX_LIGHT_STEPS
 #if defined(CLOUD_LAYERS_ACTIVE)
 #include "/lib/cloud/composite.glsl"
+#include "/lib/cloud/lighting.glsl"
 #endif
 #if defined(VOLUMETRIC_CLOUDS)
 #include "/lib/cloud/geometry.glsl"
@@ -55,7 +57,7 @@ void main() {
         ivec2 texel = cell * 2 + SkyboxCheckerboardOffset(i);
         vec3 world_dir = SkyRadianceDirection(texel);
         vec4 view_transmittance = EndViewTransmittance(world_dir);
-        vec3 radiance = max(SampleClearSkyInscatterLod0(world_dir)
+        vec3 radiance = max(SampleClearSkyInscatter(world_dir)
             + RenderEndStarMapGlow(world_dir, view_transmittance), vec3(0.0));
         imageStore(uimg_sky_radiance, texel, vec4(radiance, 1.0));
     }
@@ -86,10 +88,17 @@ void main() {
 
         vec3 sky_color = SampleClearSkyInscatter(view_dir);
 
-        vec3 cloud_transmittance = vec3(1.0);
+        vec3 cloud_radiance = vec3(0.0);
+        float cloud_transmittance = 1.0;
+        float camera_altitude_km = AtmosphereCameraAltitudeKm();
+        float camera_axis_km = AtmosphereCameraRadiusKm() * view_dir.y;
+        float camera_tail = ChapmanTail(camera_axis_km, camera_altitude_km);
+
 #ifdef VOLUMETRIC_CLOUDS
         CloudSignal cloud_signal = CloudSignal(vec2(0.0), 1.0);
-        vec3 surface_position = vec3(0.0);
+        // A missed march leaves the surface at the camera: distance zero, the
+        // same miss state the screen pass reads from colortex8's empty frame.
+        vec3 surface_position = camera_atmosphere_pos;
         float cloud_entry = 1.0e9;
         float cloud_exit = 0.0;
         bool cloud_visible = CloudShellInterval(
@@ -114,28 +123,98 @@ void main() {
         } else {
             cloud_entry = 1.0e9;
         }
+        float volumetric_transmittance = cloud_signal.transmittance;
 #endif
-#if defined(CLOUD_LAYERS_ACTIVE)
-        sky_color = RenderCloudLayers(
-            view_dir,
-            sky_color,
 #if defined(VOLUMETRIC_CLOUDS)
-            cloud_signal,
-            surface_position,
-#endif
-            cloud_transmittance
-        );
-#endif
-        // Order must match the screen pass: cloud fill on clear sky, then the
-        // galaxy attenuated by real cloud transmittance.
-        if (u_star_night_fade > 0.0 && !all(equal(cloud_transmittance, vec3(0.0)))) {
-            CelestialContext celestial_context = CelestialContextFor(view_dir);
-            if (!celestial_context.horizon_occluded) {
-                vec4 cloud_view_transmittance = SampleTransmittance(utex_tslut,
-                    AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(), view_dir.y);
-                sky_color += RenderMilkyWayGlow(view_dir, cloud_view_transmittance,
-                    celestial_context) * cloud_transmittance;
+#if defined(CIRRUS)
+        if (AtmosphereCameraRadiusKm() < CIRRUS_BOTTOM_RADIUS_KM) {
+            if (volumetric_transmittance < 254.0 / 255.0) {
+                float surface_r_km = length(surface_position);
+                vec3 volumetric_scattering = RelightClouds(cloud_signal,
+                    surface_position, surface_r_km, sky_color);
+                vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
+                    camera_tail, length(surface_position - camera_atmosphere_pos),
+                    surface_r_km - ATM_PLANET_R);
+                cloud_radiance = fade * volumetric_scattering
+                    + (1.0 - fade) * ((1.0 - volumetric_transmittance) * sky_color);
+                cloud_transmittance = volumetric_transmittance;
             }
+            if (volumetric_transmittance > 1.0 / 255.0) {
+                CirrusLayerSample cirrus = RenderCirrusLayer(view_dir, sky_color);
+                if (cirrus.transmittance < 1.0) {
+                    vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
+                        camera_tail, cirrus.entry_km, CIRRUS_HEIGHT_KM);
+                    vec3 cirrus_scattering = fade * cirrus.radiance
+                        + (1.0 - fade) * ((1.0 - cirrus.transmittance) * sky_color);
+                    cloud_radiance += cloud_transmittance * cirrus_scattering;
+                    cloud_transmittance *= cirrus.transmittance;
+                }
+            }
+        } else {
+            CirrusLayerSample cirrus = RenderCirrusLayer(view_dir, sky_color);
+            if (cirrus.transmittance < 1.0) {
+                vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
+                    camera_tail, cirrus.entry_km, CIRRUS_HEIGHT_KM);
+                cloud_radiance = fade * cirrus.radiance
+                    + (1.0 - fade) * ((1.0 - cirrus.transmittance) * sky_color);
+                cloud_transmittance = cirrus.transmittance;
+            }
+            float surface_r_km = length(surface_position);
+            vec3 volumetric_scattering = RelightClouds(cloud_signal,
+                surface_position, surface_r_km, sky_color);
+            vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
+                camera_tail, length(surface_position - camera_atmosphere_pos),
+                surface_r_km - ATM_PLANET_R);
+            vec3 volumetric_layer = fade * volumetric_scattering
+                + (1.0 - fade) * ((1.0 - volumetric_transmittance) * sky_color);
+            cloud_radiance += cloud_transmittance * volumetric_layer;
+            cloud_transmittance *= volumetric_transmittance;
+        }
+#else
+        float surface_r_km = length(surface_position);
+        vec3 volumetric_scattering = RelightClouds(cloud_signal,
+            surface_position, surface_r_km, sky_color);
+        vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
+            camera_tail, length(surface_position - camera_atmosphere_pos),
+            surface_r_km - ATM_PLANET_R);
+        cloud_radiance = fade * volumetric_scattering
+            + (1.0 - fade) * ((1.0 - volumetric_transmittance) * sky_color);
+        cloud_transmittance = volumetric_transmittance;
+#endif
+
+#elif defined(CIRRUS)
+        CirrusLayerSample cirrus = RenderCirrusLayer(view_dir, sky_color);
+        if (cirrus.transmittance < 1.0) {
+            vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
+                camera_tail, cirrus.entry_km, CIRRUS_HEIGHT_KM);
+            cloud_radiance = fade * cirrus.radiance
+                + (1.0 - fade) * ((1.0 - cirrus.transmittance) * sky_color);
+            cloud_transmittance = cirrus.transmittance;
+        }
+#endif
+
+        // Near-to-far accumulation; folding nearer radiance into the running
+        // sky first would let a farther layer's transmittance double-attenuate it.
+        sky_color = cloud_radiance + cloud_transmittance * sky_color;
+
+        bool horizon_occluded = PlanetHorizonOccluded(AtmosphereCameraPosition(),
+            AtmosphereCameraRadiusSquaredKm2(), view_dir, ATM_PLANET_R2);
+        // Raw glow at the blend: view transmittance, night fade and cloud
+        // occlusion; no discs in the bake.
+        if (!horizon_occluded && u_star_night_fade > 1.0 / 255.0) {
+            vec4 view_transmittance = SampleTransmittance(utex_tslut,
+                AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(),
+                dot(AtmosphereCameraPosition(), view_dir) / AtmosphereCameraRadiusKm());
+            vec3 transmittance_rgb = TransmittanceToLinearRec2020(view_transmittance, vec4(1.0));
+#if defined(VOLUMETRIC_CLOUDS)
+            if (cloud_signal.transmittance > 1.0 / 255.0) {
+                sky_color += RenderMilkyWayGlow(view_dir) * transmittance_rgb
+                    * u_star_night_fade * cloud_transmittance;
+            }
+#else
+            sky_color += RenderMilkyWayGlow(view_dir) * transmittance_rgb
+                * u_star_night_fade * cloud_transmittance;
+#endif
         }
         vec3 fresh = sky_color;
         if (texel.x == SKY_RADIANCE_LUT_SIZE - 1 && !full_init) {

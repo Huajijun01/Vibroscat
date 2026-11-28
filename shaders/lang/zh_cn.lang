@@ -27,9 +27,9 @@ screen.LIGHTING.comment = 阴影、反弹光、环境光遮蔽、粒子着色与
 screen.LIGHTING_SHADOW = 阴影
 screen.LIGHTING_SHADOW.comment = 软阴影形态、植被透光与防漏光。
 screen.LIGHTING_PCSS_QUALITY = 软阴影精度
-screen.LIGHTING_PCSS_QUALITY.comment = 软阴影的采样参数。
+screen.LIGHTING_PCSS_QUALITY.comment = 软阴影与植被遮挡的采样参数。
 screen.LIGHTING_PLANT_QUALITY = 植被阴影
-screen.LIGHTING_PLANT_QUALITY.comment = 植被阴影的采样与过渡（近处滤波、远处追踪）。
+screen.LIGHTING_PLANT_QUALITY.comment = 植被阴影的遮挡厚度、过渡与远处追踪。
 screen.LIGHTING_CONTACT_QUALITY = 接触阴影
 screen.LIGHTING_CONTACT_QUALITY.comment = 接触阴影的开关、距离上限、步数与厚度。
 screen.LIGHTING_GI = 全局光照
@@ -260,7 +260,7 @@ option.PARTICLE_FORWARD.comment = 不透明粒子改为前向光照并跳过延�
 
 #Lighting: shadows
 option.SHADOW_SUN_ANGULAR_RADIUS = PCSS 光源角宽度
-option.SHADOW_SUN_ANGULAR_RADIUS.comment = PCSS 假设的光源角宽度（度）：越大影子边缘越柔。仅软阴影（PCSS）开启时生效。
+option.SHADOW_SUN_ANGULAR_RADIUS.comment = PCSS 假设的光源角宽度（度）：越大影子边缘越柔。仅非植被表面。仅软阴影（PCSS）开启时生效。
 value.SHADOW_SUN_ANGULAR_RADIUS.0.01 = 0.57°
 value.SHADOW_SUN_ANGULAR_RADIUS.0.02 = 1.15°
 value.SHADOW_SUN_ANGULAR_RADIUS.0.03 = 1.72°
@@ -273,9 +273,9 @@ value.SHADOW_SUN_ANGULAR_RADIUS.0.12 = 6.88°
 value.SHADOW_SUN_ANGULAR_RADIUS.0.15 = 8.59°
 option.SHADOW_BLOCKER_SEARCH_RADIUS = PCSS 搜索范围
 suffix.SHADOW_BLOCKER_SEARCH_RADIUS = \ 格
-option.SHADOW_BLOCKER_SEARCH_RADIUS.comment = 测量遮挡物高度的搜索范围（格）：越大软影越宽，越慢。仅软阴影（PCSS）开启时生效。
+option.SHADOW_BLOCKER_SEARCH_RADIUS.comment = 测量遮挡物高度的搜索范围（格）：越大软影越宽，越慢。仅非植被表面。仅软阴影（PCSS）开启时生效。
 option.SHADOW_PENUMBRA_CAP_BOOST = PCSS 最大宽度
-option.SHADOW_PENUMBRA_CAP_BOOST.comment = 软影宽度的上限倍率，不随太阳高度变化：数值越大，最宽软影的上限越大，越慢。仅软阴影（PCSS）开启时生效。
+option.SHADOW_PENUMBRA_CAP_BOOST.comment = 软影宽度的上限倍率，不随太阳高度变化：数值越大，最宽软影的上限越大，越慢。仅非植被表面。仅软阴影（PCSS）开启时生效。
 option.SHADOW_SSS = 植被透光（SSS）
 option.SHADOW_SSS.comment = SSS（次表面散射）：阳光透过薄叶和草，叶尖发亮、逆光泛白。关闭后植被只有普通阴影。
 option.SHADOW_SSS_TRANSMISSION = 植被透光强度
@@ -287,21 +287,21 @@ option.UNDERGROUND_LEAK_FIX.comment = 天空光为零的洞穴里不计算太阳
 
 #Lighting: soft shadow quality
 option.SHADOW_BLOCKER_SAMPLES = PCSS 遮挡采样数
-option.SHADOW_BLOCKER_SAMPLES.comment = 测量遮挡物高度的采样次数：越高软影越平滑，越慢。仅软阴影（PCSS）开启时生效。
+option.SHADOW_BLOCKER_SAMPLES.comment = 测量遮挡物高度和植被遮挡的采样次数：越高软影和植被阴影越平滑，越慢。仅软阴影（PCSS）开启时生效。
 option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M = PCSS 遮挡误差
 suffix.SHADOW_BLOCKER_DEPTH_TOLERANCE_M = \ 格
 option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M.comment = 高度接近的表面算作同一地面（格）：可减少楼梯、栅栏上的阴影噪点，过高会漏影。0 最严格。仅软阴影（PCSS）开启时生效。
 option.SHADOW_PCF_MIN_SAMPLES = PCSS 采样下限
-option.SHADOW_PCF_MIN_SAMPLES.comment = 狭窄、锐利阴影边缘（半影较小）的平滑度：越高颗粒越少，越慢。仅软阴影（PCSS）开启时生效。
+option.SHADOW_PCF_MIN_SAMPLES.comment = 狭窄、锐利阴影边缘（半影较小）的平滑度：越高颗粒越少，越慢。仅非植被表面。仅软阴影（PCSS）开启时生效。
 option.SHADOW_PCF_MAX_SAMPLES = PCSS 采样上限
-option.SHADOW_PCF_MAX_SAMPLES.comment = 最软阴影区域的平滑度：越高大片软影越干净，越慢。仅软阴影（PCSS）开启时生效。
+option.SHADOW_PCF_MAX_SAMPLES.comment = 最软阴影区域的平滑度：越高大片软影越干净，越慢。仅非植被表面。仅软阴影（PCSS）开启时生效。
 option.SHADOW_PCF_GAIN = PCSS 采样增长
-option.SHADOW_PCF_GAIN.comment = 阴影变软时采样数增加的速度：越高软影质量越好，开销越大。仅软阴影（PCSS）开启时生效。
+option.SHADOW_PCF_GAIN.comment = 阴影变软时采样数增加的速度：越高软影质量越好，开销越大。仅非植被表面。仅软阴影（PCSS）开启时生效。
 
 #Lighting: plant shadow quality
 option.SHADOW_PLANT_BLOCKER_RADIUS = 植被遮挡搜索范围
 suffix.SHADOW_PLANT_BLOCKER_RADIUS = \ 格
-option.SHADOW_PLANT_BLOCKER_RADIUS.comment = 搜索植被阴影遮挡物的范围（格）：越大，植被组织厚度估计越厚，植物阴影也越宽。仅软阴影（PCSS）开启时生效。
+option.SHADOW_PLANT_BLOCKER_RADIUS.comment = 搜索植被阴影遮挡物的范围（格）：越大，植被组织厚度估计越厚，植物阴影越暗、越宽。仅软阴影（PCSS）开启时生效。
 option.SHADOW_SSS_SCREEN_DISTANCE = 植被阴影追踪上限
 suffix.SHADOW_SSS_SCREEN_DISTANCE = \ 格
 option.SHADOW_SSS_SCREEN_DISTANCE.comment = 远处植被阴影朝光源追踪的最大距离（格）。需要开启远处植被阴影。

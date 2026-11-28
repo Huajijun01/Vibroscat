@@ -27,9 +27,9 @@ screen.LIGHTING.comment = Shadows, bounced light, ambient occlusion, particle sh
 screen.LIGHTING_SHADOW = Shadows
 screen.LIGHTING_SHADOW.comment = Soft shadow shape, plant translucency and leak fixes.
 screen.LIGHTING_PCSS_QUALITY = Soft Shadow Quality
-screen.LIGHTING_PCSS_QUALITY.comment = Sampling settings for soft shadows.
+screen.LIGHTING_PCSS_QUALITY.comment = Sampling settings for soft shadows and plant blockers.
 screen.LIGHTING_PLANT_QUALITY = Plant Shadows
-screen.LIGHTING_PLANT_QUALITY.comment = Sampling and transition for plant shadows (near-field filtering and distant tracing).
+screen.LIGHTING_PLANT_QUALITY.comment = Blocker thickness, transition and distant tracing for plant shadows.
 screen.LIGHTING_CONTACT_QUALITY = Contact Shadows
 screen.LIGHTING_CONTACT_QUALITY.comment = Contact shadow switch, distance limit, steps and thickness.
 screen.LIGHTING_GI = Global Illumination
@@ -260,7 +260,7 @@ option.PARTICLE_FORWARD.comment = Opaque particles are shaded forward and skip t
 
 #Lighting: shadows
 option.SHADOW_SUN_ANGULAR_RADIUS = PCSS Light Angular Width
-option.SHADOW_SUN_ANGULAR_RADIUS.comment = Assumed angular width of the light used for PCSS (degrees): larger = softer shadow edges. Requires PCSS.
+option.SHADOW_SUN_ANGULAR_RADIUS.comment = Assumed angular width of the light used for PCSS (degrees): larger = softer shadow edges. Ordinary surfaces only. Requires PCSS.
 value.SHADOW_SUN_ANGULAR_RADIUS.0.01 = 0.57°
 value.SHADOW_SUN_ANGULAR_RADIUS.0.02 = 1.15°
 value.SHADOW_SUN_ANGULAR_RADIUS.0.03 = 1.72°
@@ -273,9 +273,9 @@ value.SHADOW_SUN_ANGULAR_RADIUS.0.12 = 6.88°
 value.SHADOW_SUN_ANGULAR_RADIUS.0.15 = 8.59°
 option.SHADOW_BLOCKER_SEARCH_RADIUS = PCSS Search Radius
 suffix.SHADOW_BLOCKER_SEARCH_RADIUS = \ blocks
-option.SHADOW_BLOCKER_SEARCH_RADIUS.comment = Search range for blocker height (blocks): larger = wider soft shadows, slower. Requires PCSS.
+option.SHADOW_BLOCKER_SEARCH_RADIUS.comment = Search range for blocker height (blocks): larger = wider soft shadows, slower. Ordinary surfaces only. Requires PCSS.
 option.SHADOW_PENUMBRA_CAP_BOOST = PCSS Max Width
-option.SHADOW_PENUMBRA_CAP_BOOST.comment = Upper limit multiplier for soft shadow width, the same at every sun height: higher lets the widest shadows grow wider, slower. Requires PCSS.
+option.SHADOW_PENUMBRA_CAP_BOOST.comment = Upper limit multiplier for soft shadow width, the same at every sun height: higher lets the widest shadows grow wider, slower. Ordinary surfaces only. Requires PCSS.
 option.SHADOW_SSS = Plant Translucency (SSS)
 option.SHADOW_SSS.comment = SSS (subsurface scattering): sunlight passes through thin leaves and grass, brightening tips and adding a pale backlit glow. Off = plants cast ordinary shadows only.
 option.SHADOW_SSS_TRANSMISSION = Plant Translucency Strength
@@ -287,21 +287,21 @@ option.UNDERGROUND_LEAK_FIX.comment = Skips direct sunlight where sky light is z
 
 #Lighting: soft shadow quality
 option.SHADOW_BLOCKER_SAMPLES = PCSS Blocker Samples
-option.SHADOW_BLOCKER_SAMPLES.comment = Samples used to measure blocker height: higher = smoother soft shadows, slower. Requires PCSS.
+option.SHADOW_BLOCKER_SAMPLES.comment = Samples used to measure blocker height and plant occlusion: higher = smoother soft and plant shadows, slower. Requires PCSS.
 option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M = PCSS Occlusion Error
 suffix.SHADOW_BLOCKER_DEPTH_TOLERANCE_M = \ blocks
 option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M.comment = Treats nearly equal heights as the same ground (blocks): reduces shadow speckle on stairs and fences; too high leaks shadows. 0 = strictest. Requires PCSS.
 option.SHADOW_PCF_MIN_SAMPLES = PCSS Sample Min
-option.SHADOW_PCF_MIN_SAMPLES.comment = Smoothness of narrow, sharp shadow edges (small penumbra): higher = less grain, slower. Requires PCSS.
+option.SHADOW_PCF_MIN_SAMPLES.comment = Smoothness of narrow, sharp shadow edges (small penumbra): higher = less grain, slower. Ordinary surfaces only. Requires PCSS.
 option.SHADOW_PCF_MAX_SAMPLES = PCSS Sample Max
-option.SHADOW_PCF_MAX_SAMPLES.comment = Smoothness of the softest shadow areas: higher = cleaner large soft shadows, slower. Requires PCSS.
+option.SHADOW_PCF_MAX_SAMPLES.comment = Smoothness of the softest shadow areas: higher = cleaner large soft shadows, slower. Ordinary surfaces only. Requires PCSS.
 option.SHADOW_PCF_GAIN = PCSS Sample Growth
-option.SHADOW_PCF_GAIN.comment = How fast sample count grows as shadows soften: higher = better soft shadows, higher cost. Requires PCSS.
+option.SHADOW_PCF_GAIN.comment = How fast sample count grows as shadows soften: higher = better soft shadows, higher cost. Ordinary surfaces only. Requires PCSS.
 
 #Lighting: plant shadow quality
 option.SHADOW_PLANT_BLOCKER_RADIUS = Plant Blocker Radius
 suffix.SHADOW_PLANT_BLOCKER_RADIUS = \ blocks
-option.SHADOW_PLANT_BLOCKER_RADIUS.comment = Search range for the plant shadow blocker (blocks): larger = thicker plant tissue estimate and wider plant shadows. Requires PCSS.
+option.SHADOW_PLANT_BLOCKER_RADIUS.comment = Search range for the plant shadow blocker (blocks): larger = thicker tissue estimate and darker, wider plant shadows. Requires PCSS.
 option.SHADOW_SSS_SCREEN_DISTANCE = Plant Shadow Trace Limit
 suffix.SHADOW_SSS_SCREEN_DISTANCE = \ blocks
 option.SHADOW_SSS_SCREEN_DISTANCE.comment = Maximum distance distant plant shadows are traced toward the light (blocks). Requires Distant Plant Shadows.

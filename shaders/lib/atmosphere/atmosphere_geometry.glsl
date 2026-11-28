@@ -62,20 +62,6 @@ vec3 AtmosphereCameraPosition() {
 #endif
 }
 
-// Half-discriminant form: bit-identical to the doubled form because every eliminated factor is a
-// power of two (RN(4x)=4*RN(x), sqrt(4x)=2*sqrt(x)); keep the unscaled comparison thresholds.
-bool RayIntersectSphere(vec3 origin, vec3 dir, float radius, out float t0, out float t1) {
-    float b = dot(origin, dir);
-    float c = dot(origin, origin) - radius * radius;
-    float discriminant = b * b - c;
-    if (discriminant <= 0.0) return false;
-
-    float root = sqrt(discriminant);
-    t0 = -b - root;
-    t1 = -b + root;
-    return true;
-}
-
 // Caller passes r2 = dot(origin, origin); occluded when the near root exceeds its epsilon.
 bool PlanetHorizonOccluded(vec3 origin, float origin_r2, vec3 dir, float planet_r2) {
     float b = dot(origin, dir);
@@ -85,6 +71,17 @@ bool PlanetHorizonOccluded(vec3 origin, float origin_r2, vec3 dir, float planet_
 
     float ground_near = -b - sqrt(discriminant);
     return ground_near > 1.0e-5;
+}
+
+// Camera-origin form of PlanetHorizonOccluded: the atmosphere camera is pinned to the
+// +y axis (u_atmosphere_camera_pos), so the origin terms collapse to r * dir.y and
+// r * r bit-identically to the vector dot products they replace.
+bool CameraHorizonOccluded(vec3 direction_world) {
+    float camera_radius_km = AtmosphereCameraRadiusKm();
+    float b = camera_radius_km * direction_world.y;
+    float camera_r2 = camera_radius_km * camera_radius_km;
+    float discriminant = b * b - (camera_r2 - ATM_PLANET_R2);
+    return discriminant > 0.0 && -b - sqrt(discriminant) > 1.0e-5;
 }
 
 #endif // LIB_ATMOSPHERE_ATMOSPHERE_GEOMETRY_GLSL

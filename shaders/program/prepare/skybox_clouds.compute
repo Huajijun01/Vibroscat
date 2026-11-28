@@ -102,7 +102,7 @@ void main() {
         float cloud_entry = 1.0e9;
         float cloud_exit = 0.0;
         bool cloud_visible = CloudShellInterval(
-            camera_atmosphere_pos,
+            AtmosphereCameraRadiusKm(),
             view_dir,
             cloud_entry,
             cloud_exit
@@ -197,8 +197,7 @@ void main() {
         // sky first would let a farther layer's transmittance double-attenuate it.
         sky_color = cloud_radiance + cloud_transmittance * sky_color;
 
-        bool horizon_occluded = PlanetHorizonOccluded(AtmosphereCameraPosition(),
-            AtmosphereCameraRadiusSquaredKm2(), view_dir, ATM_PLANET_R2);
+        bool horizon_occluded = CameraHorizonOccluded(view_dir);
         // Raw glow at the blend: view transmittance, night fade and cloud
         // occlusion; no discs in the bake.
         if (!horizon_occluded && u_star_night_fade > 1.0 / 255.0) {

@@ -34,7 +34,7 @@ void main() {
         vec3 camera_atmosphere_pos = AtmosphereCameraPosition();
         float cloud_entry;
         float cloud_exit;
-        bool cloud_visible = CloudShellInterval(camera_atmosphere_pos, view_dir, cloud_entry, cloud_exit);
+        bool cloud_visible = CloudShellInterval(AtmosphereCameraRadiusKm(), view_dir, cloud_entry, cloud_exit);
         if (cloud_visible
                 && length(camera_atmosphere_pos) < ATM_PLANET_R + CLOUD_BASE_ALTITUDE) {
             // entry > 0: the ray rises into the layer rather than skimming beneath it.

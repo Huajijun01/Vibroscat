@@ -36,24 +36,31 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
     vec3 camera_pos = AtmosphereCameraPosition();
     vec3 sun_dir = AtmosphereBakeLightDir();
     float cam_sun_dot = AtmosphereBakeCameraLightDot(camera_pos, sun_dir);
-    float t0, t1;
-    if (!RayIntersectSphere(camera_pos, view_dir, ATM_ATMO_R, t0, t1)) return vec4(0.0);
+    // Scalar camera-pin solves: b and the squared origin radius are shared by the
+    // atmosphere-top and ground intersections, bit-identical to the vector dot form.
+    float camera_radius_km = AtmosphereCameraRadiusKm();
+    float camera_r2 = camera_radius_km * camera_radius_km;
+    float b = camera_radius_km * view_dir.y;
+    float atmo_discriminant = b * b - (camera_r2 - ATM_ATMO_R2);
+    if (atmo_discriminant <= 0.0) return vec4(0.0);
+    float max_dist = -b + sqrt(atmo_discriminant);
 
     // Horizon below-dip: below-horizon rays end ATM_HORIZON_DIP_SCALE km beneath the surface so the
     // march integrates denser low air (hazier horizon); the dip also disables the ground term below.
     // The End keeps the real ground sphere so its ground closure stays active.
-    float max_dist = t1;
     bool ground_hit = false;
     {
         float ground_radius = ATM_PLANET_R;
 #if defined(ATM_HORIZON_DIP) && defined(WORLD_OVERWORLD)
         ground_radius = max(ATM_PLANET_R - ATM_HORIZON_DIP_SCALE, 1.0);
 #endif
-        float t_entry;
-        float t_discard;  // far root, unread
-        if (RayIntersectSphere(camera_pos, view_dir, ground_radius, t_entry, t_discard) && t_entry > 0.0) {
-            max_dist = t_entry;
-            ground_hit = true;
+        float ground_discriminant = b * b - (camera_r2 - ground_radius * ground_radius);
+        if (ground_discriminant > 0.0) {
+            float t_entry = -b - sqrt(ground_discriminant);
+            if (t_entry > 0.0) {
+                max_dist = t_entry;
+                ground_hit = true;
+            }
         }
     }
     if (max_dist <= 0.0) return vec4(0.0);

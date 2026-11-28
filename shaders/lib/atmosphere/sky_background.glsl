@@ -28,8 +28,7 @@ vec3 SampleSkyBackground(vec3 direction_world) {
         + RenderEndStarMap(direction_world, view_transmittance), vec3(0.0));
 #else
     vec3 sky_color = SampleClearSkyInscatter(direction_world);
-    bool horizon_occluded = PlanetHorizonOccluded(AtmosphereCameraPosition(),
-        AtmosphereCameraRadiusSquaredKm2(), direction_world, ATM_PLANET_R2);
+    bool horizon_occluded = CameraHorizonOccluded(direction_world);
     if (!horizon_occluded) {
         float camera_radius_km = AtmosphereCameraRadiusKm();
         vec4 view_transmittance = SampleTransmittance(utex_tslut, camera_radius_km,

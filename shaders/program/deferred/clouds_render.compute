@@ -74,7 +74,7 @@ void main() {
     float march_start = 0.0;
     float march_end = 0.0;
     float cloud_top_distance = CLOUD_NO_CLOUD_DISTANCE;
-    bool cloud_visible = CloudShellInterval(camera_atmosphere_pos, view_dir, march_start, march_end);
+    bool cloud_visible = CloudShellInterval(AtmosphereCameraRadiusKm(), view_dir, march_start, march_end);
     int step_count = 0;
     if (cloud_visible) {
         step_count = CloudStepCountForChord(march_end - march_start);

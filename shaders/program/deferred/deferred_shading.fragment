@@ -149,10 +149,7 @@ void main() {
         vec3 dir = WorldRayFromScreenUV(uv);
         vec3 sky = SampleClearSkyInscatter(dir);
 
-        float ground_near_km;
-        float ground_far_km;
-        bool ground_occluded = RayIntersectSphere(AtmosphereCameraPosition(), dir,
-            ATM_PLANET_R, ground_near_km, ground_far_km) && ground_near_km > 1.0e-5;
+        bool ground_occluded = CameraHorizonOccluded(dir);
 
         vec3 cloud_radiance = vec3(0.0);
         float cloud_transmittance = 1.0;
@@ -164,16 +161,12 @@ void main() {
         // Scattering zero, transmittance one; w = 0 marks the unfetched frame
         // and the same check rejects invalid fetches.
         vec4 cloud_data = vec4(0.0, 0.0, 1.0, 0.0);
-        float shell_near_km;
-        float shell_far_km;
-        if (RayIntersectSphere(AtmosphereCameraPosition(), dir,
-                ATM_PLANET_R + CLOUD_TOP_ALTITUDE, shell_near_km, shell_far_km)) {
-            float shell_entry_km = shell_near_km > 0.0 ? shell_near_km : shell_far_km;
-            if (shell_entry_km > 0.0
-                    && !(ground_occluded && ground_near_km < shell_entry_km)) {
-                cloud_data = texelFetch(colortex8, tx, 0);
-                if (!(cloud_data.w > 0.0)) cloud_data = vec4(0.0, 0.0, 1.0, 0.0);
-            }
+        // The camera never rises above the cloud slab at vanilla world heights, so
+        // every ray that clears the horizon crosses the slab: the fetch gate is the
+        // horizon test alone.
+        if (!ground_occluded) {
+            cloud_data = texelFetch(colortex8, tx, 0);
+            if (!(cloud_data.w > 0.0)) cloud_data = vec4(0.0, 0.0, 1.0, 0.0);
         }
         float volumetric_transmittance = cloud_data.z;
 

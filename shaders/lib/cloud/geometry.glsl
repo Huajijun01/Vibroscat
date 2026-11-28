@@ -9,14 +9,15 @@
 const float CLOUD_HORIZON_CHORD_KM = sqrt(CLOUD_TOP_ALTITUDE * (2.0 * ATM_PLANET_R + CLOUD_TOP_ALTITUDE))
     - sqrt(CLOUD_BASE_ALTITUDE * (2.0 * ATM_PLANET_R + CLOUD_BASE_ALTITUDE));
 
-bool CloudShellInterval(vec3 origin_km, vec3 direction_world, out float march_start_km, out float march_end_km
+bool CloudShellInterval(float camera_radius_km, vec3 direction_world, out float march_start_km, out float march_end_km
 ) {
     float inner_radius = ATM_PLANET_R + CLOUD_BASE_ALTITUDE;
     float outer_radius = ATM_PLANET_R + CLOUD_TOP_ALTITUDE;
-    // Shares b and origin_r2 across the solves but keeps RayIntersectSphere's exact
-    // per-solve operation sequence; outputs stay bit-identical.
-    float b = 2.0 * dot(origin_km, direction_world);
-    float origin_r2 = dot(origin_km, origin_km);
+    // Every caller passes the +y-pinned atmosphere camera, so the origin terms are
+    // the scalars r * direction_world.y and r * r, bit-identical to the vector dot
+    // products they replace; b and origin_r2 still stay shared across the three solves.
+    float b = 2.0 * camera_radius_km * direction_world.y;
+    float origin_r2 = camera_radius_km * camera_radius_km;
 
     float outer_c = origin_r2 - outer_radius * outer_radius;
     float outer_discriminant = b * b - 4.0 * outer_c;

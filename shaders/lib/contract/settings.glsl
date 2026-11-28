@@ -247,7 +247,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 // #define OPAQUE_REFLECTION // opaque screen-space reflection toggle; off = SH environment reflection (see OPAQUE_SKYBOX_REFLECTION)
 // Low-performance Overworld/End opaque reflection samples the baked clouded environment instead of the SH reflection.
 //#define OPAQUE_SKYBOX_REFLECTION
-#define OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD 0.5 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0] roughness at which dielectric reflections fade out; SSR (OPAQUE_REFLECTION on) blends into the SH fallback here
+#define OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD 0.5 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0] roughness at which reflections fade out; SSR (OPAQUE_REFLECTION on) blends into the SH fallback here
 #define OPAQUE_REFLECTION_ROUGHNESS_TRANSITION 0.1 // [0.01 0.05 0.1 0.15 0.2 0.25 0.3 0.4 0.5] roughness span used to blend SSR into the SH fallback
 // 0 = unfiltered, 1 = temporal denoising.
 #define OPAQUE_SSR_FILTER 1 // [0 1]

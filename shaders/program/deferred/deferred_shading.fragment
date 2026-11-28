@@ -354,16 +354,14 @@ void main() {
     color += diffuse_reflectance * HeldItemLight(normal_world, view_pos);
 #endif
 
-    // Dielectric gate zeroes at the roughness cutoff; metalness shifts the cutoff rougher.
+    // Roughness gate zeroes at the configured cutoff; sqrt keeps mid-range values near 1.
     float reflection_smoothness = 1.0 - material.perceptual_roughness;
     float reflection_threshold = clamp(
         OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD, 1e-3, 1.0);
     float threshold_ratio = (1.0 - reflection_threshold)
         / reflection_threshold;
-    float reflection_metalness = 1.0 - saturate(material.diffuse_weight);
     float reflection_gate = reflection_smoothness
-        - material.perceptual_roughness * threshold_ratio
-            * (1.0 - 0.6666 * reflection_metalness);
+        - material.perceptual_roughness * threshold_ratio;
     float reflection_strength = (1.0 - Pow5(material.perceptual_roughness))
         * sqrt(saturate(reflection_gate));
 

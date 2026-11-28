@@ -62,36 +62,32 @@ CloudFrame CloudSampleCurrentBilinear(ivec2 full_res_texel) {
 }
 
 bool CloudHistoryInvalid(CloudFrame history) {
-    return any(isnan(history.signal.scattering)) || isnan(history.signal.transmittance)
-        || isnan(history.distance_km) || !(history.distance_km > 0.0);
+    return !(history.distance_km > 0.0);
 }
 
 // The reprojected center texel gates first: CR taps crossing the sky/geometry boundary would
 // blend in the invalid NaN marker (A = 0 reads as a small positive distance). Caller falls back on a NaN frame.
 CloudFrame CloudHistorySample(vec2 previous_uv) {
-    vec2 texel = 1.0 / u_render_res;
-    vec2 clamped_uv = clamp(previous_uv, 2.0 * texel, 1.0 - 2.0 * texel);
-
-    ivec2 center_texel = ivec2(clamped_uv * u_render_res);
-    if (!(texelFetch(colortex8, center_texel, 0).a > 0.0)) {
+    ivec2 center_texel = clamp(ivec2(previous_uv * u_render_res), ivec2(0),
+        ivec2(u_render_res) - 1);
+    vec4 center_value = texelFetch(colortex8, center_texel, 0);
+    if (!(center_value.a > 0.0)) {
         return DecodeCloudFrame(vec4(HISTORY_NO_CLOUD_DATA));
     }
 
 #if defined(TAAU_ACTIVE)
-    vec4 col = FastCatmullRom5Tap(colortex8, SceneTextureUV(clamped_uv), u_view_pixel_size, 0.5);
+    vec4 col = FastCatmullRom5Tap(colortex8, SceneTextureUV(previous_uv), u_view_pixel_size, 0.5);
 #else
-    vec4 col = FastCatmullRom5Tap(colortex8, clamped_uv, u_view_pixel_size, 0.5);
+    vec4 col = FastCatmullRom5Tap(colortex8, previous_uv, u_view_pixel_size, 0.5,
+        0.5 * u_view_pixel_size, (u_render_res - 0.5) * u_view_pixel_size);
 #endif
-    return DecodeCloudFrame(col);
+    CloudFrame frame = DecodeCloudFrame(col);
+    frame.distance_km = center_value.a;
+    return frame;
 }
 
 // Distance is a hit location: never EMA-mixed, keeps the current sample.
-CloudFrame CloudAccumulate(CloudFrame current, CloudFrame history, int pixel_age
-) {
-    if (any(isnan(history.signal.scattering)) || isnan(history.signal.transmittance)
-        || isnan(history.distance_km)) {
-        return current;
-    }
+CloudFrame CloudAccumulate(CloudFrame current, CloudFrame history, int pixel_age) {
     float alpha = 1.0 / float(min(pixel_age + 1, CLOUD_HISTORY_FRAMES));
     CloudFrame result;
     result.signal.scattering = vec2(mix(history.signal.scattering.x, current.signal.scattering.x, alpha),
@@ -151,10 +147,6 @@ CloudFrame CloudCheckerboardHistory(vec2 previous_uv) {
     vec4 filtered = FastCatmullRom5Tap(colortex8, previous_uv * u_render_scale,
         u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size,
         (u_render_res - 0.5) * u_view_pixel_size);
-    if (any(isnan(filtered))) {
-        result.distance_km = HISTORY_NO_CLOUD_DATA;
-        return result;
-    }
     result.signal = CloudSignal(max(filtered.xy, vec2(0.0)), saturate(filtered.z));
     return result;
 }

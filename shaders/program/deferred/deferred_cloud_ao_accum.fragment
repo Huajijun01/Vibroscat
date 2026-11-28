@@ -54,33 +54,31 @@ void main() {
             bool current_ready = has_fresh;
             CloudFrame accumulated = current_frame;
             bool history_accepted = false;
-            if (frameCounter > 0) {
-                vec4 held_value = texelFetch(colortex8, tx, 0);
-                CloudFrame held = DecodeCloudFrame(held_value);
-                float anchor_distance;
-                if (!has_fresh && !CloudHistoryInvalid(held)) {
-                    anchor_distance = held.distance_km;
-                } else {
-                    if (!current_ready) {
-                        current_frame = CloudCheckerboardCurrent(tx, phase_offset, shell_distance);
-                        current_ready = true;
-                    }
-                    anchor_distance = current_frame.distance_km;
+            vec4 held_value = texelFetch(colortex8, tx, 0);
+            CloudFrame held = DecodeCloudFrame(held_value);
+            float anchor_distance;
+            if (!has_fresh && !CloudHistoryInvalid(held)) {
+                anchor_distance = held.distance_km;
+            } else {
+                if (!current_ready) {
+                    current_frame = CloudCheckerboardCurrent(tx, phase_offset, shell_distance);
+                    current_ready = true;
                 }
-                vec2 previous_uv;
-                if (CloudProjectToPrevious(view_dir, anchor_distance, previous_uv)) {
-                    CloudFrame history = CloudCheckerboardHistory(previous_uv);
-                    if (!CloudHistoryInvalid(history)) {
-                        // History age keeps counting across camera motion; reprojection handles rotation.
-                        if (has_fresh) {
-                            accumulated = CloudCheckerboardAccumulate(current_frame, history, pixel_age);
-                        } else {
-                            // Non-fresh texels keep history: sparse checkerboard neighbors lose retained detail.
-                            accumulated = history;
-                        }
-                        history_accepted = true;
-                        new_age = min(pixel_age + 1, max(CLOUD_HISTORY_FRAMES, CLOUD_CHECKERBOARD_AREA + 1));
+                anchor_distance = current_frame.distance_km;
+            }
+            vec2 previous_uv;
+            if (CloudProjectToPrevious(view_dir, anchor_distance, previous_uv)) {
+                CloudFrame history = CloudCheckerboardHistory(previous_uv);
+                if (!CloudHistoryInvalid(history)) {
+                    // History age keeps counting across camera motion; reprojection handles rotation.
+                    if (has_fresh) {
+                        accumulated = CloudCheckerboardAccumulate(current_frame, history, pixel_age);
+                    } else {
+                        // Non-fresh texels keep history: sparse checkerboard neighbors lose retained detail.
+                        accumulated = history;
                     }
+                    history_accepted = true;
+                    new_age = min(pixel_age + 1, max(CLOUD_HISTORY_FRAMES, CLOUD_CHECKERBOARD_AREA + 1));
                 }
             }
             if (!history_accepted) {
@@ -92,7 +90,7 @@ void main() {
 #else
             CloudFrame current_frame = CloudSampleCurrentBilinear(tx);
             CloudFrame accumulated = current_frame;
-            if (!CloudHistoryInvalid(current_frame) && frameCounter > 0) {
+            if (!CloudHistoryInvalid(current_frame)) {
                 vec2 previous_uv;
                 if (!CloudProjectToPrevious(view_dir, current_frame.distance_km, previous_uv
                 )) {

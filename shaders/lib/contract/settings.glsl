@@ -146,6 +146,7 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 // Screen-projected ray toward the light; applied as a min() upper bound on the
 // shadow-map result (Overworld and End).
 #define CONTACT_SHADOW // Screen-space contact shadows alongside the shadow map.
+#define CONTACT_SHADOW_STEPS 8 // [4 6 8 12 16 24] depth samples per receiver pixel.
 #define CONTACT_SHADOW_MAX_DISTANCE 24.0 // [4.0 6.0 8.0 10.0 12.0 16.0 24.0] world-space march reach cap (m); the reach scales with view distance.
 #define CONTACT_SHADOW_THICKNESS 0.02 // [0.02 0.05 0.1 0.25 0.5 1.0] near-field occluder thickness slab (m); it also widens with view distance.
 const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion guard (m)

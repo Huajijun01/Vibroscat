@@ -31,7 +31,7 @@ screen.LIGHTING_PCSS_QUALITY.comment = Sampling settings for soft shadows.
 screen.LIGHTING_PLANT_QUALITY = Plant Shadows
 screen.LIGHTING_PLANT_QUALITY.comment = Sampling and transition for plant shadows (near-field filtering and distant tracing).
 screen.LIGHTING_CONTACT_QUALITY = Contact Shadows
-screen.LIGHTING_CONTACT_QUALITY.comment = Contact shadow switch, distance limit and thickness.
+screen.LIGHTING_CONTACT_QUALITY.comment = Contact shadow switch, distance limit, steps and thickness.
 screen.LIGHTING_GI = Global Illumination
 screen.LIGHTING_GI.comment = Bounce light settings for SSGI and RSM.
 screen.LIGHTING_AO = Ambient Occlusion
@@ -314,9 +314,11 @@ option.CONTACT_SHADOW.comment = Short shadows where objects meet the ground or a
 option.CONTACT_SHADOW_MAX_DISTANCE = Contact Shadow Distance Limit
 suffix.CONTACT_SHADOW_MAX_DISTANCE = \ blocks
 option.CONTACT_SHADOW_MAX_DISTANCE.comment = Maximum contact shadow reach (blocks); it also scales with view distance. Requires Contact Shadows.
+option.CONTACT_SHADOW_STEPS = Contact Shadow Steps
+option.CONTACT_SHADOW_STEPS.comment = Higher = fewer missing shadows and less noise, slower. Requires Contact Shadows.
 option.CONTACT_SHADOW_THICKNESS = Contact Shadow Thickness
 suffix.CONTACT_SHADOW_THICKNESS = \ blocks
-option.CONTACT_SHADOW_THICKNESS.comment = Assumed occluder thickness (blocks): higher catches more distant occluders with fewer gaps, but may over-darken; it also widens with view distance. Requires Contact Shadows.
+option.CONTACT_SHADOW_THICKNESS.comment = Assumed object thickness (blocks): higher = softer; lower = sharper but may miss thin objects; it also widens with view distance. Requires Contact Shadows.
 
 #Lighting: global illumination
 option.SSGI_STRENGTH = SSGI Bounce Strength

@@ -31,7 +31,7 @@ screen.LIGHTING_PCSS_QUALITY.comment = 软阴影的采样参数。
 screen.LIGHTING_PLANT_QUALITY = 植被阴影
 screen.LIGHTING_PLANT_QUALITY.comment = 植被阴影的采样与过渡（近处滤波、远处追踪）。
 screen.LIGHTING_CONTACT_QUALITY = 接触阴影
-screen.LIGHTING_CONTACT_QUALITY.comment = 接触阴影的开关、距离上限与厚度。
+screen.LIGHTING_CONTACT_QUALITY.comment = 接触阴影的开关、距离上限、步数与厚度。
 screen.LIGHTING_GI = 全局光照
 screen.LIGHTING_GI.comment = SSGI 与 RSM 的反弹光参数。
 screen.LIGHTING_AO = 环境光遮蔽
@@ -314,9 +314,11 @@ option.CONTACT_SHADOW.comment = 物体与地面、墙面接触处的短阴影，
 option.CONTACT_SHADOW_MAX_DISTANCE = 接触阴影距离上限
 suffix.CONTACT_SHADOW_MAX_DISTANCE = \ 格
 option.CONTACT_SHADOW_MAX_DISTANCE.comment = 接触阴影的最远距离（格），还会随视距缩放。需要开启接触阴影。
+option.CONTACT_SHADOW_STEPS = 接触阴影步数
+option.CONTACT_SHADOW_STEPS.comment = 越高越少漏影和噪点，越慢。需要开启接触阴影。
 option.CONTACT_SHADOW_THICKNESS = 接触阴影厚度
 suffix.CONTACT_SHADOW_THICKNESS = \ 格
-option.CONTACT_SHADOW_THICKNESS.comment = 假设的遮挡物厚度（格）：越高可捕捉更远的遮挡物、漏影更少，但可能过度变暗；厚度还会随视距变宽。需要开启接触阴影。
+option.CONTACT_SHADOW_THICKNESS.comment = 假设的物体厚度（格）：越高越柔和，越低越锐利但可能漏掉细小物体；厚度还会随视距变宽。需要开启接触阴影。
 
 #Lighting: global illumination
 option.SSGI_STRENGTH = SSGI 反弹光强度

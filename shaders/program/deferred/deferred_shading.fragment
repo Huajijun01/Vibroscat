@@ -161,10 +161,10 @@ void main() {
         // Scattering zero, transmittance one; w = 0 marks the unfetched frame
         // and the same check rejects invalid fetches.
         vec4 cloud_data = vec4(0.0, 0.0, 1.0, 0.0);
-        // The camera never rises above the cloud slab at vanilla world heights, so
-        // every ray that clears the horizon crosses the slab: the fetch gate is the
-        // horizon test alone.
-        if (!ground_occluded) {
+        // Below the slab base a planet hit ends the ray before any cloud; at or
+        // above it the ray crosses the slab first, so the horizon stops gating.
+        bool camera_above_cloud_base = AtmosphereCameraRadiusKm() >= ATM_PLANET_R + CLOUD_BASE_ALTITUDE;
+        if (!ground_occluded || camera_above_cloud_base) {
             cloud_data = texelFetch(colortex8, tx, 0);
             if (!(cloud_data.w > 0.0)) cloud_data = vec4(0.0, 0.0, 1.0, 0.0);
         }

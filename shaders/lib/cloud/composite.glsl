@@ -57,13 +57,6 @@ const float CIRRUS_SKY_LIGHT_WEIGHT = 0.07;
 const vec3 CIRRUS_MIE_PHASE_G = vec3(0.92, 0.3, 0.2);
 const vec3 CIRRUS_MIE_PHASE_WEIGHT = vec3(0.1, 0.7, 0.2);
 
-struct CirrusLayerSample {
-    vec3 radiance;
-    float transmittance;
-    vec3 surface_pos_km;
-    float entry_km;
-};
-
 #ifdef CIRRUS
 float SampleCirrusOpticalDepth(vec3 sample_pos_km) {
     vec2 density_xz_km = sample_pos_km.xz + cameraPosition.xz * 0.001
@@ -121,8 +114,11 @@ vec3 EvaluateCirrusLighting(vec3 sample_pos_km, vec3 view_dir, float tau_vertica
 }
 
 #ifdef CIRRUS
-CirrusLayerSample RenderCirrusLayer(vec3 view_dir, vec3 sky_color) {
-    CirrusLayerSample result = CirrusLayerSample(vec3(0.0), 1.0, vec3(0.0), 1.0e9);
+void RenderCirrusLayer(vec3 view_dir, vec3 sky_color, out vec3 radiance,
+        out float transmittance, out float entry_km) {
+    radiance = vec3(0.0);
+    transmittance = 1.0;
+    entry_km = 1.0e9;
     // Scalar camera-pin form of the sphere solves: the origin terms collapse to
     // r * view_dir.y and r * r, bit-identical to the vector dot products.
     float camera_radius_km = AtmosphereCameraRadiusKm();
@@ -130,25 +126,25 @@ CirrusLayerSample RenderCirrusLayer(vec3 view_dir, vec3 sky_color) {
     float b = camera_radius_km * view_dir.y;
     float shell_c = camera_r2 - CIRRUS_RADIUS_KM * CIRRUS_RADIUS_KM;
     float shell_discriminant = b * b - shell_c;
-    if (shell_discriminant <= 0.0) return result;
+    if (shell_discriminant <= 0.0) return;
     float shell_root = sqrt(shell_discriminant);
     float t_near = -b - shell_root;
     float t_far = -b + shell_root;
-    float entry_km = t_near > 0.0 ? t_near : t_far;
-    if (entry_km <= 0.0) return result;
+    entry_km = t_near > 0.0 ? t_near : t_far;
+    if (entry_km <= 0.0) return;
 
     if (view_dir.y < 0.0) {
         float ground_c = camera_r2 - ATM_PLANET_R2;
         float ground_discriminant = b * b - ground_c;
         if (ground_discriminant > 0.0) {
             float ground_near_km = -b - sqrt(ground_discriminant);
-            if (ground_near_km > 0.0 && ground_near_km <= entry_km) return result;
+            if (ground_near_km > 0.0 && ground_near_km <= entry_km) return;
         }
     }
 
     vec3 sample_pos_km = AtmosphereCameraPosition() + view_dir * entry_km;
     float tau_vertical = SampleCirrusOpticalDepth(sample_pos_km);
-    if (tau_vertical <= 0.0) return result;
+    if (tau_vertical <= 0.0) return;
 
     // view_mu is |dot(view, shell normal)| for a sphere chord: (t_far - t_near) / (2R).
     float view_mu = (t_far - t_near) * (0.5 / CIRRUS_RADIUS_KM);
@@ -160,12 +156,9 @@ CirrusLayerSample RenderCirrusLayer(vec3 view_dir, vec3 sky_color) {
     float opacity = tau_view < 0.01
         ? tau_view * (1.0 - tau_view * (0.5 - tau_view * (1.0 / 6.0)))
         : 1.0 - segment_transmittance;
-    result.radiance = EvaluateCirrusLighting(sample_pos_km, view_dir, tau_vertical, sky_color)
+    radiance = EvaluateCirrusLighting(sample_pos_km, view_dir, tau_vertical, sky_color)
         * opacity;
-    result.surface_pos_km = sample_pos_km;
-    result.entry_km = entry_km;
-    result.transmittance = segment_transmittance;
-    return result;
+    transmittance = segment_transmittance;
 }
 #endif // CIRRUS
 

@@ -184,24 +184,32 @@ void main() {
                 cloud_transmittance = volumetric_transmittance;
             }
             if (volumetric_transmittance > 1.0 / 255.0) {
-                CirrusLayerSample cirrus = RenderCirrusLayer(dir, sky);
-                if (cirrus.transmittance < 1.0) {
+                vec3 cirrus_radiance;
+                float cirrus_transmittance;
+                float cirrus_entry_km;
+                RenderCirrusLayer(dir, sky, cirrus_radiance, cirrus_transmittance,
+                    cirrus_entry_km);
+                if (cirrus_transmittance < 1.0) {
                     vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
-                        camera_tail, cirrus.entry_km, CIRRUS_HEIGHT_KM);
-                    vec3 cirrus_scattering = fade * cirrus.radiance
-                        + (1.0 - fade) * ((1.0 - cirrus.transmittance) * sky);
+                        camera_tail, cirrus_entry_km, CIRRUS_HEIGHT_KM);
+                    vec3 cirrus_scattering = fade * cirrus_radiance
+                        + (1.0 - fade) * ((1.0 - cirrus_transmittance) * sky);
                     cloud_radiance += cloud_transmittance * cirrus_scattering;
-                    cloud_transmittance *= cirrus.transmittance;
+                    cloud_transmittance *= cirrus_transmittance;
                 }
             }
         } else {
-            CirrusLayerSample cirrus = RenderCirrusLayer(dir, sky);
-            if (cirrus.transmittance < 1.0) {
+            vec3 cirrus_radiance;
+            float cirrus_transmittance;
+            float cirrus_entry_km;
+            RenderCirrusLayer(dir, sky, cirrus_radiance, cirrus_transmittance,
+                cirrus_entry_km);
+            if (cirrus_transmittance < 1.0) {
                 vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
-                    camera_tail, cirrus.entry_km, CIRRUS_HEIGHT_KM);
-                cloud_radiance = fade * cirrus.radiance
-                    + (1.0 - fade) * ((1.0 - cirrus.transmittance) * sky);
-                cloud_transmittance = cirrus.transmittance;
+                    camera_tail, cirrus_entry_km, CIRRUS_HEIGHT_KM);
+                cloud_radiance = fade * cirrus_radiance
+                    + (1.0 - fade) * ((1.0 - cirrus_transmittance) * sky);
+                cloud_transmittance = cirrus_transmittance;
             }
             vec3 surface_pos_km = AtmosphereCameraPosition() + dir * cloud_data.w;
             float surface_r_km = length(surface_pos_km);
@@ -229,13 +237,16 @@ void main() {
 #endif
 
 #elif defined(CIRRUS)
-        CirrusLayerSample cirrus = RenderCirrusLayer(dir, sky);
-        if (cirrus.transmittance < 1.0) {
+        vec3 cirrus_radiance;
+        float cirrus_transmittance;
+        float cirrus_entry_km;
+        RenderCirrusLayer(dir, sky, cirrus_radiance, cirrus_transmittance, cirrus_entry_km);
+        if (cirrus_transmittance < 1.0) {
             vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
-                camera_tail, cirrus.entry_km, CIRRUS_HEIGHT_KM);
-            cloud_radiance = fade * cirrus.radiance
-                + (1.0 - fade) * ((1.0 - cirrus.transmittance) * sky);
-            cloud_transmittance = cirrus.transmittance;
+                camera_tail, cirrus_entry_km, CIRRUS_HEIGHT_KM);
+            cloud_radiance = fade * cirrus_radiance
+                + (1.0 - fade) * ((1.0 - cirrus_transmittance) * sky);
+            cloud_transmittance = cirrus_transmittance;
         }
 #endif
 

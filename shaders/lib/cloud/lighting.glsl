@@ -70,11 +70,14 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
 
     float inverse_step_count = 1.0 / float(CLOUD_LIGHT_STEPS);
     float base_step_length = trace_distance * inverse_step_count * inverse_step_count;
-    float sample_distance = CLOUD_LIGHT_START_OFFSET_KM + light_jitter * base_step_length;
+    float step_length = base_step_length * (1.0 + 2.0 * light_jitter);
+    float sample_distance = CLOUD_LIGHT_START_OFFSET_KM
+        + light_jitter * light_jitter * base_step_length;
     float optical_depth = 0.0;
     for (int i = 0; i < CLOUD_LIGHT_STEPS; ++i) {
-        // Lengths (2i + 1) * base sum to trace_distance and keep every sample before light_distance.
-        float step_length = base_step_length * float(2 * i + 1);
+        // Quadratic positions (i + jitter)^2 * base make the segment lengths an arithmetic
+        // sequence with common difference 2 * base; the min pins the last segment at
+        // light_distance, and the weights cover the trace except its leading jitter^2 * base sliver.
         vec3 sample_position = atmosphere_position + light_dir * sample_distance;
         float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
         float sample_density = 0.0;
@@ -84,8 +87,9 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
         }
         optical_depth += sample_density
             * CLOUD_ALPHA_EXTINCTION_SRGB_GRAY
-            * step_length;
+            * min(step_length, light_distance - sample_distance);
         sample_distance += step_length;
+        step_length += 2.0 * base_step_length;
     }
     return optical_depth;
 }

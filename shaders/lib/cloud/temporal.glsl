@@ -41,7 +41,6 @@ vec2 CloudCurrentGridPosition(ivec2 full_res_texel) {
     return (vec2(full_res_texel) + 0.5) / cell_size - r2_offset;
 }
 
-// Scattering/transmittance are bilinear-filtered; distance stays the nearest sample so reprojection never invents a depth.
 CloudFrame CloudSampleCurrentBilinear(ivec2 full_res_texel) {
     vec2 low_size = vec2(CloudCurrentImageSize());
     vec2 low_texel_size = 1.0 / low_size;
@@ -49,16 +48,7 @@ CloudFrame CloudSampleCurrentBilinear(ivec2 full_res_texel) {
     vec2 current_uv = (grid_position + 0.5) * low_texel_size;
     current_uv = clamp(current_uv, 0.5 * low_texel_size, vec2(1.0) - 0.5 * low_texel_size);
     current_uv *= low_size / vec2(textureSize(colortex12, 0));
-    vec4 value = textureLod(colortex12, current_uv, 0.0);
-
-    ivec2 nearest_texel = clamp(
-        ivec2(floor(grid_position + 0.5)),
-        ivec2(0),
-        ivec2(low_size) - ivec2(1)
-    );
-    CloudFrame frame = DecodeCloudFrame(value);
-    frame.distance_km = texelFetch(colortex12, nearest_texel, 0).a;
-    return frame;
+    return DecodeCloudFrame(textureLod(colortex12, current_uv, 0.0));
 }
 
 bool CloudHistoryInvalid(CloudFrame history) {
@@ -81,12 +71,9 @@ CloudFrame CloudHistorySample(vec2 previous_uv) {
     vec4 col = FastCatmullRom5Tap(colortex8, previous_uv, u_view_pixel_size, 0.5,
         0.5 * u_view_pixel_size, (u_render_res - 0.5) * u_view_pixel_size);
 #endif
-    CloudFrame frame = DecodeCloudFrame(col);
-    frame.distance_km = center_value.a;
-    return frame;
+    return DecodeCloudFrame(col);
 }
 
-// Distance is a hit location: never EMA-mixed, keeps the current sample.
 CloudFrame CloudAccumulate(CloudFrame current, CloudFrame history, int pixel_age) {
     float alpha = 1.0 / float(min(pixel_age + 1, CLOUD_HISTORY_FRAMES));
     CloudFrame result;
@@ -94,7 +81,7 @@ CloudFrame CloudAccumulate(CloudFrame current, CloudFrame history, int pixel_age
         mix(history.signal.scattering.y, current.signal.scattering.y, alpha));
     result.signal.transmittance = mix(history.signal.transmittance,
         current.signal.transmittance, alpha);
-    result.distance_km = current.distance_km;
+    result.distance_km = mix(history.distance_km, current.distance_km, alpha);
     return result;
 }
 
@@ -107,9 +94,8 @@ CloudFrame CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset, fl
     ivec2 base = ivec2(floor(grid));
     vec2 fraction = grid - vec2(base);
     ivec2 grid_max = CloudCheckerboardSize() - 1;
-    vec3 scattering_transmittance_sum = vec3(0.0);
+    vec4 frame_sum = vec4(0.0);
     float weight_sum = 0.0;
-    float nearest_squared = 1.0e30;
     CloudFrame result;
     result.signal = CloudSignal(vec2(0.0), 1.0);
     result.distance_km = shell_distance;
@@ -121,24 +107,17 @@ CloudFrame CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset, fl
             ivec2 texel = clamp(base + ivec2(x, y), ivec2(0), grid_max);
             vec4 sample_value = texelFetch(colortex12, texel, 0);
             if (!(sample_value.a > 0.0)) continue;
-            scattering_transmittance_sum += sample_value.rgb * weight;
+            frame_sum += sample_value * weight;
             weight_sum += weight;
-            vec2 delta = vec2(texel) - grid;
-            float delta_squared = dot(delta, delta);
-            if (delta_squared < nearest_squared) {
-                nearest_squared = delta_squared;
-                result.distance_km = sample_value.a;
-            }
         }
     }
     if (weight_sum > 0.0) {
-        result.signal = CloudSignal(scattering_transmittance_sum.xy / weight_sum,
-            scattering_transmittance_sum.z / weight_sum);
+        result = DecodeCloudFrame(frame_sum / weight_sum);
     }
     return result;
 }
 
-// Distance uses the reprojected center sample, not the cubic weights; filter taps clamp to the scene rectangle.
+// Filter taps clamp to the scene rectangle.
 CloudFrame CloudCheckerboardHistory(vec2 previous_uv) {
     ivec2 center = clamp(ivec2(previous_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
     vec4 center_value = texelFetch(colortex8, center, 0);
@@ -148,6 +127,7 @@ CloudFrame CloudCheckerboardHistory(vec2 previous_uv) {
         u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size,
         (u_render_res - 0.5) * u_view_pixel_size);
     result.signal = CloudSignal(max(filtered.xy, vec2(0.0)), saturate(filtered.z));
+    result.distance_km = filtered.w;
     return result;
 }
 
@@ -177,7 +157,7 @@ CloudFrame CloudCheckerboardAccumulate(CloudFrame current, CloudFrame history, i
     result.signal.scattering = mix(history.signal.scattering, current.signal.scattering, alpha);
     result.signal.transmittance = mix(history.signal.transmittance,
         current.signal.transmittance, alpha);
-    result.distance_km = current.distance_km;
+    result.distance_km = mix(history.distance_km, current.distance_km, alpha);
     return result;
 }
 

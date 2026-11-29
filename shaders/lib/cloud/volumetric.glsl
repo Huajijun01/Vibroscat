@@ -31,7 +31,12 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_
     // stbn_jitter is seeded by the pass main: screen pass (view texel, frameCounter), skybox (skybox
     // texel, frameCounter / 4). x = view march jitter, y = light march base; the stream offset decorrelates them.
     float interval_length = march_end - march_start;
-    CloudDensityFrame layer_frame = CloudDensityFrameForRay();
+    vec2 layer_camera_xz_km;
+    vec2 layer_distribution_uv_offset;
+    float layer_distribution_floor;
+    float layer_inv_coverage;
+    CloudDensityFrameForRay(layer_camera_xz_km, layer_distribution_uv_offset,
+        layer_distribution_floor, layer_inv_coverage);
     float light_scattering = 0.0;
     float sky_scattering = 0.0;
     vec3 surface_position_accumulator = vec3(0.0);
@@ -47,19 +52,20 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_
     vec3 sample_position = camera_atmosphere_pos + view_dir * sample_distance;
     float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
     float sample_distribution = textureLod(utex_cloud_distribution_tex,
-        CloudDistributionUV(sample_position.xz, layer_frame), 0.0).r;
+        CloudDistributionUV(sample_position.xz, layer_distribution_uv_offset), 0.0).r;
     for (int i = 0; i < max(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS); ++i) {
         if (i >= step_count) break;
         float next_distance = march_start + (float(i + 1) + stbn_jitter.x) * step_length;
         vec3 next_position = camera_atmosphere_pos + view_dir * next_distance;
         float next_altitude_km = length(next_position) - ATM_PLANET_R;
         float next_distribution = textureLod(utex_cloud_distribution_tex,
-            CloudDistributionUV(next_position.xz, layer_frame), 0.0).r;
+            CloudDistributionUV(next_position.xz, layer_distribution_uv_offset), 0.0).r;
 
         if (sample_altitude_km > CLOUD_BASE_ALTITUDE && sample_altitude_km < CLOUD_TOP_ALTITUDE) {
-            CloudHeightProfile sample_height = CloudHeightProfileFor(sample_altitude_km);
-            float sample_density = DecodeCloudDensity(sample_position, layer_frame,
-                sample_height, sample_distribution);
+            float sample_height_fraction = CloudHeightFraction(sample_altitude_km);
+            float sample_density = DecodeCloudDensity(sample_position, layer_camera_xz_km,
+                layer_distribution_floor, layer_inv_coverage, sample_height_fraction,
+                sample_distribution);
             if (sample_density >= 1.0e-4) {
                 float sample_r2 = dot(sample_position, sample_position);
 
@@ -72,13 +78,14 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_
                 float sample_light = 0.0;
                 if (!PlanetHorizonOccluded(sample_position, sample_r2, light_dir, ATM_PLANET_R2)) {
                     float light_jitter = fract(stbn_jitter.y + (float(i) + 0.5) * GOLDEN_RATIO_CONJUGATE);
-                    float light_optical_depth = CloudLightOpticalDepth(
-                        sample_position, light_dir, light_jitter, layer_frame);
+                    float light_optical_depth = CloudLightOpticalDepth(sample_position, light_dir,
+                        light_jitter, layer_distribution_uv_offset, layer_distribution_floor,
+                        layer_inv_coverage);
                     sample_light = CloudDirectionalScattering(light_phase_weight,
                         octave_attenuation, light_optical_depth, isotropic_orders);
                 }
                 float distribution_density = saturate((sample_distribution
-                    - layer_frame.distribution_floor) * layer_frame.inv_coverage);
+                    - layer_distribution_floor) * layer_inv_coverage);
                 float optical_depth = sample_density * extinction_per_step;
                 float segment_transmittance = exp(-optical_depth);
                 float segment_absorption = 1.0 - segment_transmittance;
@@ -87,7 +94,7 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_
                 surface_weight += segment_weight;
                 light_scattering += segment_weight * sample_light;
                 float sky_optical_depth = CloudVerticalOpticalDepth(
-                    distribution_density, sample_height.height_fraction);
+                    distribution_density, sample_height_fraction);
                 float sky_access = 1.0 / (1.0 + sky_optical_depth);
                 sky_scattering += segment_weight * sky_access;
                 view_transmittance *= segment_transmittance;

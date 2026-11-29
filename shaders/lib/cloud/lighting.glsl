@@ -59,7 +59,7 @@ float CloudDirectionalScattering(float phase_weight[CLOUD_MS_OCTAVES],
 }
 
 float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float light_jitter,
-    CloudDensityFrame frame
+    vec2 distribution_uv_offset, float distribution_floor, float inv_coverage
 ) {
     float light_distance = min(
         CloudDistanceToShellExit(atmosphere_position, light_dir),
@@ -79,8 +79,8 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
         float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
         float sample_density = 0.0;
         if (sample_altitude_km > CLOUD_BASE_ALTITUDE && sample_altitude_km < CLOUD_TOP_ALTITUDE) {
-            sample_density = SampleCloudDensityLowQuality(sample_position, frame,
-                CloudHeightProfileFor(sample_altitude_km));
+            sample_density = SampleCloudDensityLowQuality(sample_position, distribution_uv_offset,
+                distribution_floor, inv_coverage, CloudHeightFraction(sample_altitude_km));
         }
         optical_depth += sample_density
             * CLOUD_ALPHA_EXTINCTION_SRGB_GRAY

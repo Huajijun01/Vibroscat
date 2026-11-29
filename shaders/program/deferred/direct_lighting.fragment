@@ -185,20 +185,14 @@ float ShadowFilterHardwarePCF(vec3 sp, vec3 clip_pos, vec2 depth_gradient) {
 
 #if defined(SHADOW_SSS) && defined(SHADOW_SSS_SCREEN)
 
-struct PlantScreenSample {
-    float visibility;
-    float transport_m;
-    bool blocked;
-};
-
 // Depth-only projected ray: one initial tissue segment, then external shelter.
 // Occupancy tolerance 0..20 m view depth; exit distance scales by 0.2 (transport units).
-PlantScreenSample TracePlantShadowProjected(vec3 receiver_view,
-        vec3 light_view, vec2 jitter_uv, float dither, float maximum_reach_m) {
-    PlantScreenSample result;
-    result.visibility = 1.0;
-    result.transport_m = 0.0;
-    result.blocked = false;
+void TracePlantShadowProjected(vec3 receiver_view,
+        vec3 light_view, vec2 jitter_uv, float dither, float maximum_reach_m,
+        out float sample_visibility, out float sample_transport_m, out bool sample_blocked) {
+    sample_visibility = 1.0;
+    sample_transport_m = 0.0;
+    sample_blocked = false;
     vec4 origin_clip = ViewToClip(gbufferProjection, receiver_view);
     vec3 origin_ndc = origin_clip.xyz / origin_clip.w;
     vec4 light_clip = gbufferProjection * vec4(light_view, 0.0);
@@ -229,20 +223,19 @@ PlantScreenSample TracePlantShadowProjected(vec3 receiver_view,
         float gap_m = LinearDepthFromScreenDepth(sample_screen.z)
             - LinearDepthFromScreenDepth(screen_depth);
         bool inside = gap_m > 0.0 && gap_m < 20.0;
-        if (inside) result.visibility = 0.0;
+        if (inside) sample_visibility = 0.0;
         if (initial_segment) {
             if (!inside) {
                 vec3 exit_view = NDCToView(sample_screen * 2.0 - 1.0);
-                result.transport_m = 0.2 * distance(receiver_view, exit_view);
+                sample_transport_m = 0.2 * distance(receiver_view, exit_view);
                 initial_segment = false;
             }
         } else if (inside) {
-            result.transport_m = 0.0;
-            result.blocked = true;
+            sample_transport_m = 0.0;
+            sample_blocked = true;
             break;
         }
     }
-    return result;
 }
 
 #endif
@@ -576,11 +569,15 @@ void main() {
 #ifdef TAA
                 jitter_uv = u_taa_offset * 0.5;
 #endif
-                PlantScreenSample screen = TracePlantShadowProjected(view_pos,
-                    ViewLightDir(), jitter_uv, dither, SHADOW_SSS_SCREEN_DISTANCE);
-                screen_transmittance = screen.blocked ? vec3(0.0)
-                    : (screen.transport_m > 0.0
-                        ? exp(-sigma_t * screen.transport_m) : vec3(screen.visibility));
+                float screen_visibility;
+                float screen_transport_m;
+                bool screen_blocked;
+                TracePlantShadowProjected(view_pos,
+                    ViewLightDir(), jitter_uv, dither, SHADOW_SSS_SCREEN_DISTANCE,
+                    screen_visibility, screen_transport_m, screen_blocked);
+                screen_transmittance = screen_blocked ? vec3(0.0)
+                    : (screen_transport_m > 0.0
+                        ? exp(-sigma_t * screen_transport_m) : vec3(screen_visibility));
 #endif
                 sss_transmittance = mix(screen_transmittance, map_transmittance, coverage);
             } else {
@@ -590,11 +587,15 @@ void main() {
 #ifdef TAA
                 jitter_uv = u_taa_offset * 0.5;
 #endif
-                PlantScreenSample screen = TracePlantShadowProjected(view_pos,
-                    ViewLightDir(), jitter_uv, dither, SHADOW_SSS_SCREEN_DISTANCE);
-                screen_transmittance = screen.blocked ? vec3(0.0)
-                    : (screen.transport_m > 0.0
-                        ? exp(-sigma_t * screen.transport_m) : vec3(screen.visibility));
+                float screen_visibility;
+                float screen_transport_m;
+                bool screen_blocked;
+                TracePlantShadowProjected(view_pos,
+                    ViewLightDir(), jitter_uv, dither, SHADOW_SSS_SCREEN_DISTANCE,
+                    screen_visibility, screen_transport_m, screen_blocked);
+                screen_transmittance = screen_blocked ? vec3(0.0)
+                    : (screen_transport_m > 0.0
+                        ? exp(-sigma_t * screen_transport_m) : vec3(screen_visibility));
 #endif
                 sss_transmittance = screen_transmittance;
             }

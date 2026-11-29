@@ -51,25 +51,6 @@ uvec4 PackOpaqueHistory(float depth_view, vec2 material,
 
 #if defined(OPAQUE_SSR) && OPAQUE_SSR_FILTER > 0
 
-struct OpaqueHistoryGather {
-    vec3 sum_z;
-    float sum_second;
-    float sum_age;
-    float weight_sum;
-    float dominant_weight;
-    uint dominant_data;
-};
-
-struct OpaqueHistoryGuide {
-    vec3 receiver_view;
-    vec3 previous_receiver_view;
-    vec3 geo_previous_view;
-    vec3 geo_view;
-    vec3 normal_world;
-    vec2 material;
-    float normal_floor;
-};
-
 // Taps are reconstructed at their own texel center and stored depth; history
 // addressing follows camera motion only, independently of TAA jitter.
 vec3 OpaquePreviousPosition(ivec2 texel, float depth_view) {
@@ -81,27 +62,28 @@ vec3 OpaquePreviousPosition(ivec2 texel, float depth_view) {
 
 // Visibility and normal proxy evaluated at the tap's current projected location.
 float OpaqueHistoryTapWeight(ivec2 receiver_texel, ivec2 history_texel, uvec4 data,
-        OpaqueHistoryGuide guide) {
+        vec3 receiver_view, vec3 previous_receiver_view, vec3 geo_previous_view,
+        vec3 geo_view, vec3 normal_world, vec2 material, float normal_floor) {
     if (OpaqueHistoryAge(data) < 1.0) return 0.0;
     float depth_view = OpaqueHistoryDepth(data);
-    if (abs(OpaqueHistoryRoughness(data) - guide.material.x) > 0.025) return 0.0;
-    if (abs(float(data.g >> 8) / 255.0 - guide.material.y) > 1.5 / 255.0) return 0.0;
+    if (abs(OpaqueHistoryRoughness(data) - material.x) > 0.025) return 0.0;
+    if (abs(float(data.g >> 8) / 255.0 - material.y) > 1.5 / 255.0) return 0.0;
     if (u_ssr_history_static) {
         // Identical camera frames have one tap at this receiver: its stored
         // depth scales the same view ray, so the plane residual is a scalar
         // depth difference and no projection or normal proxy is needed.
         float plane_tolerance = 0.015 + 0.0006 * depth_view;
-        float plane_error = abs((depth_view + guide.receiver_view.z)
-            * (dot(guide.geo_view, guide.receiver_view) / guide.receiver_view.z));
+        float plane_error = abs((depth_view + receiver_view.z)
+            * (dot(geo_view, receiver_view) / receiver_view.z));
         return 1.0 - smoothstep(plane_tolerance, plane_tolerance * 2.0, plane_error);
     }
     vec3 old_view = OpaquePreviousPosition(history_texel, depth_view);
-    vec3 delta_previous = old_view - guide.previous_receiver_view;
+    vec3 delta_previous = old_view - previous_receiver_view;
     float depth_error = 0.0006 * depth_view;
     float plane_tolerance = 0.015 + depth_error;
-    float plane_error = abs(dot(delta_previous, guide.geo_previous_view));
+    float plane_error = abs(dot(delta_previous, geo_previous_view));
     if (plane_error > plane_tolerance * 2.0) return 0.0;
-    vec3 predicted_view = guide.receiver_view + vec3(
+    vec3 predicted_view = receiver_view + vec3(
         dot(u_ssr_previous_to_view_x, delta_previous),
         dot(u_ssr_previous_to_view_y, delta_previous),
         dot(u_ssr_previous_to_view_z, delta_previous));
@@ -118,45 +100,23 @@ float OpaqueHistoryTapWeight(ivec2 receiver_texel, ivec2 history_texel, uvec4 da
     // Depth first: sky does not write the opaque surface packet.
     vec4 proxy = texelFetch(colortex11, current_texel, 0);
     vec2 current_material = UnpackOpaqueReflectance(proxy);
-    if (abs(current_material.x - guide.material.x) > 0.025
-            || abs(current_material.y - guide.material.y) > 1.5 / 255.0) return 0.0;
+    if (abs(current_material.x - material.x) > 0.025
+            || abs(current_material.y - material.y) > 1.5 / 255.0) return 0.0;
     if (int(texelFetch(colortex1, current_texel, 0).a * 255.0 + 0.5) == 64) return 0.0;
     vec2 center_uv = (vec2(current_texel) + 0.5) * u_render_pixel_size;
     float visible_z = -LinearDepthFromScreenDepth(current_depth);
     vec2 ray_xy = (center_uv * 2.0 - 1.0)
         * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
-    float ray_plane_rate = dot(guide.geo_view.xy, ray_xy) - guide.geo_view.z;
+    float ray_plane_rate = dot(geo_view.xy, ray_xy) - geo_view.z;
     float ray_plane = -visible_z * ray_plane_rate;
     if (abs(ray_plane) < 1e-6) return 0.0;
-    float plane_residual = abs(ray_plane - dot(guide.geo_view, predicted_view));
+    float plane_residual = abs(ray_plane - dot(geo_view, predicted_view));
     float footprint = -predicted_view.z * 2.0 * u_render_pixel_size.y
         / abs(gbufferProjection[1][1]);
     if (plane_residual > min((0.02 + depth_error + footprint * 0.5) * abs(ray_plane_rate),
             plane_tolerance * 2.0)) return 0.0;
     vec3 proxy_normal = DecodeOctahedralNormal(proxy.rg);
-    return plane_weight * smoothstep(guide.normal_floor, 1.0, dot(proxy_normal, guide.normal_world));
-}
-
-void GatherOpaqueHistoryTap(ivec2 receiver_texel, ivec2 tap, float weight,
-        OpaqueHistoryGuide guide, inout OpaqueHistoryGather gather) {
-    if (any(lessThan(tap, ivec2(0))) || any(greaterThanEqual(tap, ivec2(u_render_res)))) return;
-    if (weight < 1e-5) return;
-    uvec4 data = texelFetch(colortex6, tap, 0);
-    weight *= OpaqueHistoryTapWeight(receiver_texel, tap, data, guide);
-    if (weight <= 0.0) return;
-    vec3 history_z = texelFetch(colortex3, tap, 0).rgb;
-    float history_variance = OpaqueHistoryVariance(data);
-    // Both MRT outputs are written and flipped together; PackOpaqueHistory and
-    // the export check validate them once, not at every read.
-    float y = Luminance(history_z);
-    gather.sum_z += weight * history_z;
-    gather.sum_second += weight * (history_variance + y * y);
-    gather.sum_age += weight * OpaqueHistoryAge(data);
-    gather.weight_sum += weight;
-    if (weight > gather.dominant_weight) {
-        gather.dominant_weight = weight;
-        gather.dominant_data = data.b;
-    }
+    return plane_weight * smoothstep(normal_floor, 1.0, dot(proxy_normal, normal_world));
 }
 
 vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
@@ -202,36 +162,49 @@ vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
                     && all(lessThan(previous_uv, vec2(1.0)))) {
                 ivec2 base = ivec2(floor(history_pixel));
                 vec2 fraction = fract(history_pixel);
-                OpaqueHistoryGather gather;
-                gather.sum_z = vec3(0.0);
-                gather.sum_second = 0.0;
-                gather.sum_age = 0.0;
-                gather.weight_sum = 0.0;
-                gather.dominant_weight = 0.0;
-                gather.dominant_data = 0u;
+                vec3 sum_z = vec3(0.0);
+                float sum_second = 0.0;
+                float sum_age = 0.0;
+                float weight_sum = 0.0;
+                float dominant_weight = 0.0;
+                uint dominant_data = 0u;
                 vec2 inverse_fraction = vec2(1.0) - fraction;
-                OpaqueHistoryGuide guide;
-                guide.receiver_view = receiver_view;
-                guide.previous_receiver_view = previous_view;
-                guide.geo_previous_view = u_ssr_history_static
+                vec3 geo_previous_view = u_ssr_history_static
                     ? geo_view : mat3(gbufferPreviousModelView) * geo_normal_world;
-                guide.geo_view = geo_view;
-                guide.normal_world = normal_world;
-                guide.material = material;
-                guide.normal_floor = mix(0.999, 0.92, material.x * material.x);
-                GatherOpaqueHistoryTap(texel, base, inverse_fraction.x * inverse_fraction.y,
-                    guide, gather);
-                GatherOpaqueHistoryTap(texel, base + ivec2(1, 0), fraction.x * inverse_fraction.y,
-                    guide, gather);
-                GatherOpaqueHistoryTap(texel, base + ivec2(0, 1), inverse_fraction.x * fraction.y,
-                    guide, gather);
-                GatherOpaqueHistoryTap(texel, base + ivec2(1, 1), fraction.x * fraction.y,
-                    guide, gather);
-                if (gather.weight_sum > 0.2) {
-                    vec3 old_z = gather.sum_z / gather.weight_sum;
+                float normal_floor = mix(0.999, 0.92, material.x * material.x);
+                vec4 corner_weights = vec4(inverse_fraction.x * inverse_fraction.y,
+                    fraction.x * inverse_fraction.y,
+                    inverse_fraction.x * fraction.y, fraction.x * fraction.y);
+                for (int corner = 0; corner < 4; ++corner) {
+                    ivec2 tap = base + ivec2(corner & 1, corner >> 1);
+                    float weight = corner_weights[corner];
+                    if (any(lessThan(tap, ivec2(0)))
+                            || any(greaterThanEqual(tap, ivec2(u_render_res)))) continue;
+                    if (weight < 1e-5) continue;
+                    uvec4 data = texelFetch(colortex6, tap, 0);
+                    weight *= OpaqueHistoryTapWeight(texel, tap, data, receiver_view,
+                        previous_view, geo_previous_view, geo_view, normal_world,
+                        material, normal_floor);
+                    if (weight <= 0.0) continue;
+                    vec3 history_z = texelFetch(colortex3, tap, 0).rgb;
+                    float history_variance = OpaqueHistoryVariance(data);
+                    // Both MRT outputs are written and flipped together; PackOpaqueHistory and
+                    // the export check validate them once, not at every read.
+                    float y = Luminance(history_z);
+                    sum_z += weight * history_z;
+                    sum_second += weight * (history_variance + y * y);
+                    sum_age += weight * OpaqueHistoryAge(data);
+                    weight_sum += weight;
+                    if (weight > dominant_weight) {
+                        dominant_weight = weight;
+                        dominant_data = data.b;
+                    }
+                }
+                if (weight_sum > 0.2) {
+                    vec3 old_z = sum_z / weight_sum;
                     float old_y = Luminance(old_z);
-                    float old_variance = max(gather.sum_second / gather.weight_sum - old_y * old_y, 0.0);
-                    float old_age = gather.sum_age / gather.weight_sum * saturate(gather.weight_sum);
+                    float old_variance = max(sum_second / weight_sum - old_y * old_y, 0.0);
+                    float old_age = sum_age / weight_sum * saturate(weight_sum);
                     float angle_motion = 0.0;
                     if (!u_ssr_history_static) {
                         vec3 old_eye_world = transpose(mat3(gbufferPreviousModelView)) * normalize(-previous_view);
@@ -267,7 +240,7 @@ vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
                             || (wetness > 0.01 && geo_normal_world.y > 0.9)) {
                         history_limit = min(history_limit, 4.0);
                     }
-                    uint state = gather.dominant_data >> 13;
+                    uint state = dominant_data >> 13;
                     int old_change = state <= 3u ? int(state) : state <= 6u ? 3 - int(state) : 0;
                     float residual = sample_y - old_y;
                     // A wider noise threshold keeps motion from turning ordinary

@@ -191,31 +191,23 @@ float BlockedArc(float a, float b, float normal_angle, float inv_normal_length, 
         + b * (0.5 * (hi - lo) - 0.25 * (sin(2.0 * hi) - sin(2.0 * lo))), 0.0);
 }
 
-#if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
-// RGB outputs carry no lightmap/strength/floor composition; ambient_light.glsl
-// owns that.
-struct GTAOSkyResult {
-    float ao;
-    vec3 open_sky;
-    vec3 visible_sky;
-};
-#endif
-
 // AO in [0,1]; each slice's SearchHorizons call feeds both AO and sky visibility.
+// The sky outputs carry no lightmap/strength/floor composition; ambient_light.glsl
+// owns that.
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
-GTAOSkyResult ComputeGTAOSkyFromGeometry(vec2 uv, float center_depth,
-        vec2 normal_oct, vec2 stbn_noise, vec3 sky_normal_world) {
-    GTAOSkyResult result;
-    result.ao = 1.0;
-    result.open_sky = EvalSkyLight(sky_normal_world);
-    result.visible_sky = result.open_sky;
+void ComputeGTAOSkyFromGeometry(vec2 uv, float center_depth,
+        vec2 normal_oct, vec2 stbn_noise, vec3 sky_normal_world, out float sky_ao,
+        out vec3 visible_sky) {
+    sky_ao = 1.0;
+    vec3 open_sky = EvalSkyLight(sky_normal_world);
+    visible_sky = open_sky;
 #else
 float ComputeGTAOFromGeometry(vec2 uv, float center_depth,
         vec2 normal_oct, vec2 stbn_noise) {
 #endif
     if (center_depth >= 1.0) {
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
-        return result;
+        return;
 #else
         return 1.0;
 #endif
@@ -310,14 +302,14 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth,
     vec3 blocked_sky = EvalSkyRadianceL01Moments(blocked_moments.x,
         mat3(gbufferModelViewInverse) * blocked_direction_view);
     float blocked_fraction = occlusion / float(GTAO_SLICES);
-    result.ao = saturate(1.0 - blocked_fraction);
+    sky_ao = saturate(1.0 - blocked_fraction);
     // Clamp only here: arcs stay linear so raw SH negative lobes cancel across
     // slices instead of biasing each arc positive.
-    result.visible_sky = clamp(result.open_sky
+    visible_sky = clamp(open_sky
         - blocked_sky * (PI / float(GTAO_SLICES))
         - blocked_fraction * sky_l2_blocked,
-        vec3(0.0), result.open_sky);
-    return result;
+        vec3(0.0), open_sky);
+    return;
 #else
     return saturate(1.0 - occlusion / float(GTAO_SLICES));
 #endif

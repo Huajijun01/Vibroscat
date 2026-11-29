@@ -538,11 +538,12 @@ void main() {
     vec2 ao_noise = SampleSTBNPair(tx / 2, frameCounter, STBN_STREAM_3, ivec2(0));
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     // GI takes raw geometric sky visibility, not the artistic AO response.
-    GTAOSkyResult sky_visibility = ComputeGTAOSkyFromGeometry(
-        uv, scene_depth, geometry_data.xy, ao_noise, sky_normal);
-    vec3 ambient_ao = vec3(sky_visibility.ao);
-    fallback = AmbientLightWithSkyVisibility(sky_visibility.visible_sky,
-        sky_visibility.ao, geometry_data.w);
+    float sky_ao;
+    vec3 visible_sky;
+    ComputeGTAOSkyFromGeometry(uv, scene_depth, geometry_data.xy, ao_noise, sky_normal,
+        sky_ao, visible_sky);
+    vec3 ambient_ao = vec3(sky_ao);
+    fallback = AmbientLightWithSkyVisibility(visible_sky, sky_ao, geometry_data.w);
 #else
 #if AO_MODE == 1
     float screen_ao = ComputeGTAOFromGeometry(uv, scene_depth, geometry_data.xy, ao_noise);

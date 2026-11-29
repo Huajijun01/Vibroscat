@@ -299,9 +299,9 @@ option.SHADOW_PCF_GAIN = PCSS 采样增长
 option.SHADOW_PCF_GAIN.comment = 阴影变软时采样数增加的速度：越高软影质量越好，开销越大。仅非植被表面。仅软阴影（PCSS）开启时生效。
 
 #Lighting: plant shadow quality
-option.SHADOW_PLANT_BLOCKER_RADIUS = 植被遮挡搜索范围
-suffix.SHADOW_PLANT_BLOCKER_RADIUS = \ 格
-option.SHADOW_PLANT_BLOCKER_RADIUS.comment = 搜索植被阴影遮挡物的范围（格）：越大，植被组织厚度估计越厚，植物阴影越暗、越宽。需要开启植被透光（SSS）。
+option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS = 植被遮挡搜索半径
+suffix.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS = \ 纹素
+option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS.comment = 在阴影贴图上搜索植被阴影遮挡物的半径（纹素），覆盖的纹素数量不随距离与分辨率变化：越大，植被组织厚度估计越厚，植物阴影越暗、越宽。需要开启植被透光（SSS）。
 option.SHADOW_PLANT_BLOCKER_SAMPLES = 植被遮挡采样数
 option.SHADOW_PLANT_BLOCKER_SAMPLES.comment = 植物组织厚度估计的采样次数：越高植被阴影越平滑，越慢。需要开启植被透光（SSS）。
 option.SHADOW_SSS_SCREEN_DISTANCE = 植被阴影追踪上限

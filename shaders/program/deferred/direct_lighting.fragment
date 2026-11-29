@@ -43,19 +43,6 @@ vec2 ShadowDiskOffset(inout vec2 dir, inout float radius_sq, float inv_count) {
     return offset;
 }
 
-#if defined(SHADOW_PCSS)
-
-// Local texel -> undistorted clip scale, for PCF sample budgeting only;
-// physical radii stay in world meters.
-vec2 ShadowFilterTexelScale(vec3 clip_pos) {
-    // uv = clip / (2*factor) + 0.5, factor = (1-D) + D*|clip|; the local
-    // derivative inverts to 2*factor^2/(1-D) clip units per UV unit.
-    vec2 factor = GetDistortFactor(clip_pos.xy);
-    return 2.0 * factor * factor / (1.0 - DISTORT_FACTOR) / real_shadow_map_resolution;
-}
-
-#endif
-
 // Depth gradient per undistorted clip XY, from the shadow-view plane
 // n.x*dx + n.y*dy + n.z*dz = 0; sign preserved for two-sided foliage.
 vec2 ShadowReceiverGradient(vec3 normal_world) {
@@ -80,6 +67,19 @@ float ShadowReceiverBias(vec2 clip_extent, vec2 depth_gradient, float texel_radi
     return dot(abs(depth_gradient), clip_span)
         + ShadowDepthGapFromWorld(RESIDUAL_BIAS_M) + DEPTH_ROUNDING_BIAS;
 }
+
+#if defined(SHADOW_PCSS) || defined(SHADOW_SSS)
+
+// Local texel -> undistorted clip scale, for the PCF sample budget and the
+// plant blocker disk; physical radii stay in world meters.
+vec2 ShadowFilterTexelScale(vec3 clip_pos) {
+    // uv = clip / (2*factor) + 0.5, factor = (1-D) + D*|clip|; the local
+    // derivative inverts to 2*factor^2/(1-D) clip units per UV unit.
+    vec2 factor = GetDistortFactor(clip_pos.xy);
+    return 2.0 * factor * factor / (1.0 - DISTORT_FACTOR) / real_shadow_map_resolution;
+}
+
+#endif
 
 #if defined(SHADOW_PCSS)
 
@@ -269,11 +269,13 @@ const float PLANT_SHEEN_WHITE_MIX = 0.95;
 // coverage or found-gate: no blocker means zero thickness and full
 // transmittance.
 float PlantBlockerThickness(vec3 sp, vec3 clip_pos, vec2 depth_gradient,
-        vec2 dir, float search_radius_m) {
+        vec2 dir, float texel_radius) {
     // Convex corners project small false depth deltas; require a world-space
     // gap before counting a blocker (no corner darkening).
     float blocker_bias = ShadowDepthGapFromWorld(SHADOW_BLOCKER_DEPTH_TOLERANCE_M);
-    vec2 blocker_offset_scale = search_radius_m * abs(u_shadow_projection_xy);
+    // The disk spans a fixed texel radius: the local distortion inverse turns
+    // texels into clip units, so far receivers keep full map coverage.
+    vec2 blocker_offset_scale = texel_radius * ShadowFilterTexelScale(clip_pos);
     // Nearest depth fetches leave at most half a texel unresolved per axis.
     blocker_bias += ShadowReceiverBias(abs(clip_pos.xy) + blocker_offset_scale, depth_gradient, 0.5);
     float delta_sum = 0.0;
@@ -556,12 +558,12 @@ void main() {
             if (coverage > 0.99) {
                 vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
                 float thickness = PlantBlockerThickness(shadow_proj, shadow_clip,
-                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS);
+                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
                 sss_transmittance = exp(-sigma_t * thickness);
             } else if (coverage > 0.01) {
                 vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
                 float thickness = PlantBlockerThickness(shadow_proj, shadow_clip,
-                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS);
+                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
                 vec3 map_transmittance = exp(-sigma_t * thickness);
                 vec3 screen_transmittance = vec3(1.0);
 #ifdef SHADOW_SSS_SCREEN

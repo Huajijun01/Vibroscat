@@ -9,7 +9,6 @@
 #include "/lib/cloud/multiple_scattering.glsl"
 #include "/lib/scattering/phase.glsl"
 #include "/lib/cloud/lighting.glsl"
-#include "/lib/cloud/signal.glsl"
 
 const float CLOUD_AIR_SCALE_HEIGHT_KM = 2.54488807;
 const float CLOUD_AIR_INV_H_LOG2 = 1.44269504 / CLOUD_AIR_SCALE_HEIGHT_KM;

@@ -8,7 +8,10 @@
 #include "/lib/core/noise.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/cloud/checkerboard.glsl"
-#include "/lib/cloud/signal.glsl"
+
+// colortex12-current / colortex8-history encoding: R = primary scattering,
+// G = sky scattering, B = true T, A = distance in km. A <= 0 or NaN is
+// rejected by temporal validation.
 
 // Camera-only reprojection: the stationary erosion and scrolling distribution are not a rigid flow.
 bool CloudProjectToPrevious(vec3 view_dir_world, float distance_km, out vec2 previous_uv) {
@@ -41,28 +44,28 @@ vec2 CloudCurrentGridPosition(ivec2 full_res_texel) {
     return (vec2(full_res_texel) + 0.5) / cell_size - r2_offset;
 }
 
-CloudFrame CloudSampleCurrentBilinear(ivec2 full_res_texel) {
+vec4 CloudSampleCurrentBilinear(ivec2 full_res_texel) {
     vec2 low_size = vec2(CloudCurrentImageSize());
     vec2 low_texel_size = 1.0 / low_size;
     vec2 grid_position = CloudCurrentGridPosition(full_res_texel);
     vec2 current_uv = (grid_position + 0.5) * low_texel_size;
     current_uv = clamp(current_uv, 0.5 * low_texel_size, vec2(1.0) - 0.5 * low_texel_size);
     current_uv *= low_size / vec2(textureSize(colortex12, 0));
-    return DecodeCloudFrame(textureLod(colortex12, current_uv, 0.0));
+    return textureLod(colortex12, current_uv, 0.0);
 }
 
-bool CloudHistoryInvalid(CloudFrame history) {
-    return !(history.distance_km > 0.0);
+bool CloudHistoryInvalid(vec4 history) {
+    return !(history.w > 0.0);
 }
 
 // The reprojected center texel gates first: CR taps crossing the sky/geometry boundary would
 // blend in the invalid NaN marker (A = 0 reads as a small positive distance). Caller falls back on a NaN frame.
-CloudFrame CloudHistorySample(vec2 previous_uv) {
+vec4 CloudHistorySample(vec2 previous_uv) {
     ivec2 center_texel = clamp(ivec2(previous_uv * u_render_res), ivec2(0),
         ivec2(u_render_res) - 1);
     vec4 center_value = texelFetch(colortex8, center_texel, 0);
     if (!(center_value.a > 0.0)) {
-        return DecodeCloudFrame(vec4(HISTORY_NO_CLOUD_DATA));
+        return vec4(HISTORY_NO_CLOUD_DATA);
     }
 
 #if defined(TAAU_ACTIVE)
@@ -71,24 +74,22 @@ CloudFrame CloudHistorySample(vec2 previous_uv) {
     vec4 col = FastCatmullRom5Tap(colortex8, previous_uv, u_view_pixel_size, 0.5,
         0.5 * u_view_pixel_size, (u_render_res - 0.5) * u_view_pixel_size);
 #endif
-    return DecodeCloudFrame(col);
+    return col;
 }
 
-CloudFrame CloudAccumulate(CloudFrame current, CloudFrame history, int pixel_age) {
+vec4 CloudAccumulate(vec4 current, vec4 history, int pixel_age) {
     float alpha = 1.0 / float(min(pixel_age + 1, CLOUD_HISTORY_FRAMES));
-    CloudFrame result;
-    result.signal.scattering = vec2(mix(history.signal.scattering.x, current.signal.scattering.x, alpha),
-        mix(history.signal.scattering.y, current.signal.scattering.y, alpha));
-    result.signal.transmittance = mix(history.signal.transmittance,
-        current.signal.transmittance, alpha);
-    result.distance_km = mix(history.distance_km, current.distance_km, alpha);
+    vec4 result;
+    result.xy = mix(history.xy, current.xy, alpha);
+    result.z = mix(history.z, current.z, alpha);
+    result.w = mix(history.w, current.w, alpha);
     return result;
 }
 
 #if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
 
 // Provisional spatial fill; phase_offset is uniform per frame and already evaluated by the caller.
-CloudFrame CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset, float shell_distance) {
+vec4 CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset, float shell_distance) {
     vec2 grid = (vec2(full_res_texel) - vec2(phase_offset))
         / float(CLOUD_TEMPORAL_UPSCALING);
     ivec2 base = ivec2(floor(grid));
@@ -96,9 +97,7 @@ CloudFrame CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset, fl
     ivec2 grid_max = CloudCheckerboardSize() - 1;
     vec4 frame_sum = vec4(0.0);
     float weight_sum = 0.0;
-    CloudFrame result;
-    result.signal = CloudSignal(vec2(0.0), 1.0);
-    result.distance_km = shell_distance;
+    vec4 result = vec4(0.0, 0.0, 1.0, shell_distance);
     for (int y = 0; y < 2; ++y) {
         for (int x = 0; x < 2; ++x) {
             float weight = (x == 0 ? 1.0 - fraction.x : fraction.x)
@@ -112,27 +111,27 @@ CloudFrame CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset, fl
         }
     }
     if (weight_sum > 0.0) {
-        result = DecodeCloudFrame(frame_sum / weight_sum);
+        result = frame_sum / weight_sum;
     }
     return result;
 }
 
 // Filter taps clamp to the scene rectangle.
-CloudFrame CloudCheckerboardHistory(vec2 previous_uv) {
+vec4 CloudCheckerboardHistory(vec2 previous_uv) {
     ivec2 center = clamp(ivec2(previous_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
     vec4 center_value = texelFetch(colortex8, center, 0);
-    CloudFrame result = DecodeCloudFrame(center_value);
+    vec4 result = center_value;
     if (CloudHistoryInvalid(result)) return result;
     vec4 filtered = FastCatmullRom5Tap(colortex8, previous_uv * u_render_scale,
         u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size,
         (u_render_res - 0.5) * u_view_pixel_size);
-    result.signal = CloudSignal(max(filtered.xy, vec2(0.0)), saturate(filtered.z));
-    result.distance_km = filtered.w;
+    result.xyz = vec3(max(filtered.xy, vec2(0.0)), saturate(filtered.z));
+    result.w = filtered.w;
     return result;
 }
 
 // Age counts consecutive accepted screen frames, not transported observations; the first full cycle replaces provisional fills.
-CloudFrame CloudCheckerboardAccumulate(CloudFrame current, CloudFrame history, int pixel_age) {
+vec4 CloudCheckerboardAccumulate(vec4 current, vec4 history, int pixel_age) {
     if (pixel_age < CLOUD_CHECKERBOARD_AREA) return current;
     float dense_alpha = 1.0 / float(min(pixel_age + 1, CLOUD_HISTORY_FRAMES));
     // Exact multiplies instead of pow: avoids the exp2/log2 chain and its negative-base hazard.
@@ -151,13 +150,12 @@ CloudFrame CloudCheckerboardAccumulate(CloudFrame current, CloudFrame history, i
     float decayed = retained8 * retained8;
 #endif
     float alpha = 1.0 - decayed;
-    CloudFrame result;
+    vec4 result;
     // Transmittance must average arithmetically with the same observation weights as scattering;
     // a geometric mean darkens silhouettes without a matching scattering change.
-    result.signal.scattering = mix(history.signal.scattering, current.signal.scattering, alpha);
-    result.signal.transmittance = mix(history.signal.transmittance,
-        current.signal.transmittance, alpha);
-    result.distance_km = mix(history.distance_km, current.distance_km, alpha);
+    result.xy = mix(history.xy, current.xy, alpha);
+    result.z = mix(history.z, current.z, alpha);
+    result.w = mix(history.w, current.w, alpha);
     return result;
 }
 

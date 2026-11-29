@@ -8,10 +8,10 @@
 #include "/lib/cloud/density.glsl"
 #include "/lib/cloud/lighting.glsl"
 #include "/lib/cloud/multiple_scattering.glsl"
-#include "/lib/cloud/signal.glsl"
 
-// Returns unlit primary/sky weights and true transmittance; RelightClouds applies the light colors.
-CloudSignal MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_jitter,
+// Returns the unlit cloud signal: x = folded sun/moon weight, y = independently
+// attenuated sky weight, z = true transmittance; RelightClouds applies the colors.
+vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_jitter,
     float march_start, float march_end, int step_count, out vec3 surface_position, out bool hit
 ) {
     float moonlight_factor = CloudMoonlightFactor(u_world_sun_dir.y);
@@ -101,7 +101,7 @@ CloudSignal MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec
 
     hit = surface_weight > 1.0e-5;
     surface_position = surface_position_accumulator / max(surface_weight, 1.0e-5);
-    return CloudSignal(vec2(light_scattering, sky_scattering), view_transmittance);
+    return vec3(light_scattering, sky_scattering, view_transmittance);
 }
 
 #endif // LIB_CLOUD_VOLUMETRIC_GLSL

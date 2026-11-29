@@ -8,7 +8,6 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/cloud/checkerboard.glsl"
 #include "/lib/cloud/geometry.glsl"
-#include "/lib/cloud/signal.glsl"
 #include "/lib/cloud/temporal.glsl"
 
 // One colortex8 cloud history frame: sky pixels carry the accumulated cloud
@@ -50,25 +49,25 @@ void main() {
             bool has_fresh = all(equal(tx - cell * CLOUD_TEMPORAL_UPSCALING, phase_offset));
             vec4 raw_sample = texelFetch(colortex12, cell, 0);
             has_fresh = has_fresh && raw_sample.a > 0.0;
-            CloudFrame current_frame = DecodeCloudFrame(raw_sample);
+            vec4 current_frame = raw_sample;
             bool current_ready = has_fresh;
-            CloudFrame accumulated = current_frame;
+            vec4 accumulated = current_frame;
             bool history_accepted = false;
             vec4 held_value = texelFetch(colortex8, tx, 0);
-            CloudFrame held = DecodeCloudFrame(held_value);
+            vec4 held = held_value;
             float anchor_distance;
             if (!has_fresh && !CloudHistoryInvalid(held)) {
-                anchor_distance = held.distance_km;
+                anchor_distance = held.w;
             } else {
                 if (!current_ready) {
                     current_frame = CloudCheckerboardCurrent(tx, phase_offset, shell_distance);
                     current_ready = true;
                 }
-                anchor_distance = current_frame.distance_km;
+                anchor_distance = current_frame.w;
             }
             vec2 previous_uv;
             if (CloudProjectToPrevious(view_dir, anchor_distance, previous_uv)) {
-                CloudFrame history = CloudCheckerboardHistory(previous_uv);
+                vec4 history = CloudCheckerboardHistory(previous_uv);
                 if (!CloudHistoryInvalid(history)) {
                     // History age keeps counting across camera motion; reprojection handles rotation.
                     if (has_fresh) {
@@ -88,15 +87,15 @@ void main() {
                 accumulated = current_frame;
             }
 #else
-            CloudFrame current_frame = CloudSampleCurrentBilinear(tx);
-            CloudFrame accumulated = current_frame;
+            vec4 current_frame = CloudSampleCurrentBilinear(tx);
+            vec4 accumulated = current_frame;
             if (!CloudHistoryInvalid(current_frame)) {
                 vec2 previous_uv;
-                if (!CloudProjectToPrevious(view_dir, current_frame.distance_km, previous_uv
+                if (!CloudProjectToPrevious(view_dir, current_frame.w, previous_uv
                 )) {
                     accumulated = current_frame;
                 } else {
-                    CloudFrame reprojected_history = CloudHistorySample(previous_uv);
+                    vec4 reprojected_history = CloudHistorySample(previous_uv);
                     if (CloudHistoryInvalid(reprojected_history)) {
                         accumulated = current_frame;
                     } else {
@@ -107,7 +106,7 @@ void main() {
             }
 #endif
             imageStore(uimg_clouds_age, tx, vec4(float(new_age) * (1.0 / 255.0), 0.0, 0.0, 0.0));
-            out_history = EncodeCloudFrame(accumulated);
+            out_history = accumulated;
         } else {
             // Miss: invalid marker + age reset, so entering rays reseed immediately.
             imageStore(uimg_clouds_age, tx, vec4(0.0, 0.0, 0.0, 0.0));

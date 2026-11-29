@@ -9,7 +9,6 @@
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/cloud/density.glsl"
 #include "/lib/cloud/geometry.glsl"
-#include "/lib/cloud/signal.glsl"
 #include "/lib/scattering/phase.glsl"
 
 // Extinction (km^-1) times this length (m) gives the dimensionless reference optical depth.
@@ -31,10 +30,6 @@ float CloudMoonlightFactor(float sun_dir_y) {
 // Sun while up, else its antipode: this pack's moon is the exact antipode of the sun.
 vec3 CloudLightDirection(vec3 sun_dir, float moonlight_factor) {
     return moonlight_factor < 0.5 ? sun_dir : -sun_dir;
-}
-
-float CloudTwilightWeight(float sun_dir_y) {
-    return 1.0 - smoothstep(CLOUD_TWILIGHT_FADE_START, CLOUD_TWILIGHT_FADE_END, -sun_dir_y);
 }
 
 void CloudPhaseOctaves(float cos_theta, out float phase_weight[CLOUD_MS_OCTAVES]) {
@@ -98,26 +93,28 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
 // Light and sky colors are scene Rec.2020, sharing the sky LUT's Overworld white
 // calibration; the compositor adds the background scaled by the signal's true
 // transmittance.
-vec3 RelightClouds(CloudSignal signal, vec3 surface_position, float surface_r,
-    vec3 background_sky_color) {
-    float surface_r2 = surface_r * surface_r;
+vec3 RelightClouds(vec2 scattering, vec3 surface_position, float surface_r,
+    float surface_r2) {
     float sun_mu = dot(surface_position, u_world_sun_dir) / surface_r;
-    float moon_mu = -sun_mu;
-    vec3 sun_color = AtmosphereDirectIrradianceAt(surface_r, surface_r2, sun_mu, ATM_SOLAR);
-    vec3 moon_color = AtmosphereDirectIrradianceAt(surface_r, surface_r2, moon_mu, ATM_MOON_IRR);
-    // The integrated sky weight already includes view absorption; only its incident color is evaluated here.
-    // EvalSkyLightAverage reads the previous frame's SH bake (prepare2 updates it after); frame 0 seeds from clear sky.
-    vec3 ambient_sky_color = frameCounter == 0
-        ? background_sky_color
-        : EvalSkyLightAverage() / PI;
-    vec3 ambient_cloud_radiance = mix(
-        ambient_sky_color * CLOUD_AMBIENT_STRENGTH,
-        background_sky_color,
-        signal.transmittance) * signal.scattering.y;
+    float moonlight_factor = CloudMoonlightFactor(u_world_sun_dir.y);
+    float twilight_weight = 1.0 - smoothstep(CLOUD_TWILIGHT_FADE_START,
+        CLOUD_TWILIGHT_FADE_END, -u_world_sun_dir.y);
+    vec3 sun_color = vec3(0.0);
+    vec3 moon_color = vec3(0.0);
+    if (twilight_weight > 1.0 / 255.0) {
+        sun_color = AtmosphereDirectIrradianceAt(surface_r, surface_r2, sun_mu,
+            ATM_SOLAR) * twilight_weight;
+    }
+    if (moonlight_factor > 1.0 / 255.0) {
+        moon_color = AtmosphereDirectIrradianceAt(surface_r, surface_r2, -sun_mu,
+            ATM_MOON_IRR) * moonlight_factor;
+    }
     // One traced direction, so the light color sums both illuminants.
-    vec3 light_color = sun_color * CloudTwilightWeight(u_world_sun_dir.y)
-        + moon_color * CloudMoonlightFactor(u_world_sun_dir.y);
-    return signal.scattering.x * light_color + ambient_cloud_radiance;
+    vec3 light_color = sun_color + moon_color;
+    // The integrated sky weight already includes view absorption; only its incident color is evaluated here.
+    vec3 ambient_sky_color = EvalSkyLightAverage() / PI;
+    return scattering.x * light_color
+        + ambient_sky_color * CLOUD_AMBIENT_STRENGTH * scattering.y;
 }
 
 #endif // LIB_CLOUD_LIGHTING_GLSL

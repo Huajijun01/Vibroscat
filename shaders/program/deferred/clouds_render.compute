@@ -5,7 +5,6 @@
 #include "/lib/core/noise.glsl"
 #include "/lib/cloud/checkerboard.glsl"
 #include "/lib/cloud/geometry.glsl"
-#include "/lib/cloud/signal.glsl"
 #include "/lib/cloud/volumetric.glsl"
 
 layout(local_size_x = 8, local_size_y = 8) in;
@@ -83,7 +82,7 @@ void main() {
 
     vec3 surface_position;
     bool hit = false;
-    CloudSignal cloud_signal = CloudSignal(vec2(0.0), 1.0);
+    vec3 cloud_signal = vec3(0.0, 0.0, 1.0);
     if (cloud_visible) {
 #if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
         // STBN slice advances once per checkerboard cycle, not per frame, or the
@@ -116,12 +115,12 @@ void main() {
     // cloud_top_distance = 0 marks an untraced ray so sky history cannot anchor on it.
     if (!cloud_visible) cloud_top_distance = 0.0;
 #endif
-    CloudFrame frame;
+    vec4 frame;
     if (hit) {
         float distance_km = length(surface_position - camera_atmosphere_pos);
-        frame = CloudFrame(cloud_signal, distance_km);
+        frame = vec4(cloud_signal, distance_km);
     } else {
-        frame = CloudFrame(cloud_signal, cloud_top_distance);
+        frame = vec4(cloud_signal, cloud_top_distance);
     }
-    imageStore(colorimg12, id, EncodeCloudFrame(frame));
+    imageStore(colorimg12, id, frame);
 }

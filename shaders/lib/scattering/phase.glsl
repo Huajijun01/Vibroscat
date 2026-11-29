@@ -24,20 +24,13 @@ float PhaseHenyeyGreensteinDualLobe(float cos_theta, float forward_g, float back
     return PhaseHenyeyGreenstein(cos_theta, forward_g) * 0.5 + PhaseHenyeyGreenstein(cos_theta, -backward_g) * 0.5;
 }
 
-// Weights sum to 1, so the blend stays a normalized phase; back_g is a magnitude, evaluated at -back_g.
-struct HenyeyGreensteinTripleLobe {
-    float peak_g;
-    float peak_weight;
-    float mid_g;
-    float mid_weight;
-    float back_g;
-    float back_weight;
-};
-
-float PhaseHenyeyGreensteinTripleLobe(float cos_theta, HenyeyGreensteinTripleLobe lobes) {
-    return lobes.peak_weight * PhaseHenyeyGreenstein(cos_theta, lobes.peak_g)
-        + lobes.mid_weight * PhaseHenyeyGreenstein(cos_theta, lobes.mid_g)
-        + lobes.back_weight * PhaseHenyeyGreenstein(cos_theta, -lobes.back_g);
+// Triple-lobe HG blend; lobe channels are ordered (peak, mid, back). Weights sum
+// to 1, so the blend stays a normalized phase; back_g is a magnitude, evaluated
+// at -back_g.
+float PhaseHenyeyGreensteinTripleLobe(float cos_theta, vec3 lobe_g, vec3 lobe_weight) {
+    return lobe_weight.x * PhaseHenyeyGreenstein(cos_theta, lobe_g.x)
+        + lobe_weight.y * PhaseHenyeyGreenstein(cos_theta, lobe_g.y)
+        + lobe_weight.z * PhaseHenyeyGreenstein(cos_theta, -lobe_g.z);
 }
 
 // Normalized unpolarized Klein-Nishina shape (Klein & Nishina 1929, the Compton differential

@@ -54,10 +54,8 @@ const float CIRRUS_MS_REFERENCE_LENGTH_KM = 0.5;
 const float CIRRUS_MS_SAT_ALBEDO = 0.999;
 // View-dependent clear-sky fill: the shared default 8.0 gives 0.56 of the input sky before opacity integration.
 const float CIRRUS_SKY_LIGHT_WEIGHT = 0.07;
-const HenyeyGreensteinTripleLobe CIRRUS_MIE_PHASE = HenyeyGreensteinTripleLobe(
-    0.92, 0.1,
-    0.3, 0.7,
-    0.2, 0.2);
+const vec3 CIRRUS_MIE_PHASE_G = vec3(0.92, 0.3, 0.2);
+const vec3 CIRRUS_MIE_PHASE_WEIGHT = vec3(0.1, 0.7, 0.2);
 
 struct CirrusLayerSample {
     vec3 radiance;
@@ -103,14 +101,16 @@ vec3 EvaluateCirrusLighting(vec3 sample_pos_km, vec3 view_dir, float tau_vertica
             u_world_sun_dir, ATM_PLANET_R2)) {
         vec3 sun_color = AtmosphereDirectIrradianceAt(sample_r_km, sample_r_squared, sun_mu, ATM_SOLAR);
         source_radiance += sun_color
-            * (PhaseHenyeyGreensteinTripleLobe(sun_cos, CIRRUS_MIE_PHASE) + isotropic_orders);
+            * (PhaseHenyeyGreensteinTripleLobe(sun_cos, CIRRUS_MIE_PHASE_G, CIRRUS_MIE_PHASE_WEIGHT)
+                + isotropic_orders);
     }
     // Moon lookup stays after the sun branch: the driver merges mirrored LUT lookups incorrectly.
     if (!PlanetHorizonOccluded(sample_pos_km, sample_r_squared,
             -u_world_sun_dir, ATM_PLANET_R2)) {
         vec3 moon_color = AtmosphereDirectIrradianceAt(sample_r_km, sample_r_squared, -sun_mu, ATM_MOON_IRR);
         source_radiance += moon_color
-            * (PhaseHenyeyGreensteinTripleLobe(-sun_cos, CIRRUS_MIE_PHASE) + isotropic_orders);
+            * (PhaseHenyeyGreensteinTripleLobe(-sun_cos, CIRRUS_MIE_PHASE_G, CIRRUS_MIE_PHASE_WEIGHT)
+                + isotropic_orders);
     }
     if (CLOUD_SKY_LIGHT_STRENGTH > 0.0) {
         // Both consumers pass the clear sky before stars, discs or clouds.

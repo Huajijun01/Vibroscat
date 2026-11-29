@@ -12,12 +12,17 @@
 #include "/lib/scattering/phase.glsl"
 
 #if defined(WORLD_END)
-const HenyeyGreensteinTripleLobe AIRFOG_MIE_PHASE = END_DUST_PHASE;
+const vec3 AIRFOG_MIE_PHASE_G = END_DUST_PHASE_G;
+const vec3 AIRFOG_MIE_PHASE_WEIGHT = END_DUST_PHASE_WEIGHT;
 #else
-const HenyeyGreensteinTripleLobe AIRFOG_MIE_PHASE = HenyeyGreensteinTripleLobe(
-    0.85, 0.15,  // forward peak
-    0.5, 0.8,  // forward mid
-    0.3, 0.05); // backward
+const vec3 AIRFOG_MIE_PHASE_G = vec3(
+    0.85,  // forward peak
+    0.5,  // forward mid
+    0.3); // backward
+const vec3 AIRFOG_MIE_PHASE_WEIGHT = vec3(
+    0.15,  // forward peak
+    0.8,  // forward mid
+    0.05); // backward
 #endif
 
 const float AIR_FOG_MAX_HEIGHT_MULTIPLIER = 2.0;
@@ -162,11 +167,10 @@ AirFogSource AirFogSkySource(vec3 world_dir) {
         dot(sky_sh_b0.yzw, basis_l1));
     vec3 l2 = vec3(dot(sky_sh_r1, basis_l2), dot(sky_sh_g1, basis_l2), dot(sky_sh_b1, basis_l2))
         + vec3(sky_sh_r2.x, sky_sh_g2.x, sky_sh_b2.x) * basis_l22;
-    float mie_l1 = AIRFOG_MIE_PHASE.peak_weight * AIRFOG_MIE_PHASE.peak_g
-        + AIRFOG_MIE_PHASE.mid_weight * AIRFOG_MIE_PHASE.mid_g - AIRFOG_MIE_PHASE.back_weight * AIRFOG_MIE_PHASE.back_g;
-    float mie_l2 = AIRFOG_MIE_PHASE.peak_weight * AIRFOG_MIE_PHASE.peak_g * AIRFOG_MIE_PHASE.peak_g
-        + AIRFOG_MIE_PHASE.mid_weight * AIRFOG_MIE_PHASE.mid_g * AIRFOG_MIE_PHASE.mid_g
-        + AIRFOG_MIE_PHASE.back_weight * AIRFOG_MIE_PHASE.back_g * AIRFOG_MIE_PHASE.back_g;
+    vec3 phase_moments = AIRFOG_MIE_PHASE_WEIGHT * AIRFOG_MIE_PHASE_G;
+    // SH phase moments: sum(w*g) with the backward lobe negated, then sum(w*g^2).
+    float mie_l1 = dot(phase_moments, vec3(1.0, 1.0, -1.0));
+    float mie_l2 = dot(phase_moments * AIRFOG_MIE_PHASE_G, vec3(1.0));
     return AirFogSource(max(l0 + 0.1 * l2, vec3(0.0)), max(l0 + mie_l1 * l1 + mie_l2 * l2, vec3(0.0)));
 }
 
@@ -183,7 +187,8 @@ AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile p
     vec3 mie_rgb = integral.scattering_mie * AIR_FOG_INTENSITY;
     float cos_theta = dot(world_dir, WorldLightDir());
     vec3 direct = (ray_rgb * PhaseRayleigh(cos_theta)
-        + mie_rgb * PhaseHenyeyGreensteinTripleLobe(cos_theta, AIRFOG_MIE_PHASE)) * ground_light.rgb;
+        + mie_rgb * PhaseHenyeyGreensteinTripleLobe(cos_theta, AIRFOG_MIE_PHASE_G,
+            AIRFOG_MIE_PHASE_WEIGHT)) * ground_light.rgb;
 #if defined(AIR_EPIPOLAR_ACTIVE)
     direct *= visibility;
 #endif

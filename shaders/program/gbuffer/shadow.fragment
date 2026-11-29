@@ -43,11 +43,14 @@ void main() {
     tinted_albedo = mix(tinted_albedo, entityColor.rgb, entityColor.a);
 #endif
     vec3 linear_albedo = DecodeSRGBToScene(tinted_albedo);
-    OpaqueMaterial encoded_material = DecodeOpaqueMaterial(texture(specular, v_texcoord));
-    PBRMaterial material = ResolveOpaquePBR(linear_albedo, encoded_material.perceptual_roughness,
-        encoded_material.specular_selector, encoded_material.emission, encoded_material.auxiliary);
+    vec3 encoded_material = DecodeOpaqueMaterial(texture(specular, v_texcoord));
+    vec3 material_f0;
+    float material_alpha;
+    float material_diffuse_weight;
+    ResolveOpaquePBR(linear_albedo, encoded_material.x, encoded_material.y,
+        material_f0, material_alpha, material_diffuse_weight);
     vec3 normal_shadow = normalize(v_normal_shadow);
-    vec3 reflectance = EvaluateDiffuseReflectance(linear_albedo, material.f0, material.diffuse_weight);
+    vec3 reflectance = EvaluateDiffuseReflectance(linear_albedo, material_f0, material_diffuse_weight);
     // Back-facing surfaces do not reflect the directional source toward a VPL.
     reflectance *= float(dot(normal_shadow, ShadowLightDir()) > 0.0);
     out_color = EncodeRSMSource(reflectance, normal_shadow);

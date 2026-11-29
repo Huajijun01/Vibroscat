@@ -48,11 +48,11 @@ void main() {
     // Translucent particles carry no PBR data: fixed dielectric defaults, never the specular atlas.
     // No _s atlas: Iris binds a 1x1 placeholder, so the fetch stays guarded and the zero default holds.
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-    Material mat = MaterialDefaults(vec4(0.0));
+    vec2 material = MaterialDefaults(vec4(0.0));
 #else
     vec4 spec_tex = vec4(0.0);
     if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord.xy);
-    Material mat = MaterialDefaults(spec_tex);
+    vec2 material = MaterialDefaults(spec_tex);
 #endif
     vec3 view_pos;
 #if defined(PROGRAM_GBUFFERS_HAND_WATER)
@@ -63,7 +63,7 @@ void main() {
 
 #if defined(WORLD_NETHER)
     // The Nether has no directional light; forward translucents keep the ambient, block and held light terms.
-    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, mat.metalness);
+    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material.y);
     vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
     vec3 lit = lambert_brdf * v_ambient_col
              + diffuse_reflectance * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
@@ -76,7 +76,7 @@ void main() {
     vec3 direct_lighting;
     vec3 lambert_brdf;
     vec3 diffuse_reflectance;
-    EvaluateBRDF(base_color, mat, surface_normal_view, view_to_eye, ViewLightDir(), direct_lighting, lambert_brdf, diffuse_reflectance);
+    EvaluateBRDF(base_color, material.x, material.y, surface_normal_view, view_to_eye, ViewLightDir(), direct_lighting, lambert_brdf, diffuse_reflectance);
 
     float sunlight_gate = SunlightLeakGate(v_texcoord.w);
     float shadow = 0.0;

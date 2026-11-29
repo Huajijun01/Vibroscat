@@ -305,8 +305,12 @@ void main() {
     vec4 geometry_data = texelFetch(colortex4, tx, 0);
 
     vec3 albedo   = DecodeSRGBToScene(g1.rgb);
-    PBRMaterial material = ResolveOpaquePBR(
-        albedo, g2.r, g2.g, g2.b, 0.0);
+    float perceptual_roughness = g2.r;
+    vec3 material_f0;
+    float material_alpha;
+    float material_diffuse_weight;
+    ResolveOpaquePBR(albedo, perceptual_roughness, g2.g,
+        material_f0, material_alpha, material_diffuse_weight);
 
     vec3 normal_world = DecodeOctahedralNormal(surface.rg);
     // g2.a: vanilla/material vertex AO; fallback ambient and torch occlusion
@@ -339,7 +343,7 @@ void main() {
     vec3 color;
     color = texelFetch(colortex0, tx, 0).rgb;
     diffuse_reflectance = EvaluateDiffuseReflectance(
-        albedo, material.f0, material.diffuse_weight);
+        albedo, material_f0, material_diffuse_weight);
 
     // AO scales indirect terms only; metals have no diffuse lobe.
     vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
@@ -365,14 +369,14 @@ void main() {
 #endif
 
     // Roughness gate zeroes at the configured cutoff; sqrt keeps mid-range values near 1.
-    float reflection_smoothness = 1.0 - material.perceptual_roughness;
+    float reflection_smoothness = 1.0 - perceptual_roughness;
     float reflection_threshold = clamp(
         OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD, 1e-3, 1.0);
     float threshold_ratio = (1.0 - reflection_threshold)
         / reflection_threshold;
     float reflection_gate = reflection_smoothness
-        - material.perceptual_roughness * threshold_ratio;
-    float reflection_strength = (1.0 - Pow5(material.perceptual_roughness))
+        - perceptual_roughness * threshold_ratio;
+    float reflection_strength = (1.0 - Pow5(perceptual_roughness))
         * sqrt(saturate(reflection_gate));
 
     vec3 indirect_specular = vec3(0.0);
@@ -382,7 +386,7 @@ void main() {
         float ndotv = saturate(dot(normal_world, view_to_eye));
         float mean_ao = dot(ao_effective, vec3(1.0 / 3.0));
         float specular_occlusion = SpecularOcclusion(
-            ndotv, mean_ao, material.perceptual_roughness);
+            ndotv, mean_ao, perceptual_roughness);
         vec3 environment_specular = vec3(0.0);
         bool need_environment = true;
 #if defined(OPAQUE_SSR)
@@ -390,7 +394,7 @@ void main() {
             OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD
                 - OPAQUE_REFLECTION_ROUGHNESS_TRANSITION,
             OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD,
-            material.perceptual_roughness);
+            perceptual_roughness);
         float ssr_weight = 1.0 - sh_weight;
         need_environment = ssr_weight < 1.0;
 #endif
@@ -401,20 +405,20 @@ void main() {
 #if defined(OPAQUE_SSR)
             // Rough surfaces blend into the roughness-convolved SH fallback here.
             vec3 environment_radiance = EvalSkyRadiance(
-                reflection_direction, material.perceptual_roughness)
+                reflection_direction, perceptual_roughness)
                 * SkyLightFromLm(geometry_data.w);
 #else
 #if defined(OPAQUE_SKYBOX_REFLECTION)
             // Optional environment fallback; the helper applies SkyLightFromLm
             // so occluded surfaces keep no uniform sheen.
             vec3 environment_radiance = SampleReflectionEnvironment(
-                reflection_direction, material.perceptual_roughness,
+                reflection_direction, perceptual_roughness,
                 geometry_data.w);
 #else
             // Default low-performance fallback: the roughness-convolved SH
             // environment, still gated by the sky lightmap.
             vec3 environment_radiance = EvalSkyRadiance(
-                reflection_direction, material.perceptual_roughness)
+                reflection_direction, perceptual_roughness)
                 * SkyLightFromLm(geometry_data.w);
 #endif
             // AO-modulate the environment so flat reflections do not read as a
@@ -422,12 +426,12 @@ void main() {
             environment_radiance *= ao_effective;
 #endif
             vec3 environment_fresnel = FresnelSchlick(
-                ndotv, material.f0);
+                ndotv, material_f0);
             environment_specular = environment_radiance * environment_fresnel
                 * VisibleGGXVisibility(
                     ndotv,
                     reflection_ndotl,
-                    material.alpha);
+                    material_alpha);
             environment_specular *= specular_occlusion;
         }
 
@@ -436,7 +440,7 @@ void main() {
         if (ssr_weight > 0.0) {
             vec3 ssr_z = texelFetch(colortex3, tx, 0).rgb;
 #if defined(OPAQUE_SSR_DEMODULATION) && OPAQUE_SSR_FILTER > 0
-            vec3 ssr_specular = ssr_z * SpecularMaterialFactor(material.f0, ndotv, material.perceptual_roughness);
+            vec3 ssr_specular = ssr_z * SpecularMaterialFactor(material_f0, ndotv, perceptual_roughness);
 #else
             vec3 ssr_specular = ssr_z;
 #endif

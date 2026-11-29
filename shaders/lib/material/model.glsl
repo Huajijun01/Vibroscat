@@ -13,58 +13,36 @@
 
 const int MATERIAL_END_PORTAL = 1;
 
-struct OpaqueMaterial {
-    float perceptual_roughness;
-    float specular_selector;
-    float emission;
-    float auxiliary;
-};
-
-struct PBRMaterial {
-    float perceptual_roughness;
-    float alpha;
-    vec3 f0;
-    float diffuse_weight;
-    float emission;
-    float auxiliary;
-};
-
 float LabPBREmission(float encoded) {
     float value = floor(encoded * 255.0 + 0.5);
     return value >= 255.0 ? 0.0 : value / 254.0;
 }
 
-OpaqueMaterial DecodeOpaqueMaterial(vec4 spec) {
-    OpaqueMaterial m;
-    m.perceptual_roughness = 1.0 - spec.r;
-    m.specular_selector = spec.g;
+// Returns vec3(perceptual_roughness, specular_selector, emission); the channel
+// order matches the packed surface material of the deferred gbuffer.
+vec3 DecodeOpaqueMaterial(vec4 spec) {
+    float perceptual_roughness = 1.0 - spec.r;
+    float specular_selector = spec.g;
 #if MATERIAL_FORMAT == 0
-    m.emission = LabPBREmission(spec.a);
-    m.auxiliary = spec.b;
+    float emission = LabPBREmission(spec.a);
 #else
-    m.emission = spec.b;
-    m.auxiliary = spec.a;
+    float emission = spec.b;
 #endif
-    return m;
+    return vec3(perceptual_roughness, specular_selector, emission);
 }
 
-PBRMaterial ResolveOpaquePBR(vec3 albedo, float roughness, float selector,
-        float emission, float auxiliary) {
-    PBRMaterial m;
+void ResolveOpaquePBR(vec3 albedo, float roughness, float selector,
+        out vec3 f0, out float alpha, out float diffuse_weight) {
     float selector_byte = floor(selector * 255.0 + 0.5);
-    m.perceptual_roughness = roughness;
-    m.alpha = max(roughness * roughness, 0.002);
+    alpha = max(roughness * roughness, 0.002);
 #if MATERIAL_FORMAT == 0
     bool metal = selector_byte >= 230.0;
-    m.f0 = metal ? albedo : vec3(selector_byte / 255.0);
-    m.diffuse_weight = metal ? 0.0 : 1.0;
+    f0 = metal ? albedo : vec3(selector_byte / 255.0);
+    diffuse_weight = metal ? 0.0 : 1.0;
 #else
-    m.f0 = mix(vec3(0.04), albedo, selector);
-    m.diffuse_weight = 1.0 - selector;
+    f0 = mix(vec3(0.04), albedo, selector);
+    diffuse_weight = 1.0 - selector;
 #endif
-    m.emission = emission;
-    m.auxiliary = auxiliary;
-    return m;
 }
 
 // Empirical plant tissue amounts, consumed only by the SHADOW_SSS plant

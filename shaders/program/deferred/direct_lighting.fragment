@@ -460,8 +460,12 @@ void main() {
     vec3 geo_normal = DecodeOctahedralNormal(geometry_data.xy);
     float lm_sky = geometry_data.w;
 
-    PBRMaterial material = ResolveOpaquePBR(albedo, material_data.r,
-        material_data.g, material_data.b, 0.0);
+    float perceptual_roughness = material_data.r;
+    vec3 material_f0;
+    float material_alpha;
+    float material_diffuse_weight;
+    ResolveOpaquePBR(albedo, perceptual_roughness, material_data.g,
+        material_f0, material_alpha, material_diffuse_weight);
     vec3 emission = albedo * material_data.b * OPAQUE_PBR_EMISSION_SCALE;
 
     vec2 uv = (vec2(texel) + 0.5) * u_render_pixel_size;
@@ -527,8 +531,8 @@ void main() {
         vec3 direct_brdf = vec3(0.0);
         if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0) {
             vec3 unused_diffuse;
-            direct_brdf = EvaluateDirectBRDF(albedo, material.f0,
-                material.diffuse_weight, material.perceptual_roughness,
+            direct_brdf = EvaluateDirectBRDF(albedo, material_f0,
+                material_diffuse_weight, perceptual_roughness,
                 ndotv, ndotl, ndoth, vdoth, vdoth, unused_diffuse) * ndotl;
         }
         out_caustic = shadow_mask * direct_brdf;
@@ -598,8 +602,8 @@ void main() {
             vec3 direct_brdf = vec3(0.0);
             if (ndotl > 1.0 / 255.0) {
                 vec3 unused_diffuse;
-                direct_brdf = EvaluateDirectBRDF(albedo, material.f0,
-                    material.diffuse_weight, material.perceptual_roughness,
+                direct_brdf = EvaluateDirectBRDF(albedo, material_f0,
+                    material_diffuse_weight, perceptual_roughness,
                     ndotv, ndotl, ndoth, vdoth, vdoth, unused_diffuse) * ndotl;
             }
 
@@ -609,13 +613,13 @@ void main() {
             out_caustic = direct_brdf * sss_transmittance
                 * sky_prior * shadow_mask;
             vec3 reflection = direct_brdf * sss_transmittance;
-            vec3 transmission = SHADOW_SSS_TRANSMISSION * material.diffuse_weight
+            vec3 transmission = SHADOW_SSS_TRANSMISSION * material_diffuse_weight
                 * (2.0 * sigma_s * PHASE_ISOTROPIC * sss_transmittance);
             float sun_alignment = saturate(-dot(light_world, view_to_eye));
             vec3 sheen_tint = mix(vec3(1.0),
                 albedo / max(max(albedo.r, albedo.g), albedo.b),
                 PLANT_SHEEN_WHITE_MIX);
-            vec3 sheen = SHADOW_SSS_TRANSMISSION * material.diffuse_weight
+            vec3 sheen = SHADOW_SSS_TRANSMISSION * material_diffuse_weight
                 * (PLANT_BACKLIGHT_SHEEN_STRENGTH * transmission_prior
                     * Pow4(sun_alignment * sun_alignment) * sss_transmittance
                     * sheen_tint);

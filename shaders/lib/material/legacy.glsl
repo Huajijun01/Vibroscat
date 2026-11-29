@@ -2,21 +2,9 @@
 #define LIB_MATERIAL_LEGACY_GLSL
 
 // Legacy scalar-metalness path; opaque geometry uses the PBR resolve in lib/material/model.glsl.
-struct Material {
-    float roughness;
-    float metalness;
-    float emission;
-    float reserved;
-};
-
-Material MaterialDefaults(vec4 spec) {
-    Material m;
-    m.roughness  = 1.0 - spec.r;
-    m.metalness  = spec.g;
-    m.emission   = spec.b;
-    m.reserved    = spec.a;
-
-    return m;
+// Returns vec2(roughness, metalness); the spec texel's emission/reserved channels are unused.
+vec2 MaterialDefaults(vec4 spec) {
+    return vec2(1.0 - spec.r, spec.g);
 }
 
 #endif // LIB_MATERIAL_LEGACY_GLSL

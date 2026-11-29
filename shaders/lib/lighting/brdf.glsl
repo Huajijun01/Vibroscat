@@ -127,8 +127,9 @@ float DistributionGGXNdotH2(float ndoth2, float alpha) {
 }
 
 // Caller owns the material read: fetch the spec texel (or zero default) and
-// decode with MaterialDefaults before calling. N, V, L must be unit, same space.
-void EvaluateBRDF(vec3 albedo, Material mat, vec3 normal_view, vec3 view_dir, vec3 light_dir, out vec3 direct_lighting,
+// decode with MaterialDefaults (vec2 roughness, metalness) before calling.
+// N, V, L must be unit, same space.
+void EvaluateBRDF(vec3 albedo, float roughness, float metalness, vec3 normal_view, vec3 view_dir, vec3 light_dir, out vec3 direct_lighting,
     out vec3 lambert_brdf, out vec3 diffuse_reflectance
 ) {
     vec3 half_dir = normalize(view_dir + light_dir);
@@ -137,8 +138,8 @@ void EvaluateBRDF(vec3 albedo, Material mat, vec3 normal_view, vec3 view_dir, ve
     float ndoth = saturate(dot(normal_view, half_dir));
     float vdoth = saturate(dot(view_dir, half_dir));
     // H is the normalized V+L sum, so V.H == L.H and ldoth reuses vdoth.
-    direct_lighting = EvaluateDirectBRDF(albedo, mat.roughness, mat.metalness, ndotv, ndotl, ndoth, vdoth, vdoth) * ndotl;
-    diffuse_reflectance = EvaluateDiffuseReflectance(albedo, mat.metalness);
+    direct_lighting = EvaluateDirectBRDF(albedo, roughness, metalness, ndotv, ndotl, ndoth, vdoth, vdoth) * ndotl;
+    diffuse_reflectance = EvaluateDiffuseReflectance(albedo, metalness);
     lambert_brdf = diffuse_reflectance * (1.0 / PI);
 }
 

@@ -590,10 +590,17 @@ void main() {
 #if ACTIVE_GI_MODE != 2
     vec3 receiver_world = ViewToWorldSpace(receiver_view);
 #endif
-    GIReprojectedHistory history = ReprojectGIHistory(receiver_world, fallback_normal);
+    vec3 history_irradiance;
     float history_age;
-    out_gi = QuantizeGIHistory(AccumulateGI(raw_gi, sample_sigma, history, history_age), gi_texel, frameCounter);
-    float stored_second_moment = QuantizeGISecondMoment(history.second_moment, gi_texel, frameCounter);
+    float history_weight;
+    float history_change_count;
+    float history_second_moment;
+    ReprojectGIHistory(receiver_world, fallback_normal, history_irradiance, history_age,
+        history_weight, history_change_count, history_second_moment);
+    out_gi = QuantizeGIHistory(AccumulateGI(raw_gi, sample_sigma, history_irradiance,
+        history_weight, history_age, history_change_count, history_second_moment),
+        gi_texel, frameCounter);
+    float stored_second_moment = QuantizeGISecondMoment(history_second_moment, gi_texel, frameCounter);
     out_gi_metadata = EncodeGIHistory(fallback_normal, -receiver_view.z, history_age,
-        offset_code, stored_second_moment, history.change_count);
+        offset_code, stored_second_moment, history_change_count);
 }

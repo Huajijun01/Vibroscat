@@ -38,41 +38,42 @@ float QuantizeGISecondMoment(float second_moment, ivec2 gi_texel, int frame) {
 }
 
 // Irradiance filters before albedo demodulation, per Schied et al., SVGF (2017).
-vec3 AccumulateGI(vec3 current_irradiance, float sample_sigma,
-        inout GIReprojectedHistory reprojected, out float history_status) {
-    history_status = 1.0;
+// history_age carries the reprojected age in and the accepted post-update age out.
+vec3 AccumulateGI(vec3 current_irradiance, float sample_sigma, vec3 history_irradiance,
+        float history_weight, inout float history_age, inout float history_change_count,
+        inout float history_second_moment) {
+    history_age = 1.0;
     float current_luminance = Luminance(current_irradiance);
-    if (reprojected.weight < 0.05) {
-        reprojected.change_count = 0.0;
-        reprojected.second_moment = current_luminance * current_luminance;
+    if (history_weight < 0.05) {
+        history_change_count = 0.0;
+        history_second_moment = current_luminance * current_luminance;
         return current_irradiance;
     }
-    float history_luminance = Luminance(reprojected.irradiance);
-    float temporal_sigma = sqrt(max(reprojected.second_moment - history_luminance * history_luminance, 0.0));
+    float history_luminance = Luminance(history_irradiance);
+    float temporal_sigma = sqrt(max(history_second_moment - history_luminance * history_luminance, 0.0));
     // noise_extent is angular/lighting contrast, not estimator noise: it must
     // not veto a changed light on an unchanged plane. Variance covers rare hits.
     float noise_extent = 1.25 * temporal_sigma + 0.015
         + 0.05 * max(current_luminance, history_luminance);
     float change = abs(current_luminance - history_luminance) / max(noise_extent, 0.015);
-    float age = min(floor(reprojected.age) + 1.0, GI_HISTORY_LIMIT);
-    float previous_change_count = reprojected.change_count;
-    reprojected.change_count = 0.0;
-    history_status = age;
-    if (reprojected.age >= 16.0 && change > 1.0) {
+    float age = min(floor(history_age) + 1.0, GI_HISTORY_LIMIT);
+    float previous_change_count = history_change_count;
+    history_change_count = 0.0;
+    if (history_age >= 16.0 && change > 1.0) {
         float direction = sign(current_luminance - history_luminance);
         float count = sign(previous_change_count) == direction
             ? floor(abs(previous_change_count)) + 1.0 : 1.0;
         if (count >= GI_RESPONSE_FRAMES) {
             age = 2.0;
-            history_status = age;
         } else {
-            reprojected.change_count = direction * count;
+            history_change_count = direction * count;
         }
     }
+    history_age = age;
     // The cap bounds both the real age and the EMA window 1/age drives.
-    reprojected.second_moment = mix(reprojected.second_moment,
+    history_second_moment = mix(history_second_moment,
         current_luminance * current_luminance, 1.0 / age);
-    return mix(reprojected.irradiance, current_irradiance, 1.0 / age);
+    return mix(history_irradiance, current_irradiance, 1.0 / age);
 }
 
 // Rejects on current-frame representative geometry, never on history.

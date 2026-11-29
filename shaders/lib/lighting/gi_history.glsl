@@ -85,14 +85,6 @@ vec3 ReceiverViewFromUV(vec2 sample_uv, float depth_view, bool previous) {
     return vec3(ray_xy, -1.0) * depth_view;
 }
 
-struct GIReprojectedHistory {
-    vec3 irradiance;
-    float age;
-    float weight;
-    float change_count;
-    float second_moment;
-};
-
 // Barycentric at the origin: affine interpolation has zero spatial first
 // moment, so repeated reprojection cannot advect a light ramp.
 vec3 GIHistoryTriangleWeights(vec2 a, vec2 b, vec2 c) {
@@ -122,14 +114,15 @@ bool GIHistoryMatchesPlane(vec3 sample_view, vec3 receiver_view, vec3 normal_vie
 
 // Disocclusion prior: nearby converged same-plane samples, capped at age 16,
 // deliberately below the donor's true history age.
-GIReprojectedHistory BootstrapGIHistory(vec2 previous_uv, vec3 previous_view,
-        vec3 normal_previous_view, vec3 normal_world) {
-    GIReprojectedHistory result;
-    result.irradiance = vec3(0.0);
-    result.age = 0.0;
-    result.weight = 0.0;
-    result.change_count = 0.0;
-    result.second_moment = 0.0;
+void BootstrapGIHistory(vec2 previous_uv, vec3 previous_view,
+        vec3 normal_previous_view, vec3 normal_world, out vec3 history_irradiance,
+        out float history_age, out float history_weight, out float history_change_count,
+        out float history_second_moment) {
+    history_irradiance = vec3(0.0);
+    history_age = 0.0;
+    history_weight = 0.0;
+    history_change_count = 0.0;
+    history_second_moment = 0.0;
     ivec2 history_size = GIHistorySize();
     ivec2 base_texel = ivec2(floor(previous_uv * vec2(history_size) - 0.5));
     float plane_tolerance_m = 0.015 + abs(previous_view.z) * 0.0015;
@@ -159,40 +152,40 @@ GIReprojectedHistory BootstrapGIHistory(vec2 previous_uv, vec3 previous_view,
         float confidence = saturate(age / 64.0);
         float weight = exp2(-0.04 * dot(pixel_delta, pixel_delta))
             * (1.0 - plane_distance) * (1.0 - plane_distance) * confidence * confidence;
-        result.irradiance += irradiance * weight;
-        result.second_moment += metadata.g * weight;
+        history_irradiance += irradiance * weight;
+        history_second_moment += metadata.g * weight;
         weight_sum += weight;
     }
-    if (weight_sum <= 1.0e-5) return result;
-    result.irradiance /= weight_sum;
-    result.second_moment /= weight_sum;
-    result.age = 16.0;
-    result.weight = 1.0;
-    return result;
+    if (weight_sum <= 1.0e-5) return;
+    history_irradiance /= weight_sum;
+    history_second_moment /= weight_sum;
+    history_age = 16.0;
+    history_weight = 1.0;
 }
 
 // Camera-only reprojection cannot track arbitrary moving objects; every tap
 // is validated before its irradiance is read.
-GIReprojectedHistory ReprojectGIHistory(vec3 receiver_world, vec3 normal_world) {
-    GIReprojectedHistory result;
-    result.irradiance = vec3(0.0);
-    result.age = 0.0;
-    result.weight = 0.0;
-    result.change_count = 0.0;
-    result.second_moment = 0.0;
-    if (frameCounter < 2 || dot(u_camera_delta, u_camera_delta) > 64.0) return result;
+void ReprojectGIHistory(vec3 receiver_world, vec3 normal_world, out vec3 history_irradiance,
+        out float history_age, out float history_weight, out float history_change_count,
+        out float history_second_moment) {
+    history_irradiance = vec3(0.0);
+    history_age = 0.0;
+    history_weight = 0.0;
+    history_change_count = 0.0;
+    history_second_moment = 0.0;
+    if (frameCounter < 2 || dot(u_camera_delta, u_camera_delta) > 64.0) return;
     // FOV changes (sprint/flight) do not invalidate world-space history;
     // rejecting a projection-scale change would reset the whole screen.
     vec3 previous_view = (gbufferPreviousModelView * vec4(receiver_world + u_camera_delta, 1.0)).xyz;
     vec4 previous_clip = gbufferPreviousProjection * vec4(previous_view, 1.0);
-    if (previous_clip.w <= 0.0) return result;
+    if (previous_clip.w <= 0.0) return;
     vec2 previous_uv = previous_clip.xy / previous_clip.w * 0.5 + 0.5;
 #ifdef TAA
     previous_uv += u_taa_offset_previous * 0.5;
 #endif
     vec2 support_margin = 18.0 / u_render_res;
     if (any(lessThan(previous_uv, -support_margin))
-            || any(greaterThanEqual(previous_uv, vec2(1.0) + support_margin))) return result;
+            || any(greaterThanEqual(previous_uv, vec2(1.0) + support_margin))) return;
 
     ivec2 history_size = GIHistorySize();
     // At odd resolutions rounded endpoints can land past the block boundary;
@@ -220,12 +213,12 @@ GIReprojectedHistory ReprojectGIHistory(vec3 receiver_world, vec3 normal_world) 
                     plane_tolerance_m, reject_radius_m)) {
             vec3 irradiance = texelFetch(colortex9, owner_texel, 0).rgb;
             if (!any(isnan(irradiance)) && !any(isinf(irradiance))) {
-                result.irradiance = irradiance;
-                result.age = age;
-                result.weight = 1.0;
-                result.change_count = GIHistoryChange(owner_metadata);
-                result.second_moment = owner_metadata.g;
-                return result;
+                history_irradiance = irradiance;
+                history_age = age;
+                history_weight = 1.0;
+                history_change_count = GIHistoryChange(owner_metadata);
+                history_second_moment = owner_metadata.g;
+                return;
             }
         }
     }
@@ -267,30 +260,32 @@ GIReprojectedHistory ReprojectGIHistory(vec3 receiver_world, vec3 normal_world) 
             if (any(isnan(irradiance)) || any(isinf(irradiance))) continue;
             float pixel_distance2 = dot(deltas[i], deltas[i]);
             if (pixel_distance2 < 1.0e-6) {
-                result.irradiance = irradiance;
-                result.age = age;
-                result.weight = 1.0;
-                result.change_count = GIHistoryChange(metadata);
-                result.second_moment = metadata.g;
-                return result;
+                history_irradiance = irradiance;
+                history_age = age;
+                history_weight = 1.0;
+                history_change_count = GIHistoryChange(metadata);
+                history_second_moment = metadata.g;
+                return;
             }
-            result.irradiance += irradiance * weight;
-            result.age += age * weight;
-            result.change_count += GIHistoryChange(metadata) * weight;
-            result.second_moment += metadata.g * weight;
+            history_irradiance += irradiance * weight;
+            history_age += age * weight;
+            history_change_count += GIHistoryChange(metadata) * weight;
+            history_second_moment += metadata.g * weight;
             weight_sum += weight;
         }
         break;
     }
     if (weight_sum < 0.05) {
-        return BootstrapGIHistory(previous_uv, previous_view, normal_previous_view, normal_world);
+        BootstrapGIHistory(previous_uv, previous_view, normal_previous_view, normal_world,
+            history_irradiance, history_age, history_weight, history_change_count,
+            history_second_moment);
+        return;
     }
-    result.irradiance /= weight_sum;
-    result.age /= weight_sum;
-    result.change_count /= weight_sum;
-    result.second_moment /= weight_sum;
-    result.weight = saturate(weight_sum);
-    return result;
+    history_irradiance /= weight_sum;
+    history_age /= weight_sum;
+    history_change_count /= weight_sum;
+    history_second_moment /= weight_sum;
+    history_weight = saturate(weight_sum);
 }
 
 #endif // LIB_LIGHTING_GI_HISTORY_GLSL

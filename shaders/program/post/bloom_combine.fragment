@@ -12,11 +12,11 @@ void main() {
     ivec2 output_size = GetBloomMipSize(atlas_size, 1);
     if (any(greaterThanEqual(ivec2(gl_FragCoord.xy), output_size))) discard;
 
-    vec2 uv = gl_FragCoord.xy * (2.0 * u_view_pixel_size);
+    vec2 screen_texel = gl_FragCoord.xy * 2.0;
     // Mip 4 already holds the averaged mips 4..7 from the coarse combine.
     vec3 bloom = texelFetch(colortex12, ivec2(gl_FragCoord.xy), 0).rgb;
-    bloom += SampleBloomKawase(atlas_size, uv, 2);
-    bloom += SampleBloomBspline(atlas_size, uv, 3);
-    bloom += 4.0 * SampleBloomBspline(atlas_size, uv, 4);
+    bloom += SampleBloomQuadratic(atlas_size, screen_texel, 2);
+    bloom += SampleBloomQuadratic(atlas_size, screen_texel, 3);
+    bloom += 4.0 * SampleBloomQuadratic(atlas_size, screen_texel, 4);
     out_color = vec4(bloom * (1.0 / 7.0), 0.0);
 }

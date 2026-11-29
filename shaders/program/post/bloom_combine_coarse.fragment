@@ -38,11 +38,11 @@ void main() {
     if (BloomMergeTileContains(pixel, origin, size)) {
         // The mip-4 texel grid represents the screen at 1/16 resolution; the
         // stored average keeps four bands at weight 1 for the final combine.
-        vec2 uv = (vec2(pixel - origin) + 0.5) * 16.0 * u_view_pixel_size;
+        vec2 screen_texel = (vec2(pixel - origin) + 0.5) * 16.0;
         vec3 bloom = texelFetch(colortex12, pixel, 0).rgb;
-        bloom += SampleBloomBspline(atlas_size, uv, 5);
-        bloom += SampleBloomBspline(atlas_size, uv, 6);
-        bloom += SampleBloomBspline(atlas_size, uv, 7);
+        bloom += SampleBloomQuadratic(atlas_size, screen_texel, 5);
+        bloom += SampleBloomQuadratic(atlas_size, screen_texel, 6);
+        bloom += SampleBloomQuadratic(atlas_size, screen_texel, 7);
         out_color = vec4(bloom * 0.25, 0.0);
         return;
     }

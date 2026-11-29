@@ -4,60 +4,32 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/post/bloom.glsl"
 
-// Four bilinear taps at the source texel corners form the radius-1 tent.
-vec3 SampleBloomKawase(ivec2 atlas_size, vec2 uv, int mip) {
+// A tent convolved with a two-texel box gives non-negative quadratic weights
+// that cancel alternating texels at every subtexel phase.
+vec3 SampleBloomQuadratic(ivec2 atlas_size, vec2 screen_texel, int mip) {
     ivec2 origin = GetBloomMipOrigin(atlas_size, mip);
     ivec2 size = GetBloomMipSize(atlas_size, mip);
-    vec2 pixel_size = u_view_pixel_size;
-    vec2 tile_min = (vec2(origin) + 0.5) * pixel_size;
-    vec2 tile_max = (vec2(origin + size) - 0.5) * pixel_size;
-    float mip_scale = float(1 << mip);
-    vec2 center = vec2(origin) * pixel_size + uv * (1.0 / mip_scale);
-    vec2 offset = pixel_size * (0.5 / mip_scale);
-
-    vec3 samples = textureLod(colortex12, clamp(center + offset, tile_min, tile_max), 0.0).rgb
-                 + textureLod(colortex12, clamp(center - offset, tile_min, tile_max), 0.0).rgb
-                 + textureLod(colortex12, clamp(center + vec2(offset.x, -offset.y), tile_min, tile_max), 0.0).rgb
-                 + textureLod(colortex12, clamp(center + vec2(-offset.x, offset.y), tile_min, tile_max), 0.0).rgb;
-    return samples * 0.25;
-}
-
-// The local coordinate is in texel-center units, so the cubic B-spline is
-// centered on the same screen position the mip's texel grid represents.
-vec3 SampleBloomBspline(ivec2 atlas_size, vec2 uv, int mip) {
-    ivec2 origin = GetBloomMipOrigin(atlas_size, mip);
-    ivec2 size = GetBloomMipSize(atlas_size, mip);
-    vec2 pixel_size = u_view_pixel_size;
-    vec2 tile_min = (vec2(origin) + 0.5) * pixel_size;
-    vec2 tile_max = (vec2(origin + size) - 0.5) * pixel_size;
-    float mip_scale = float(1 << mip);
-    vec2 local = uv * (vec2(atlas_size) / mip_scale) - 0.5;
+    vec2 local = screen_texel * (1.0 / float(1 << mip)) - 0.5;
     vec2 base = floor(local);
     vec2 f = local - base;
-    vec2 f2 = f * f;
-    vec2 f3 = f2 * f;
-    vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) * (1.0 / 6.0);
-    vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) * (1.0 / 6.0);
-    vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) * (1.0 / 6.0);
-    vec2 w3 = f3 * (1.0 / 6.0);
+    vec2 inv_f = 1.0 - f;
+    vec2 outer0 = 0.25 * inv_f * inv_f;
+    vec2 outer1 = 0.25 * f * f;
+    vec2 pair1 = 0.25 + 0.5 * f;
+    vec2 pair0 = 1.0 - pair1;
 
-    // Folding each adjacent tap pair into one bilinear fetch keeps the exact
-    // weights with four fetches. The basis sums to one, so no renormalization.
-    vec2 pair0 = w0 + w1;
-    vec2 pair1 = w2 + w3;
-    vec2 texel0 = base - 1.0 + w1 / pair0;
-    vec2 texel1 = base + 1.0 + w3 / pair1;
+    // Fold adjacent taps before clamping their footprints to the tile.
+    vec2 center = vec2(origin) + base + 0.5;
+    vec2 tile_min = vec2(origin) + 0.5;
+    vec2 tile_max = vec2(origin + size) - 0.5;
+    vec2 uv0 = clamp(center - outer0 / pair0, tile_min, tile_max) * u_view_pixel_size;
+    vec2 uv1 = clamp(center + 1.0 + outer1 / pair1, tile_min, tile_max) * u_view_pixel_size;
 
-    vec2 base_uv = vec2(origin) * pixel_size;
-    vec2 uv00 = clamp(base_uv + (vec2(texel0.x, texel0.y) + 0.5) * pixel_size, tile_min, tile_max);
-    vec2 uv01 = clamp(base_uv + (vec2(texel0.x, texel1.y) + 0.5) * pixel_size, tile_min, tile_max);
-    vec2 uv10 = clamp(base_uv + (vec2(texel1.x, texel0.y) + 0.5) * pixel_size, tile_min, tile_max);
-    vec2 uv11 = clamp(base_uv + (vec2(texel1.x, texel1.y) + 0.5) * pixel_size, tile_min, tile_max);
-
-    return textureLod(colortex12, uv00, 0.0).rgb * (pair0.x * pair0.y)
-         + textureLod(colortex12, uv01, 0.0).rgb * (pair0.x * pair1.y)
-         + textureLod(colortex12, uv10, 0.0).rgb * (pair1.x * pair0.y)
-         + textureLod(colortex12, uv11, 0.0).rgb * (pair1.x * pair1.y);
+    vec3 row0 = mix(textureLod(colortex12, uv0, 0.0).rgb,
+                    textureLod(colortex12, vec2(uv1.x, uv0.y), 0.0).rgb, pair1.x);
+    vec3 row1 = mix(textureLod(colortex12, vec2(uv0.x, uv1.y), 0.0).rgb,
+                    textureLod(colortex12, uv1, 0.0).rgb, pair1.x);
+    return mix(row0, row1, pair1.y);
 }
 
 #endif // LIB_POST_BLOOM_COMBINE_GLSL

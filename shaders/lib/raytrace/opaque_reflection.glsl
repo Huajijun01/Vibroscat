@@ -51,11 +51,11 @@ vec3 OpaqueReflectionDirection(vec3 normal_world, vec3 view_dir,
 // Projected footprint heuristic, not a GGX convolution (widening the color
 // sample is biased). History dimensions are full-display under TAAU; the
 // scene render scale must not enter this footprint.
-float OpaqueHistoryLod(SSRHit hit, vec3 previous_hit, vec3 trace_origin,
+float OpaqueHistoryLod(vec3 hit_screen, bool hit_sky, vec3 previous_hit, vec3 trace_origin,
         float roughness) {
 #if OPAQUE_SSR_COLOR_MIPS == 2
-    if (hit.sky) return 0.0;
-    vec3 hit_view = NDCToView(hit.screen * 2.0 - 1.0);
+    if (hit_sky) return 0.0;
+    vec3 hit_view = NDCToView(hit_screen * 2.0 - 1.0);
     float ray_length = length(hit_view - trace_origin);
     float previous_depth = -PreviousScreenToView(previous_hit).z;
     vec2 history_size = vec2(textureSize(colortex5, 0));
@@ -75,16 +75,16 @@ float OpaqueHistoryLod(SSRHit hit, vec3 previous_hit, vec3 trace_origin,
 #endif
 }
 
-bool SampleOpaqueHistory(SSRHit hit, vec3 trace_origin, float roughness,
-        out vec3 history) {
+bool SampleOpaqueHistory(vec3 hit_screen, bool hit_valid, bool hit_sky, vec3 trace_origin,
+        float roughness, out vec3 history) {
     history = vec3(0.0);
-    if (!hit.valid || frameCounter < 1) return false;
-    if (!ScreenUVInside(hit.screen.xy)) return false;
+    if (!hit_valid || frameCounter < 1) return false;
+    if (!ScreenUVInside(hit_screen.xy)) return false;
 
-    vec3 previous_hit = ToPrevious(hit.screen);
+    vec3 previous_hit = ToPrevious(hit_screen);
     if (!ScreenUVInside(previous_hit.xy)) return false;
 
-    float lod = OpaqueHistoryLod(hit, previous_hit, trace_origin, roughness);
+    float lod = OpaqueHistoryLod(hit_screen, hit_sky, previous_hit, trace_origin, roughness);
     history = textureLod(colortex5, previous_hit.xy, lod).rgb;
     if (!IsFinite(history) || any(lessThan(history, vec3(0.0)))) {
         history = vec3(0.0);

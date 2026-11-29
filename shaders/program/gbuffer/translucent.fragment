@@ -361,10 +361,7 @@ void main() {
 #else
     float dither = SampleSTBN(ivec2(gl_FragCoord.xy), 0);
 #endif
-    SSRHit water_hit = TraceTranslucentSSR(view_pos, reflect_dir, dither);
-    trace_hit = water_hit.valid;
-    trace_hit_sky = water_hit.sky;
-    if (water_hit.valid) trace_pos = water_hit.screen;
+    TraceTranslucentSSR(view_pos, reflect_dir, dither, trace_pos, trace_hit, trace_hit_sky);
     }
 #endif
     vec3 prev_coord = vec3(0.0);

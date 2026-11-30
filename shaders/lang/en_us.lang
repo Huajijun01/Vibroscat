@@ -86,7 +86,7 @@ screen.INFORMATION = Information
 screen.INFORMATION.comment = License, quality presets and menu help.
 
 #About / information (display-only pseudo options)
-option.ABOUT = Vibroscat Alpha V0.4.8
+option.ABOUT = Vibroscat Alpha V0.4.9
 option.ABOUT.comment = Vibroscat shaderpack by Huajijun, free open-source software under GPL-3.0.
 value.ABOUT.0 = by Huajijun
 option.INFO_LICENSE = License

@@ -95,10 +95,7 @@ void main() {
 
 #ifdef VOLUMETRIC_CLOUDS
         vec3 cloud_signal = vec3(0.0, 0.0, 1.0);
-        // A missed march leaves the surface at the camera: distance zero, the
-        // same miss state the screen pass reads from colortex8's empty frame.
-        vec3 surface_position = camera_atmosphere_pos;
-        float cloud_entry = 1.0e9;
+        float cloud_entry = 0.0;
         float cloud_exit = 0.0;
         bool cloud_visible = CloudShellInterval(
             AtmosphereCameraRadiusKm(),
@@ -108,19 +105,14 @@ void main() {
         );
         if (cloud_visible) {
             int step_count = CloudStepCountForChord(cloud_exit - cloud_entry);
-            bool hit;
             cloud_signal = MarchVolumetricClouds(
                 camera_atmosphere_pos,
                 view_dir,
                 vec2(SampleSTBN(texel, cloud_frame), SampleSTBN(texel, cloud_frame + STBN_STREAM_3)),
                 cloud_entry,
                 cloud_exit,
-                step_count,
-                surface_position,
-                hit
+                step_count
             );
-        } else {
-            cloud_entry = 1.0e9;
         }
         float volumetric_transmittance = cloud_signal.z;
 #endif
@@ -128,13 +120,13 @@ void main() {
 #if defined(CIRRUS)
         if (AtmosphereCameraRadiusKm() < CIRRUS_BOTTOM_RADIUS_KM) {
             if (volumetric_transmittance < 254.0 / 255.0) {
-                float surface_r_km = length(surface_position);
-                float surface_r2_km = surface_r_km * surface_r_km;
+                vec3 entry_position_km = camera_atmosphere_pos + view_dir * cloud_entry;
+                float entry_r_km = length(entry_position_km);
+                float entry_r2_km = entry_r_km * entry_r_km;
                 vec3 volumetric_scattering = RelightClouds(cloud_signal.xy,
-                    surface_position, surface_r_km, surface_r2_km);
+                    entry_position_km, entry_r_km, entry_r2_km);
                 vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
-                    camera_tail, length(surface_position - camera_atmosphere_pos),
-                    surface_r_km - ATM_PLANET_R);
+                    camera_tail, cloud_entry, entry_r_km - ATM_PLANET_R);
                 cloud_radiance = fade * volumetric_scattering
                     + (1.0 - fade) * ((1.0 - volumetric_transmittance) * sky_color);
                 cloud_transmittance = volumetric_transmittance;
@@ -167,26 +159,26 @@ void main() {
                     + (1.0 - fade) * ((1.0 - cirrus_transmittance) * sky_color);
                 cloud_transmittance = cirrus_transmittance;
             }
-            float surface_r_km = length(surface_position);
-            float surface_r2_km = surface_r_km * surface_r_km;
+            vec3 entry_position_km = camera_atmosphere_pos + view_dir * cloud_entry;
+            float entry_r_km = length(entry_position_km);
+            float entry_r2_km = entry_r_km * entry_r_km;
             vec3 volumetric_scattering = RelightClouds(cloud_signal.xy,
-                surface_position, surface_r_km, surface_r2_km);
+                entry_position_km, entry_r_km, entry_r2_km);
             vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
-                camera_tail, length(surface_position - camera_atmosphere_pos),
-                surface_r_km - ATM_PLANET_R);
+                camera_tail, cloud_entry, entry_r_km - ATM_PLANET_R);
             vec3 volumetric_layer = fade * volumetric_scattering
                 + (1.0 - fade) * ((1.0 - volumetric_transmittance) * sky_color);
             cloud_radiance += cloud_transmittance * volumetric_layer;
             cloud_transmittance *= volumetric_transmittance;
         }
 #else
-        float surface_r_km = length(surface_position);
-        float surface_r2_km = surface_r_km * surface_r_km;
+        vec3 entry_position_km = camera_atmosphere_pos + view_dir * cloud_entry;
+        float entry_r_km = length(entry_position_km);
+        float entry_r2_km = entry_r_km * entry_r_km;
         vec3 volumetric_scattering = RelightClouds(cloud_signal.xy,
-            surface_position, surface_r_km, surface_r2_km);
+            entry_position_km, entry_r_km, entry_r2_km);
         vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
-            camera_tail, length(surface_position - camera_atmosphere_pos),
-            surface_r_km - ATM_PLANET_R);
+            camera_tail, cloud_entry, entry_r_km - ATM_PLANET_R);
         cloud_radiance = fade * volumetric_scattering
             + (1.0 - fade) * ((1.0 - volumetric_transmittance) * sky_color);
         cloud_transmittance = volumetric_transmittance;

@@ -10,9 +10,10 @@
 #include "/lib/cloud/multiple_scattering.glsl"
 
 // Returns the unlit cloud signal: x = folded sun/moon weight, y = independently
-// attenuated sky weight, z = true transmittance; RelightClouds applies the colors.
+// attenuated sky weight, z = true transmittance; RelightClouds applies the colors
+// at the ray's first entry into the cloud layer.
 vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_jitter,
-    float march_start, float march_end, int step_count, out vec3 surface_position, out bool hit
+    float march_start, float march_end, int step_count
 ) {
     float moonlight_factor = CloudMoonlightFactor(u_world_sun_dir.y);
     vec3 light_dir = CloudLightDirection(u_world_sun_dir, moonlight_factor);
@@ -39,8 +40,6 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_
         layer_distribution_floor, layer_inv_coverage);
     float light_scattering = 0.0;
     float sky_scattering = 0.0;
-    vec3 surface_position_accumulator = vec3(0.0);
-    float surface_weight = 0.0;
     float view_transmittance = 1.0;
     float inverse_step_count = 1.0 / float(step_count);
     float step_length = interval_length * inverse_step_count;
@@ -90,8 +89,6 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_
                 float segment_transmittance = exp(-optical_depth);
                 float segment_absorption = 1.0 - segment_transmittance;
                 float segment_weight = view_transmittance * segment_absorption;
-                surface_position_accumulator += sample_position * segment_weight;
-                surface_weight += segment_weight;
                 light_scattering += segment_weight * sample_light;
                 float sky_optical_depth = CloudVerticalOpticalDepth(
                     distribution_density, sample_height_fraction);
@@ -106,8 +103,6 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_
         sample_distribution = next_distribution;
     }
 
-    hit = surface_weight > 1.0e-5;
-    surface_position = surface_position_accumulator / max(surface_weight, 1.0e-5);
     return vec3(light_scattering, sky_scattering, view_transmittance);
 }
 

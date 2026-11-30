@@ -96,21 +96,23 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
 
 // Light and sky colors are scene Rec.2020, sharing the sky LUT's Overworld white
 // calibration; the compositor adds the background scaled by the signal's true
-// transmittance.
-vec3 RelightClouds(vec2 scattering, vec3 surface_position, float surface_r,
-    float surface_r2) {
-    float sun_mu = dot(surface_position, u_world_sun_dir) / surface_r;
+// transmittance. entry_position is the ray's first entry into the cloud layer:
+// the base-altitude crossing below it, the top-altitude crossing above it, the
+// camera position inside it.
+vec3 RelightClouds(vec2 scattering, vec3 entry_position, float entry_r,
+    float entry_r2) {
+    float sun_mu = dot(entry_position, u_world_sun_dir) / entry_r;
     float moonlight_factor = CloudMoonlightFactor(u_world_sun_dir.y);
     float twilight_weight = 1.0 - smoothstep(CLOUD_TWILIGHT_FADE_START,
         CLOUD_TWILIGHT_FADE_END, -u_world_sun_dir.y);
     vec3 sun_color = vec3(0.0);
     vec3 moon_color = vec3(0.0);
     if (twilight_weight > 1.0 / 255.0) {
-        sun_color = AtmosphereDirectIrradianceAt(surface_r, surface_r2, sun_mu,
+        sun_color = AtmosphereDirectIrradianceAt(entry_r, entry_r2, sun_mu,
             ATM_SOLAR) * twilight_weight;
     }
     if (moonlight_factor > 1.0 / 255.0) {
-        moon_color = AtmosphereDirectIrradianceAt(surface_r, surface_r2, -sun_mu,
+        moon_color = AtmosphereDirectIrradianceAt(entry_r, entry_r2, -sun_mu,
             ATM_MOON_IRR) * moonlight_factor;
     }
     // One traced direction, so the light color sums both illuminants.

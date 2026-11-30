@@ -170,6 +170,9 @@ uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F, linea
 #if defined(SSR_QUARTER_DEPTH_ACTIVE)
 uniform sampler2D usam_ssr_depth;     // quarter-size squared linear depth, clip endpoint = sky
 #endif
+#if defined(VOLUMETRIC_CLOUDS)
+uniform sampler2D usam_clouds_age;     // cloud pixel age (R8); 255 marks no-data texels
+#endif
 
 // -- Status (Iris built-in) --
 uniform int isEyeInWater;

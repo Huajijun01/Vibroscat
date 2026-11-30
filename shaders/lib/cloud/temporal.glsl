@@ -9,9 +9,18 @@
 #include "/lib/core/render_scale.glsl"
 #include "/lib/cloud/checkerboard.glsl"
 
+layout(r8) writeonly uniform image2D uimg_clouds_age;
+
+// Reads go through the usam_clouds_age sampler alias: the texture path is cached,
+// unlike the image-load path this pass would otherwise take per lookup.
+int CloudLoadAge(ivec2 texel) {
+    return int(texelFetch(usam_clouds_age, texel, 0).r * 255.0 + 0.5);
+}
+
 // colortex12-current / colortex8-history encoding: R = primary scattering,
-// G = sky scattering, B = true T, A = distance in km. A <= 0 or NaN is
-// rejected by temporal validation.
+// G = sky scattering, B = true T; colortex12 A is the traced flag (1 = traced
+// this dispatch), and history validity lives in uimg_clouds_age, where 255
+// marks a texel without cloud data.
 
 // Camera-only reprojection: the stationary erosion and scrolling distribution are not a rigid flow.
 bool CloudProjectToPrevious(vec3 view_dir_world, float distance_km, out vec2 previous_uv) {
@@ -54,18 +63,15 @@ vec4 CloudSampleCurrentBilinear(ivec2 full_res_texel) {
     return textureLod(colortex12, current_uv, 0.0);
 }
 
-bool CloudHistoryInvalid(vec4 history) {
-    return !(history.w > 0.0);
-}
-
-// The reprojected center texel gates first: CR taps crossing the sky/geometry boundary would
-// blend in the invalid NaN marker (A = 0 reads as a small positive distance). Caller falls back on a NaN frame.
-vec4 CloudHistorySample(vec2 previous_uv) {
+// The reprojected center texel's age gates first; CR taps landing on no-data
+// texels blend their stored clear-sky RGB within the filter weights, so the
+// caller falls back only on a rejected center.
+bool CloudHistorySample(vec2 previous_uv, out vec4 history) {
     ivec2 center_texel = clamp(ivec2(previous_uv * u_render_res), ivec2(0),
         ivec2(u_render_res) - 1);
-    vec4 center_value = texelFetch(colortex8, center_texel, 0);
-    if (!(center_value.a > 0.0)) {
-        return vec4(HISTORY_NO_CLOUD_DATA);
+    if (CloudLoadAge(center_texel) == 255) {
+        history = vec4(0.0, 0.0, 1.0, 0.0);
+        return false;
     }
 
 #if defined(TAAU_ACTIVE)
@@ -74,7 +80,8 @@ vec4 CloudHistorySample(vec2 previous_uv) {
     vec4 col = FastCatmullRom5Tap(colortex8, previous_uv, u_view_pixel_size, 0.5,
         0.5 * u_view_pixel_size, (u_render_res - 0.5) * u_view_pixel_size);
 #endif
-    return col;
+    history = col;
+    return true;
 }
 
 vec4 CloudAccumulate(vec4 current, vec4 history, int pixel_age) {
@@ -82,14 +89,14 @@ vec4 CloudAccumulate(vec4 current, vec4 history, int pixel_age) {
     vec4 result;
     result.xy = mix(history.xy, current.xy, alpha);
     result.z = mix(history.z, current.z, alpha);
-    result.w = mix(history.w, current.w, alpha);
+    result.w = 0.0;
     return result;
 }
 
 #if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
 
 // Provisional spatial fill; phase_offset is uniform per frame and already evaluated by the caller.
-vec4 CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset, float shell_distance) {
+vec4 CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset) {
     vec2 grid = (vec2(full_res_texel) - vec2(phase_offset))
         / float(CLOUD_TEMPORAL_UPSCALING);
     ivec2 base = ivec2(floor(grid));
@@ -97,7 +104,7 @@ vec4 CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset, float sh
     ivec2 grid_max = CloudCheckerboardSize() - 1;
     vec4 frame_sum = vec4(0.0);
     float weight_sum = 0.0;
-    vec4 result = vec4(0.0, 0.0, 1.0, shell_distance);
+    vec4 result = vec4(0.0, 0.0, 1.0, 0.0);
     for (int y = 0; y < 2; ++y) {
         for (int x = 0; x < 2; ++x) {
             float weight = (x == 0 ? 1.0 - fraction.x : fraction.x)
@@ -117,17 +124,17 @@ vec4 CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset, float sh
 }
 
 // Filter taps clamp to the scene rectangle.
-vec4 CloudCheckerboardHistory(vec2 previous_uv) {
+bool CloudCheckerboardHistory(vec2 previous_uv, out vec4 history) {
     ivec2 center = clamp(ivec2(previous_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
-    vec4 center_value = texelFetch(colortex8, center, 0);
-    vec4 result = center_value;
-    if (CloudHistoryInvalid(result)) return result;
+    if (CloudLoadAge(center) == 255) {
+        history = vec4(0.0, 0.0, 1.0, 0.0);
+        return false;
+    }
     vec4 filtered = FastCatmullRom5Tap(colortex8, previous_uv * u_render_scale,
         u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size,
         (u_render_res - 0.5) * u_view_pixel_size);
-    result.xyz = vec3(max(filtered.xy, vec2(0.0)), saturate(filtered.z));
-    result.w = filtered.w;
-    return result;
+    history = vec4(max(filtered.xy, vec2(0.0)), saturate(filtered.z), 0.0);
+    return true;
 }
 
 // Age counts consecutive accepted screen frames, not transported observations; the first full cycle replaces provisional fills.
@@ -155,7 +162,7 @@ vec4 CloudCheckerboardAccumulate(vec4 current, vec4 history, int pixel_age) {
     // a geometric mean darkens silhouettes without a matching scattering change.
     result.xy = mix(history.xy, current.xy, alpha);
     result.z = mix(history.z, current.z, alpha);
-    result.w = mix(history.w, current.w, alpha);
+    result.w = 0.0;
     return result;
 }
 

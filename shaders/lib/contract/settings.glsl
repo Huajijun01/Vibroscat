@@ -72,8 +72,6 @@ const vec2 CLOUD_CURRENT_SCALE = vec2(0.333333);
 const vec2 CLOUD_CURRENT_SCALE = vec2(0.25);
 #endif
 #define CLOUD_HISTORY_FRAMES 48 // [8 12 16 24 32 48 64 96] continuous history cap or checkerboard decay horizon
-#define CLOUD_NO_CLOUD_DISTANCE 1e4  // no-cloud distance sentinel (km, half-float safe)
-#define HISTORY_NO_CLOUD_DATA uintBitsToFloat(0x7fc00000u)  // NaN marker: history slot has no data
 
 // 3. FOG - Air and boundary fog
 

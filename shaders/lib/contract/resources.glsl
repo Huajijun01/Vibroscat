@@ -28,9 +28,9 @@
 //                                log-variance16; no historical normal or M
 //   colortex7   RG16             Half-res AO history: R packs AO10/age6;
 //                                G stores squared-depth FP16 bits; deferred4 flip
-//   colortex8   RGBA16F          Cloud history frame (primary, sky, T, distance)
-//                                on sky pixels; A = NaN marks every texel without
-//                                cloud data; deferred5 accumulates and composes
+//   colortex8   RGB16F           Cloud history frame (primary, sky, T)
+//                                on sky pixels; uimg_clouds_age = 255 marks every
+//                                texel without cloud data; deferred5 accumulates and composes
 //   shadowcolor0 RGBA8           RSM: RGB565 Rec.2020 reflectance (RG), oct8 shadow-view normal (BA)
 //   colortex9   RGB16F           Half-res unblurred temporal GI irradiance in
 //                                scene RGB, including uncovered SH; deferred4 flip history
@@ -43,6 +43,7 @@
 //                                transmittance that display bloom mixing reads
 //   colortex12  RGBA16F          Sequential workspace:
 //                                deferred_b alt = low-res cloud current frame
+//                                (signal RGB + traced flag in A)
 //                                between deferred_pre and deferred5's default flip;
 //                                deferred5 consumes it and clears its draw-buffer
 //                                side for translucency; translucent premultiplied-over
@@ -67,7 +68,7 @@ const int colortex4Format  = RGBA8;            // geometric world normal (octahe
 const int colortex5Format  = R11F_G11F_B10F;
 const int colortex6Format  = RGBA16UI;
 const int colortex7Format  = RG16;
-const int colortex8Format  = RGBA16F;  // cloud: primary/sky weights, T, km; A=NaN marks not-cloud
+const int colortex8Format  = RGB16F; // cloud: primary/sky weights, T; uimg_clouds_age 255 marks not-cloud
 const int colortex9Format  = RGB16F; // half-res temporal irradiance (deferred4)
 const int colortex10Format = RGBA16F; // half-res GI geometry/age history (deferred4)
 const int colortex11Format = RGBA16;          // normalized opaque surface packet

@@ -65,6 +65,11 @@ layout(location = 1) out float out_fog_transmittance;
 #endif
 
 vec3 ApplyStatusFog(vec3 scene, float distance_m) {
+    // Exponents above -0.01 mean no effect: the no-effect curve uploads zero,
+    // and every effect exponent is -log(10) / D with D at most 16 m.
+    if (u_status_fog_curve.z >= -0.01) {
+        return scene;
+    }
     float transmittance = u_status_fog_curve.x
         + u_status_fog_curve.y * exp(distance_m * u_status_fog_curve.z);
     return mix(u_status_fog_color, scene, transmittance);

@@ -30,7 +30,7 @@
 //                                G stores squared-depth FP16 bits; deferred4 flip
 //   colortex8   RGBA16F          Cloud history frame (primary, sky, T, distance)
 //                                on sky pixels; A = NaN marks every texel without
-//                                cloud data; deferred2 accumulates, deferred5 composes
+//                                cloud data; deferred5 accumulates and composes
 //   shadowcolor0 RGBA8           RSM: RGB565 Rec.2020 reflectance (RG), oct8 shadow-view normal (BA)
 //   colortex9   RGB16F           Half-res unblurred temporal GI irradiance in
 //                                scene RGB, including uncovered SH; deferred4 flip history
@@ -43,9 +43,9 @@
 //                                transmittance that display bloom mixing reads
 //   colortex12  RGBA16F          Sequential workspace:
 //                                deferred_b alt = low-res cloud current frame
-//                                between deferred_pre and deferred2's flip;
-//                                deferred5 clears its draw-buffer side for
-//                                translucency; translucent premultiplied-over
+//                                between deferred_pre and deferred5's default flip;
+//                                deferred5 consumes it and clears its draw-buffer
+//                                side for translucency; translucent premultiplied-over
 //                                color + alpha (scene RGB) lives on that side, then
 //                                1. composite1 refracts, fogs and composites translucency;
 //                                   composite2 still reads A for underwater sky fog coverage

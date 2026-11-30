@@ -1,6 +1,14 @@
 
 #include "/lib/contract/settings.glsl"
+#if defined(WORLD_OVERWORLD)
+#if defined(VOLUMETRIC_CLOUDS)
+/* RENDERTARGETS: 0,2,12,8 */
+#else
 /* RENDERTARGETS: 0,2,12 */
+#endif
+#else
+/* RENDERTARGETS: 0,2,12 */
+#endif
 
 #include "/lib/contract/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -20,6 +28,11 @@
 #if defined(CLOUD_LAYERS_ACTIVE)
 #include "/lib/cloud/composite.glsl"
 #include "/lib/cloud/lighting.glsl"
+#endif
+#if defined(VOLUMETRIC_CLOUDS)
+#include "/lib/cloud/checkerboard.glsl"
+#include "/lib/cloud/geometry.glsl"
+#include "/lib/cloud/temporal.glsl"
 #endif
 #endif
 #include "/lib/color/spaces.glsl"
@@ -127,6 +140,12 @@ const float COLOR_JITTER_SEED = 11.0;
 layout(location = 0) out vec3 out_color;
 layout(location = 1) out vec4 out_gbuf_clear;
 layout(location = 2) out vec4 out_translucent_clear;
+#if defined(WORLD_OVERWORLD)
+#if defined(VOLUMETRIC_CLOUDS)
+layout(r8) uniform image2D uimg_clouds_age;
+layout(location = 3) out vec4 out_history;
+#endif
+#endif
 
 void main() {
 #if defined(TAAU_ACTIVE)
@@ -157,14 +176,95 @@ void main() {
         float camera_tail = ChapmanTail(camera_axis_km, camera_altitude_km);
 
 #if defined(VOLUMETRIC_CLOUDS)
-        // Scattering zero, transmittance one; w = 0 marks the unfetched frame
-        // and the same check rejects invalid fetches.
+        // Scattering zero, transmittance one; A = NaN marks rays without a cloud frame.
+        vec4 accumulated = vec4(0.0, 0.0, 1.0, HISTORY_NO_CLOUD_DATA);
+        float cloud_entry;
+        float cloud_exit;
+        bool cloud_visible = CloudShellInterval(
+            AtmosphereCameraRadiusKm(), dir, cloud_entry, cloud_exit);
+        if (cloud_visible
+                && AtmosphereCameraRadiusKm() < ATM_PLANET_R + CLOUD_BASE_ALTITUDE) {
+            // entry > 0: the ray rises into the layer rather than skimming beneath it.
+            cloud_visible = cloud_entry > 0.0;
+        }
+        if (cloud_visible) {
+            int pixel_age = int(imageLoad(uimg_clouds_age, tx).r * 255.0 + 0.5);
+            int new_age = 1;
+#if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
+            float shell_distance = (dir.y < 0.0 && cloud_entry > 0.0) ? cloud_entry : cloud_exit;
+            ivec2 phase_offset = CloudCheckerboardOffset();
+            ivec2 cell = tx / CLOUD_TEMPORAL_UPSCALING;
+            bool has_fresh = all(equal(tx - cell * CLOUD_TEMPORAL_UPSCALING, phase_offset));
+            vec4 raw_sample = texelFetch(colortex12, cell, 0);
+            has_fresh = has_fresh && raw_sample.a > 0.0;
+            vec4 current_frame = raw_sample;
+            bool current_ready = has_fresh;
+            accumulated = current_frame;
+            bool history_accepted = false;
+            vec4 held_value = texelFetch(colortex8, tx, 0);
+            vec4 held = held_value;
+            float anchor_distance;
+            if (!has_fresh && !CloudHistoryInvalid(held)) {
+                anchor_distance = held.w;
+            } else {
+                if (!current_ready) {
+                    current_frame = CloudCheckerboardCurrent(tx, phase_offset, shell_distance);
+                    current_ready = true;
+                }
+                anchor_distance = current_frame.w;
+            }
+            vec2 previous_uv;
+            if (CloudProjectToPrevious(dir, anchor_distance, previous_uv)) {
+                vec4 history = CloudCheckerboardHistory(previous_uv);
+                if (!CloudHistoryInvalid(history)) {
+                    // History age keeps counting across camera motion; reprojection handles rotation.
+                    if (has_fresh) {
+                        accumulated = CloudCheckerboardAccumulate(current_frame, history, pixel_age);
+                    } else {
+                        // Non-fresh texels keep history: sparse checkerboard neighbors lose retained detail.
+                        accumulated = history;
+                    }
+                    history_accepted = true;
+                    new_age = min(pixel_age + 1, max(CLOUD_HISTORY_FRAMES, CLOUD_CHECKERBOARD_AREA + 1));
+                }
+            }
+            if (!history_accepted) {
+                if (!current_ready) {
+                    current_frame = CloudCheckerboardCurrent(tx, phase_offset, shell_distance);
+                }
+                accumulated = current_frame;
+            }
+#else
+            vec4 current_frame = CloudSampleCurrentBilinear(tx);
+            accumulated = current_frame;
+            if (!CloudHistoryInvalid(current_frame)) {
+                vec2 previous_uv;
+                if (!CloudProjectToPrevious(dir, current_frame.w, previous_uv)) {
+                    accumulated = current_frame;
+                } else {
+                    vec4 reprojected_history = CloudHistorySample(previous_uv);
+                    if (CloudHistoryInvalid(reprojected_history)) {
+                        accumulated = current_frame;
+                    } else {
+                        accumulated = CloudAccumulate(current_frame, reprojected_history, pixel_age);
+                        new_age = min(pixel_age + 1, CLOUD_HISTORY_FRAMES);
+                    }
+                }
+            }
+#endif
+            imageStore(uimg_clouds_age, tx, vec4(float(new_age) * (1.0 / 255.0), 0.0, 0.0, 0.0));
+        } else {
+            // Miss: invalid marker + age reset, so entering rays reseed immediately.
+            imageStore(uimg_clouds_age, tx, vec4(0.0));
+        }
+        out_history = accumulated;
+
         vec4 cloud_data = vec4(0.0, 0.0, 1.0, 0.0);
         // Below the slab base a planet hit ends the ray before any cloud; at or
         // above it the ray crosses the slab first, so the horizon stops gating.
         bool camera_above_cloud_base = AtmosphereCameraRadiusKm() >= ATM_PLANET_R + CLOUD_BASE_ALTITUDE;
         if (!ground_occluded || camera_above_cloud_base) {
-            cloud_data = texelFetch(colortex8, tx, 0);
+            cloud_data = accumulated;
             if (!(cloud_data.w > 0.0)) cloud_data = vec4(0.0, 0.0, 1.0, 0.0);
         }
         float volumetric_transmittance = cloud_data.z;
@@ -292,6 +392,14 @@ void main() {
 #endif
         return;
     }
+
+#if defined(WORLD_OVERWORLD)
+#if defined(VOLUMETRIC_CLOUDS)
+    // Geometry texels carry no cloud; the NaN marker rejects stale history.
+    out_history = vec4(0.0, 0.0, 1.0, HISTORY_NO_CLOUD_DATA);
+    imageStore(uimg_clouds_age, tx, vec4(0.0));
+#endif
+#endif
 
     vec4 g1 = texelFetch(colortex1, tx, 0);
     vec4 surface = texelFetch(colortex11, tx, 0);

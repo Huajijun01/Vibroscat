@@ -8,8 +8,8 @@
 #include "/lib/atmosphere/media.glsl"
 #include "/lib/atmosphere/sky_lut.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
-#include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/phase.glsl"
+#include "/lib/color/spaces.glsl"
 
 const float ATM_NUM_STEPS = 32.0;
 

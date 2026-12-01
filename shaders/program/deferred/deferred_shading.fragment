@@ -23,7 +23,6 @@
 #if defined(WORLD_OVERWORLD)
 #include "/lib/atmosphere/celestial.glsl"
 #include "/lib/atmosphere/sky_lut.glsl"
-#include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
 #if defined(CLOUD_LAYERS_ACTIVE)
 #include "/lib/cloud/composite.glsl"

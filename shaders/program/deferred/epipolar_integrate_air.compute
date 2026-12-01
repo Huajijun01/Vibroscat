@@ -4,7 +4,6 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/atmosphere/air_fog.glsl"
-#include "/lib/atmosphere/spectral.glsl"
 #include "/lib/geometry/epipolar_core.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/water/caustic_coordinates.glsl"

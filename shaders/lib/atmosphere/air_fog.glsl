@@ -9,8 +9,8 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/media.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/phase.glsl"
+#include "/lib/color/spaces.glsl"
 
 #if defined(WORLD_END)
 const vec3 AIRFOG_MIE_PHASE_G = END_DUST_PHASE_G;

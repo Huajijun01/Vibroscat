@@ -2,8 +2,8 @@
 #define LIB_ATMOSPHERE_ILLUMINATION_GLSL
 
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
+#include "/lib/color/spaces.glsl"
 
 #if defined(WORLD_END)
 // End key source spectrum

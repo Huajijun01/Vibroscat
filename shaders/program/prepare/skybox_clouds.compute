@@ -8,8 +8,8 @@
 #include "/lib/atmosphere/celestial.glsl"
 #include "/lib/atmosphere/sky_lut.glsl"
 #include "/lib/atmosphere/skybox_uv.glsl"
-#include "/lib/atmosphere/spectral.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
+#include "/lib/color/spaces.glsl"
 #if defined(WORLD_END)
 #include "/lib/atmosphere/end_sky.glsl"
 #endif

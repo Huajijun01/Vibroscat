@@ -6,7 +6,6 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/illumination.glsl"
-#include "/lib/atmosphere/spectral.glsl"
 #include "/lib/color/spaces.glsl"
 
 const float BRIGHTNESS_FACT = 0.03;

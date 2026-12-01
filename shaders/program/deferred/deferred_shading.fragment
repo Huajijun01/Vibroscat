@@ -29,7 +29,7 @@
 #include "/lib/cloud/lighting.glsl"
 #endif
 #if defined(VOLUMETRIC_CLOUDS)
-#include "/lib/cloud/checkerboard.glsl"
+#include "/lib/cloud/grid.glsl"
 #include "/lib/cloud/geometry.glsl"
 #include "/lib/cloud/temporal.glsl"
 #endif

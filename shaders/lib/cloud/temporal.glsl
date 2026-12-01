@@ -5,9 +5,8 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/filters.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/core/noise.glsl"
 #include "/lib/core/render_scale.glsl"
-#include "/lib/cloud/checkerboard.glsl"
+#include "/lib/cloud/grid.glsl"
 
 layout(r8) writeonly uniform image2D uimg_clouds_age;
 
@@ -33,24 +32,6 @@ bool CloudProjectToPrevious(vec3 view_dir_world, float distance_km, out vec2 pre
     previous_uv = previous_ndc.xy * 0.5 + 0.5;
     return all(greaterThanEqual(previous_uv, vec2(0.0)))
         && all(lessThanEqual(previous_uv, vec2(1.0)));
-}
-
-// Active lower-left cloud rectangle in colortex12's deferred borrow (the
-// non-translucent side), matching clouds_render.
-ivec2 CloudCurrentImageSize() {
-    return max(ivec2(u_render_res * CLOUD_CURRENT_SCALE), ivec2(1));
-}
-
-// Low-res texel centers sit at (id + r2_offset) * cell_size in full-res pixels, so lattice coordinates are valid centers.
-vec2 CloudCurrentGridPosition(ivec2 full_res_texel) {
-    vec2 low_size = vec2(CloudCurrentImageSize());
-    vec2 cell_size = u_render_res / low_size;
-#if CLOUD_TEMPORAL_UPSCALING == 1
-    vec2 r2_offset = vec2(0.5);
-#else
-    vec2 r2_offset = R2Offset();
-#endif
-    return (vec2(full_res_texel) + 0.5) / cell_size - r2_offset;
 }
 
 vec4 CloudSampleCurrentBilinear(ivec2 full_res_texel) {

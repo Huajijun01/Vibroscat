@@ -2,7 +2,7 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/cloud/checkerboard.glsl"
+#include "/lib/cloud/grid.glsl"
 #include "/lib/cloud/geometry.glsl"
 #include "/lib/cloud/march.glsl"
 
@@ -35,24 +35,18 @@ void main() {
 #if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
     ivec2 render_size = CloudCheckerboardSize();
     if (any(greaterThanEqual(id, render_size))) return;
-    ivec2 sample_pos_i = id * CLOUD_TEMPORAL_UPSCALING + CloudCheckerboardOffset();
+    ivec2 sample_pos_i = CloudCheckerboardSamplePosition(id);
     if (any(greaterThanEqual(sample_pos_i, ivec2(u_render_res)))) {
         imageStore(colorimg12, id, vec4(0.0, 0.0, 1.0, 0.0));
         return;
     }
     vec2 sample_pos = vec2(sample_pos_i) + 0.5;
 #else
-    ivec2 render_size = max(ivec2(u_render_res * CLOUD_CURRENT_SCALE), ivec2(1));
+    ivec2 render_size = CloudCurrentImageSize();
     if (any(greaterThanEqual(id, render_size))) return;
 
-    vec2 cell_size = u_render_res / vec2(render_size);
-#if CLOUD_TEMPORAL_UPSCALING == 1
-    vec2 r2_offset = vec2(0.5);
-#else
-    vec2 r2_offset = R2Offset();
-#endif
     // R2 offset slides the low-res lattice continuously within each full-res cell.
-    vec2 sample_pos = (vec2(id) + r2_offset) * cell_size;
+    vec2 sample_pos = CloudCurrentSamplePosition(id);
     ivec2 sample_pos_i = clamp(
         ivec2(floor(sample_pos)),
         ivec2(0),

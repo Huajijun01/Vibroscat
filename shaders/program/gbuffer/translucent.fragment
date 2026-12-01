@@ -14,7 +14,7 @@
 #include "/lib/lighting/brdf.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/legacy.glsl"
-#include "/lib/material/translucent_surface.glsl"
+#include "/lib/material/surface.glsl"
 #include "/lib/raytrace/reflection_environment.glsl"
 #include "/lib/raytrace/ssr.glsl"
 #include "/lib/cloud/shadow.glsl"

@@ -82,7 +82,7 @@ vec3 RenderEndPortal(vec3 view_direction) {
 
 #endif
 #include "/lib/material/model.glsl"
-#include "/lib/material/opaque_surface.glsl"
+#include "/lib/material/surface.glsl"
 #if defined(RAIN_WETNESS_ACTIVE)
 #include "/lib/water/rain_ripples.glsl"
 

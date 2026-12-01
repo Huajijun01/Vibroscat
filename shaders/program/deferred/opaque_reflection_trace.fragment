@@ -13,7 +13,7 @@
 #include "/lib/lighting/brdf.glsl"
 #include "/lib/lighting/specular_material_factor.glsl"
 #include "/lib/material/model.glsl"
-#include "/lib/material/opaque_surface.glsl"
+#include "/lib/material/surface.glsl"
 #include "/lib/raytrace/ssr.glsl"
 #include "/lib/raytrace/opaque_reflection.glsl"
 #include "/lib/raytrace/opaque_reflection_history.glsl"

@@ -7,7 +7,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/packing.glsl"
 #include "/lib/color/spaces.glsl"
-#include "/lib/material/opaque_surface.glsl"
+#include "/lib/material/surface.glsl"
 
 // RGB is the unblurred mean of Z = (Li * sampled throughput) / material factor,
 // stored directly in colortex3; metadata carries no color bits.

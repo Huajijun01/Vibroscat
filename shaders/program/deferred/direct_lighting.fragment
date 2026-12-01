@@ -16,7 +16,7 @@
 #include "/lib/lighting/brdf.glsl"
 #include "/lib/lighting/lightmap.glsl"
 #include "/lib/material/model.glsl"
-#include "/lib/material/opaque_surface.glsl"
+#include "/lib/material/surface.glsl"
 #include "/lib/atmosphere/phase.glsl"
 
 layout(location = 0) out vec3 out_direct_rgb;

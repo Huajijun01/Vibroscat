@@ -9,8 +9,8 @@
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/color/color_jitter.glsl"
 #include "/lib/color/spaces.glsl"
-#include "/lib/material/translucent_surface.glsl"
 #include "/lib/water/caustic_coordinates.glsl"
+#include "/lib/material/surface.glsl"
 #include "/lib/water/fog.glsl"
 
 const float COLOR_JITTER_SEED = 83.0;

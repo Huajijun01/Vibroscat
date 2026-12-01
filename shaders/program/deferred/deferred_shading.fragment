@@ -29,9 +29,8 @@
 #include "/lib/cloud/lighting.glsl"
 #endif
 #if defined(VOLUMETRIC_CLOUDS)
-#include "/lib/cloud/grid.glsl"
 #include "/lib/cloud/geometry.glsl"
-#include "/lib/cloud/temporal.glsl"
+#include "/lib/cloud/reconstruct.glsl"
 #endif
 #endif
 #include "/lib/color/spaces.glsl"
@@ -187,63 +186,9 @@ void main() {
             cloud_visible = cloud_entry > 0.0;
         }
         if (cloud_visible) {
-            int pixel_age = CloudLoadAge(tx);
-            // 255 marks no-data and restarts accumulation like the previous age-0 miss.
-            if (pixel_age == 255) pixel_age = 0;
-            int new_age = 1;
-#if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
-            ivec2 phase_offset = CloudCheckerboardOffset();
-            ivec2 cell = tx / CLOUD_TEMPORAL_UPSCALING;
-            bool has_fresh = all(equal(tx - cell * CLOUD_TEMPORAL_UPSCALING, phase_offset));
-            vec4 raw_sample = texelFetch(colortex12, cell, 0);
-            has_fresh = has_fresh && raw_sample.a > 0.0;
-            vec4 current_frame = raw_sample;
-            bool current_ready = has_fresh;
-            accumulated = current_frame;
-            bool history_accepted = false;
-            vec2 previous_uv;
-            if (CloudProjectToPrevious(dir, cloud_entry, previous_uv)) {
-                vec4 history;
-                if (CloudCheckerboardHistory(previous_uv, history)) {
-                    // History age keeps counting across camera motion; reprojection handles rotation.
-                    if (has_fresh) {
-                        accumulated = CloudCheckerboardAccumulate(current_frame, history, pixel_age);
-                    } else {
-                        // Non-fresh texels keep history: sparse checkerboard neighbors lose retained detail.
-                        accumulated = history;
-                    }
-                    history_accepted = true;
-                    new_age = min(pixel_age + 1, max(CLOUD_HISTORY_FRAMES, CLOUD_CHECKERBOARD_AREA + 1));
-                }
-            }
-            if (!history_accepted) {
-                if (!current_ready) {
-                    current_frame = CloudCheckerboardCurrent(tx, phase_offset);
-                }
-                accumulated = current_frame;
-            }
-#else
-            vec4 current_frame = CloudSampleCurrentBilinear(tx);
-            accumulated = current_frame;
-            if (current_frame.w > 0.0) {
-                vec2 previous_uv;
-                if (!CloudProjectToPrevious(dir, cloud_entry, previous_uv)) {
-                    accumulated = current_frame;
-                } else {
-                    vec4 reprojected_history;
-                    if (!CloudHistorySample(previous_uv, reprojected_history)) {
-                        accumulated = current_frame;
-                    } else {
-                        accumulated = CloudAccumulate(current_frame, reprojected_history, pixel_age);
-                        new_age = min(pixel_age + 1, CLOUD_HISTORY_FRAMES);
-                    }
-                }
-            }
-#endif
-            imageStore(uimg_clouds_age, tx, vec4(float(new_age) * (1.0 / 255.0), 0.0, 0.0, 0.0));
+            accumulated = CloudReconstruct(tx, dir, cloud_entry);
         } else {
-            // Miss: age 255 marks invalid history, so entering rays reseed immediately.
-            imageStore(uimg_clouds_age, tx, vec4(1.0));
+            accumulated = CloudRejectTexel(tx);
         }
         out_history = accumulated;
 
@@ -379,8 +324,7 @@ void main() {
 #if defined(WORLD_OVERWORLD)
 #if defined(VOLUMETRIC_CLOUDS)
     // Geometry texels carry no cloud; the age-255 marker rejects stale history.
-    out_history = vec4(0.0, 0.0, 1.0, 0.0);
-    imageStore(uimg_clouds_age, tx, vec4(1.0));
+    out_history = CloudRejectTexel(tx);
 #endif
 #endif
 

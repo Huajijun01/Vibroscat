@@ -1,5 +1,5 @@
-#ifndef LIB_CLOUD_TEMPORAL_GLSL
-#define LIB_CLOUD_TEMPORAL_GLSL
+#ifndef LIB_CLOUD_RECONSTRUCT_GLSL
+#define LIB_CLOUD_RECONSTRUCT_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -9,6 +9,8 @@
 #include "/lib/cloud/grid.glsl"
 
 layout(r8) writeonly uniform image2D uimg_clouds_age;
+
+const vec4 CLOUD_EMPTY_FRAME = vec4(0.0, 0.0, 1.0, 0.0);
 
 // Reads go through the usam_clouds_age sampler alias: the texture path is cached,
 // unlike the image-load path this pass would otherwise take per lookup.
@@ -149,4 +151,68 @@ vec4 CloudCheckerboardAccumulate(vec4 current, vec4 history, int pixel_age) {
 
 #endif
 
-#endif // LIB_CLOUD_TEMPORAL_GLSL
+vec4 CloudRejectTexel(ivec2 texel) {
+    imageStore(uimg_clouds_age, texel, vec4(1.0));
+    return CLOUD_EMPTY_FRAME;
+}
+
+vec4 CloudReconstruct(ivec2 texel, vec3 view_dir_world, float entry_km) {
+    int pixel_age = CloudLoadAge(texel);
+    // 255 marks no-data and restarts accumulation like the previous age-0 miss.
+    if (pixel_age == 255) pixel_age = 0;
+    int new_age = 1;
+    vec4 accumulated = CLOUD_EMPTY_FRAME;
+#if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
+    ivec2 phase_offset = CloudCheckerboardOffset();
+    ivec2 cell = CloudCheckerboardCell(texel);
+    bool has_fresh = all(equal(texel - cell * CLOUD_TEMPORAL_UPSCALING, phase_offset));
+    vec4 raw_sample = texelFetch(colortex12, cell, 0);
+    has_fresh = has_fresh && raw_sample.a > 0.0;
+    vec4 current_frame = raw_sample;
+    bool current_ready = has_fresh;
+    accumulated = current_frame;
+    bool history_accepted = false;
+    vec2 previous_uv;
+    if (CloudProjectToPrevious(view_dir_world, entry_km, previous_uv)) {
+        vec4 history;
+        if (CloudCheckerboardHistory(previous_uv, history)) {
+            // History age keeps counting across camera motion; reprojection handles rotation.
+            if (has_fresh) {
+                accumulated = CloudCheckerboardAccumulate(current_frame, history, pixel_age);
+            } else {
+                // Non-fresh texels keep history: sparse checkerboard neighbors lose retained detail.
+                accumulated = history;
+            }
+            history_accepted = true;
+            new_age = min(pixel_age + 1, max(CLOUD_HISTORY_FRAMES, CLOUD_CHECKERBOARD_AREA + 1));
+        }
+    }
+    if (!history_accepted) {
+        if (!current_ready) {
+            current_frame = CloudCheckerboardCurrent(texel, phase_offset);
+        }
+        accumulated = current_frame;
+    }
+#else
+    vec4 current_frame = CloudSampleCurrentBilinear(texel);
+    accumulated = current_frame;
+    if (current_frame.w > 0.0) {
+        vec2 previous_uv;
+        if (!CloudProjectToPrevious(view_dir_world, entry_km, previous_uv)) {
+            accumulated = current_frame;
+        } else {
+            vec4 reprojected_history;
+            if (!CloudHistorySample(previous_uv, reprojected_history)) {
+                accumulated = current_frame;
+            } else {
+                accumulated = CloudAccumulate(current_frame, reprojected_history, pixel_age);
+                new_age = min(pixel_age + 1, CLOUD_HISTORY_FRAMES);
+            }
+        }
+    }
+#endif
+    imageStore(uimg_clouds_age, texel, vec4(float(new_age) * (1.0 / 255.0), 0.0, 0.0, 0.0));
+    return accumulated;
+}
+
+#endif // LIB_CLOUD_RECONSTRUCT_GLSL

@@ -127,7 +127,7 @@ vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, vec2 normal_oct,
 #include "/lib/lighting/brdf.glsl"
 #include "/lib/lighting/held_item_light.glsl"
 #include "/lib/lighting/specular_material_factor.glsl"
-#include "/lib/lighting/gi_denoise.glsl"
+#include "/lib/lighting/gi_filter.glsl"
 #include "/lib/material/model.glsl"
 #include "/lib/material/opaque_surface.glsl"
 #include "/lib/raytrace/opaque_reflection.glsl"

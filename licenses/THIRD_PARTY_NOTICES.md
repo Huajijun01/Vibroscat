@@ -10,7 +10,7 @@
 
 ## 2. AMD FidelityFX CAS（MIT）
 
-`shaders/lib/third_party/fidelityfx/cas.glsl` 是 [AMD FidelityFX CAS](https://github.com/GPUOpen-Effects/FidelityFX-CAS) 的精简 GLSL 改编（Copyright (c) 2017-2019 Advanced Micro Devices, Inc.），MIT 许可全文保留在该文件头部。
+`shaders/program/post/final.fragment` 中的 `CASSharpen` 是 [AMD FidelityFX CAS](https://github.com/GPUOpen-Effects/FidelityFX-CAS) 的精简 GLSL 改编（Copyright (c) 2017-2019 Advanced Micro Devices, Inc.），MIT 许可全文保留在该文件头部。
 
 ## 3. GT7 Tone Mapping（MIT）
 

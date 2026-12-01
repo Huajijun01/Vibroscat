@@ -10,7 +10,7 @@ This file declares only the third-party code and assets distributed with this pa
 
 ## 2. AMD FidelityFX CAS (MIT)
 
-`shaders/lib/third_party/fidelityfx/cas.glsl` is a stripped-down GLSL adaptation of [AMD FidelityFX CAS](https://github.com/GPUOpen-Effects/FidelityFX-CAS) (Copyright (c) 2017-2019 Advanced Micro Devices, Inc.); the full MIT license text is preserved in that file's header.
+`CASSharpen` in `shaders/program/post/final.fragment` is a stripped-down GLSL adaptation of [AMD FidelityFX CAS](https://github.com/GPUOpen-Effects/FidelityFX-CAS) (Copyright (c) 2017-2019 Advanced Micro Devices, Inc.); the full MIT license text is preserved in that file's header.
 
 ## 3. GT7 Tone Mapping (MIT)
 

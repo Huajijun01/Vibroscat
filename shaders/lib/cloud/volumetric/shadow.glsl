@@ -1,12 +1,12 @@
-#ifndef LIB_CLOUD_SHADOW_GLSL
-#define LIB_CLOUD_SHADOW_GLSL
+#ifndef LIB_CLOUD_VOLUMETRIC_SHADOW_GLSL
+#define LIB_CLOUD_VOLUMETRIC_SHADOW_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/cloud/geometry.glsl"
-#include "/lib/cloud/medium.glsl"
+#include "/lib/cloud/volumetric/geometry.glsl"
+#include "/lib/cloud/volumetric/medium.glsl"
 
 #if defined(CLOUD_SHADOW_ACTIVE)
 
@@ -26,8 +26,7 @@ float CloudShadowTransmittance(vec3 world_pos) {
     float light_distance_km = (sample_altitude_km - altitude_km) / sun_elevation;
     vec2 sample_xz_km = world_pos.xz * 0.001 + u_world_sun_dir.xz * light_distance_km;
     // Receiver altitude drives the height profile; the distribution XZ is the light-projected sample.
-    float height_fraction = CloudHeightFraction(altitude_km);
-    float optical_depth = CloudShadowColumnOpticalDepth(sample_xz_km, height_fraction) / sun_elevation;
+    float optical_depth = CloudShadowColumnOpticalDepth(sample_xz_km, 0.0) / sun_elevation;
     float shadow_weight = smoothstep(CLOUD_SHADOW_FADE_LOW, CLOUD_SHADOW_FADE_HIGH, sun_elevation);
     return mix(1.0, exp(-optical_depth), shadow_weight);
 }
@@ -49,4 +48,4 @@ float SampleForwardShadowPCF(vec3 shadow_proj, vec3 view_pos) {
 }
 #endif // defined(DIM_OVERWORLD_OR_END)
 
-#endif // LIB_CLOUD_SHADOW_GLSL
+#endif // LIB_CLOUD_VOLUMETRIC_SHADOW_GLSL

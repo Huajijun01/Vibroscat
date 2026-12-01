@@ -1,5 +1,5 @@
-#ifndef LIB_CLOUD_MARCH_GLSL
-#define LIB_CLOUD_MARCH_GLSL
+#ifndef LIB_CLOUD_VOLUMETRIC_MARCH_GLSL
+#define LIB_CLOUD_VOLUMETRIC_MARCH_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -7,9 +7,10 @@
 #include "/lib/core/noise.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/phase.glsl"
-#include "/lib/cloud/medium.glsl"
-#include "/lib/cloud/lighting.glsl"
-#include "/lib/cloud/geometry.glsl"
+#include "/lib/cloud/common/scattering.glsl"
+#include "/lib/cloud/volumetric/medium.glsl"
+#include "/lib/cloud/volumetric/lighting.glsl"
+#include "/lib/cloud/volumetric/geometry.glsl"
 
 // Seeded by the pass main: screen pass (view texel, frameCounter), skybox (skybox
 // texel, frameCounter / 4). The stream offset decorrelates the two marches.
@@ -94,4 +95,4 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir,
     return vec3(light_scattering, sky_scattering, view_transmittance);
 }
 
-#endif // LIB_CLOUD_MARCH_GLSL
+#endif // LIB_CLOUD_VOLUMETRIC_MARCH_GLSL

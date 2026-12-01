@@ -1,5 +1,5 @@
-#ifndef LIB_CLOUD_GEOMETRY_GLSL
-#define LIB_CLOUD_GEOMETRY_GLSL
+#ifndef LIB_CLOUD_VOLUMETRIC_GEOMETRY_GLSL
+#define LIB_CLOUD_VOLUMETRIC_GEOMETRY_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -10,8 +10,7 @@ const float CLOUD_HORIZON_CHORD_KM = sqrt(CLOUD_TOP_ALTITUDE * (2.0 * ATM_PLANET
     - sqrt(CLOUD_BASE_ALTITUDE * (2.0 * ATM_PLANET_R + CLOUD_BASE_ALTITUDE));
 
 float CloudHeightFraction(float altitude_km) {
-    return saturate((altitude_km - CLOUD_BASE_ALTITUDE)
-        / max(CLOUD_TOP_ALTITUDE - CLOUD_BASE_ALTITUDE, 1.0e-5));
+    return saturate((altitude_km - CLOUD_BASE_ALTITUDE) / (CLOUD_TOP_ALTITUDE - CLOUD_BASE_ALTITUDE));
 }
 
 bool CloudShellInterval(float camera_radius_km, vec3 direction_world, out float march_start_km, out float march_end_km
@@ -99,4 +98,4 @@ int CloudStepCountForChord(float chord_km) {
     return low + int(ramp * float(high - low) + 0.5);
 }
 
-#endif // LIB_CLOUD_GEOMETRY_GLSL
+#endif // LIB_CLOUD_VOLUMETRIC_GEOMETRY_GLSL

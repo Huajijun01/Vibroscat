@@ -12,7 +12,7 @@
 #include "/lib/color/spaces.glsl"
 #include "/lib/lighting/ambient_light.glsl"
 #include "/lib/lighting/gi_filter.glsl"
-#include "/lib/cloud/shadow.glsl"
+#include "/lib/cloud/volumetric/shadow.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/lighting/gtao.glsl"
 #include "/lib/lighting/rsm_data.glsl"

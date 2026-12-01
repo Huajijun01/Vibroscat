@@ -1,5 +1,5 @@
-#ifndef LIB_CLOUD_GRID_GLSL
-#define LIB_CLOUD_GRID_GLSL
+#ifndef LIB_CLOUD_VOLUMETRIC_GRID_GLSL
+#define LIB_CLOUD_VOLUMETRIC_GRID_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -60,4 +60,4 @@ vec2 CloudCurrentGridPosition(ivec2 full_res_texel) {
     return (vec2(full_res_texel) + 0.5) / cell_size - r2_offset;
 }
 
-#endif // LIB_CLOUD_GRID_GLSL
+#endif // LIB_CLOUD_VOLUMETRIC_GRID_GLSL

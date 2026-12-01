@@ -25,11 +25,11 @@
 #include "/lib/atmosphere/sky_lut.glsl"
 #include "/lib/atmosphere/transmittance.glsl"
 #if defined(CLOUD_LAYERS_ACTIVE)
-#include "/lib/cloud/composite.glsl"
+#include "/lib/cloud/common/compose.glsl"
 #endif
 #if defined(VOLUMETRIC_CLOUDS)
-#include "/lib/cloud/geometry.glsl"
-#include "/lib/cloud/reconstruct.glsl"
+#include "/lib/cloud/volumetric/geometry.glsl"
+#include "/lib/cloud/volumetric/reconstruct.glsl"
 #endif
 #endif
 #include "/lib/color/spaces.glsl"

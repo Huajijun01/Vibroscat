@@ -17,7 +17,7 @@
 #include "/lib/material/surface.glsl"
 #include "/lib/raytrace/reflection_environment.glsl"
 #include "/lib/raytrace/ssr.glsl"
-#include "/lib/cloud/shadow.glsl"
+#include "/lib/cloud/volumetric/shadow.glsl"
 #include "/lib/water/fog.glsl"
 #if WATER_SURFACE_QUALITY == 1
 // Offline Phillips fit (R8 height, RG8 slope basis), height sigma ~0.18 m at gain 1.

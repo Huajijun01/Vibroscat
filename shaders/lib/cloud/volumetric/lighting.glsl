@@ -1,5 +1,5 @@
-#ifndef LIB_CLOUD_LIGHTING_GLSL
-#define LIB_CLOUD_LIGHTING_GLSL
+#ifndef LIB_CLOUD_VOLUMETRIC_LIGHTING_GLSL
+#define LIB_CLOUD_VOLUMETRIC_LIGHTING_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -7,8 +7,8 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/illumination.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/cloud/medium.glsl"
-#include "/lib/cloud/geometry.glsl"
+#include "/lib/cloud/volumetric/medium.glsl"
+#include "/lib/cloud/volumetric/geometry.glsl"
 #include "/lib/atmosphere/phase.glsl"
 
 // Extinction (km^-1) times this length (m) gives the dimensionless reference optical depth.
@@ -50,15 +50,6 @@ void CloudScatteringSetup(vec3 view_dir, vec3 light_dir,
         eccentricity_factor *= CLOUD_MS_ECCENTRICITY;
         attenuation_factor *= CLOUD_MS_ATTENUATION;
     }
-}
-
-// Isotropized orders past the first: fms / (1 - fms); albedo < 1 bounds the series.
-// (1 - a) + a * unscattered, not 1 - fms: subtracting rounded fms loses the high-tau term.
-float CloudIsotropicSeries(float reference_optical_depth, float saturation_albedo) {
-    float ms_unscattered = exp2(-max(reference_optical_depth, 0.0));
-    float ms_fms = saturation_albedo * (1.0 - ms_unscattered);
-    float ms_remaining = (1.0 - saturation_albedo) + saturation_albedo * ms_unscattered;
-    return ms_fms / ms_remaining;
 }
 
 // 1 / (1 + optical depth) approximates the per-octave falloff of the higher scattering orders.
@@ -135,4 +126,4 @@ vec3 RelightClouds(vec2 scattering, vec3 entry_position) {
         + ambient_sky_color * CLOUD_AMBIENT_STRENGTH * scattering.y;
 }
 
-#endif // LIB_CLOUD_LIGHTING_GLSL
+#endif // LIB_CLOUD_VOLUMETRIC_LIGHTING_GLSL

@@ -12,7 +12,7 @@
 #include "/lib/lighting/held_item_light.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/legacy.glsl"
-#include "/lib/cloud/shadow.glsl"
+#include "/lib/cloud/volumetric/shadow.glsl"
 
 in vec3 v_ambient_col;
 #if defined(DIM_OVERWORLD_OR_END)

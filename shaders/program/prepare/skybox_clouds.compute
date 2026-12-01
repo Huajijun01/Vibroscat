@@ -21,11 +21,11 @@
 #undef CLOUD_LIGHT_STEPS
 #define CLOUD_LIGHT_STEPS CLOUD_SKYBOX_LIGHT_STEPS
 #if defined(CLOUD_LAYERS_ACTIVE)
-#include "/lib/cloud/composite.glsl"
+#include "/lib/cloud/common/compose.glsl"
 #endif
 #if defined(VOLUMETRIC_CLOUDS)
-#include "/lib/cloud/geometry.glsl"
-#include "/lib/cloud/march.glsl"
+#include "/lib/cloud/volumetric/geometry.glsl"
+#include "/lib/cloud/volumetric/march.glsl"
 #endif
 
 layout(local_size_x = 8, local_size_y = 8) in;

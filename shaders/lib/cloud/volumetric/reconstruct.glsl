@@ -85,25 +85,23 @@ vec4 CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset) {
     ivec2 base = ivec2(floor(grid));
     vec2 fraction = grid - vec2(base);
     ivec2 grid_max = CloudCheckerboardSize() - 1;
-    vec4 frame_sum = vec4(0.0);
-    float weight_sum = 0.0;
-    vec4 result = vec4(0.0, 0.0, 1.0, 0.0);
-    for (int y = 0; y < 2; ++y) {
-        for (int x = 0; x < 2; ++x) {
-            float weight = (x == 0 ? 1.0 - fraction.x : fraction.x)
-                * (y == 0 ? 1.0 - fraction.y : fraction.y);
-            if (weight <= 0.0) continue;
-            ivec2 texel = clamp(base + ivec2(x, y), ivec2(0), grid_max);
-            vec4 sample_value = texelFetch(colortex12, texel, 0);
-            if (!(sample_value.a > 0.0)) continue;
-            frame_sum += sample_value * weight;
-            weight_sum += weight;
-        }
-    }
-    if (weight_sum > 0.0) {
-        result = frame_sum / weight_sum;
-    }
-    return result;
+    vec2 weight_x = vec2(1.0 - fraction.x, fraction.x);
+    vec2 weight_y = vec2(1.0 - fraction.y, fraction.y);
+    vec4 tap00 = texelFetch(colortex12, clamp(base, ivec2(0), grid_max), 0);
+    vec4 tap10 = texelFetch(colortex12, clamp(base + ivec2(1, 0), ivec2(0), grid_max), 0);
+    vec4 tap01 = texelFetch(colortex12, clamp(base + ivec2(0, 1), ivec2(0), grid_max), 0);
+    vec4 tap11 = texelFetch(colortex12, clamp(base + ivec2(1, 1), ivec2(0), grid_max), 0);
+    vec4 weight = vec4(
+        weight_x.x * weight_y.x,
+        weight_x.y * weight_y.x,
+        weight_x.x * weight_y.y,
+        weight_x.y * weight_y.y);
+    weight *= vec4(step(0.5, tap00.a), step(0.5, tap10.a),
+        step(0.5, tap01.a), step(0.5, tap11.a));
+    vec4 frame_sum = tap00 * weight.x + tap10 * weight.y
+        + tap01 * weight.z + tap11 * weight.w;
+    float weight_sum = weight.x + weight.y + weight.z + weight.w;
+    return weight_sum > 0.0 ? frame_sum / weight_sum : vec4(0.0, 0.0, 1.0, 0.0);
 }
 
 // Filter taps clamp to the scene rectangle.

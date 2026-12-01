@@ -45,16 +45,18 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir,
     // the loop tail rotates the scalars, so that pairing must stay intact.
     float sample_distance = march_start + view_jitter * step_length;
     vec3 sample_position = camera_atmosphere_pos + view_dir * sample_distance;
+    float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
     float sample_column_optical_depth;
-    float sample_density = CloudDensityFineErosion(sample_position.xz,
-        length(sample_position) - ATM_PLANET_R, sample_column_optical_depth);
+    float sample_density = CloudDensityFineErosion(sample_position.xz, sample_altitude_km,
+        CloudHeightFraction(sample_altitude_km), sample_column_optical_depth);
     for (int i = 0; i < max(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS); ++i) {
         if (i >= step_count) break;
         float next_distance = march_start + (float(i + 1) + view_jitter) * step_length;
         vec3 next_position = camera_atmosphere_pos + view_dir * next_distance;
+        float next_altitude_km = length(next_position) - ATM_PLANET_R;
         float next_column_optical_depth;
-        float next_density = CloudDensityFineErosion(next_position.xz,
-            length(next_position) - ATM_PLANET_R, next_column_optical_depth);
+        float next_density = CloudDensityFineErosion(next_position.xz, next_altitude_km,
+            CloudHeightFraction(next_altitude_km), next_column_optical_depth);
 
         if (sample_density >= 1.0e-4) {
             float sample_r2 = dot(sample_position, sample_position);

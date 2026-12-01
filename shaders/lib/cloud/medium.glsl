@@ -4,7 +4,6 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/atmosphere/atmosphere_geometry.glsl"
 
 // Mean of the baked R8 erosion volume, decoded to [0, 1].
 const float CLOUD_VORONOISE_MEAN = 0.484805118;
@@ -18,11 +17,6 @@ vec2 CloudDistributionUvOffset() {
     vec2 camera_xz_km = u_cloud_absolute_km_offset;
     return camera_xz_km * (1.0 / CLOUD_DISTRIBUTION_SCALE_KM)
         + vec2(frameTimeCounter * (CLOUD_WIND_SPEED / CLOUD_DISTRIBUTION_SCALE_KM), 0.0);
-}
-
-float CloudHeightFraction(float altitude_km) {
-    return saturate((altitude_km - CLOUD_BASE_ALTITUDE)
-        / max(CLOUD_TOP_ALTITUDE - CLOUD_BASE_ALTITUDE, 1.0e-5));
 }
 
 float CloudRemapErosion(float density, float threshold) {
@@ -55,28 +49,22 @@ float CloudColumnOpticalDepthCore(float distribution_density, float height_fract
     return CLOUD_ALPHA_EXTINCTION_SRGB_GRAY * CLOUD_THICKNESS_KM * column_root * column_root;
 }
 
-// Stage 1: distribution times height profile, without erosion.
-float CloudDensityBase(vec2 local_xz_km, float altitude_km,
-    out float height_fraction, out float column_optical_depth
+// Stage 1: distribution times the height profile, without erosion.
+float CloudDensityBase(vec2 local_xz_km, float height_fraction,
+    out float column_optical_depth
 ) {
-    height_fraction = CloudHeightFraction(altitude_km);
     column_optical_depth = 0.0;
-
     float distribution_density = CloudDistributionDensity(local_xz_km);
     if (distribution_density < 0.001) return 0.0;
-
-    height_fraction = CloudHeightFraction(altitude_km);
     column_optical_depth = CloudColumnOpticalDepthCore(distribution_density, height_fraction);
     return CloudBaseDensity(distribution_density, height_fraction);
 }
 
 // Stage 2: base density eroded by the high-frequency Voronoise field.
-float CloudDensityFineErosion(vec2 local_xz_km, float altitude_km,
+float CloudDensityFineErosion(vec2 local_xz_km, float altitude_km, float height_fraction,
     out float column_optical_depth
 ) {
-    float height_fraction;
-    float base_density = CloudDensityBase(local_xz_km, altitude_km, height_fraction,
-        column_optical_depth);
+    float base_density = CloudDensityBase(local_xz_km, height_fraction, column_optical_depth);
     if (!(base_density < 0.001)) {
         float fine_exposure = smoothstep(0.0, 0.5, height_fraction) * 0.6 + 0.4;
         vec2 density_absolute_km = local_xz_km + u_cloud_absolute_km_offset;
@@ -89,11 +77,9 @@ float CloudDensityFineErosion(vec2 local_xz_km, float altitude_km,
 }
 
 // Stage 3: base density eroded by the baked mean erosion field.
-float CloudDensityMeanErosion(vec2 local_xz_km, float altitude_km) {
-    float height_fraction;
+float CloudDensityMeanErosion(vec2 local_xz_km, float height_fraction) {
     float column_optical_depth;
-    float base_density = CloudDensityBase(local_xz_km, altitude_km, height_fraction,
-        column_optical_depth);
+    float base_density = CloudDensityBase(local_xz_km, height_fraction, column_optical_depth);
     if (!(base_density < 0.001)) {
         float fine_exposure = smoothstep(0.0, 0.5, height_fraction) * 0.6 + 0.4;
         return CloudRemapErosion(base_density,
@@ -102,10 +88,9 @@ float CloudDensityMeanErosion(vec2 local_xz_km, float altitude_km) {
     return 0.0;
 }
 
-float CloudShadowColumnOpticalDepth(vec2 distribution_xz_km, float receiver_altitude_km) {
+float CloudShadowColumnOpticalDepth(vec2 distribution_xz_km, float height_fraction) {
     float distribution_density = CloudDistributionDensity(distribution_xz_km);
-    return CloudColumnOpticalDepthCore(distribution_density,
-        CloudHeightFraction(receiver_altitude_km));
+    return CloudColumnOpticalDepthCore(distribution_density, height_fraction);
 }
 
 #endif // LIB_CLOUD_MEDIUM_GLSL

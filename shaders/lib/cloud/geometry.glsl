@@ -9,6 +9,11 @@
 const float CLOUD_HORIZON_CHORD_KM = sqrt(CLOUD_TOP_ALTITUDE * (2.0 * ATM_PLANET_R + CLOUD_TOP_ALTITUDE))
     - sqrt(CLOUD_BASE_ALTITUDE * (2.0 * ATM_PLANET_R + CLOUD_BASE_ALTITUDE));
 
+float CloudHeightFraction(float altitude_km) {
+    return saturate((altitude_km - CLOUD_BASE_ALTITUDE)
+        / max(CLOUD_TOP_ALTITUDE - CLOUD_BASE_ALTITUDE, 1.0e-5));
+}
+
 bool CloudShellInterval(float camera_radius_km, vec3 direction_world, out float march_start_km, out float march_end_km
 ) {
     float inner_radius = ATM_PLANET_R + CLOUD_BASE_ALTITUDE;

@@ -94,7 +94,8 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
         // light_distance, and the weights cover the trace except its leading jitter^2 * base sliver.
         vec3 sample_position = atmosphere_position + light_dir * sample_distance;
         float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
-        float sample_density = CloudDensityMeanErosion(sample_position.xz, sample_altitude_km);
+        float sample_density = CloudDensityMeanErosion(sample_position.xz,
+            CloudHeightFraction(sample_altitude_km));
         optical_depth += sample_density
             * CLOUD_ALPHA_EXTINCTION_SRGB_GRAY
             * min(step_length, light_distance - sample_distance);

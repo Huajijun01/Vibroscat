@@ -2,10 +2,9 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/core/noise.glsl"
 #include "/lib/cloud/checkerboard.glsl"
 #include "/lib/cloud/geometry.glsl"
-#include "/lib/cloud/volumetric.glsl"
+#include "/lib/cloud/march.glsl"
 
 layout(local_size_x = 8, local_size_y = 8) in;
 // Iris ceil-divides the dispatch into 8x8 groups; the checkerboard grid keeps
@@ -73,10 +72,6 @@ void main() {
     float march_start = 0.0;
     float march_end = 0.0;
     bool cloud_visible = CloudShellInterval(AtmosphereCameraRadiusKm(), view_dir, march_start, march_end);
-    int step_count = 0;
-    if (cloud_visible) {
-        step_count = CloudStepCountForChord(march_end - march_start);
-    }
 
     vec3 cloud_signal = vec3(0.0, 0.0, 1.0);
     if (cloud_visible) {
@@ -90,16 +85,16 @@ void main() {
         // STBNFrame(): the march accumulator runs with or without TAA.
         int noise_frame = frameCounter;
 #endif
-        vec2 stbn_jitter = vec2(
-            SampleSTBN(sample_pos_i, noise_frame),
-            SampleSTBN(sample_pos_i, noise_frame + STBN_STREAM_3));
+        float view_jitter;
+        float light_jitter;
+        CloudJitterFromSTBN(sample_pos_i, noise_frame, view_jitter, light_jitter);
         cloud_signal = MarchVolumetricClouds(
             camera_atmosphere_pos,
             view_dir,
-            stbn_jitter,
+            view_jitter,
+            light_jitter,
             march_start,
-            march_end,
-            step_count
+            march_end
         );
     }
     vec4 frame = cloud_visible ? vec4(cloud_signal, 1.0) : vec4(cloud_signal, 0.0);

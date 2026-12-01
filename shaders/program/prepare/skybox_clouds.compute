@@ -1,9 +1,6 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#if defined(VOLUMETRIC_CLOUDS)
-#include "/lib/core/noise.glsl"
-#endif
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/celestial.glsl"
 #include "/lib/atmosphere/sky_lut.glsl"
@@ -29,7 +26,7 @@
 #endif
 #if defined(VOLUMETRIC_CLOUDS)
 #include "/lib/cloud/geometry.glsl"
-#include "/lib/cloud/volumetric.glsl"
+#include "/lib/cloud/march.glsl"
 #endif
 
 layout(local_size_x = 8, local_size_y = 8) in;
@@ -93,9 +90,9 @@ void main() {
         float camera_axis_km = AtmosphereCameraRadiusKm() * view_dir.y;
         float camera_tail = ChapmanTail(camera_axis_km, camera_altitude_km);
 
-#ifdef VOLUMETRIC_CLOUDS
         vec3 cloud_signal = vec3(0.0, 0.0, 1.0);
         float cloud_entry = 0.0;
+#ifdef VOLUMETRIC_CLOUDS
         float cloud_exit = 0.0;
         bool cloud_visible = CloudShellInterval(
             AtmosphereCameraRadiusKm(),
@@ -104,14 +101,16 @@ void main() {
             cloud_exit
         );
         if (cloud_visible) {
-            int step_count = CloudStepCountForChord(cloud_exit - cloud_entry);
+            float view_jitter;
+            float light_jitter;
+            CloudJitterFromSTBN(texel, cloud_frame, view_jitter, light_jitter);
             cloud_signal = MarchVolumetricClouds(
                 camera_atmosphere_pos,
                 view_dir,
-                vec2(SampleSTBN(texel, cloud_frame), SampleSTBN(texel, cloud_frame + STBN_STREAM_3)),
+                view_jitter,
+                light_jitter,
                 cloud_entry,
-                cloud_exit,
-                step_count
+                cloud_exit
             );
         }
         float volumetric_transmittance = cloud_signal.z;

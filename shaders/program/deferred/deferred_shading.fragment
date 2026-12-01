@@ -172,11 +172,12 @@ void main() {
         float camera_altitude_km = AtmosphereCameraAltitudeKm();
         float camera_axis_km = AtmosphereCameraRadiusKm() * dir.y;
         float camera_tail = ChapmanTail(camera_axis_km, camera_altitude_km);
+        vec3 cloud_data = vec3(0.0, 0.0, 1.0);
+        float cloud_entry = 0.0;
 
 #if defined(VOLUMETRIC_CLOUDS)
         // Scattering zero, transmittance one; age 255 marks rays without a cloud frame.
         vec4 accumulated = vec4(0.0, 0.0, 1.0, 0.0);
-        float cloud_entry = 0.0;
         float cloud_exit;
         bool cloud_visible = CloudShellInterval(
             AtmosphereCameraRadiusKm(), dir, cloud_entry, cloud_exit);
@@ -246,7 +247,6 @@ void main() {
         }
         out_history = accumulated;
 
-        vec3 cloud_data = vec3(0.0, 0.0, 1.0);
         // Below the slab base a planet hit ends the ray before any cloud; at or
         // above it the ray crosses the slab first, so the horizon stops gating.
         bool camera_above_cloud_base = AtmosphereCameraRadiusKm() >= ATM_PLANET_R + CLOUD_BASE_ALTITUDE;

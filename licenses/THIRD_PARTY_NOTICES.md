@@ -72,7 +72,7 @@
 
 ## 6. NASA Deep Star Maps 2020（公有领域）
 
-`shaders/textures/starmap_2020_4k_logluv32.dat` 与 `shaders/textures/starmap_2020_256x128_logluv32.dat` 源自 NASA SVS #4851 "Deep Star Maps 2020"。
+`shaders/textures/starmap_2020_4k_logluv32.png` 与 `shaders/textures/starmap_2020_256x128_logluv32.png` 源自 NASA SVS #4851 "Deep Star Maps 2020"。
 
 > Image credit: NASA's Scientific Visualization Studio / ESA-ESO-Sky-Survey
 > 来源：<https://svs.gsfc.nasa.gov/4851/>

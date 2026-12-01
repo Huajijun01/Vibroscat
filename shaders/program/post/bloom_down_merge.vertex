@@ -1,6 +1,6 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/post/bloom_down_merge.glsl"
+#include "/lib/post/bloom.glsl"
 
 void main() {
     ivec2 full_size = ivec2(u_screen_res);

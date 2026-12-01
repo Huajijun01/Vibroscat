@@ -32,17 +32,33 @@ vec3 CloudLightDirection(vec3 sun_dir, float moonlight_factor) {
     return moonlight_factor < 0.5 ? sun_dir : -sun_dir;
 }
 
-void CloudPhaseOctaves(float cos_theta, out float phase_weight[CLOUD_MS_OCTAVES]) {
+void CloudScatteringSetup(vec3 view_dir, vec3 light_dir,
+    out float phase_weight[CLOUD_MS_OCTAVES],
+    out float octave_attenuation[CLOUD_MS_OCTAVES]
+) {
+    float cos_theta = clamp(dot(view_dir, light_dir), -1.0, 1.0);
     float contribution_factor = 1.0;
     float eccentricity_factor = 1.0;
+    float attenuation_factor = 1.0;
     for (int octave = 0; octave < CLOUD_MS_OCTAVES; ++octave) {
         float forward_g = CLOUD_PHASE_FORWARD_G * eccentricity_factor;
         float backward_g = CLOUD_PHASE_BACKWARD_G * eccentricity_factor;
         phase_weight[octave] = PhaseHenyeyGreensteinDualLobe(
             cos_theta, forward_g, backward_g) * contribution_factor;
+        octave_attenuation[octave] = attenuation_factor;
         contribution_factor *= CLOUD_MS_CONTRIBUTION;
         eccentricity_factor *= CLOUD_MS_ECCENTRICITY;
+        attenuation_factor *= CLOUD_MS_ATTENUATION;
     }
+}
+
+// Isotropized orders past the first: fms / (1 - fms); albedo < 1 bounds the series.
+// (1 - a) + a * unscattered, not 1 - fms: subtracting rounded fms loses the high-tau term.
+float CloudIsotropicSeries(float reference_optical_depth, float saturation_albedo) {
+    float ms_unscattered = exp2(-max(reference_optical_depth, 0.0));
+    float ms_fms = saturation_albedo * (1.0 - ms_unscattered);
+    float ms_remaining = (1.0 - saturation_albedo) + saturation_albedo * ms_unscattered;
+    return ms_fms / ms_remaining;
 }
 
 // 1 / (1 + optical depth) approximates the per-octave falloff of the higher scattering orders.
@@ -93,8 +109,9 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
 // transmittance. entry_position is the ray's first entry into the cloud layer:
 // the base-altitude crossing below it, the top-altitude crossing above it, the
 // camera position inside it.
-vec3 RelightClouds(vec2 scattering, vec3 entry_position, float entry_r,
-    float entry_r2) {
+vec3 RelightClouds(vec2 scattering, vec3 entry_position) {
+    float entry_r = length(entry_position);
+    float entry_r2 = entry_r * entry_r;
     float sun_mu = dot(entry_position, u_world_sun_dir) / entry_r;
     float moonlight_factor = CloudMoonlightFactor(u_world_sun_dir.y);
     float twilight_weight = 1.0 - smoothstep(CLOUD_TWILIGHT_FADE_START,

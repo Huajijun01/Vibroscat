@@ -260,9 +260,8 @@ void main() {
             if (volumetric_transmittance < 254.0 / 255.0) {
                 vec3 entry_position_km = AtmosphereCameraPosition() + dir * cloud_entry;
                 float entry_r_km = length(entry_position_km);
-                float entry_r2_km = entry_r_km * entry_r_km;
                 vec3 volumetric_scattering = RelightClouds(cloud_data.xy,
-                    entry_position_km, entry_r_km, entry_r2_km);
+                    entry_position_km);
                 vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
                     camera_tail, cloud_entry, entry_r_km - ATM_PLANET_R);
                 cloud_radiance = fade * volumetric_scattering
@@ -299,9 +298,8 @@ void main() {
             }
             vec3 entry_position_km = AtmosphereCameraPosition() + dir * cloud_entry;
             float entry_r_km = length(entry_position_km);
-            float entry_r2_km = entry_r_km * entry_r_km;
             vec3 volumetric_scattering = RelightClouds(cloud_data.xy,
-                entry_position_km, entry_r_km, entry_r2_km);
+                entry_position_km);
             vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
                 camera_tail, cloud_entry, entry_r_km - ATM_PLANET_R);
             vec3 volumetric_layer = fade * volumetric_scattering
@@ -312,9 +310,8 @@ void main() {
 #else
         vec3 entry_position_km = AtmosphereCameraPosition() + dir * cloud_entry;
         float entry_r_km = length(entry_position_km);
-        float entry_r2_km = entry_r_km * entry_r_km;
         vec3 volumetric_scattering = RelightClouds(cloud_data.xy,
-            entry_position_km, entry_r_km, entry_r2_km);
+            entry_position_km);
         vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km,
             camera_tail, cloud_entry, entry_r_km - ATM_PLANET_R);
         cloud_radiance = fade * volumetric_scattering

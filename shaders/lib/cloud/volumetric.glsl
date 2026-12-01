@@ -17,17 +17,9 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_
 ) {
     float moonlight_factor = CloudMoonlightFactor(u_world_sun_dir.y);
     vec3 light_dir = CloudLightDirection(u_world_sun_dir, moonlight_factor);
-    float light_cos_theta = clamp(dot(view_dir, light_dir), -1.0, 1.0);
     float light_phase_weight[CLOUD_MS_OCTAVES];
-    CloudPhaseOctaves(light_cos_theta, light_phase_weight);
     float octave_attenuation[CLOUD_MS_OCTAVES];
-    {
-        float attenuation_factor = 1.0;
-        for (int octave = 0; octave < CLOUD_MS_OCTAVES; ++octave) {
-            octave_attenuation[octave] = attenuation_factor;
-            attenuation_factor *= CLOUD_MS_ATTENUATION;
-        }
-    }
+    CloudScatteringSetup(view_dir, light_dir, light_phase_weight, octave_attenuation);
 
     // stbn_jitter is seeded by the pass main: screen pass (view texel, frameCounter), skybox (skybox
     // texel, frameCounter / 4). x = view march jitter, y = light march base; the stream offset decorrelates them.
@@ -60,12 +52,8 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir, vec2 stbn_
             float reference_optical_depth = sample_density
                 * (CLOUD_ALPHA_EXTINCTION_SRGB_GRAY * CLOUD_EXTINCTION_PER_KM_TO_PER_M
                     * CLOUD_MS_REFERENCE_LENGTH_M);
-            // Isotropized orders past the first: fms / (1 - fms); albedo < 1 bounds the series.
-            float ms_unscattered = exp2(-max(reference_optical_depth, 0.0));
-            float ms_fms = CLOUD_MS_SAT_ALBEDO * (1.0 - ms_unscattered);
-            // (1 - a) + a * unscattered, not 1 - fms: subtracting rounded fms loses the high-tau term.
-            float ms_remaining = (1.0 - CLOUD_MS_SAT_ALBEDO) + CLOUD_MS_SAT_ALBEDO * ms_unscattered;
-            float isotropic_orders = CLOUD_MS_ISOTROPIC * PHASE_ISOTROPIC * (ms_fms / ms_remaining);
+            float isotropic_orders = CLOUD_MS_ISOTROPIC * PHASE_ISOTROPIC
+                * CloudIsotropicSeries(reference_optical_depth, CLOUD_MS_SAT_ALBEDO);
 
             float sample_light = 0.0;
             if (!PlanetHorizonOccluded(sample_position, sample_r2, light_dir, ATM_PLANET_R2)) {

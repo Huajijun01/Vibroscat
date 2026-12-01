@@ -1,5 +1,5 @@
-#ifndef LIB_CONTRACT_EXPOSURE_DATA_GLSL
-#define LIB_CONTRACT_EXPOSURE_DATA_GLSL
+#ifndef LIB_CONTRACT_SSBO_EXPOSURE_DATA_GLSL
+#define LIB_CONTRACT_SSBO_EXPOSURE_DATA_GLSL
 
 // Binding 0: persistent adapted exposure plus per-workgroup statistics.
 layout(std430, binding = 0) buffer ExposureData {
@@ -11,4 +11,4 @@ layout(std430, binding = 0) buffer ExposureData {
     uint luminance_histogram[4096];
 };
 
-#endif // LIB_CONTRACT_EXPOSURE_DATA_GLSL
+#endif // LIB_CONTRACT_SSBO_EXPOSURE_DATA_GLSL

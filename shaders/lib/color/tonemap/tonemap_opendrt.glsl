@@ -1,5 +1,5 @@
-#ifndef LIB_COLOR_TONEMAP_OPENDRT_GLSL
-#define LIB_COLOR_TONEMAP_OPENDRT_GLSL
+#ifndef LIB_COLOR_TONEMAP_TONEMAP_OPENDRT_GLSL
+#define LIB_COLOR_TONEMAP_TONEMAP_OPENDRT_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -7,7 +7,7 @@
 
 #if TONEMAP_MODE == 3
 
-#include "/lib/color/tonemap_opendrt_presets.glsl"
+#include "/lib/color/tonemap/tonemap_opendrt_presets.glsl"
 
 // OpenDRT (mode 3), ported from github.com/jedypod/open-display-transform,
 // display-transforms/opendrt/OpenDRT.dctl (GPL-3.0, modified;
@@ -232,4 +232,4 @@ vec3 TonemapOpenDRT(vec3 linear_rgb) {
 
 #endif // TONEMAP_MODE == 3
 
-#endif // LIB_COLOR_TONEMAP_OPENDRT_GLSL
+#endif // LIB_COLOR_TONEMAP_TONEMAP_OPENDRT_GLSL

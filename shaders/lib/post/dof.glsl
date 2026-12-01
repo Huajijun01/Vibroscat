@@ -1,8 +1,8 @@
 #ifndef LIB_POST_DOF_GLSL
 #define LIB_POST_DOF_GLSL
 
-#include "/lib/contract/dof_data.glsl"
 #include "/lib/contract/settings.glsl"
+#include "/lib/contract/ssbo/dof_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 
 // Radius scale and cap in display pixels, specified at 1080p; sources order by an

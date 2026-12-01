@@ -1,5 +1,5 @@
-#ifndef LIB_COLOR_TONEMAP_AGX_GLSL
-#define LIB_COLOR_TONEMAP_AGX_GLSL
+#ifndef LIB_COLOR_TONEMAP_TONEMAP_AGX_GLSL
+#define LIB_COLOR_TONEMAP_TONEMAP_AGX_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -108,4 +108,4 @@ vec3 TonemapAGX(vec3 linear_rgb) {
     return ToLinear(saturate(working));
 }
 
-#endif // LIB_COLOR_TONEMAP_AGX_GLSL
+#endif // LIB_COLOR_TONEMAP_TONEMAP_AGX_GLSL

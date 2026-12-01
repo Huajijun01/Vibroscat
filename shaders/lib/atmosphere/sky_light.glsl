@@ -3,8 +3,8 @@
 
 // Environment irradiance: cosine-convolved radiance SH.
 
-#include "/lib/contract/sky_light_data.glsl"
 #include "/lib/contract/settings.glsl"
+#include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 

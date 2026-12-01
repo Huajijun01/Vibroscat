@@ -1,13 +1,13 @@
 /* RENDERTARGETS: 0 */
 
 #include "/lib/contract/settings.glsl"
-#include "/lib/contract/sky_light_data.glsl"
+#include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/core/coordinates.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/color/dither.glsl"
+#include "/lib/color/color_jitter.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/material/translucent_surface.glsl"
 #include "/lib/water/caustic_coordinates.glsl"

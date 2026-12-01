@@ -8,7 +8,7 @@
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/lighting/brdf.glsl"
-#include "/lib/shadow/rsm_data.glsl"
+#include "/lib/lighting/rsm_data.glsl"
 #include "/lib/material/model.glsl"
 
 #if defined(SHADOW_TEXCOORD_ACTIVE)

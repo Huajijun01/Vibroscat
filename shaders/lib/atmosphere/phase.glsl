@@ -1,5 +1,5 @@
-#ifndef LIB_SCATTERING_PHASE_GLSL
-#define LIB_SCATTERING_PHASE_GLSL
+#ifndef LIB_ATMOSPHERE_PHASE_GLSL
+#define LIB_ATMOSPHERE_PHASE_GLSL
 
 #include "/lib/core/math_scalar.glsl"
 
@@ -59,4 +59,4 @@ float PhaseHenyeyGreensteinSurfaceNormalized(float cos_theta, float eccentricity
     return PhaseHenyeyGreenstein(clamp(cos_theta, -1.0, 1.0), g) / projected_integral;
 }
 
-#endif // LIB_SCATTERING_PHASE_GLSL
+#endif // LIB_ATMOSPHERE_PHASE_GLSL

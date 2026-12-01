@@ -3,9 +3,9 @@
 #define WATER_SSR_SKY_SKIP 1
 
 #include "/lib/contract/settings.glsl"
-#include "/lib/contract/sky_light_data.glsl"
+#include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/core/coordinates.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/core/render_scale.glsl"

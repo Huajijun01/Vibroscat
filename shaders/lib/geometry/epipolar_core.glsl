@@ -1,5 +1,5 @@
-#ifndef LIB_VOLUME_EPIPOLAR_CORE_GLSL
-#define LIB_VOLUME_EPIPOLAR_CORE_GLSL
+#ifndef LIB_GEOMETRY_EPIPOLAR_CORE_GLSL
+#define LIB_GEOMETRY_EPIPOLAR_CORE_GLSL
 // Epipolar parametrization: rays sampled along light-direction slices, unwarped per pixel.
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -7,7 +7,7 @@
 // Air stores normalized E in the shared images, underwater additive radiance; only the
 // active medium owns them. composite1 -> composite2 compute -> composite2 fragment.
 
-#include "/lib/core/coordinates.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/color/spaces.glsl"
 
@@ -238,4 +238,4 @@ vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
 }
 
 #endif // EPIPOLAR_ACTIVE
-#endif // LIB_VOLUME_EPIPOLAR_CORE_GLSL
+#endif // LIB_GEOMETRY_EPIPOLAR_CORE_GLSL

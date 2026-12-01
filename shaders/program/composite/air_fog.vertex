@@ -1,6 +1,6 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/volume/epipolar_core.glsl"
+#include "/lib/geometry/epipolar_core.glsl"
 
 #if defined(EPIPOLAR_ACTIVE)
 flat out vec2 v_epipolar_pole;

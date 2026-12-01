@@ -1,8 +1,8 @@
 #include "/lib/contract/settings.glsl"
-#include "/lib/contract/uniforms.glsl"
 #ifdef DOF
-#include "/lib/contract/dof_data.glsl"
+#include "/lib/contract/ssbo/dof_data.glsl"
 #endif
+#include "/lib/contract/uniforms.glsl"
 
 flat out int v_history_frame_valid;
 #ifdef DOF

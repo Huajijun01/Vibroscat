@@ -1,5 +1,5 @@
-#ifndef LIB_COLOR_TONEMAP_GT7_GLSL
-#define LIB_COLOR_TONEMAP_GT7_GLSL
+#ifndef LIB_COLOR_TONEMAP_TONEMAP_GT7_GLSL
+#define LIB_COLOR_TONEMAP_TONEMAP_GT7_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -104,4 +104,4 @@ vec3 TonemapGT7(vec3 linear_rgb) {
     return saturate(LINEAR_REC2020_TO_REC709 * (min(blended, vec3(GT7_PEAK)) * GT7_SDR_CORRECTION));
 }
 
-#endif // LIB_COLOR_TONEMAP_GT7_GLSL
+#endif // LIB_COLOR_TONEMAP_TONEMAP_GT7_GLSL

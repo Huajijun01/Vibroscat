@@ -23,8 +23,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-#ifndef LIB_COLOR_TONEMAP_LPM_GLSL
-#define LIB_COLOR_TONEMAP_LPM_GLSL
+#ifndef LIB_COLOR_TONEMAP_TONEMAP_LPM_GLSL
+#define LIB_COLOR_TONEMAP_TONEMAP_LPM_GLSL
 
 #include "/lib/core/math_scalar.glsl"
 
@@ -74,4 +74,4 @@ vec3 TonemapLPM(vec3 linear_rec709) {
     return saturate(mapped + luma_add * LPM_RCP_LUMA_T);
 }
 
-#endif // LIB_COLOR_TONEMAP_LPM_GLSL
+#endif // LIB_COLOR_TONEMAP_TONEMAP_LPM_GLSL

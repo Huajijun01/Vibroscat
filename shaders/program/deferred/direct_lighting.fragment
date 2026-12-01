@@ -4,9 +4,9 @@
 /* RENDERTARGETS: 0,5 */
 
 #include "/lib/contract/settings.glsl"
-#include "/lib/contract/sky_light_data.glsl"
+#include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/core/coordinates.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/core/packing.glsl"
@@ -17,7 +17,7 @@
 #include "/lib/lighting/lightmap.glsl"
 #include "/lib/material/model.glsl"
 #include "/lib/material/opaque_surface.glsl"
-#include "/lib/scattering/phase.glsl"
+#include "/lib/atmosphere/phase.glsl"
 
 layout(location = 0) out vec3 out_direct_rgb;
 layout(location = 1) out vec3 out_caustic;

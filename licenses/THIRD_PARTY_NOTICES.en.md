@@ -6,7 +6,7 @@ This file declares only the third-party code and assets distributed with this pa
 
 ## 1. DRT Bench — AgX-HSV (GPL-3.0)
 
-`shaders/lib/color/tonemap_agx.glsl` is ported from [DRT Bench](https://github.com/bWFuanVzYWth/DRT), file `shaders/agx_hsv.wgsl` (GPL-3.0-only); this pack modified it.
+`shaders/lib/color/tonemap/tonemap_agx.glsl` is ported from [DRT Bench](https://github.com/bWFuanVzYWth/DRT), file `shaders/agx_hsv.wgsl` (GPL-3.0-only); this pack modified it.
 
 ## 2. AMD FidelityFX CAS (MIT)
 
@@ -14,7 +14,7 @@ This file declares only the third-party code and assets distributed with this pa
 
 ## 3. GT7 Tone Mapping (MIT)
 
-`shaders/lib/color/tonemap_gt7.glsl` is ported from the official sample `gt7_tone_mapping.cpp` released with the SIGGRAPH 2025 course *Driving Toward Reality: Physically Based Tone Mapping and Perceptual Fidelity in Gran Turismo 7*.
+`shaders/lib/color/tonemap/tonemap_gt7.glsl` is ported from the official sample `gt7_tone_mapping.cpp` released with the SIGGRAPH 2025 course *Driving Toward Reality: Physically Based Tone Mapping and Perceptual Fidelity in Gran Turismo 7*.
 
 > gt7_tone_mapping.cpp is licensed under the MIT license.
 >
@@ -42,7 +42,7 @@ Source: <https://blog.selfshadow.com/publications/s2025-shading-course/pdi/suppl
 
 ## 4. OpenDRT (GPL-3.0)
 
-`shaders/lib/color/tonemap_opendrt.glsl` and `shaders/lib/color/tonemap_opendrt_presets.glsl` are ported from Jed Smith's [OpenDRT](https://github.com/jedypod/open-display-transform) v1.1.0 `display-transforms/opendrt/OpenDRT.dctl` (GPL-3.0); this pack modified it.
+`shaders/lib/color/tonemap/tonemap_opendrt.glsl` and `shaders/lib/color/tonemap/tonemap_opendrt_presets.glsl` are ported from Jed Smith's [OpenDRT](https://github.com/jedypod/open-display-transform) v1.1.0 `display-transforms/opendrt/OpenDRT.dctl` (GPL-3.0); this pack modified it.
 
 ## 5. UE SkyAtmosphere transmittance LUT (MIT)
 
@@ -79,7 +79,7 @@ The transmittance LUT sampling scheme and UV parameterization (`GetTransmittance
 
 ## 7. ACES Fitted (MIT)
 
-`shaders/lib/color/tonemap_aces_fitted.glsl` is adapted from Stephen Hill's ACES fit in
+`shaders/lib/color/tonemap/tonemap_aces_fitted.glsl` is adapted from Stephen Hill's ACES fit in
 [BakingLab/ACES.hlsl](https://github.com/TheRealMJP/BakingLab/blob/master/BakingLab/ACES.hlsl).
 Copyright (c) 2016 MJP. The full MIT license is retained in that file.
 
@@ -89,7 +89,7 @@ The screen-space visibility-bitmask GI in `shaders/program/deferred/recursive_gi
 
 ## 9. AMD FidelityFX LPM (MIT)
 
-`shaders/lib/color/tonemap_lpm.glsl` is adapted from AMD FidelityFX LPM `ffx-lpm/ffx_lpm.h` ([GPUOpen-Effects/FidelityFX-LPM](https://github.com/GPUOpen-Effects/FidelityFX-LPM), version 1.20200225, commit `ed6ecd5b8963d2ec24603809b90ecfa00a1c3614`). This pack uses `LPM_CONFIG_709_709` with the official sample's look settings.
+`shaders/lib/color/tonemap/tonemap_lpm.glsl` is adapted from AMD FidelityFX LPM `ffx-lpm/ffx_lpm.h` ([GPUOpen-Effects/FidelityFX-LPM](https://github.com/GPUOpen-Effects/FidelityFX-LPM), version 1.20200225, commit `ed6ecd5b8963d2ec24603809b90ecfa00a1c3614`). This pack uses `LPM_CONFIG_709_709` with the official sample's look settings.
 
 > MIT License
 >
@@ -115,7 +115,7 @@ The screen-space visibility-bitmask GI in `shaders/program/deferred/recursive_gi
 
 ## 10. AgX look presets (MIT)
 
-The Golden and Punchy look parameters in `shaders/lib/color/tonemap_agx.glsl` are taken from Benjamin Wrensch's "Minimal AgX Implementation" (IOLITE, 2023; <https://iolite-engine.com/blog_posts/minimal_agx_implementation>).
+The Golden and Punchy look parameters in `shaders/lib/color/tonemap/tonemap_agx.glsl` are taken from Benjamin Wrensch's "Minimal AgX Implementation" (IOLITE, 2023; <https://iolite-engine.com/blog_posts/minimal_agx_implementation>).
 
 > MIT License
 >

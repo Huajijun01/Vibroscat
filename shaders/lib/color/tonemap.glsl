@@ -3,14 +3,14 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/color/spaces.glsl"
-#include "/lib/color/tonemap_aces_filmic.glsl"
-#include "/lib/color/tonemap_aces_fitted.glsl"
-#include "/lib/color/tonemap_agx.glsl"
-#include "/lib/color/tonemap_gt7.glsl"
-#include "/lib/color/tonemap_hable.glsl"
-#include "/lib/color/tonemap_hejl2015.glsl"
-#include "/lib/color/tonemap_lpm.glsl"
-#include "/lib/color/tonemap_opendrt.glsl"
+#include "/lib/color/tonemap/tonemap_aces_filmic.glsl"
+#include "/lib/color/tonemap/tonemap_aces_fitted.glsl"
+#include "/lib/color/tonemap/tonemap_agx.glsl"
+#include "/lib/color/tonemap/tonemap_gt7.glsl"
+#include "/lib/color/tonemap/tonemap_hable.glsl"
+#include "/lib/color/tonemap/tonemap_hejl2015.glsl"
+#include "/lib/color/tonemap/tonemap_lpm.glsl"
+#include "/lib/color/tonemap/tonemap_opendrt.glsl"
 
 
 // Takes scene-linear Rec.2020, returns display-linear Rec.709.

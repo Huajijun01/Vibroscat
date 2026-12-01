@@ -7,7 +7,7 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/illumination.glsl"
 #include "/lib/cloud/multiple_scattering.glsl"
-#include "/lib/scattering/phase.glsl"
+#include "/lib/atmosphere/phase.glsl"
 #include "/lib/cloud/lighting.glsl"
 
 const float CLOUD_AIR_SCALE_HEIGHT_KM = 2.54488807;

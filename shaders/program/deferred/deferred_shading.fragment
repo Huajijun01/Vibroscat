@@ -10,9 +10,9 @@
 /* RENDERTARGETS: 0,2,12 */
 #endif
 
-#include "/lib/contract/sky_light_data.glsl"
+#include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/core/coordinates.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/core/packing.glsl"
@@ -36,7 +36,7 @@
 #endif
 #endif
 #include "/lib/color/spaces.glsl"
-#include "/lib/color/dither.glsl"
+#include "/lib/color/color_jitter.glsl"
 #include "/lib/lighting/ambient_light.glsl"
 #include "/lib/lighting/lightmap.glsl"
 #if defined(GTAO)

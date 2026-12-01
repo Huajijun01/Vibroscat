@@ -1,5 +1,5 @@
-#ifndef LIB_CONTRACT_SKY_LIGHT_DATA_GLSL
-#define LIB_CONTRACT_SKY_LIGHT_DATA_GLSL
+#ifndef LIB_CONTRACT_SSBO_SKY_LIGHT_DATA_GLSL
+#define LIB_CONTRACT_SSBO_SKY_LIGHT_DATA_GLSL
 
 // Binding 1: ten vec4 values = 160 bytes in std430 layout. Radiance SH and
 // direct RGB are scene-linear Rec.2020. Per channel, 9
@@ -28,4 +28,4 @@ layout(std430, binding = 1) buffer SkyLightData {
     vec4 ground_light;
 };
 
-#endif // LIB_CONTRACT_SKY_LIGHT_DATA_GLSL
+#endif // LIB_CONTRACT_SSBO_SKY_LIGHT_DATA_GLSL

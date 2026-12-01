@@ -1,8 +1,8 @@
 // Filmic curve fit, Jim Hejl (2015):
 // https://twitter.com/jimhejl/status/633777619998130176
 
-#ifndef LIB_COLOR_TONEMAP_HEJL2015_GLSL
-#define LIB_COLOR_TONEMAP_HEJL2015_GLSL
+#ifndef LIB_COLOR_TONEMAP_TONEMAP_HEJL2015_GLSL
+#define LIB_COLOR_TONEMAP_TONEMAP_HEJL2015_GLSL
 
 #include "/lib/core/math_scalar.glsl"
 
@@ -16,4 +16,4 @@ vec3 TonemapHejl2015(vec3 linear_rgb) {
     return saturate(mapped.rgb / mapped.w);
 }
 
-#endif // LIB_COLOR_TONEMAP_HEJL2015_GLSL
+#endif // LIB_COLOR_TONEMAP_TONEMAP_HEJL2015_GLSL

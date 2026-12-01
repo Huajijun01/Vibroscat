@@ -1,8 +1,8 @@
 #ifndef LIB_POST_DISPLAY_TONEMAP_GLSL
 #define LIB_POST_DISPLAY_TONEMAP_GLSL
 
-#include "/lib/contract/exposure_data.glsl"
 #include "/lib/contract/settings.glsl"
+#include "/lib/contract/ssbo/exposure_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/color/spaces.glsl"

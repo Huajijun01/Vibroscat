@@ -1,14 +1,14 @@
 #include "/lib/contract/settings.glsl"
+#include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/core/coordinates.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/atmosphere/air_fog.glsl"
-#include "/lib/volume/epipolar_core.glsl"
-#include "/lib/contract/sky_light_data.glsl"
 #include "/lib/atmosphere/spectral.glsl"
+#include "/lib/geometry/epipolar_core.glsl"
 #include "/lib/color/spaces.glsl"
-#include "/lib/scattering/phase.glsl"
 #include "/lib/water/caustic_coordinates.glsl"
+#include "/lib/atmosphere/phase.glsl"
 #include "/lib/water/fog.glsl"
 
 // Dimensionless RGB visibility (shadowed / unshadowed direct-source integral

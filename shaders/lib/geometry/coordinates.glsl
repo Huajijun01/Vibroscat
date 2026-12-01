@@ -1,5 +1,5 @@
-#ifndef LIB_CORE_COORDINATES_GLSL
-#define LIB_CORE_COORDINATES_GLSL
+#ifndef LIB_GEOMETRY_COORDINATES_GLSL
+#define LIB_GEOMETRY_COORDINATES_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -207,4 +207,4 @@ vec2 DistortShadowClip(vec2 clip_pos) {
     return clip_pos / GetDistortFactor(clip_pos) * 0.5 + 0.5;
 }
 
-#endif // LIB_CORE_COORDINATES_GLSL
+#endif // LIB_GEOMETRY_COORDINATES_GLSL

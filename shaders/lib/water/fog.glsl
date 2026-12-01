@@ -4,7 +4,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/color/spaces.glsl"
-#include "/lib/scattering/phase.glsl"
+#include "/lib/atmosphere/phase.glsl"
 
 
 // Tuned lighting approximations, not measured optical properties.

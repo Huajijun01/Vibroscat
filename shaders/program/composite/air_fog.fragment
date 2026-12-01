@@ -16,9 +16,9 @@ flat in vec2 v_epipolar_pole;
 flat in int v_epipolar_pole_in_screen;
 #endif
 
-#include "/lib/contract/sky_light_data.glsl"
+#include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/core/coordinates.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #if defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
@@ -36,8 +36,8 @@ flat in int v_epipolar_pole_in_screen;
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/lighting/lightmap.glsl"
-#include "/lib/scattering/phase.glsl"
-#include "/lib/volume/epipolar_core.glsl"
+#include "/lib/atmosphere/phase.glsl"
+#include "/lib/geometry/epipolar_core.glsl"
 #include "/lib/water/fog.glsl"
 
 #if defined(BOUNDARY_FOG)

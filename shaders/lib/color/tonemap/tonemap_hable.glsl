@@ -1,8 +1,8 @@
 // Uncharted 2 filmic tone curve, John Hable: "Filmic Tonemapping Operators"
 // (filmicgames.com, 2010) and GDC 2010 "Uncharted 2: HDR Lighting".
 
-#ifndef LIB_COLOR_TONEMAP_HABLE_GLSL
-#define LIB_COLOR_TONEMAP_HABLE_GLSL
+#ifndef LIB_COLOR_TONEMAP_TONEMAP_HABLE_GLSL
+#define LIB_COLOR_TONEMAP_TONEMAP_HABLE_GLSL
 
 #include "/lib/core/math_scalar.glsl"
 
@@ -17,4 +17,4 @@ vec3 TonemapHable(vec3 linear_rgb) {
     return saturate(mapped.rgb / mapped.w);
 }
 
-#endif // LIB_COLOR_TONEMAP_HABLE_GLSL
+#endif // LIB_COLOR_TONEMAP_TONEMAP_HABLE_GLSL

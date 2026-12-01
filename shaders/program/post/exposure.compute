@@ -1,8 +1,8 @@
 // Phase 1: log-luminance statistic and 64-bin histogram for exposure_final. wid indexes log_lum_sums,
 // weight_sums and a 64-bin slice of luminance_histogram; bufferObject.0 is sized for exactly 64 of each.
 
-#include "/lib/contract/exposure_data.glsl"
 #include "/lib/contract/settings.glsl"
+#include "/lib/contract/ssbo/exposure_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/color/spaces.glsl"
 

@@ -9,7 +9,7 @@
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/cloud/density.glsl"
 #include "/lib/cloud/geometry.glsl"
-#include "/lib/scattering/phase.glsl"
+#include "/lib/atmosphere/phase.glsl"
 
 // Extinction (km^-1) times this length (m) gives the dimensionless reference optical depth.
 const float CLOUD_MS_REFERENCE_LENGTH_M = 700.0;

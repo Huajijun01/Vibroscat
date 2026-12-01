@@ -1,7 +1,7 @@
 // Phase 2: log-average/key-value exposure from the phase-1 statistics (Reinhard et al. 2002).
 
-#include "/lib/contract/exposure_data.glsl"
 #include "/lib/contract/settings.glsl"
+#include "/lib/contract/ssbo/exposure_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 

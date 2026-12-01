@@ -1,10 +1,10 @@
 #include "/lib/contract/settings.glsl"
 /* RENDERTARGETS: 9,10 */
 
+#include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/contract/sky_light_data.glsl"
 #include "/lib/material/opaque_surface.glsl"
-#include "/lib/core/coordinates.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/core/packing.glsl"
@@ -16,7 +16,7 @@
 #include "/lib/cloud/shadow.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/lighting/gtao.glsl"
-#include "/lib/shadow/rsm_data.glsl"
+#include "/lib/lighting/rsm_data.glsl"
 
 // Digitally shifted 3D Sobol net: GI must keep exploring after the 64-frame
 // STBN volume repeats. STBN slices only supply spatial shifts.

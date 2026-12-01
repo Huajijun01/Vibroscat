@@ -308,7 +308,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define TONEMAP_EXPOSURE 0.0 // [-2.0 -1.9 -1.8 -1.7 -1.6 -1.5 -1.4 -1.3 -1.2 -1.1 -1.0 -0.9 -0.8 -0.7 -0.6 -0.5 -0.4 -0.3 -0.2 -0.1 0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0] Manual exposure (EV), applied before auto-exposure
 
 // OpenDRT official presets; every raw DRT parameter is fixed in
-// lib/color/tonemap_opendrt_presets.glsl.
+// lib/color/tonemap/tonemap_opendrt_presets.glsl.
 #define TONEMAP_ODT_LOOK 0 // [0 1 2 3 4 5 6] OpenDRT v1.1.0 look preset
 #define TONEMAP_ODT_TONESCALE 0 // [0 1 2 3 4 5 6 7 8 9 10 11 12 13] OpenDRT tonescale preset; 0 uses the selected look
 

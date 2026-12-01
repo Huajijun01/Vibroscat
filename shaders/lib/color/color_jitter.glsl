@@ -1,5 +1,5 @@
-#ifndef LIB_COLOR_DITHER_GLSL
-#define LIB_COLOR_DITHER_GLSL
+#ifndef LIB_COLOR_COLOR_JITTER_GLSL
+#define LIB_COLOR_COLOR_JITTER_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -33,4 +33,4 @@ vec3 JitterSRGB8(vec3 color, vec2 pixel, float seed) {
     return saturate(color + noise * (1.0 / 255.0) * COLOR_DITHER_STRENGTH);
 }
 
-#endif // LIB_COLOR_DITHER_GLSL
+#endif // LIB_COLOR_COLOR_JITTER_GLSL

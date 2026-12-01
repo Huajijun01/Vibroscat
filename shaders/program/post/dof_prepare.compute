@@ -1,5 +1,5 @@
-#include "/lib/contract/dof_data.glsl"
 #include "/lib/contract/settings.glsl"
+#include "/lib/contract/ssbo/dof_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/post/dof.glsl"
 

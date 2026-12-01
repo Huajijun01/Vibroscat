@@ -86,7 +86,7 @@ screen.INFORMATION = 信息
 screen.INFORMATION.comment = 授权、画质预设与设置说明。
 
 #About / information (display-only pseudo options)
-option.ABOUT = Vibroscat Alpha V0.4.10
+option.ABOUT = Vibroscat Alpha V0.4.11
 option.ABOUT.comment = Vibroscat 光影，作者 Huajijun，以 GPL-3.0 协议开源。
 value.ABOUT.0 = 作者：Huajijun
 option.INFO_LICENSE = 授权与许可

@@ -37,8 +37,13 @@ float CloudBaseDensity(float distribution_density, float height_fraction) {
     return distribution_density * bottom_ramp * top_fade;
 }
 
-bool CloudInLayer(float altitude_km) {
-    return altitude_km > CLOUD_BASE_ALTITUDE && altitude_km < CLOUD_TOP_ALTITUDE;
+float CloudDistributionDensity(vec2 local_xz_km) {
+    float coverage = CLOUD_COVERAGE * (1.0 - rainStrength) + rainStrength;
+    float distribution_floor = 1.0 - coverage;
+    float inv_coverage = 1.0 / max(coverage, 1.0e-5);
+    float distribution_fetch = textureLod(utex_cloud_distribution_tex,
+        CloudDistributionUV(local_xz_km, CloudDistributionUvOffset()), 0.0).r;
+    return saturate((distribution_fetch - distribution_floor) * inv_coverage);
 }
 
 // Fitted upward column integral of the mean-erosion field at erosion strength 0.7.
@@ -50,57 +55,55 @@ float CloudColumnOpticalDepthCore(float distribution_density, float height_fract
     return CLOUD_ALPHA_EXTINCTION_SRGB_GRAY * CLOUD_THICKNESS_KM * column_root * column_root;
 }
 
-float CloudViewDensityAt(vec2 local_xz_km, float altitude_km, out float column_optical_depth) {
+// Stage 1: distribution times height profile, without erosion.
+float CloudDensityBase(vec2 local_xz_km, float altitude_km,
+    out float height_fraction, out float column_optical_depth
+) {
+    height_fraction = CloudHeightFraction(altitude_km);
     column_optical_depth = 0.0;
-    if (!CloudInLayer(altitude_km)) return 0.0;
 
-    float coverage = CLOUD_COVERAGE * (1.0 - rainStrength) + rainStrength;
-    float distribution_floor = 1.0 - coverage;
-    float inv_coverage = 1.0 / max(coverage, 1.0e-5);
-    float height_fraction = CloudHeightFraction(altitude_km);
-    float distribution_fetch = textureLod(utex_cloud_distribution_tex,
-        CloudDistributionUV(local_xz_km, CloudDistributionUvOffset()), 0.0).r;
-    float distribution_density = saturate((distribution_fetch - distribution_floor) * inv_coverage);
-    if (!(distribution_density < 0.001)) {
-        float lq_density = CloudBaseDensity(distribution_density, height_fraction);
-        if (!(lq_density < 0.001)) {
-            float fine_exposure = smoothstep(0.0, 0.5, height_fraction) * 0.6 + 0.4;
-            vec2 density_absolute_km = local_xz_km + u_cloud_absolute_km_offset;
-            float detailed_noise = textureLod(utex_cloud_voronoise_tex,
-                vec3(density_absolute_km, altitude_km) * CLOUD_FINE_EROSION_SCALE, 0.0).r;
-            column_optical_depth = CloudColumnOpticalDepthCore(distribution_density, height_fraction);
-            return CloudRemapErosion(lq_density,
-                detailed_noise * CLOUD_FINE_EROSION_STRENGTH * fine_exposure);
-        }
+    float distribution_density = CloudDistributionDensity(local_xz_km);
+    if (distribution_density < 0.001) return 0.0;
+
+    height_fraction = CloudHeightFraction(altitude_km);
+    column_optical_depth = CloudColumnOpticalDepthCore(distribution_density, height_fraction);
+    return CloudBaseDensity(distribution_density, height_fraction);
+}
+
+// Stage 2: base density eroded by the high-frequency Voronoise field.
+float CloudDensityFineErosion(vec2 local_xz_km, float altitude_km,
+    out float column_optical_depth
+) {
+    float height_fraction;
+    float base_density = CloudDensityBase(local_xz_km, altitude_km, height_fraction,
+        column_optical_depth);
+    if (!(base_density < 0.001)) {
+        float fine_exposure = smoothstep(0.0, 0.5, height_fraction) * 0.6 + 0.4;
+        vec2 density_absolute_km = local_xz_km + u_cloud_absolute_km_offset;
+        float detailed_noise = textureLod(utex_cloud_voronoise_tex,
+            vec3(density_absolute_km, altitude_km) * CLOUD_FINE_EROSION_SCALE, 0.0).r;
+        return CloudRemapErosion(base_density,
+            detailed_noise * CLOUD_FINE_EROSION_STRENGTH * fine_exposure);
     }
     return 0.0;
 }
 
-float CloudLightDensityAt(vec2 local_xz_km, float altitude_km) {
-    if (!CloudInLayer(altitude_km)) return 0.0;
-
-    float coverage = CLOUD_COVERAGE * (1.0 - rainStrength) + rainStrength;
-    float distribution_floor = 1.0 - coverage;
-    float inv_coverage = 1.0 / max(coverage, 1.0e-5);
-    float distribution_fetch = textureLod(utex_cloud_distribution_tex,
-        CloudDistributionUV(local_xz_km, CloudDistributionUvOffset()), 0.0).r;
-    float distribution_density = saturate((distribution_fetch - distribution_floor) * inv_coverage);
-    if (!(distribution_density < 0.001)) {
-        float height_fraction = CloudHeightFraction(altitude_km);
+// Stage 3: base density eroded by the baked mean erosion field.
+float CloudDensityMeanErosion(vec2 local_xz_km, float altitude_km) {
+    float height_fraction;
+    float column_optical_depth;
+    float base_density = CloudDensityBase(local_xz_km, altitude_km, height_fraction,
+        column_optical_depth);
+    if (!(base_density < 0.001)) {
         float fine_exposure = smoothstep(0.0, 0.5, height_fraction) * 0.6 + 0.4;
-        return CloudRemapErosion(CloudBaseDensity(distribution_density, height_fraction),
+        return CloudRemapErosion(base_density,
             CLOUD_VORONOISE_MEAN * CLOUD_FINE_EROSION_STRENGTH * fine_exposure);
     }
     return 0.0;
 }
 
 float CloudShadowColumnOpticalDepth(vec2 distribution_xz_km, float receiver_altitude_km) {
-    float coverage = CLOUD_COVERAGE * (1.0 - rainStrength) + rainStrength;
-    float distribution_floor = 1.0 - coverage;
-    float inv_coverage = 1.0 / max(coverage, 1.0e-5);
-    float distribution_fetch = textureLod(utex_cloud_distribution_tex,
-        CloudDistributionUV(distribution_xz_km, CloudDistributionUvOffset()), 0.0).r;
-    float distribution_density = saturate((distribution_fetch - distribution_floor) * inv_coverage);
+    float distribution_density = CloudDistributionDensity(distribution_xz_km);
     return CloudColumnOpticalDepthCore(distribution_density,
         CloudHeightFraction(receiver_altitude_km));
 }

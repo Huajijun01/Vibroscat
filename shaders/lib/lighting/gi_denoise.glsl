@@ -42,9 +42,9 @@ float QuantizeGISecondMoment(float second_moment, ivec2 gi_texel, int frame) {
 vec3 AccumulateGI(vec3 current_irradiance, float sample_sigma, vec3 history_irradiance,
         float history_weight, inout float history_age, inout float history_change_count,
         inout float history_second_moment) {
-    history_age = 1.0;
     float current_luminance = Luminance(current_irradiance);
     if (history_weight < 0.05) {
+        history_age = 1.0;
         history_change_count = 0.0;
         history_second_moment = current_luminance * current_luminance;
         return current_irradiance;

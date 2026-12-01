@@ -9,7 +9,6 @@
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/color/color_jitter.glsl"
 #include "/lib/color/spaces.glsl"
-#include "/lib/water/caustic_coordinates.glsl"
 #include "/lib/material/surface.glsl"
 #include "/lib/water/fog.glsl"
 
@@ -21,6 +20,9 @@ layout(location = 0) out vec3 out_color;
 // analytic normals) that does not reproduce the runtime crest phases or position warp.
 #define CAUSTIC_GAIN 1.0
 #define CAUSTIC_FADE_DEPTH 1.0 // m of in-water light path for full caustics
+// Same caustic carrier and Y=64 projection plane as the godray field in epipolar_integrate_air.compute.
+const mat2 SURFACE_CAUSTIC_ABSOLUTE_TO_UV = mat2(0.25, 0.0, 0.0, 0.25);
+const float CAUSTIC_PLANE_Y = 64.0;
 const float CAUSTIC_FRAME_COUNT = 128.0;
 #if CAUSTIC_SAMPLING == 2
 #define CAUSTIC_REFERENCE vec4(0.99995225, 0.99974348, 0.99964697, 1.00000487) // clipped mean irradiance

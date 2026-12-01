@@ -6,7 +6,6 @@
 #include "/lib/atmosphere/air_fog.glsl"
 #include "/lib/geometry/epipolar_core.glsl"
 #include "/lib/color/spaces.glsl"
-#include "/lib/water/caustic_coordinates.glsl"
 #include "/lib/atmosphere/phase.glsl"
 #include "/lib/water/fog.glsl"
 
@@ -41,6 +40,10 @@ vec3 AirShadowRatio(vec3 start_world, vec3 end_world, AirFogDensityProfile profi
     return mix(vec3(1.0), numerator / max(denominator, vec3(1e-20)),
         greaterThan(denominator, vec3(1e-20)));
 }
+
+// Same caustic carrier and Y=64 projection plane as the surface field in blend.fragment.
+const float CAUSTIC_PLANE_Y = 64.0;
+const mat2 GODRAY_CAUSTIC_ABSOLUTE_TO_UV = mat2(0.125, 0.0, 0.0, 0.125);
 
 // R8 stores linear irradiance / 2 so trilinear filtering preserves light.
 const float GODRAY_CAUSTIC_IRRADIANCE_SCALE = 2.0;

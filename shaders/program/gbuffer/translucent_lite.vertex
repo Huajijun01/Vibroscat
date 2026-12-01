@@ -6,7 +6,6 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/lighting/ambient_light.glsl"
-#include "/lib/shadow/forward_projection.glsl"
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
 flat out vec3 v_normal;

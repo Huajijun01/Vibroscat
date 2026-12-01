@@ -4,8 +4,18 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
+
 #if defined(WORLD_END)
-#include "/lib/shadow/end_light_basis.glsl"
+// Fixed End light basis; row 2 of END_SHADOW_ROT is the toward-light direction.
+const vec3 END_LIGHT_DIR = normalize(vec3(0.25, 0.41, -0.88));
+const vec3 END_SHADOW_RIGHT = normalize(cross(vec3(0.0, 1.0, 0.0), END_LIGHT_DIR));
+const vec3 END_SHADOW_UP = cross(END_LIGHT_DIR, END_SHADOW_RIGHT);
+// mat3(a, b, c) takes columns, so the rows END_SHADOW_RIGHT / END_SHADOW_UP /
+// END_LIGHT_DIR are assembled through their components.
+const mat3 END_SHADOW_ROT = mat3(
+    vec3(END_SHADOW_RIGHT.x, END_SHADOW_UP.x, END_LIGHT_DIR.x),
+    vec3(END_SHADOW_RIGHT.y, END_SHADOW_UP.y, END_LIGHT_DIR.y),
+    vec3(END_SHADOW_RIGHT.z, END_SHADOW_UP.z, END_LIGHT_DIR.z));
 #endif
 
 vec3 ViewToWorldSpace(vec3 view_pos) {
@@ -108,6 +118,23 @@ float LinearDepthFromScreenDepth(float screen_depth) {
     return 1.0 / (screen_depth * gbufferProjectionInverse[2][3] + gbufferProjectionInverse[3][3]);
 }
 
+// No depth fetch: valid for the world gbuffer projection only (symmetric form, clip.w = -view.z,
+// so gl_FragCoord.w recovers view depth). u_render_pixel_size already handles TAAU scaling;
+// TAA jitter is subtracted here because the vertex stage added it to clip XY, not the matrix.
+vec3 ReconstructGbufferViewRay(vec2 pixel_position) {
+    vec2 ndc_xy = pixel_position * u_render_pixel_size * 2.0 - 1.0;
+#ifdef TAA
+    ndc_xy -= u_taa_offset;
+#endif
+    vec2 inverse_diagonal = vec2(gbufferProjectionInverse[0][0],
+        gbufferProjectionInverse[1][1]);
+    return vec3(ndc_xy * inverse_diagonal, -1.0);
+}
+
+vec3 ReconstructGbufferViewPosition(vec4 frag_coord) {
+    return ReconstructGbufferViewRay(frag_coord.xy) / frag_coord.w;
+}
+
 // Forward exit parameter t where a perspective ray leaves the [-1,1]^2 NDC
 // rect. t is in the caller's homogeneous ray parametrization
 // (o.xy + t*d.xy)/(o.w + t*d.w); a zero denominator (ray parallel to the
@@ -205,6 +232,53 @@ void ProjectToShadowPair(vec3 world_pos, out vec3 shadow_proj, out vec3 shadow_c
 
 vec2 DistortShadowClip(vec2 clip_pos) {
     return clip_pos / GetDistortFactor(clip_pos) * 0.5 + 0.5;
+}
+
+// Only dimensions with a shadow pass compile this; the Nether has none.
+#if defined(DIM_OVERWORLD_OR_END)
+vec3 ProjectForwardShadowPosition(vec3 world_pos, vec3 normal) {
+    vec3 shadow_clip = ProjectToShadowClip(world_pos + normal * 0.025);
+    vec2 shadow_ndc_xy = DistortShadowClip(shadow_clip.xy);
+    float shadow_ndc_z = shadow_clip.z * 0.5 + 0.5 - 0.0001;
+    return vec3(shadow_ndc_xy, ProtectShadowDepth(shadow_ndc_z));
+}
+#endif
+
+// The End replaces the host-driven light direction with the fixed pack basis;
+// every other dimension reads the shader.properties uniforms.
+vec3 WorldLightDir() {
+#if defined(WORLD_END)
+    return END_LIGHT_DIR;
+#else
+    return u_world_light_dir;
+#endif
+}
+
+vec3 ViewLightDir() {
+#if defined(WORLD_END)
+    return mat3(gbufferModelView) * END_LIGHT_DIR;
+#else
+    return u_view_light_dir;
+#endif
+}
+
+// Toward-light direction in shadow-view space; the End shadow basis is rebuilt on the
+// fixed light, so its key is the basis +Z axis rather than the host-driven uniform.
+vec3 ShadowLightDir() {
+#if defined(WORLD_END)
+    return vec3(0.0, 0.0, 1.0);
+#else
+    return u_shadow_light_dir;
+#endif
+}
+
+// Apparent angular radius in radians of the shadow-casting disc.
+float LightDiscRadius() {
+#if defined(WORLD_END)
+    return SHADOW_SUN_ANGULAR_RADIUS;
+#else
+    return u_light_disc_radius;
+#endif
 }
 
 #endif // LIB_GEOMETRY_COORDINATES_GLSL

@@ -11,7 +11,7 @@
 #include "/lib/core/noise.glsl"
 #include "/lib/core/packing.glsl"
 #include "/lib/core/render_scale.glsl"
-#include "/lib/geometry/fragment_position.glsl"
+#include "/lib/geometry/coordinates.glsl"
 // C1 quadratic knee (slope 1 at the knee, 0 at the floor): ndotv never drops below
 // SHADING_NORMAL_MIN_NDOTV, identity outside the knee interval. Inputs are unit vectors, one space.
 const float SHADING_NORMAL_CLAMP_KNEE = 0.375;
@@ -84,7 +84,6 @@ vec3 RenderEndPortal(vec3 view_direction) {
 #include "/lib/material/model.glsl"
 #include "/lib/material/opaque_surface.glsl"
 #if defined(RAIN_WETNESS_ACTIVE)
-#include "/lib/core/coordinates.glsl"
 #include "/lib/water/rain_ripples.glsl"
 
 // surface_view_pos: reuse the caller's derivative-basis position when available; otherwise

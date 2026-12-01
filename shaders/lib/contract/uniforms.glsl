@@ -2,9 +2,6 @@
 #define LIB_CONTRACT_UNIFORMS_GLSL
 
 #include "/lib/contract/settings.glsl"
-#if defined(WORLD_END)
-#include "/lib/shadow/end_light_basis.glsl"
-#endif
 
 // Consolidated uniform contract: every uniform shared libraries use is declared
 // here exactly once. Image uniforms (uimg_*) declare per compute entry, whose
@@ -75,7 +72,7 @@ uniform float u_plant_weather_gain;   // 1 + 0.65 * rainStrength
 uniform vec2 u_plant_wind_time;       // frameTimeCounter * (3.2, 2.4)
 uniform float u_caustic_time;         // fract(frameTimeCounter * 0.25)
 uniform float u_caustic_source_time;  // u_caustic_time + 0.5/32
-uniform vec2 u_caustic_advection;     // CAUSTIC_ADVECTION_MPS * frameTimeCounter
+uniform vec2 u_caustic_advection;     // frameTimeCounter * (0.86140636021, 0.23905094417)
 uniform vec2 u_sun_slope;             // sun.xz / max(sun.y, 0.02)
 uniform float u_water_sun_height;     // smoothstep(0.02, 0.12, sun.y)
 uniform float u_eye_height_m;         // absolute eye height (m)
@@ -207,42 +204,5 @@ uniform float u_rain_ripple_gain; // CPU-fitted subframe slope gain, [1, 1.534]
 uniform vec3 u_held_light_color; // scene-linear Rec.2020, main plus offhand sum; zero when both hands are dark
 uniform float u_held_light_radius_m; // reach of the brighter hand in m; 1.0 when both hands are dark
 #endif
-
-// The End replaces the host-driven light direction with the fixed pack basis;
-// every other dimension reads the shader.properties uniforms.
-vec3 WorldLightDir() {
-#if defined(WORLD_END)
-    return END_LIGHT_DIR;
-#else
-    return u_world_light_dir;
-#endif
-}
-
-vec3 ViewLightDir() {
-#if defined(WORLD_END)
-    return mat3(gbufferModelView) * END_LIGHT_DIR;
-#else
-    return u_view_light_dir;
-#endif
-}
-
-// Toward-light direction in shadow-view space; the End shadow basis is rebuilt on the
-// fixed light, so its key is the basis +Z axis rather than the host-driven uniform.
-vec3 ShadowLightDir() {
-#if defined(WORLD_END)
-    return vec3(0.0, 0.0, 1.0);
-#else
-    return u_shadow_light_dir;
-#endif
-}
-
-// Apparent angular radius in radians of the shadow-casting disc.
-float LightDiscRadius() {
-#if defined(WORLD_END)
-    return SHADOW_SUN_ANGULAR_RADIUS;
-#else
-    return u_light_disc_radius;
-#endif
-}
 
 #endif // LIB_CONTRACT_UNIFORMS_GLSL

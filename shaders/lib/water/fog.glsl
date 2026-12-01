@@ -3,6 +3,7 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/atmosphere/phase.glsl"
 

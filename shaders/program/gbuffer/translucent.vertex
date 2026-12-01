@@ -5,7 +5,6 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/lighting/ambient_light.glsl"
-#include "/lib/shadow/forward_projection.glsl"
 
 #if defined(PROGRAM_GBUFFERS_WATER) && defined(HAS_MC_ENTITY)
 in vec4 mc_Entity;

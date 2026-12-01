@@ -3,16 +3,16 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
-#include "/lib/geometry/fragment_position.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/lighting/lightmap.glsl"
 #include "/lib/lighting/brdf.glsl"
 #include "/lib/lighting/held_item_light.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/legacy.glsl"
-#include "/lib/shadow/forward_sampling.glsl"
+#include "/lib/cloud/shadow.glsl"
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
 flat in vec3 v_normal;

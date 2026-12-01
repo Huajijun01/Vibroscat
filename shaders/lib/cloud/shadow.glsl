@@ -5,7 +5,7 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/cloud/density.glsl"
+#include "/lib/cloud/medium.glsl"
 
 #if defined(CLOUD_SHADOW_ACTIVE)
 
@@ -24,18 +24,8 @@ float CloudShadowTransmittance(vec3 world_pos) {
     float sample_altitude_km = mix(column_base_km, CLOUD_TOP_ALTITUDE, CLOUD_SHADOW_COLUMN_HEIGHT);
     float light_distance_km = (sample_altitude_km - altitude_km) / sun_elevation;
     vec2 sample_xz_km = world_pos.xz * 0.001 + u_world_sun_dir.xz * light_distance_km;
-    vec2 frame_camera_xz_km;
-    vec2 frame_distribution_uv_offset;
-    float frame_distribution_floor;
-    float frame_inv_coverage;
-    CloudDensityFrameForRay(frame_camera_xz_km, frame_distribution_uv_offset,
-        frame_distribution_floor, frame_inv_coverage);
-    // Explicit LOD 0: implicit derivatives are undefined behind the receiver-height early return.
-    float distribution = textureLod(utex_cloud_distribution_tex,
-        CloudDistributionUV(sample_xz_km, frame_distribution_uv_offset), 0.0).r;
-    float distribution_density = clamp((distribution - frame_distribution_floor) * frame_inv_coverage, 0.0, 1.0);
-    float height_fraction = clamp((altitude_km - CLOUD_BASE_ALTITUDE) / CLOUD_THICKNESS_KM, 0.0, 1.0);
-    float optical_depth = CloudVerticalOpticalDepth(distribution_density, height_fraction) / sun_elevation;
+    // Receiver altitude drives the height profile; the distribution XZ is the light-projected sample.
+    float optical_depth = CloudShadowColumnOpticalDepth(sample_xz_km, altitude_km) / sun_elevation;
     float shadow_weight = smoothstep(CLOUD_SHADOW_FADE_LOW, CLOUD_SHADOW_FADE_HIGH, sun_elevation);
     return mix(1.0, exp(-optical_depth), shadow_weight);
 }

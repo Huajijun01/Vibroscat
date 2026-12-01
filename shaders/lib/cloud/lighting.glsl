@@ -7,7 +7,7 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/illumination.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/cloud/density.glsl"
+#include "/lib/cloud/medium.glsl"
 #include "/lib/cloud/geometry.glsl"
 #include "/lib/atmosphere/phase.glsl"
 
@@ -58,9 +58,7 @@ float CloudDirectionalScattering(float phase_weight[CLOUD_MS_OCTAVES],
     return scattering + isotropic_orders / (1.0 + light_optical_depth);
 }
 
-float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float light_jitter,
-    vec2 distribution_uv_offset, float distribution_floor, float inv_coverage
-) {
+float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float light_jitter) {
     float light_distance = min(
         CloudDistanceToShellExit(atmosphere_position, light_dir),
         CLOUD_LIGHT_MAX_DISTANCE_KM
@@ -80,11 +78,7 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
         // light_distance, and the weights cover the trace except its leading jitter^2 * base sliver.
         vec3 sample_position = atmosphere_position + light_dir * sample_distance;
         float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
-        float sample_density = 0.0;
-        if (sample_altitude_km > CLOUD_BASE_ALTITUDE && sample_altitude_km < CLOUD_TOP_ALTITUDE) {
-            sample_density = SampleCloudDensityLowQuality(sample_position, distribution_uv_offset,
-                distribution_floor, inv_coverage, CloudHeightFraction(sample_altitude_km));
-        }
+        float sample_density = CloudLightDensityAt(sample_position.xz, sample_altitude_km);
         optical_depth += sample_density
             * CLOUD_ALPHA_EXTINCTION_SRGB_GRAY
             * min(step_length, light_distance - sample_distance);

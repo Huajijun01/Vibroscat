@@ -7,7 +7,6 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/illumination.glsl"
 #include "/lib/atmosphere/phase.glsl"
-#include "/lib/cloud/common/scattering.glsl"
 
 // Cirrus deck sampled once at the thin shell's crossing; returned radiance excludes the sky background.
 const float CIRRUS_HEIGHT_KM = 7.0;
@@ -59,8 +58,14 @@ vec3 EvaluateCirrusLighting(vec3 sample_pos_km, vec3 view_dir, float tau_vertica
     float sun_cos = clamp(dot(view_dir, u_world_sun_dir), -1.0, 1.0);
     float reference_optical_depth = tau_vertical
         * (CIRRUS_MS_REFERENCE_LENGTH_KM / CIRRUS_LAYER_THICKNESS_KM);
+    // Isotropized orders past the first: fms / (1 - fms); albedo < 1 bounds the series.
+    float ms_unscattered = exp2(-max(reference_optical_depth, 0.0));
+    float ms_fms = CIRRUS_MS_SAT_ALBEDO * (1.0 - ms_unscattered);
+    // (1 - a) + a * unscattered, not 1 - fms: subtracting rounded fms loses the high-tau term.
+    float ms_remaining = (1.0 - CIRRUS_MS_SAT_ALBEDO)
+        + CIRRUS_MS_SAT_ALBEDO * ms_unscattered;
     float isotropic_orders = CIRRUS_MS_ISOTROPIC * PHASE_ISOTROPIC
-        * CloudIsotropicSeries(reference_optical_depth, CIRRUS_MS_SAT_ALBEDO);
+        * (ms_fms / ms_remaining);
     vec3 source_radiance = vec3(0.0);
     if (!PlanetHorizonOccluded(sample_pos_km, sample_r_squared,
             u_world_sun_dir, ATM_PLANET_R2)) {
@@ -77,11 +82,8 @@ vec3 EvaluateCirrusLighting(vec3 sample_pos_km, vec3 view_dir, float tau_vertica
             * (PhaseHenyeyGreensteinTripleLobe(-sun_cos, CIRRUS_MIE_PHASE_G, CIRRUS_MIE_PHASE_WEIGHT)
                 + isotropic_orders);
     }
-    if (CLOUD_SKY_LIGHT_STRENGTH > 0.0) {
-        // Both consumers pass the clear sky before stars, discs or clouds.
-        source_radiance += sky_color
-            * (CLOUD_SKY_LIGHT_STRENGTH * CIRRUS_SKY_LIGHT_WEIGHT);
-    }
+    // Both consumers pass the clear sky before stars, discs or clouds.
+     source_radiance += sky_color * (CLOUD_SKY_LIGHT_STRENGTH * CIRRUS_SKY_LIGHT_WEIGHT);
     return source_radiance;
 }
 

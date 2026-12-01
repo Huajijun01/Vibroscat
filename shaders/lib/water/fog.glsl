@@ -9,9 +9,9 @@
 
 
 // Tuned lighting approximations, not measured optical properties.
-// The RGB pair is the local linear Rec.709 water medium.
-const vec3 FAST_WATERFOG_SCATTERING = vec3(0.2, 0.4, 0.4) * 0.04;
-const vec3 FAST_WATERFOG_EXTINCTION = vec3(0.4, 0.19, 0.15) * 0.6;
+// The authored RGB pair is local linear Rec.709; the definition converts it to scene Rec.2020.
+const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020 * (vec3(0.2, 0.4, 0.4) * 0.04);
+const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_REC2020 * (vec3(0.4, 0.19, 0.15) * 0.6);
 // Tuned lighting approximations, not measured optical properties.
 const float FAST_WATERFOG_PHASE_G = 0.15;
 
@@ -33,19 +33,18 @@ float WaterLightPathPerMetre() {
 vec3 FastWaterFogRadiance(vec3 light_color, vec3 ambient_color, float light_view_cosine, float skylight) {
     float phase = PhaseCornetteShanks(light_view_cosine, FAST_WATERFOG_PHASE_G);
     vec3 water_tau = FAST_WATERFOG_EXTINCTION * max((1.0 - skylight) * 15.0, 1.0);
-    vec3 illumination = (LINEAR_REC2020_TO_REC709 * ambient_color) * exp(-water_tau) * (PHASE_ISOTROPIC * skylight)
-        + (LINEAR_REC2020_TO_REC709 * light_color) * exp(-water_tau * WaterLightPathPerMetre()) * (phase * skylight * skylight);
-    return LINEAR_REC709_TO_REC2020 * (FAST_WATERFOG_SCATTERING / FAST_WATERFOG_EXTINCTION
-        * illumination * u_water_wetness_gain);
+    vec3 illumination = ambient_color * exp(-water_tau) * (PHASE_ISOTROPIC * skylight)
+        + light_color * exp(-water_tau * WaterLightPathPerMetre()) * (phase * skylight * skylight);
+    return FAST_WATERFOG_SCATTERING / FAST_WATERFOG_EXTINCTION
+        * illumination * u_water_wetness_gain;
 }
 
 void FastWaterFogRender(inout vec3 color, float segment_length_m, vec3 fog_radiance) {
     vec3 transmittance = exp(-FAST_WATERFOG_EXTINCTION * max(segment_length_m, 0.0));
-    color = LINEAR_REC709_TO_REC2020 * ((LINEAR_REC2020_TO_REC709 * color) * transmittance
-        + (LINEAR_REC2020_TO_REC709 * fog_radiance) * (1.0 - transmittance));
+    color = color * transmittance + fog_radiance * (1.0 - transmittance);
 }
 
-// Caustics and fog use the same medium; the result is a local linear Rec.709 transmission vector.
+// Caustics and fog use the same medium; the result is a scene Rec.2020 transmission vector.
 vec3 WaterAbsorptionTransmittance(float dist) {
     return exp(-FAST_WATERFOG_EXTINCTION * dist);
 }

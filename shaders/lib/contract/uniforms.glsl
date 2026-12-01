@@ -56,7 +56,7 @@ uniform vec2 u_cloud_absolute_km_offset; // cameraPosition.xz * 0.001
 uniform vec2 u_r2_offset;             // R2 sub-pixel offset for frameCounter
 uniform float u_water_skylight;       // clamp(eyeBrightness.y / 240, 0, 1)
 uniform float u_water_light_path;     // 1 / max(refracted.y, 1e-3)
-uniform vec3 u_water_ambient_transmittance; // local linear Rec.709 ambient attenuation
+uniform vec3 u_water_ambient_transmittance; // scene-linear Rec.2020 ambient attenuation
 uniform float u_water_wetness_gain;   // 1 - wetness * 0.6
 uniform float u_eye_sky_access;       // SkyLightFromLm(eyeBrightness.y / 240)
 uniform vec3 u_view_light_dir;        // gbufferModelView * u_world_light_dir; read via ViewLightDir()

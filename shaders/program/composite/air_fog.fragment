@@ -95,12 +95,12 @@ void main() {
     out_fog_transmittance = 1.0;
     if (isEyeInWater == 1) {
         // Grayscale-medium approximation of the RGB water transport:
-        // exp(-Rec709Luminance(extinction) * d) is slightly darker than
-        // Rec709Luminance(exp(-extinction * d)), so it softens a little more.
+        // exp(-Luminance(extinction) * d) is slightly darker than
+        // Luminance(exp(-extinction * d)), so it softens a little more.
         float water_distance_m = scene_depth < 1.0
             ? status_distance_m
             : far * 11.4514;
-        out_fog_transmittance = exp(-Rec709Luminance(FAST_WATERFOG_EXTINCTION) * water_distance_m);
+        out_fog_transmittance = exp(-Luminance(FAST_WATERFOG_EXTINCTION) * water_distance_m);
         if (scene_depth >= 1.0) {
             // Underwater sky: the translucent overlay is composited over the fogged
             // background without water attenuation, so its coverage restores the scalar.

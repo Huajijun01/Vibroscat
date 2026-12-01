@@ -45,7 +45,7 @@ vec3 AirShadowRatio(vec3 start_world, vec3 end_world, AirFogDensityProfile profi
 const float CAUSTIC_PLANE_Y = 64.0;
 const mat2 GODRAY_CAUSTIC_ABSOLUTE_TO_UV = mat2(0.125, 0.0, 0.0, 0.125);
 
-// R8 stores linear irradiance / 2 so trilinear filtering preserves light.
+const float GODRAY_CAUSTIC_ATLAS_UV_SCALE = 32.0 / 204.0;
 const float GODRAY_CAUSTIC_IRRADIANCE_SCALE = 2.0;
 
 // Additive authored radiance, separate from the analytic water medium; no second
@@ -77,8 +77,11 @@ vec3 WaterRadiance(vec3 start_world, vec3 direction_world, float distance_m, flo
         float u = mix(a, b, ray_jitter);
         vec3 next_transmittance = exp(-FAST_WATERFOG_EXTINCTION * (length_m * b));
         vec3 weight = transmittance - next_transmittance;
-        float irradiance = textureLod(utex_godray_caustics,
-            vec3(source_uv + source_delta * u, u_caustic_source_time), 0.0).r * GODRAY_CAUSTIC_IRRADIANCE_SCALE;
+        vec2 atlas_uv = u_godray_caustic_atlas.xy
+            + fract(source_uv + source_delta * u) * GODRAY_CAUSTIC_ATLAS_UV_SCALE;
+        vec2 irradiance_pair = textureLod(utex_godray_caustics, atlas_uv, 0.0).rg;
+        float irradiance = mix(irradiance_pair.r, irradiance_pair.g, u_godray_caustic_atlas.z)
+            * GODRAY_CAUSTIC_IRRADIANCE_SCALE;
         float source = max(irradiance - 0.9, 0.0) * 4.0;
         float visibility = ShadowVisibility(shadow_start, shadow_end, u);
         integral += weight * (source * visibility);

@@ -9,9 +9,11 @@
 
 
 // Tuned lighting approximations, not measured optical properties.
-// The authored RGB pair is local linear Rec.709; the definition converts it to scene Rec.2020.
-const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020 * (vec3(0.3, 0.4, 0.4) * 0.04);
-const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_REC2020 * (vec3(0.35, 0.2, 0.15) * 0.6);
+// The player-authored coefficients are local linear Rec.709; the definition converts them to scene Rec.2020.
+const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020
+    * (vec3(WATER_FOG_SCATTERING_COLOR_R, WATER_FOG_SCATTERING_COLOR_G, WATER_FOG_SCATTERING_COLOR_B) * WATER_FOG_SCATTERING_BRIGHTNESS);
+const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_REC2020
+    * (vec3(WATER_FOG_EXTINCTION_COLOR_R, WATER_FOG_EXTINCTION_COLOR_G, WATER_FOG_EXTINCTION_COLOR_B) * WATER_FOG_EXTINCTION_BRIGHTNESS);
 // Tuned lighting approximations, not measured optical properties.
 const float FAST_WATERFOG_PHASE_G = 0.15;
 

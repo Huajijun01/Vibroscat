@@ -229,7 +229,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 // Scales the SH sky ambient; direct sun, AMBIENT_FLOOR and environment reflections are outside it.
 #define SKY_AMBIENT_STRENGTH 1.0 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5 1.55 1.6 1.65 1.7 1.75 1.8 1.85 1.9 1.95 2.0] sky SH ambient light intensity multiplier
 
-// Ambient floor so caves never render fully black (lib/lighting/ambient_light.glsl).
+// Ambient floor so caves never render fully black (lib/lighting/lights/ambient_light.glsl).
 #define AMBIENT_FLOOR 0.005 // [0.0 0.005 0.03 0.06 0.1 0.15 0.2] minimum ambient light floor
 #define NIGHT_VISION_BRIGHTNESS 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0 3.0 4.0]
 

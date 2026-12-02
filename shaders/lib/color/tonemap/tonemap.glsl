@@ -1,5 +1,5 @@
-#ifndef LIB_COLOR_TONEMAP_GLSL
-#define LIB_COLOR_TONEMAP_GLSL
+#ifndef LIB_COLOR_TONEMAP_TONEMAP_GLSL
+#define LIB_COLOR_TONEMAP_TONEMAP_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/color/spaces.glsl"
@@ -53,4 +53,4 @@ vec3 HDRDecompress(vec3 y) {
     return FastInvTonemap(y * y);
 }
 
-#endif // LIB_COLOR_TONEMAP_GLSL
+#endif // LIB_COLOR_TONEMAP_TONEMAP_GLSL

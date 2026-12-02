@@ -12,7 +12,7 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/filters.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/color/tonemap.glsl"
+#include "/lib/color/tonemap/tonemap.glsl"
 #include "/lib/color/color_jitter.glsl"
 
 const float COLOR_JITTER_SEED = 47.0;

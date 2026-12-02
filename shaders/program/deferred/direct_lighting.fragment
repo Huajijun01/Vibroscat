@@ -117,7 +117,7 @@ bool ShadowFindBlocker(vec3 sp, vec3 clip_pos, vec2 projection_scale, vec2 depth
 
     blocker_gap = delta_sum * inv_steps;
     blocker_coverage = weight_sum * inv_steps;
-    return weight_sum >= 0.5;
+    return weight_sum > 0.5;
 }
 
 float ShadowFilterPCSS(vec3 sp, vec3 clip_pos, vec2 depth_gradient, float dither) {
@@ -139,14 +139,17 @@ float ShadowFilterPCSS(vec3 sp, vec3 clip_pos, vec2 depth_gradient, float dither
     // distortion must not change its size.
     float penumbra_radius_m = world_depth_gap * SHADOW_SUN_ANGULAR_RADIUS;
     // World-space cap keeps one maximum across positions/resolutions.
-    float max_penumbra_radius_m = SHADOW_BLOCKER_SEARCH_RADIUS
-        * (1.0 + SHADOW_PENUMBRA_CAP_BOOST);
+    float max_penumbra_radius_m = SHADOW_BLOCKER_SEARCH_RADIUS * (1.0 + SHADOW_PENUMBRA_CAP_BOOST);
     penumbra_radius_m = clamp(penumbra_radius_m, 0.0, max_penumbra_radius_m);
-    vec2 filter_offset_scale = penumbra_radius_m * projection_scale;
+    // The texel floor keeps near-contact penumbrae from collapsing the disk;
+    // the local footprint converts it into the disk's clip units.
+    vec2 texel_scale = ShadowFilterTexelScale(clip_pos);
+    vec2 filter_offset_scale = max(penumbra_radius_m * projection_scale,
+        SHADOW_PENUMBRA_MIN_RADIUS_TEXELS * texel_scale);
 
     // Sample budget from the local texel footprint; the physical disk is
     // unchanged and hardware bilinear PCF filters subtexel.
-    vec2 filter_radius_texels = filter_offset_scale / ShadowFilterTexelScale(clip_pos);
+    vec2 filter_radius_texels = filter_offset_scale / texel_scale;
     float penumbra_texels = max(filter_radius_texels.x, filter_radius_texels.y);
     // Ordered bounds: the sliders may be set either way round and clamp() is
     // undefined for minVal > maxVal.
@@ -156,17 +159,17 @@ float ShadowFilterPCSS(vec3 sp, vec3 clip_pos, vec2 depth_gradient, float dither
 
     // HW PCF may compare a texel center almost one texel away; the disk itself
     // is handled by the signed plane correction below, so no radius-sized bias.
-    float receiver_depth = sp.z
-        - ShadowReceiverBias(abs(clip_pos.xy) + filter_offset_scale, depth_gradient, 1.0);
+    float receiver_depth = sp.z - ShadowReceiverBias(abs(clip_pos.xy) + filter_offset_scale, depth_gradient, 1.0);
     float shadow = 0.0;
     float inv_pcf = 1.0 / float(step_count);
     float radius_sq = 0.5 * inv_pcf;
     for (int i = 0; i < step_count; ++i) {
         vec2 offset = filter_offset_scale * ShadowDiskOffset(dir, radius_sq, inv_pcf);
-        vec2 uv = clamp(DistortShadowClip(clip_pos.xy + offset), vec2(0.0), vec2(1.0));
+        vec2 uv = DistortShadowClip(clip_pos.xy + offset);
         shadow += textureLod(shadowtex1, vec3(uv, receiver_depth + dot(depth_gradient, offset)), 0.0);
     }
-    return shadow * inv_pcf;
+    float result = shadow * inv_pcf;
+    return result * result * (3.0 - 2.0 * result);
 }
 
 #else

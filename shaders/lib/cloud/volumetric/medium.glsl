@@ -40,12 +40,12 @@ float CloudDistributionDensity(vec2 local_xz_km) {
     return saturate((distribution_fetch - distribution_floor) * inv_coverage);
 }
 
-// Fitted upward column integral of the mean-erosion field at erosion strength 0.7.
+// Fitted upward column integral of the height-weighted mean-erosion field at erosion strength 0.8.
 float CloudColumnOpticalDepthCore(float distribution_density, float height_fraction) {
-    float base_correction = max(0.3625 - height_fraction, 0.0);
-    float column_root = max(0.0637 + 0.8728 * distribution_density
-        - 1.19 * height_fraction
-        - (1.19 / (2.0 * 0.3625)) * base_correction * base_correction, 0.0);
+    float base_correction = max(0.6614 - height_fraction, 0.0);
+    float column_root = max(0.1713 + 0.6009 * distribution_density
+        - 1.0344 * height_fraction
+        - (1.0344 / (2.0 * 0.6614)) * base_correction * base_correction, 0.0);
     return CLOUD_ALPHA_EXTINCTION_SRGB_GRAY * CLOUD_THICKNESS_KM * column_root * column_root;
 }
 
@@ -71,7 +71,7 @@ float CloudDensityFineErosion(vec2 local_xz_km, float altitude_km, float height_
         float detailed_noise = textureLod(utex_cloud_voronoise_tex,
             vec3(density_absolute_km, altitude_km) * CLOUD_FINE_EROSION_SCALE, 0.0).r;
         return CloudRemapErosion(base_density,
-            detailed_noise * CLOUD_FINE_EROSION_STRENGTH * fine_exposure);
+            detailed_noise * CLOUD_FINE_EROSION_STRENGTH * fine_exposure) * height_fraction;
     }
     return 0.0;
 }
@@ -83,7 +83,7 @@ float CloudDensityMeanErosion(vec2 local_xz_km, float height_fraction) {
     if (!(base_density < 0.001)) {
         float fine_exposure = smoothstep(0.0, 0.5, height_fraction) * 0.6 + 0.4;
         return CloudRemapErosion(base_density,
-            CLOUD_VORONOISE_MEAN * CLOUD_FINE_EROSION_STRENGTH * fine_exposure);
+            CLOUD_VORONOISE_MEAN * CLOUD_FINE_EROSION_STRENGTH * fine_exposure) * height_fraction;
     }
     return 0.0;
 }

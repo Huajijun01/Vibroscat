@@ -430,7 +430,7 @@ value.OPAQUE_SSR_FILTER.1 = Temporal
 
 #Materials: reflection appearance
 option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD = Reflection Roughness Limit
-option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = How matte a surface can be and still reflect: higher = more surfaces reflect (more cost); lower = only near-mirrors. Requires PBR Material Reflections.
+option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = Roughness at which the dielectric sheen fades and SSR hands over to the SH environment: higher = more surfaces reflect (more cost); lower = only near-mirrors. Metals keep their environment reflection at every roughness. Requires PBR Material Reflections.
 option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION = Reflection-to-Sky Blend Width
 option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION.comment = Blend width between screen-space and environment reflections, avoiding a hard switch. Requires PBR Material Reflections.
 option.OPAQUE_SSR_DEMODULATION = SSR Keep Material Detail

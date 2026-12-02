@@ -320,7 +320,9 @@ void main() {
     color += diffuse_reflectance * HeldItemLight(normal_world, view_pos);
 #endif
 
-    // Roughness gate zeroes at the configured cutoff; sqrt keeps mid-range values near 1.
+    // Dielectric sheen gate: fades out at the configured cutoff, sqrt keeps
+    // mid-range values near 1. Metals keep the environment response at every
+    // roughness because they have no diffuse lobe.
     float reflection_smoothness = 1.0 - perceptual_roughness;
     float reflection_threshold = clamp(
         OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD, 1e-3, 1.0);
@@ -328,11 +330,14 @@ void main() {
         / reflection_threshold;
     float reflection_gate = reflection_smoothness
         - perceptual_roughness * threshold_ratio;
-    float reflection_strength = (1.0 - Pow5(perceptual_roughness))
+    float dielectric_reflection_strength = (1.0 - Pow5(perceptual_roughness))
         * sqrt(saturate(reflection_gate));
+    float metalness = saturate(1.0 - material_diffuse_weight);
+    float surface_reflection_strength = mix(
+        dielectric_reflection_strength, 1.0, metalness);
 
     vec3 indirect_specular = vec3(0.0);
-    if (reflection_strength > 0.0) {
+    if (surface_reflection_strength > 0.0) {
         vec3 world_pos = ViewToWorldSpace(view_pos);
         vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
         float ndotv = saturate(dot(normal_world, view_to_eye));
@@ -400,7 +405,7 @@ void main() {
             indirect_specular = mix(environment_specular, ssr_specular, ssr_weight);
         }
 #endif
-        indirect_specular *= reflection_strength;
+        indirect_specular *= surface_reflection_strength;
     }
     color += indirect_specular;
 

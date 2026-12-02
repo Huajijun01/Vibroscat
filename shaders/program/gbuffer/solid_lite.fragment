@@ -69,7 +69,9 @@ void main() {
 #endif
 
 #if defined(HELD_ITEM_LIGHT)
-    lit += diffuse_reflectance * HeldItemLightParticles(view_pos);
+    if (u_held_light_active) {
+        lit += diffuse_reflectance * HeldItemLightParticles(view_pos);
+    }
 #endif
 
     out_layer_color = vec4(lit * albedo.a, albedo.a);

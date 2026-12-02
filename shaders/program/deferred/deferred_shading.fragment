@@ -309,7 +309,9 @@ void main() {
 #endif
     color += diffuse_reflectance * VANILLA_LIGHT_COLOR * block_light * ao_effective;
 #if defined(HELD_ITEM_LIGHT)
-    color += diffuse_reflectance * HeldItemLight(normal_world, view_pos);
+    if (u_held_light_active) {
+        color += diffuse_reflectance * HeldItemLight(normal_world, view_pos);
+    }
 #endif
 
 #if defined(MATERIAL_REFLECTION_ACTIVE)

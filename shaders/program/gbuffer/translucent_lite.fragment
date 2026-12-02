@@ -97,11 +97,13 @@ void main() {
 #endif
 
 #if defined(HELD_ITEM_LIGHT)
+    if (u_held_light_active) {
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-    lit += diffuse_reflectance * HeldItemLightParticles(view_pos);
+        lit += diffuse_reflectance * HeldItemLightParticles(view_pos);
 #else
-    lit += diffuse_reflectance * HeldItemLight(mat3(gbufferModelViewInverse) * surface_normal_view, view_pos);
+        lit += diffuse_reflectance * HeldItemLight(mat3(gbufferModelViewInverse) * surface_normal_view, view_pos);
 #endif
+    }
 #endif
 
     out_layer_color = vec4(lit * albedo.a, albedo.a);

@@ -170,6 +170,7 @@ uniform vec4 u_nether_biome_weights;
 #if defined(HELD_ITEM_LIGHT)
 uniform vec3 u_held_light_color; // scene-linear Rec.2020, main plus offhand sum; zero when both hands are dark
 uniform float u_held_light_radius_m; // reach of the brighter hand in m; 1.0 when both hands are dark
+uniform bool u_held_light_active; // true when either hand emits held-item light; false skips the term
 #endif
 
 // -- Frame-constant derives (shaders.properties) --

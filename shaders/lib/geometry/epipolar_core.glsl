@@ -35,18 +35,6 @@ ivec2 ScreenTexel(vec2 uv01) {
     return ivec2(clamp(uv01 * u_render_res, vec2(0.5), u_render_res - vec2(0.5)));
 }
 
-// Undistorted shadow-clip endpoints; distortion is applied inside, per step.
-float ShadowVisibility(vec3 shadow_clip_start, vec3 shadow_clip_end, float u) {
-    float result = 1.0;
-    vec3 clip = mix(shadow_clip_start, shadow_clip_end, u);
-    vec2 uv = clip.xy / GetDistortFactor(clip.xy) * 0.5 + 0.5;
-    float shadow_depth = ProtectShadowDepth(clip.z * 0.5 + 0.5);
-    if (!(any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))) || shadow_depth <= 0.0 || shadow_depth >= 1.0)) {
-        result = textureLod(shadowtex1, vec3(uv, shadow_depth), 0.0);
-    }
-    return result;
-}
-
 // Pole = the light's projective screen position: behind the camera it mirrors (lines
 // stay valid); at clip.w ~ 0 it is at infinity (lines become parallel).
 vec2 LightNDC(out bool pole_in_screen) {
@@ -92,12 +80,6 @@ vec2 BoundaryHit(vec2 origin, vec2 dir) {
     float t_far = min(tmax.x, tmax.y);
     float t_other = t_far > 1e-4 ? t_far : max(tmin.x, tmin.y);
     return origin + dir * t_other;
-}
-
-// Camera-relative world point; do NOT add cameraPosition (shadowModelView maps this space).
-vec3 WorldPosFromScreenUV(vec2 uv01, float depth01) {
-    vec3 view_pos = NDCToView(vec3(uv01 * 2.0 - 1.0, depth01 * 2.0 - 1.0));
-    return ViewToWorldSpace(view_pos);
 }
 
 // Gather order: lower/upper on slice0 then slice1; linear filtering, clamp-to-edge.

@@ -2,9 +2,9 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/cloud/volumetric/grid.glsl"
-#include "/lib/cloud/volumetric/geometry.glsl"
-#include "/lib/cloud/volumetric/march.glsl"
+#include "/lib/cloud/volumetric/temporal/grid.glsl"
+#include "/lib/cloud/volumetric/march/geometry.glsl"
+#include "/lib/cloud/volumetric/march/march.glsl"
 
 layout(local_size_x = 8, local_size_y = 8) in;
 // Iris ceil-divides the dispatch into 8x8 groups; the checkerboard grid keeps

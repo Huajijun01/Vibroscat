@@ -1,5 +1,5 @@
-#ifndef LIB_CLOUD_VOLUMETRIC_GEOMETRY_GLSL
-#define LIB_CLOUD_VOLUMETRIC_GEOMETRY_GLSL
+#ifndef LIB_CLOUD_VOLUMETRIC_MARCH_GEOMETRY_GLSL
+#define LIB_CLOUD_VOLUMETRIC_MARCH_GEOMETRY_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -98,4 +98,4 @@ int CloudStepCountForChord(float chord_km) {
     return low + int(ramp * float(high - low) + 0.5);
 }
 
-#endif // LIB_CLOUD_VOLUMETRIC_GEOMETRY_GLSL
+#endif // LIB_CLOUD_VOLUMETRIC_MARCH_GEOMETRY_GLSL

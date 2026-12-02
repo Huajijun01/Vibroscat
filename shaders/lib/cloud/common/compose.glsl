@@ -5,7 +5,7 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/cloud/common/air_fade.glsl"
 #include "/lib/cloud/cirrus/cirrus.glsl"
-#include "/lib/cloud/volumetric/lighting.glsl"
+#include "/lib/cloud/volumetric/march/lighting.glsl"
 
 // The screen pass and the skybox bake share this entry. background_sky is the
 // clear sky before any layer; transmittance is the product of layer values.

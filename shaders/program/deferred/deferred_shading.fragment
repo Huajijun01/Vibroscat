@@ -28,8 +28,8 @@
 #include "/lib/cloud/common/compose.glsl"
 #endif
 #if defined(VOLUMETRIC_CLOUDS)
-#include "/lib/cloud/volumetric/geometry.glsl"
-#include "/lib/cloud/volumetric/reconstruct.glsl"
+#include "/lib/cloud/volumetric/march/geometry.glsl"
+#include "/lib/cloud/volumetric/temporal/reconstruct.glsl"
 #endif
 #endif
 #include "/lib/color/spaces.glsl"

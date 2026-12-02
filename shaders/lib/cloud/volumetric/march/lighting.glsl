@@ -1,5 +1,5 @@
-#ifndef LIB_CLOUD_VOLUMETRIC_LIGHTING_GLSL
-#define LIB_CLOUD_VOLUMETRIC_LIGHTING_GLSL
+#ifndef LIB_CLOUD_VOLUMETRIC_MARCH_LIGHTING_GLSL
+#define LIB_CLOUD_VOLUMETRIC_MARCH_LIGHTING_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -7,8 +7,8 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/illumination.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/cloud/volumetric/medium.glsl"
-#include "/lib/cloud/volumetric/geometry.glsl"
+#include "/lib/cloud/volumetric/march/medium.glsl"
+#include "/lib/cloud/volumetric/march/geometry.glsl"
 #include "/lib/atmosphere/phase.glsl"
 
 // Extinction (km^-1) times this length (m) gives the dimensionless reference optical depth.
@@ -126,4 +126,4 @@ vec3 RelightClouds(vec2 scattering, vec3 entry_position) {
         + ambient_sky_color * CLOUD_AMBIENT_STRENGTH * scattering.y;
 }
 
-#endif // LIB_CLOUD_VOLUMETRIC_LIGHTING_GLSL
+#endif // LIB_CLOUD_VOLUMETRIC_MARCH_LIGHTING_GLSL

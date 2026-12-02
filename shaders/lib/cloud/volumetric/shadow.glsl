@@ -5,8 +5,8 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/cloud/volumetric/geometry.glsl"
-#include "/lib/cloud/volumetric/medium.glsl"
+#include "/lib/cloud/volumetric/march/geometry.glsl"
+#include "/lib/cloud/volumetric/march/medium.glsl"
 
 #if defined(CLOUD_SHADOW_ACTIVE)
 

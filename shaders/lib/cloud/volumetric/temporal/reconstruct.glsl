@@ -1,12 +1,12 @@
-#ifndef LIB_CLOUD_VOLUMETRIC_RECONSTRUCT_GLSL
-#define LIB_CLOUD_VOLUMETRIC_RECONSTRUCT_GLSL
+#ifndef LIB_CLOUD_VOLUMETRIC_TEMPORAL_RECONSTRUCT_GLSL
+#define LIB_CLOUD_VOLUMETRIC_TEMPORAL_RECONSTRUCT_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/filters.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
-#include "/lib/cloud/volumetric/grid.glsl"
+#include "/lib/cloud/volumetric/temporal/grid.glsl"
 
 layout(r8) writeonly uniform image2D uimg_clouds_age;
 
@@ -213,4 +213,4 @@ vec4 CloudReconstruct(ivec2 texel, vec3 view_dir_world, float entry_km) {
     return accumulated;
 }
 
-#endif // LIB_CLOUD_VOLUMETRIC_RECONSTRUCT_GLSL
+#endif // LIB_CLOUD_VOLUMETRIC_TEMPORAL_RECONSTRUCT_GLSL

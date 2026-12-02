@@ -1,5 +1,5 @@
-#ifndef LIB_CLOUD_VOLUMETRIC_MEDIUM_GLSL
-#define LIB_CLOUD_VOLUMETRIC_MEDIUM_GLSL
+#ifndef LIB_CLOUD_VOLUMETRIC_MARCH_MEDIUM_GLSL
+#define LIB_CLOUD_VOLUMETRIC_MARCH_MEDIUM_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -93,4 +93,4 @@ float CloudShadowColumnOpticalDepth(vec2 distribution_xz_km, float height_fracti
     return CloudColumnOpticalDepthCore(distribution_density, height_fraction);
 }
 
-#endif // LIB_CLOUD_VOLUMETRIC_MEDIUM_GLSL
+#endif // LIB_CLOUD_VOLUMETRIC_MARCH_MEDIUM_GLSL

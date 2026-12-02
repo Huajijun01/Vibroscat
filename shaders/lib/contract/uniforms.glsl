@@ -4,19 +4,25 @@
 #include "/lib/contract/settings.glsl"
 
 // Consolidated uniform contract: every uniform shared libraries use is declared
-// here exactly once. Image uniforms (uimg_*) declare per compute entry, whose
-// format layout qualifier differs per pass.
+// here exactly once, grouped by owner. Iris built-ins are injected by the host;
+// custom uniforms, textures, and images are declared in shaders.properties.
+// Compute-entry image uniforms (uimg_*) stay in their own files because each
+// pass's format layout qualifier differs.
 
-// -- Iris built-in matrices (injected by Iris; no properties line) --
+// ==========================================================================
+// Iris built-in uniforms (injected by Iris; no properties line)
+// ==========================================================================
+
+// -- Matrices --
 uniform mat4 gbufferModelView;
 uniform mat4 gbufferModelViewInverse;
 uniform mat4 gbufferProjection;
 uniform mat4 gbufferProjectionInverse;
 
-// -- Alpha test (Iris built-in; effective reference of the current draw) --
+// -- Alpha test (effective reference of the current draw) --
 uniform float alphaTestRef;
 
-// -- Camera / resolution (Iris built-ins + u_* from properties) --
+// -- Camera / view --
 uniform vec3 cameraPosition;
 uniform ivec3 cameraPositionInt; // absolute integer camera position (rain texture anchoring)
 uniform vec3 cameraPositionFract; // absolute fractional camera position
@@ -24,12 +30,147 @@ uniform float near;
 uniform float far;
 uniform float viewWidth;
 uniform float viewHeight;
+uniform ivec2 eyeBrightnessSmooth; // water sky access (block/sky brightness, /240)
+
+// -- Time (Iris system built-ins) --
+uniform float frameTimeCounter;
+uniform float frameTime;
+uniform int frameCounter;
+
+// -- Previous-frame transforms (world space; supplied by Iris every frame,
+//    shared by TAA, cloud temporal, GTAO) --
+uniform vec3 previousCameraPosition;
+uniform mat4 gbufferPreviousModelView;
+uniform mat4 gbufferPreviousProjection;
+
+// -- World / weather --
+uniform float rainStrength;
+uniform float wetness;
+
+// -- Status (Iris built-in) --
+uniform int isEyeInWater;
+uniform float nightVision;
+
+// -- Per-entity (Iris built-ins) --
+uniform int entityId;
+uniform int blockEntityId;
+uniform vec4 entityColor;
+
+// -- Depth buffers (Iris built-ins) --
+uniform sampler2D depthtex0;
+uniform sampler2D depthtex1;
+uniform sampler2D depthtex2;
+
+// -- Scene / GBuffer textures --
+uniform sampler2D gtexture;       // block/entity albedo atlas
+uniform ivec2 atlasSize;          // bound atlas dimensions in base-level texels
+uniform sampler2D normals;        // LabPBR normal atlas (1x1 fallback = none)
+uniform sampler2D specular;       // LabPBR specular atlas (1x1 fallback = none)
+uniform sampler2D colortex0;      // deferred1 direct RGB + emission, then scene color
+uniform sampler2D colortex1;      // GBuffer albedo sRGB / materialID
+uniform sampler2D colortex2;      // translucent perturbation/lightmap/flag main
+uniform sampler2D colortex3;      // direct demodulated temporal RGB mean
+uniform sampler2D colortex4;      // geometric normal/lightmap main; weather alt
+uniform sampler2D colortex5;      // TAA history; the deferred1 direct fragment writes the caustic BRDF to the opposite side
+#if defined(OPAQUE_SSR) && OPAQUE_SSR_FILTER > 0
+uniform usampler2D colortex6;     // packed 64-bit SSR metadata; integer texelFetch only
+#endif
+#if defined(GTAO)
+uniform sampler2D colortex7;      // half-res RG16 AO/age/depth history
+#endif
+uniform sampler2D colortex8;      // cloud history (flip pair)
+uniform sampler2D colortex9;      // half-res unblurred temporal GI irradiance
+uniform sampler2D colortex10;     // half-res GI receiver geometry and age
+uniform sampler2D colortex11;    // RGBA16 opaque normal/material packet; R = fog transmittance after composite2
+uniform sampler2D colortex12;     // cloud scratch, translucent and post workspace
+
+// -- Shadow bindings and transforms --
+uniform mat4 shadowModelView;
+uniform mat4 shadowModelViewInverse;
+uniform mat4 shadowProjection;
+uniform sampler2D shadowtex0;       // raw depth (texelFetch / B-spline)
+uniform sampler2DShadow shadowtex1; // hardware PCF comparison
+uniform sampler2D shadowcolor0;    // RSM: companded Rec.2020 RGB565 diffuse reflectance + oct8 shadow-view normal
+
+// ==========================================================================
+// Custom uniforms (declared in shaders.properties)
+// ==========================================================================
+
+// -- Custom textures (customTexture bindings) --
+uniform sampler2D utex_plant_wind;            // 64x64 RGBA16F: grass/canopy XZ drag response
+uniform sampler2D utex_starmap;               // star map (LogLuv32 RGBA8)
+uniform sampler2D utex_starmap_lowres;        // box-filtered Milky Way glow map (LogLuv32 RGBA8)
+uniform sampler2D utex_end_sky;
+uniform sampler2D utex_end_sky_lowres;
+uniform sampler2D utex_end_transmittance;      // End transmittance LUT (four-band 450/510/580/650 nm)
+uniform sampler2D utex_end_mslut;               // End environment-illuminated multiscatter LUT (32x32 RGBA16F, four-band 450/510/580/650 nm)
+uniform sampler2D utex_tslut;                 // atmosphere transmittance LUT (dip/no-dip pair per ATM_HORIZON_DIP, four-band 450/510/580/650 nm)
+uniform sampler2D utex_mslut;                 // atmosphere multiscatter LUT (dip/no-dip pair per ATM_HORIZON_DIP, four-band 450/510/580/650 nm)
+uniform sampler2D utex_mother_river;         // selected periodic 128x128 R8 wave height basis
+uniform sampler2D utex_mother_river_slope;   // selected periodic 128x128 RG8 mother UV slopes
+uniform sampler2D utex_cloud_distribution_tex; // cloud coverage atlas (R8, 1024x1024)
+uniform sampler3D utex_cloud_voronoise_tex;   // experimental voronoise volume (R8, 32^3, periodic)
+#if defined(CIRRUS)
+uniform sampler2D utex_cirrus_body;  // base-only R8, 1024x1024, bilinear/repeat
+uniform sampler2D utex_cirrus_noise; // base-only R8, 128x128, bilinear/repeat
+#endif
+uniform sampler3D utex_stbn_scalar;           // 128x128x64 STBN volume
+uniform sampler3D utex_caustics;              // baked water caustics volume
+uniform sampler2D utex_godray_caustics;       // RG8: adjacent frames of linear caustic irradiance / 2
+uniform sampler3D utex_rain_ripples;          // periodic linear XZ slopes (RG8, 256x256x64)
+
+// -- Custom images (image bindings; sampler side) --
+#if defined(EPIPOLAR_ACTIVE)
+uniform sampler2D usam_epipolar_endpoints; // slice endpoints, composite1 compute -> composite2
+uniform sampler2D usam_epipolar_term; // RGBA16F: air E or underwater additive radiance in RGB, viewZ in A
+#endif
+uniform sampler2D usam_skylut;        // sky view LUT (128x128 RGBA16F, linear Rec.2020 RGB)
+uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F, linear Rec.2020 RGB)
+#if defined(SSR_QUARTER_DEPTH_ACTIVE)
+uniform sampler2D usam_ssr_depth;     // quarter-size squared linear depth, clip endpoint = sky
+#endif
+#if defined(VOLUMETRIC_CLOUDS)
+uniform sampler2D usam_clouds_age;     // cloud pixel age (R8); 255 marks no-data texels
+#endif
+
+// -- Camera and screen --
+uniform vec2 u_screen_res;
 uniform vec2 u_view_pixel_size;    // 1 / (viewWidth, viewHeight)
 uniform vec2 u_bloom_max_uv;       // last texel center of the ceil-sized half-resolution tile
 uniform vec2 u_render_res;         // active pre-TAA scene rectangle, integer pixels
 uniform vec2 u_render_pixel_size;  // 1 / u_render_res (projection UVs)
 uniform vec2 u_render_scale;       // u_render_res / display allocation size
 uniform float u_cam_altitude;      // camera altitude in km (cloud shell / sky LUT)
+
+// -- Status fog --
+uniform vec3 u_status_fog_color; // scene-linear Rec.2020 mix target
+uniform vec3 u_status_fog_curve; // transmission bias, exponential weight, negative extinction (m^-1)
+
+// -- Light directions --
+uniform vec3 u_world_light_dir;   // active light direction, world space; read via WorldLightDir()
+// shaders.properties builds u_world_sun_dir normalized, so consumers may treat
+// it as unit without re-normalizing per pixel.
+uniform vec3 u_world_sun_dir;     // sun direction only (LUT / SH reference frame)
+
+// -- Temporal jitter --
+uniform vec2 u_taa_offset;        // NDC jitter applied by opaque GBuffer vertices
+uniform vec2 u_taa_offset_previous; // previous frame's NDC jitter for scene-grid history
+
+// -- Weather and biome weights --
+uniform float u_fast_wetness;
+uniform float u_rain_biome; // smoothed rain eligibility of the camera biome, [0, 1]
+uniform float u_snow_biome; // smoothed snow eligibility of the camera biome, [0, 1]
+uniform float u_rain_ripple_time_uv; // CPU-corrected volume Z, including half-texel alignment
+uniform float u_rain_ripple_gain; // CPU-fitted subframe slope gain, [1, 1.534]
+#if defined(WORLD_NETHER)
+uniform vec4 u_nether_biome_weights;
+#endif
+
+// -- Held item light --
+#if defined(HELD_ITEM_LIGHT)
+uniform vec3 u_held_light_color; // scene-linear Rec.2020, main plus offhand sum; zero when both hands are dark
+uniform float u_held_light_radius_m; // reach of the brighter hand in m; 1.0 when both hands are dark
+#endif
 
 // -- Frame-constant derives (shaders.properties) --
 uniform vec3 u_camera_delta;      // cameraPosition - previousCameraPosition
@@ -85,124 +226,5 @@ uniform float u_pixel_world_scale_prev;// abs(Pprev[1][1]) * resY
 uniform vec2 u_ao_half_res;           // max(floor(scene resolution / 2), 1)
 uniform float u_star_cos_theta;       // star-map rotation cosine term
 uniform float u_star_sin_theta;       // -sun.x
-uniform ivec2 eyeBrightnessSmooth; // water sky access (block/sky brightness, /240)
-
-// -- Time (Iris system built-ins) --
-uniform float frameTimeCounter;
-uniform float frameTime;
-uniform int frameCounter;
-
-// -- Previous-frame transforms (world space; supplied by Iris every frame,
-//    shared by TAA, cloud temporal, GTAO) --
-uniform vec3 previousCameraPosition;
-uniform mat4 gbufferPreviousModelView;
-uniform mat4 gbufferPreviousProjection;
-
-// -- Depth buffers (Iris built-ins) --
-uniform sampler2D depthtex0;
-uniform sampler2D depthtex1;
-uniform sampler2D depthtex2;
-
-// -- Scene / GBuffer textures --
-uniform sampler2D gtexture;       // block/entity albedo atlas
-uniform ivec2 atlasSize;          // bound atlas dimensions in base-level texels
-uniform sampler2D normals;        // LabPBR normal atlas (1x1 fallback = none)
-uniform sampler2D specular;       // LabPBR specular atlas (1x1 fallback = none)
-uniform sampler2D colortex0;      // deferred1 direct RGB + emission, then scene color
-uniform sampler2D colortex1;      // GBuffer albedo sRGB / materialID
-uniform sampler2D colortex2;      // translucent perturbation/lightmap/flag main
-uniform sampler2D colortex3;      // direct demodulated temporal RGB mean
-uniform sampler2D colortex4;      // geometric normal/lightmap main; weather alt
-uniform sampler2D colortex5;      // TAA history; the deferred1 direct fragment writes the caustic BRDF to the opposite side
-#if defined(OPAQUE_SSR) && OPAQUE_SSR_FILTER > 0
-uniform usampler2D colortex6;     // packed 64-bit SSR metadata; integer texelFetch only
-#endif
-#if defined(GTAO)
-uniform sampler2D colortex7;      // half-res RG16 AO/age/depth history
-#endif
-uniform sampler2D colortex8;      // cloud history (flip pair)
-uniform sampler2D colortex9;      // half-res unblurred temporal GI irradiance
-uniform sampler2D colortex10;     // half-res GI receiver geometry and age
-uniform sampler2D colortex11;    // RGBA16 opaque normal/material packet; R = fog transmittance after composite2
-uniform sampler2D colortex12;     // cloud scratch, translucent and post workspace
-
-// -- Shadow bindings and transforms --
-uniform mat4 shadowModelView;
-uniform mat4 shadowModelViewInverse;
-uniform mat4 shadowProjection;
-uniform sampler2D shadowtex0;       // raw depth (texelFetch / B-spline)
-uniform sampler2DShadow shadowtex1; // hardware PCF comparison
-uniform sampler2D shadowcolor0;    // RSM: companded Rec.2020 RGB565 diffuse reflectance + oct8 shadow-view normal
-
-// -- Custom textures (customTexture bindings, shaders.properties) --
-uniform sampler2D utex_plant_wind;            // 64x64 RGBA16F: grass/canopy XZ drag response
-uniform sampler2D utex_starmap;               // star map (LogLuv32 RGBA8)
-uniform sampler2D utex_starmap_lowres;        // box-filtered Milky Way glow map (LogLuv32 RGBA8)
-uniform sampler2D utex_end_sky;
-uniform sampler2D utex_end_sky_lowres;
-uniform sampler2D utex_end_transmittance;      // End transmittance LUT (four-band 450/510/580/650 nm)
-uniform sampler2D utex_end_mslut;               // End environment-illuminated multiscatter LUT (32x32 RGBA16F, four-band 450/510/580/650 nm)
-uniform sampler2D utex_tslut;                 // atmosphere transmittance LUT (dip/no-dip pair per ATM_HORIZON_DIP, four-band 450/510/580/650 nm)
-uniform sampler2D utex_mslut;                 // atmosphere multiscatter LUT (dip/no-dip pair per ATM_HORIZON_DIP, four-band 450/510/580/650 nm)
-uniform sampler2D utex_mother_river;         // selected periodic 128x128 R8 wave height basis
-uniform sampler2D utex_mother_river_slope;   // selected periodic 128x128 RG8 mother UV slopes
-uniform sampler2D utex_cloud_distribution_tex; // cloud coverage atlas (R8, 1024x1024)
-uniform sampler3D utex_cloud_voronoise_tex;   // experimental voronoise volume (R8, 32^3, periodic)
-#if defined(CIRRUS)
-uniform sampler2D utex_cirrus_body;  // base-only R8, 1024x1024, bilinear/repeat
-uniform sampler2D utex_cirrus_noise; // base-only R8, 128x128, bilinear/repeat
-#endif
-uniform sampler3D utex_stbn_scalar;           // 128x128x64 STBN volume
-uniform sampler3D utex_caustics;              // baked water caustics volume
-uniform sampler2D utex_godray_caustics;       // RG8: adjacent frames of linear caustic irradiance / 2
-uniform sampler3D utex_rain_ripples;          // periodic linear XZ slopes (RG8, 256x256x64)
-
-// -- Custom images (image bindings; sampler side only) --
-#if defined(EPIPOLAR_ACTIVE)
-uniform sampler2D usam_epipolar_endpoints; // slice endpoints, composite1 compute -> composite2
-uniform sampler2D usam_epipolar_term; // RGBA16F: air E or underwater additive radiance in RGB, viewZ in A
-#endif
-uniform sampler2D usam_skylut;        // sky view LUT (128x128 RGBA16F, linear Rec.2020 RGB)
-uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F, linear Rec.2020 RGB)
-#if defined(SSR_QUARTER_DEPTH_ACTIVE)
-uniform sampler2D usam_ssr_depth;     // quarter-size squared linear depth, clip endpoint = sky
-#endif
-#if defined(VOLUMETRIC_CLOUDS)
-uniform sampler2D usam_clouds_age;     // cloud pixel age (R8); 255 marks no-data texels
-#endif
-
-// -- Status (Iris built-in) --
-uniform int isEyeInWater;
-uniform float nightVision;
-#if defined(WORLD_NETHER)
-uniform vec4 u_nether_biome_weights;
-#endif
-
-// -- Per-entity (Iris built-ins) --
-uniform int entityId;
-uniform int blockEntityId;
-uniform vec4 entityColor;
-
-// -- Custom uniforms (declared in shaders.properties) --
-uniform vec3 u_status_fog_color; // scene-linear Rec.2020 mix target
-uniform vec3 u_status_fog_curve; // transmission bias, exponential weight, negative extinction (m^-1)
-uniform vec3 u_world_light_dir;   // active light direction, world space; read via WorldLightDir()
-// shaders.properties builds u_world_sun_dir normalized, so consumers may treat
-// it as unit without re-normalizing per pixel.
-uniform vec3 u_world_sun_dir;     // sun direction only (LUT / SH reference frame)
-uniform vec2 u_taa_offset;        // NDC jitter applied by opaque GBuffer vertices
-uniform vec2 u_taa_offset_previous; // previous frame's NDC jitter for scene-grid history
-uniform vec2 u_screen_res;
-uniform float rainStrength;
-uniform float wetness;
-uniform float u_fast_wetness;
-uniform float u_rain_biome; // smoothed rain eligibility of the camera biome, [0, 1]
-uniform float u_snow_biome; // smoothed snow eligibility of the camera biome, [0, 1]
-uniform float u_rain_ripple_time_uv; // CPU-corrected volume Z, including half-texel alignment
-uniform float u_rain_ripple_gain; // CPU-fitted subframe slope gain, [1, 1.534]
-#if defined(HELD_ITEM_LIGHT)
-uniform vec3 u_held_light_color; // scene-linear Rec.2020, main plus offhand sum; zero when both hands are dark
-uniform float u_held_light_radius_m; // reach of the brighter hand in m; 1.0 when both hands are dark
-#endif
 
 #endif // LIB_CONTRACT_UNIFORMS_GLSL

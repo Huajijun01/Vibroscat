@@ -20,8 +20,7 @@ void main() {
     float target_inverse_m = DofInverseDepth(texelFetch(depthtex2, ivec2(u_render_res * 0.5), 0).r);
     float previous_inverse_m = dof_focus_inverse_m[focus_slot ^ 1];
     if (frameCounter <= 1) previous_inverse_m = target_inverse_m;
-    float focus_inverse_m = mix(target_inverse_m, previous_inverse_m,
-        exp2(-frameTime / DOF_FOCUS_HALFLIFE_SECONDS));
+    float focus_inverse_m = mix(target_inverse_m, previous_inverse_m, exp2(-frameTime / DOF_FOCUS_HALFLIFE_SECONDS));
     float lens_scale = DOF_LENS_SCALE * DOF_STRENGTH * viewHeight / 1080.0;
     if (all(equal(texel, ivec2(0)))) {
         dof_focus_inverse_m[focus_slot] = focus_inverse_m;

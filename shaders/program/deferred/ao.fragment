@@ -15,8 +15,7 @@ bool AOReprojectToPrevious(vec3 world_pos, out vec2 previous_uv, out vec3 receiv
 #ifdef TAA
     previous_uv += u_taa_offset_previous * 0.5;
 #endif
-    return previous_clip.w > 0.0 && all(greaterThanEqual(previous_uv, vec2(0.0)))
-        && all(lessThanEqual(previous_uv, vec2(1.0)));
+    return previous_clip.w > 0.0 && all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThanEqual(previous_uv, vec2(1.0)));
 }
 
 // Reconstruct the history tap at its actual previous jittered pixel center.
@@ -29,10 +28,8 @@ vec3 AOHistoryViewPosition(vec2 history_uv, float encoded_depth) {
     return ViewFromNDCDepth(ndc_xy, AOHistoryViewDepth(encoded_depth), gbufferPreviousProjection);
 }
 
-float AOHistoryNormalWeight(vec3 sample_prev_view, vec3 receiver_prev_view, vec3 receiver_view,
-        vec3 normal_world) {
-    vec3 delta_world = transpose(mat3(gbufferPreviousModelView))
-        * (sample_prev_view - receiver_prev_view);
+float AOHistoryNormalWeight(vec3 sample_prev_view, vec3 receiver_prev_view, vec3 receiver_view, vec3 normal_world) {
+    vec3 delta_world = transpose(mat3(gbufferPreviousModelView)) * (sample_prev_view - receiver_prev_view);
     // No previous-normal buffer: project the previous tap's surface into this
     // frame before reading the current normal; jitter substitution is wrong in motion.
     vec3 sample_view = receiver_view + mat3(gbufferModelView) * delta_world;
@@ -42,21 +39,16 @@ float AOHistoryNormalWeight(vec3 sample_prev_view, vec3 receiver_prev_view, vec3
     normal_uv += u_taa_offset * 0.5;
 #endif
     if (any(lessThan(normal_uv, vec2(0.0))) || any(greaterThanEqual(normal_uv, vec2(1.0)))) return 0.0;
-    ivec2 history_texel = clamp(
-        ivec2(normal_uv * u_render_res),
-        ivec2(0),
-        ivec2(u_render_res) - 1);
+    ivec2 history_texel = clamp(ivec2(normal_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
     vec3 history_normal = DecodeOctahedralNormal(texelFetch(colortex4, history_texel, 0).xy);
-    float normal_weight = smoothstep(
-        AO_HISTORY_NORMAL_DOT_FLOOR, 1.0, dot(history_normal, normal_world));
+    float normal_weight = smoothstep(AO_HISTORY_NORMAL_DOT_FLOOR, 1.0, dot(history_normal, normal_world));
 
     return normal_weight;
 }
 
 vec3 SampleAOHistory(vec3 receiver_prev_view, vec3 receiver_view, vec3 normal_world, vec2 history_uv) {
     // Half texel h represents full pixel 2*h, whose center is 2*h+0.5.
-    vec2 half_position = clamp((history_uv * u_render_res - 0.5) * 0.5,
-        vec2(0.0), u_ao_half_res - 1.0);
+    vec2 half_position = clamp((history_uv * u_render_res - 0.5) * 0.5, vec2(0.0), u_ao_half_res - 1.0);
     ivec2 base_texel = ivec2(floor(half_position));
     vec2 fraction = fract(half_position);
     vec2 history_sum = vec2(0.0);
@@ -82,15 +74,13 @@ vec3 SampleAOHistory(vec3 receiver_prev_view, vec3 receiver_view, vec3 normal_wo
         weight_sum += weight;
     }
     if (weight_sum <= 1.0e-5) return vec3(1.0, 0.0, 0.0);
-    float normal_weight = AOHistoryNormalWeight(position_sum / weight_sum,
-        receiver_prev_view, receiver_view, normal_world);
+    float normal_weight = AOHistoryNormalWeight(position_sum / weight_sum, receiver_prev_view, receiver_view, normal_world);
     return vec3(history_sum / weight_sum, weight_sum * normal_weight);
 }
 
 // Fresh weight is the capped running average 1/(age+1), settling at
 // 1/AO_HISTORY_FRAMES (same law as CloudAccumulate); rejection lifts it toward 1.
-float AOAccumulate(float fresh_ao, float hist_ao, float hist_age,
-                     float rejection, out float next_age) {
+float AOAccumulate(float fresh_ao, float hist_ao, float hist_age, float rejection, out float next_age) {
     float pixel_age = min(hist_age, AO_HISTORY_FRAMES) * rejection;
     float base_alpha = 1.0 / min(pixel_age + 1.0, float(AO_HISTORY_FRAMES));
     float alpha = 1.0 - (1.0 - base_alpha) * rejection;

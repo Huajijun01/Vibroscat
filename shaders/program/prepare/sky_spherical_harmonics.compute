@@ -19,15 +19,13 @@
 #define SH_ROW_OFFSET 0
 #define SH_ROW_SAMPLE_STRIDE 1
 const float SKY_GROUND_REFLECTANCE = 0.0;
-const float SH_SAMPLE_WEIGHT = 4.0 * PI
-    / (float(SKY_RADIANCE_LUT_SIZE) * float(SKY_RADIANCE_LUT_SIZE));
+const float SH_SAMPLE_WEIGHT = 4.0 * PI / (float(SKY_RADIANCE_LUT_SIZE) * float(SKY_RADIANCE_LUT_SIZE));
 #else
 #define SH_SKY_ROWS (SKY_RADIANCE_LUT_SIZE / 2)
 #define SH_ROW_OFFSET SH_SKY_ROWS
 #define SH_ROW_SAMPLE_STRIDE 2
 const float SKY_GROUND_REFLECTANCE = 0.2;
-const float SH_SAMPLE_WEIGHT = 8.0 * PI
-    / (float(SKY_RADIANCE_LUT_SIZE) * float(SKY_RADIANCE_LUT_SIZE));
+const float SH_SAMPLE_WEIGHT = 8.0 * PI / (float(SKY_RADIANCE_LUT_SIZE) * float(SKY_RADIANCE_LUT_SIZE));
 #endif
 #define SH_ROWS_PER_STRIPE (SH_SKY_ROWS / SH_ROW_STRIPES)
 layout(local_size_x = SKY_RADIANCE_LUT_SIZE, local_size_y = SH_ROW_STRIPES) in;
@@ -65,8 +63,7 @@ void main() {
     uint row_begin = gl_LocalInvocationID.y * uint(SH_ROWS_PER_STRIPE);
     uint row_end = row_begin + uint(SH_ROWS_PER_STRIPE);
     for (uint y = row_begin; y < row_end; y += uint(SH_ROW_SAMPLE_STRIDE)) {
-        vec3 color = imageLoad(uimg_sky_radiance,
-            ivec2(int(gl_LocalInvocationID.x), int(y) + SH_ROW_OFFSET)).rgb;
+        vec3 color = imageLoad(uimg_sky_radiance, ivec2(int(gl_LocalInvocationID.x), int(y) + SH_ROW_OFFSET)).rgb;
         sum_sh += color * row_weight[y];
     }
     reduce_sh[gl_LocalInvocationIndex] = vec4(sum_sh * col_weight, 0.0);
@@ -94,8 +91,7 @@ void main() {
     if (gl_LocalInvocationIndex == 0u && gl_WorkGroupID.x == 0u) {
 #if defined(WORLD_END)
         float radius_km = AtmosphereCameraRadiusKm();
-        vec4 trans = SampleTransmittance(utex_end_transmittance, radius_km, radius_km * radius_km,
-            WorldLightDir().y);
+        vec4 trans = SampleTransmittance(utex_end_transmittance, radius_km, radius_km * radius_km, WorldLightDir().y);
         ground_light = vec4(SpectralToLinearRec2020(trans * ATM_SOLAR), 0.0);
 #else
         // ground_light uses the camera altitude, not a sea-level plane: direct

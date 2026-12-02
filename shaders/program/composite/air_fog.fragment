@@ -70,8 +70,7 @@ vec3 ApplyStatusFog(vec3 scene, float distance_m) {
     if (u_status_fog_curve.z >= -0.01) {
         return scene;
     }
-    float transmittance = u_status_fog_curve.x
-        + u_status_fog_curve.y * exp(distance_m * u_status_fog_curve.z);
+    float transmittance = u_status_fog_curve.x + u_status_fog_curve.y * exp(distance_m * u_status_fog_curve.z);
     return mix(u_status_fog_color, scene, transmittance);
 }
 
@@ -97,9 +96,7 @@ void main() {
         // Grayscale-medium approximation of the RGB water transport:
         // exp(-Luminance(extinction) * d) is slightly darker than
         // Luminance(exp(-extinction * d)), so it softens a little more.
-        float water_distance_m = scene_depth < 1.0
-            ? status_distance_m
-            : far * 11.4514;
+        float water_distance_m = scene_depth < 1.0 ? status_distance_m : far * 11.4514;
         out_fog_transmittance = exp(-Luminance(FAST_WATERFOG_EXTINCTION) * water_distance_m);
         if (scene_depth >= 1.0) {
             // Underwater sky: the translucent overlay is composited over the fogged
@@ -112,8 +109,7 @@ void main() {
 #if defined(WORLD_OVERWORLD)
     if (isEyeInWater == 1) {
 #if defined(WATER_EPIPOLAR_ACTIVE)
-        vec3 shafts = SampleEpipolarTerm(uv * 2.0 - 1.0,
-            LinearDepthFromScreenDepth(scene_depth), vec3(0.0));
+        vec3 shafts = SampleEpipolarTerm(uv * 2.0 - 1.0, LinearDepthFromScreenDepth(scene_depth), vec3(0.0));
         scene += shafts;
 #endif
         out_color = ApplyStatusFog(scene, status_distance_m);
@@ -194,8 +190,7 @@ void main() {
               + vec3(sky_sh_r0.y, sky_sh_g0.y, sky_sh_b0.y) * (SH_Y1 * SH_A1),
                 vec3(0.0)) * PHASE_ISOTROPIC
             + ground_light.rgb * PhaseHenyeyGreenstein(weather_cos_theta, 0.5);
-        vec3 weather_radiance = weather.rgb * weather_scattering
-            * WEATHER_SHEET_OPTICAL_DEPTH;
+        vec3 weather_radiance = weather.rgb * weather_scattering * WEATHER_SHEET_OPTICAL_DEPTH;
         // Premultiplied-over composite: another weather.a factor would square the coverage.
         out_color = out_color * (1.0 - weather.a) + weather_radiance;
 #if defined(BLOOMY_FOG_ACTIVE)

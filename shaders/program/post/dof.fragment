@@ -39,8 +39,7 @@ vec3 DepthOfField(ivec2 texel) {
         float source_coc_px = texelFetch(colortex12, source_texel, 0).a;
         float source_radius_px = min(abs(source_coc_px), radius_limit_px);
         vec2 separation_px = vec2(source_texel - texel) / sample_scale;
-        float coverage = float(source_coc_px < center_data.a
-            && dot(separation_px, separation_px) < source_radius_px * source_radius_px);
+        float coverage = float(source_coc_px < center_data.a && dot(separation_px, separation_px) < source_radius_px * source_radius_px);
         gather_radius_px = max(gather_radius_px, source_radius_px * coverage);
         search_direction = mat2(DOF_GOLDEN_ROTATION.x, DOF_GOLDEN_ROTATION.y,
             -DOF_GOLDEN_ROTATION.y, DOF_GOLDEN_ROTATION.x) * search_direction;
@@ -65,20 +64,17 @@ vec3 DepthOfField(ivec2 texel) {
             foreground_sum += source_data.rgb * near_weight;
             foreground_weight += near_weight;
         } else {
-            float far_weight = float(source_data.a != DOF_HAND_COC
-                && separation_squared <= center_radius_px * center_radius_px);
+            float far_weight = float(source_data.a != DOF_HAND_COC && separation_squared <= center_radius_px * center_radius_px);
             base_sum += source_data.rgb * far_weight;
             base_weight += far_weight;
         }
-        direction = mat2(DOF_GOLDEN_ROTATION.x, DOF_GOLDEN_ROTATION.y,
-            -DOF_GOLDEN_ROTATION.y, DOF_GOLDEN_ROTATION.x) * direction;
+        direction = mat2(DOF_GOLDEN_ROTATION.x, DOF_GOLDEN_ROTATION.y, -DOF_GOLDEN_ROTATION.y, DOF_GOLDEN_ROTATION.x) * direction;
     }
 
     // Zero base coverage is routine at a sharp receiver under a large incoming disk; use the unblurred center.
     vec3 base_color = base_weight > 0.0 ? base_sum / base_weight : center_color;
     if (foreground_weight == 0.0) return base_color;
-    float foreground_alpha = min(foreground_weight * gather_radius_px * gather_radius_px
-        / float(DOF_GATHER_SAMPLES), 1.0);
+    float foreground_alpha = min(foreground_weight * gather_radius_px * gather_radius_px / float(DOF_GATHER_SAMPLES), 1.0);
     return mix(base_color, foreground_sum / foreground_weight, foreground_alpha);
 }
 

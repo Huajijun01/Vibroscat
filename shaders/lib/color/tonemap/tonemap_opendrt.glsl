@@ -124,8 +124,7 @@ vec3 TonemapOpenDRT(vec3 linear_rgb) {
     // SDR purity lerp has zero weight at the fixed 100-nit peak, so ts_s1 serves both reads.
     float ts_s1 = ts_x0 * (pow(ts_y0, -1.0 / ODT_CONTRAST) - 1.0);
 
-    vec3 render_weights = vec3(ODT_RENDER_WEIGHT_R,
-        1.0 - ODT_RENDER_WEIGHT_R - ODT_RENDER_WEIGHT_B, ODT_RENDER_WEIGHT_B);
+    vec3 render_weights = vec3(ODT_RENDER_WEIGHT_R, 1.0 - ODT_RENDER_WEIGHT_R - ODT_RENDER_WEIGHT_B, ODT_RENDER_WEIGHT_B);
     // Scene RGB passes through unclipped: clipping before conversion distorts out-of-gamut hues.
     vec3 rgb = ODT_REC2020_TO_P3D65 * linear_rgb;
     float render_level = dot(rgb, render_weights);
@@ -173,8 +172,7 @@ vec3 TonemapOpenDRT(vec3 linear_rgb) {
     tsn = ODTHyperbolicCompression(tsn, ts_s, ts_p);
 
     float hue_contrast_scale = 1.0 - tsn_purity;
-    float hue_contrast_center = (hue_contrast_scale * (1.0 - ach_d) + ach_d * (1.0 - hue_contrast_scale))
-        * ach_d * hue_rgb.r;
+    float hue_contrast_center = (hue_contrast_scale * (1.0 - ach_d) + ach_d * (1.0 - hue_contrast_scale)) * ach_d * hue_rgb.r;
     float hue_contrast = ODT_HUE_CONTRAST_R * (hue_contrast_center - 2.0 * hue_contrast_center
         * pow(hue_contrast_scale, 1.0 / ODT_HUE_CONTRAST_RANGE)) + 1.0;
     rgb = vec3(rgb.r, rgb.g * hue_contrast, rgb.b * hue_contrast);
@@ -183,15 +181,12 @@ vec3 TonemapOpenDRT(vec3 linear_rgb) {
         hue_rgb_shift.r * ach_d * pow(tsn_purity, 1.0 / ODT_HUE_SHIFT_R_RANGE),
         hue_rgb_shift.g * ach_d * pow(tsn_purity, 1.0 / ODT_HUE_SHIFT_G_RANGE),
         hue_rgb_shift.b * ach_d * pow(tsn_purity, 1.0 / ODT_HUE_SHIFT_B_RANGE));
-    vec3 hue_shift_rgb = vec3(hue_shift.r * ODT_HUE_SHIFT_R,
-        hue_shift.g * -ODT_HUE_SHIFT_G, hue_shift.b * -ODT_HUE_SHIFT_B);
-    rgb += vec3(hue_shift_rgb.b - hue_shift_rgb.g,
-        hue_shift_rgb.r - hue_shift_rgb.b, hue_shift_rgb.g - hue_shift_rgb.r);
+    vec3 hue_shift_rgb = vec3(hue_shift.r * ODT_HUE_SHIFT_R, hue_shift.g * -ODT_HUE_SHIFT_G, hue_shift.b * -ODT_HUE_SHIFT_B);
+    rgb += vec3(hue_shift_rgb.b - hue_shift_rgb.g, hue_shift_rgb.r - hue_shift_rgb.b, hue_shift_rgb.g - hue_shift_rgb.r);
 
     vec3 hue_shift_cmy = ach_d * hue_cmy * pow(vec3(1.0 - tsn_purity),
         vec3(1.0 / ODT_HUE_SHIFT_C_RANGE, 1.0 / ODT_HUE_SHIFT_M_RANGE, 1.0 / ODT_HUE_SHIFT_Y_RANGE));
-    vec3 hue_shift_cmy_rgb = vec3(hue_shift_cmy.r * -ODT_HUE_SHIFT_C,
-        hue_shift_cmy.g * ODT_HUE_SHIFT_M, hue_shift_cmy.b * ODT_HUE_SHIFT_Y);
+    vec3 hue_shift_cmy_rgb = vec3(hue_shift_cmy.r * -ODT_HUE_SHIFT_C, hue_shift_cmy.g * ODT_HUE_SHIFT_M, hue_shift_cmy.b * ODT_HUE_SHIFT_Y);
     rgb += vec3(hue_shift_cmy_rgb.b - hue_shift_cmy_rgb.g,
         hue_shift_cmy_rgb.r - hue_shift_cmy_rgb.b, hue_shift_cmy_rgb.g - hue_shift_cmy_rgb.r);
 
@@ -207,8 +202,7 @@ vec3 TonemapOpenDRT(vec3 linear_rgb) {
     rgb = rgb * purity + 1.0 - purity;
 
     float purity_level = dot(rgb, render_weights);
-    rgb = (purity_level * ODT_RENDER_SATURATION - rgb)
-        / (ODT_RENDER_SATURATION - 1.0);
+    rgb = (purity_level * ODT_RENDER_SATURATION - rgb) / (ODT_RENDER_SATURATION - 1.0);
     float white_weight = pow(tsn_purity, 2.0 * ODT_CREATIVE_WHITE_RANGE);
     rgb = mix(ODT_P3D65_TO_SRGB * rgb, ODT_CREATIVE_WHITE_MATRIX * rgb, white_weight);
     rgb *= ODT_CREATIVE_WHITE_NORMALIZATION * white_weight + 1.0 - white_weight;

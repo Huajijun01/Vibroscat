@@ -67,10 +67,7 @@ vec3 ViewToNDC(vec3 view_pos) {
 // projection. gl_ProjectionMatrix's MC_HAND_DEPTH clip-Z scale (gbuffers_hand(_water))
 // left-multiplies row scales and leaves w untouched, so the sparse form stays valid.
 vec4 ViewToClip(mat4 projection, vec3 view_pos) {
-    return vec4(projection[0].x * view_pos.x,
-        projection[1].y * view_pos.y,
-        projection[2].z * view_pos.z + projection[3].z,
-        -view_pos.z);
+    return vec4(projection[0].x * view_pos.x, projection[1].y * view_pos.y, projection[2].z * view_pos.z + projection[3].z, -view_pos.z);
 }
 
 vec3 DepthToWorldPos(vec2 uv, float depth) {
@@ -116,8 +113,7 @@ vec3 ViewFromNDCDepth(vec2 ndc_xy, float depth_view, mat4 projection) {
 
 vec3 PreviousScreenToView(vec3 screen_position) {
     vec3 ndc = screen_position * 2.0 - 1.0;
-    float view_depth = gbufferPreviousProjection[3].z
-        / (ndc.z + gbufferPreviousProjection[2].z);
+    float view_depth = gbufferPreviousProjection[3].z / (ndc.z + gbufferPreviousProjection[2].z);
     return ViewFromNDCDepth(ndc.xy, view_depth, gbufferPreviousProjection);
 }
 
@@ -149,8 +145,7 @@ vec3 ReconstructGbufferViewRay(vec2 pixel_position) {
 #ifdef TAA
     ndc_xy -= u_taa_offset;
 #endif
-    vec2 inverse_diagonal = vec2(gbufferProjectionInverse[0][0],
-        gbufferProjectionInverse[1][1]);
+    vec2 inverse_diagonal = vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
     return vec3(ndc_xy * inverse_diagonal, -1.0);
 }
 
@@ -164,10 +159,8 @@ vec3 ReconstructGbufferViewPosition(vec4 frag_coord) {
 // edge pair) is skipped. Returns fallback_t when no edge is crossed forward,
 // so callers keep one min() chain with their remaining extent limits.
 float ClipRayScreenExitT(vec4 origin_clip, vec4 direction_clip, float fallback_t) {
-    vec2 t1 = (vec2(1.0) * origin_clip.w - origin_clip.xy)
-        / (direction_clip.xy - vec2(1.0) * direction_clip.w);
-    vec2 t2 = (vec2(-1.0) * origin_clip.w - origin_clip.xy)
-        / (direction_clip.xy - vec2(-1.0) * direction_clip.w);
+    vec2 t1 = (vec2(1.0) * origin_clip.w - origin_clip.xy) / (direction_clip.xy - vec2(1.0) * direction_clip.w);
+    vec2 t2 = (vec2(-1.0) * origin_clip.w - origin_clip.xy) / (direction_clip.xy - vec2(-1.0) * direction_clip.w);
     float exit_t = fallback_t;
     if (t1.x > 0.0) exit_t = min(exit_t, t1.x);
     if (t1.y > 0.0) exit_t = min(exit_t, t1.y);
@@ -179,10 +172,8 @@ float ClipRayScreenExitT(vec4 origin_clip, vec4 direction_clip, float fallback_t
 // Unlike ClipRayScreenExitT this keeps the ray's true clip w (perspective NDC z
 // is rational in t), so the crossing solve stays exact for a projected ray
 // instead of a flat w=1 chord. Non-positive crossings return fallback_t.
-vec2 ClipRayScreenCoordT(vec4 origin_clip, vec4 direction_clip,
-        float target_coord, float fallback_t) {
-    vec2 t = (target_coord * origin_clip.ww - origin_clip.xy)
-        / (direction_clip.xy - target_coord * direction_clip.ww);
+vec2 ClipRayScreenCoordT(vec4 origin_clip, vec4 direction_clip, float target_coord, float fallback_t) {
+    vec2 t = (target_coord * origin_clip.ww - origin_clip.xy) / (direction_clip.xy - target_coord * direction_clip.ww);
     return mix(t, vec2(fallback_t), step(t, vec2(0.0)));
 }
 

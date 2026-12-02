@@ -61,8 +61,7 @@ void main() {
         float p90_ev = HistogramPercentile(0.90, histogram_weight);
         float key_ev = mix(log_average - log2(AE_REFERENCE_LUMINANCE), median_ev, 0.35);
         float scene_ev = max(key_ev, log2(1.0e-4 / AE_REFERENCE_LUMINANCE));
-        float target_exposure = (AE_TARGET_LUMINANCE / AE_REFERENCE_LUMINANCE)
-            * exp2(-AE_ADAPTATION_STRENGTH * scene_ev);
+        float target_exposure = (AE_TARGET_LUMINANCE / AE_REFERENCE_LUMINANCE) * exp2(-AE_ADAPTATION_STRENGTH * scene_ev);
         float p90_lum = AE_REFERENCE_LUMINANCE * exp2(p90_ev);
         target_exposure = min(target_exposure, AE_HIGHLIGHT_HEADROOM / max(p90_lum, 1.0e-4));
         target_exposure = clamp(target_exposure, AE_MIN_EXPOSURE, AE_MAX_EXPOSURE);

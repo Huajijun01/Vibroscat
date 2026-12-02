@@ -12,8 +12,7 @@
 // near-field floor, k = 128 / R^2, and a 0.5%-to-zero remap that ends the tail
 // at 1.25 R; no shadow or occlusion term.
 float HeldItemLightFalloff(float held_distance_m) {
-    float held_falloff = 1.0 / (128.0 * held_distance_m * held_distance_m
-        / (u_held_light_radius_m * u_held_light_radius_m) + 1.0);
+    float held_falloff = 1.0 / (128.0 * held_distance_m * held_distance_m / (u_held_light_radius_m * u_held_light_radius_m) + 1.0);
     return saturate((held_falloff - 0.005) / 0.995);
 }
 

@@ -139,10 +139,8 @@ vec3 SampleBloomQuadratic(ivec2 atlas_size, vec2 screen_texel, int mip) {
     vec2 uv0 = clamp(center - outer0 / pair0, tile_min, tile_max) * u_view_pixel_size;
     vec2 uv1 = clamp(center + 1.0 + outer1 / pair1, tile_min, tile_max) * u_view_pixel_size;
 
-    vec3 row0 = mix(textureLod(colortex12, uv0, 0.0).rgb,
-                    textureLod(colortex12, vec2(uv1.x, uv0.y), 0.0).rgb, pair1.x);
-    vec3 row1 = mix(textureLod(colortex12, vec2(uv0.x, uv1.y), 0.0).rgb,
-                    textureLod(colortex12, uv1, 0.0).rgb, pair1.x);
+    vec3 row0 = mix(textureLod(colortex12, uv0, 0.0).rgb, textureLod(colortex12, vec2(uv1.x, uv0.y), 0.0).rgb, pair1.x);
+    vec3 row1 = mix(textureLod(colortex12, vec2(uv0.x, uv1.y), 0.0).rgb, textureLod(colortex12, uv1, 0.0).rgb, pair1.x);
     return mix(row0, row1, pair1.y);
 }
 

@@ -54,8 +54,7 @@ float PhaseCornetteShanks(float cos_theta, float eccentricity) {
 float PhaseHenyeyGreensteinSurfaceNormalized(float cos_theta, float eccentricity) {
     float g = clamp(eccentricity, 0.0, 0.9);
     float g2 = g * g;
-    float projected_integral = (1.0 + g) / (2.0 * (1.0 - g + g2
-        + (1.0 - g) * sqrt(1.0 + g2)));
+    float projected_integral = (1.0 + g) / (2.0 * (1.0 - g + g2 + (1.0 - g) * sqrt(1.0 + g2)));
     return PhaseHenyeyGreenstein(clamp(cos_theta, -1.0, 1.0), g) / projected_integral;
 }
 

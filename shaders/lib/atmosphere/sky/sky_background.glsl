@@ -24,8 +24,7 @@ vec3 SampleSkyBackground(vec3 direction_world) {
     return NetherFogRadiance();
 #elif defined(WORLD_END)
     vec4 view_transmittance = EndViewTransmittance(direction_world);
-    return max(SampleClearSkyInscatter(direction_world)
-        + RenderEndStarMap(direction_world, view_transmittance), vec3(0.0));
+    return max(SampleClearSkyInscatter(direction_world) + RenderEndStarMap(direction_world, view_transmittance), vec3(0.0));
 #else
     vec3 sky_color = SampleClearSkyInscatter(direction_world);
     bool horizon_occluded = CameraHorizonOccluded(direction_world);
@@ -36,8 +35,7 @@ vec3 SampleSkyBackground(vec3 direction_world) {
             dot(AtmosphereCameraPosition(), direction_world) / camera_radius_km);
         vec3 transmittance_rgb = TransmittanceToLinearRec2020(view_transmittance, vec4(1.0));
         if (u_star_night_fade > 0.0) {
-            sky_color += RenderStarMap(direction_world) * transmittance_rgb
-                * u_star_night_fade;
+            sky_color += RenderStarMap(direction_world) * transmittance_rgb * u_star_night_fade;
         }
         sky_color += RenderCelestialDiscs(direction_world) * transmittance_rgb;
     }

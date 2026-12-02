@@ -18,8 +18,7 @@ float EncodeSquaredDepth(float screen_depth) {
     // Iris 'far' is render distance, not the clipping plane; the inverse
     // projection at screen depth 1 never truncates visible geometry.
     float normalized_depth = saturate(LinearDepthFromScreenDepth(screen_depth) * u_inv_clip_depth);
-    return max(SQUARED_DEPTH_HALF_MIN,
-        SQUARED_DEPTH_HALF_MAX * normalized_depth * normalized_depth);
+    return max(SQUARED_DEPTH_HALF_MIN, SQUARED_DEPTH_HALF_MAX * normalized_depth * normalized_depth);
 }
 
 float ReadDepthSample(vec2 uv) {

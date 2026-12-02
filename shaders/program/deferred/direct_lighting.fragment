@@ -31,8 +31,7 @@ const int MATERIAL_OPAQUE_HAND = 64;
 // (shadowtex0), PCF on shadowtex1.
 
 // Golden-angle rotation; const-initializer trig folds at compile time.
-const mat2 SHADOW_DISK_STEP = mat2(cos(2.39996323), sin(2.39996323),
-    -sin(2.39996323), cos(2.39996323));
+const mat2 SHADOW_DISK_STEP = mat2(cos(2.39996323), sin(2.39996323), -sin(2.39996323), cos(2.39996323));
 
 // Advances the Vogel disk: radius_sq walks (i+0.5)/count in squared units for
 // equal annulus area.
@@ -47,10 +46,8 @@ vec2 ShadowDiskOffset(inout vec2 dir, inout float radius_sq, float inv_count) {
 // n.x*dx + n.y*dy + n.z*dz = 0; sign preserved for two-sided foliage.
 vec2 ShadowReceiverGradient(vec3 normal_world) {
     vec3 normal_shadow = WorldNormalToShadowView(normal_world);
-    float normal_z = normal_shadow.z < 0.0
-        ? min(normal_shadow.z, -0.05) : max(normal_shadow.z, 0.05);
-    return (-0.5 * SHADOW_DEPTH_SCALE * shadowProjection[2].z) * normal_shadow.xy
-        / (normal_z * u_shadow_projection_xy);
+    float normal_z = normal_shadow.z < 0.0 ? min(normal_shadow.z, -0.05) : max(normal_shadow.z, 0.05);
+    return (-0.5 * SHADOW_DEPTH_SCALE * shadowProjection[2].z) * normal_shadow.xy / (normal_z * u_shadow_projection_xy);
 }
 
 // Max depth decrease across the texel footprint: inverting the distortion map
@@ -64,8 +61,7 @@ float ShadowReceiverBias(vec2 clip_extent, vec2 depth_gradient, float texel_radi
     // cover storage/comparison rounding. Not a triangle-interpolation bound.
     const float RESIDUAL_BIAS_M = 0.01;
     const float DEPTH_ROUNDING_BIAS = 2.0 / 16777216.0;
-    return dot(abs(depth_gradient), clip_span)
-        + ShadowDepthGapFromWorld(RESIDUAL_BIAS_M) + DEPTH_ROUNDING_BIAS;
+    return dot(abs(depth_gradient), clip_span) + ShadowDepthGapFromWorld(RESIDUAL_BIAS_M) + DEPTH_ROUNDING_BIAS;
 }
 
 #if defined(SHADOW_PCSS) || defined(SHADOW_SSS)
@@ -84,9 +80,16 @@ vec2 ShadowFilterTexelScale(vec3 clip_pos) {
 #if defined(SHADOW_PCSS)
 
 // dir is the tap-0 disk direction; the walk is local to this call.
-bool ShadowFindBlocker(vec3 sp, vec3 clip_pos, vec2 projection_scale, vec2 depth_gradient,
-    vec2 dir, float search_radius_m, int blocker_steps,
-    out float blocker_gap, out float blocker_coverage) {
+bool ShadowFindBlocker(
+        vec3 sp,
+        vec3 clip_pos,
+        vec2 projection_scale,
+        vec2 depth_gradient,
+        vec2 dir,
+        float search_radius_m,
+        int blocker_steps,
+        out float blocker_gap,
+        out float blocker_coverage) {
     // Convex corners project small false depth deltas; require a world-space
     // gap before counting a blocker (no corner darkening).
     float blocker_bias = ShadowDepthGapFromWorld(SHADOW_BLOCKER_DEPTH_TOLERANCE_M);
@@ -127,9 +130,7 @@ float ShadowFilterPCSS(vec3 sp, vec3 clip_pos, vec2 depth_gradient, float dither
 
     float blocker_gap;
     float blocker_coverage;
-    bool blocker_found = ShadowFindBlocker(sp, clip_pos, projection_scale, depth_gradient,
-        dir, SHADOW_BLOCKER_SEARCH_RADIUS, SHADOW_BLOCKER_SAMPLES,
-        blocker_gap, blocker_coverage);
+    bool blocker_found = ShadowFindBlocker(sp, clip_pos, projection_scale, depth_gradient, dir, SHADOW_BLOCKER_SEARCH_RADIUS, SHADOW_BLOCKER_SAMPLES, blocker_gap, blocker_coverage);
     if (!blocker_found) {
         return 1.0;
     }
@@ -144,8 +145,7 @@ float ShadowFilterPCSS(vec3 sp, vec3 clip_pos, vec2 depth_gradient, float dither
     // The texel floor keeps near-contact penumbrae from collapsing the disk;
     // the local footprint converts it into the disk's clip units.
     vec2 texel_scale = ShadowFilterTexelScale(clip_pos);
-    vec2 filter_offset_scale = max(penumbra_radius_m * projection_scale,
-        SHADOW_PENUMBRA_MIN_RADIUS_TEXELS * texel_scale);
+    vec2 filter_offset_scale = max(penumbra_radius_m * projection_scale, SHADOW_PENUMBRA_MIN_RADIUS_TEXELS * texel_scale);
 
     // Sample budget from the local texel footprint; the physical disk is
     // unchanged and hardware bilinear PCF filters subtexel.
@@ -190,9 +190,15 @@ float ShadowFilterHardwarePCF(vec3 sp, vec3 clip_pos, vec2 depth_gradient) {
 
 // Depth-only projected ray: one initial tissue segment, then external shelter.
 // Occupancy tolerance 0..20 m view depth; exit distance scales by 0.2 (transport units).
-void TracePlantShadowProjected(vec3 receiver_view,
-        vec3 light_view, vec2 jitter_uv, float dither, float maximum_reach_m,
-        out float sample_visibility, out float sample_transport_m, out bool sample_blocked) {
+void TracePlantShadowProjected(
+        vec3 receiver_view,
+        vec3 light_view,
+        vec2 jitter_uv,
+        float dither,
+        float maximum_reach_m,
+        out float sample_visibility,
+        out float sample_transport_m,
+        out bool sample_blocked) {
     sample_visibility = 1.0;
     sample_transport_m = 0.0;
     sample_blocked = false;
@@ -202,8 +208,7 @@ void TracePlantShadowProjected(vec3 receiver_view,
     vec3 direction = normalize(light_clip.xyz - origin_ndc * light_clip.w);
     vec3 origin_screen = origin_ndc * 0.5 + 0.5;
     vec3 boundary = step(vec3(0.0), direction);
-    vec3 boundary_distance = abs(boundary - origin_screen)
-        / max(abs(direction), vec3(1.0e-6));
+    vec3 boundary_distance = abs(boundary - origin_screen) / max(abs(direction), vec3(1.0e-6));
     float ray_length = min(min(boundary_distance.x, boundary_distance.y), boundary_distance.z);
     vec4 end_clip = origin_clip + maximum_reach_m * light_clip;
     if (end_clip.w > 0.0) {
@@ -223,8 +228,7 @@ void TracePlantShadowProjected(vec3 receiver_view,
         if (any(lessThan(vec3(sample_uv, sample_screen.z), vec3(0.0)))
                 || any(greaterThanEqual(vec3(sample_uv, sample_screen.z), vec3(1.0)))) break;
         float screen_depth = texelFetch(depthtex2, ivec2(sample_uv * u_render_res), 0).r;
-        float gap_m = LinearDepthFromScreenDepth(sample_screen.z)
-            - LinearDepthFromScreenDepth(screen_depth);
+        float gap_m = LinearDepthFromScreenDepth(sample_screen.z) - LinearDepthFromScreenDepth(screen_depth);
         bool inside = gap_m > 0.0 && gap_m < 20.0;
         if (inside) sample_visibility = 0.0;
         if (initial_segment) {
@@ -248,8 +252,7 @@ void TracePlantShadowProjected(vec3 receiver_view,
 #if defined(SHADOW_SSS)
 
 float PlantMapConfidence(vec3 shadow_clip, vec3 view_pos) {
-    float extent = max(max(abs(shadow_clip.x), abs(shadow_clip.y)),
-        length(view_pos) / min(shadowDistance, far));
+    float extent = max(max(abs(shadow_clip.x), abs(shadow_clip.y)), length(view_pos) / min(shadowDistance, far));
     return 1.0 - smoothstep(SHADOW_SSS_FADE_START, 1.0, extent);
 }
 
@@ -257,8 +260,7 @@ float PlantMapConfidence(vec3 shadow_clip, vec3 view_pos) {
 const float PLANT_TRANSPORT_DISTANCE = 0.25;
 
 // color must be linear; it sets scattering, its complement the absorption.
-void PlantScatteringCoefficients(vec3 color, float amount,
-        out vec3 sigma_a, out vec3 sigma_s) {
+void PlantScatteringCoefficients(vec3 color, float amount, out vec3 sigma_a, out vec3 sigma_s) {
     sigma_a = (vec3(1.0) - color) / PLANT_TRANSPORT_DISTANCE;
     sigma_s = color * (amount / PLANT_TRANSPORT_DISTANCE);
 }
@@ -271,8 +273,7 @@ const float PLANT_SHEEN_WHITE_MIX = 0.95;
 // Mean per-tap transported blocker gap as tissue thickness. Plants need no
 // coverage or found-gate: no blocker means zero thickness and full
 // transmittance.
-float PlantBlockerThickness(vec3 sp, vec3 clip_pos, vec2 depth_gradient,
-        vec2 dir, float texel_radius) {
+float PlantBlockerThickness(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 dir, float texel_radius) {
     // Convex corners project small false depth deltas; require a world-space
     // gap before counting a blocker (no corner darkening).
     float blocker_bias = ShadowDepthGapFromWorld(SHADOW_BLOCKER_DEPTH_TOLERANCE_M);
@@ -315,17 +316,14 @@ const float CONTACT_SHADOW_NORMAL_BIAS_SCALE = 0.75;
 const float CONTACT_SHADOW_THICKNESS_GROWTH_PER_METER = 0.0125;
 
 // Ordinary opaque contact shadows; plants use the transmittance estimator instead.
-float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
-    float dither) {
+float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl, float dither) {
     float receiver_distance = -receiver_view.z;
 
     float pixel_world_size = receiver_distance / u_pixel_world_scale;
-    vec3 ray_origin = receiver_view + normal_view
-        * (CONTACT_SHADOW_NORMAL_BIAS_SCALE * pixel_world_size / max(ndotl, 0.1));
+    vec3 ray_origin = receiver_view + normal_view * (CONTACT_SHADOW_NORMAL_BIAS_SCALE * pixel_world_size / max(ndotl, 0.1));
     float minimum_gap = CONTACT_SHADOW_GAP_MIN_METERS;
 
-    float thickness = CONTACT_SHADOW_THICKNESS
-        + CONTACT_SHADOW_THICKNESS_GROWTH_PER_METER * receiver_distance;
+    float thickness = CONTACT_SHADOW_THICKNESS + CONTACT_SHADOW_THICKNESS_GROWTH_PER_METER * receiver_distance;
 
     float march_distance = min(CONTACT_SHADOW_MAX_DISTANCE,
         max(CONTACT_SHADOW_REACH_MIN_METERS,
@@ -340,15 +338,11 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
 
     // Projection is linear before the perspective divide: hoist the origin and
     // stride projections, then reconstruct clip XY per sample with one divide.
-    vec4 clip_row_x = vec4(gbufferProjection[0][0], gbufferProjection[1][0],
-        gbufferProjection[2][0], gbufferProjection[3][0]);
-    vec4 clip_row_y = vec4(gbufferProjection[0][1], gbufferProjection[1][1],
-        gbufferProjection[2][1], gbufferProjection[3][1]);
+    vec4 clip_row_x = vec4(gbufferProjection[0][0], gbufferProjection[1][0], gbufferProjection[2][0], gbufferProjection[3][0]);
+    vec4 clip_row_y = vec4(gbufferProjection[0][1], gbufferProjection[1][1], gbufferProjection[2][1], gbufferProjection[3][1]);
     vec3 ray_step = ViewLightDir() * step_scale;
-    vec2 clip_origin = vec2(dot(clip_row_x, vec4(ray_origin, 1.0)),
-        dot(clip_row_y, vec4(ray_origin, 1.0)));
-    vec2 clip_step = vec2(dot(clip_row_x, vec4(ray_step, 0.0)),
-        dot(clip_row_y, vec4(ray_step, 0.0)));
+    vec2 clip_origin = vec2(dot(clip_row_x, vec4(ray_origin, 1.0)), dot(clip_row_y, vec4(ray_origin, 1.0)));
+    vec2 clip_step = vec2(dot(clip_row_x, vec4(ray_step, 0.0)), dot(clip_row_y, vec4(ray_step, 0.0)));
     bool occluded = false;
     // Batched for independent depth reads; stride updates stay ordered to
     // preserve sample positions.
@@ -368,12 +362,9 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
         stride += 0.3;
         vec4 ray_depth = -(ray_origin.z + ray_step.z * sample_t);
         vec4 clip_w = max(ray_depth, vec4(0.05));
-        vec4 sample_u = (clip_origin.x + clip_step.x * sample_t)
-            / clip_w * 0.5 + 0.5;
-        vec4 sample_v = (clip_origin.y + clip_step.y * sample_t)
-            / clip_w * 0.5 + 0.5;
-        vec4 edge_distance = min(min(sample_u, 1.0 - sample_u),
-            min(sample_v, 1.0 - sample_v));
+        vec4 sample_u = (clip_origin.x + clip_step.x * sample_t) / clip_w * 0.5 + 0.5;
+        vec4 sample_v = (clip_origin.y + clip_step.y * sample_t) / clip_w * 0.5 + 0.5;
+        vec4 edge_distance = min(min(sample_u, 1.0 - sample_u), min(sample_v, 1.0 - sample_v));
         bvec4 valid = bvec4(
             i + 0 < CONTACT_SHADOW_STEPS && ray_depth.x >= 0.05 && edge_distance.x >= 0.0,
             i + 1 < CONTACT_SHADOW_STEPS && ray_depth.y >= 0.05 && edge_distance.y >= 0.0,
@@ -404,10 +395,7 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
             textureLod(depthtex0, sample_uv_3, 0.0).r);
 #else
         // The six-step option has only two samples in its final batch.
-        vec4 sample_z = vec4(
-            textureLod(depthtex0, sample_uv_0, 0.0).r,
-            textureLod(depthtex0, sample_uv_1, 0.0).r,
-            1.0, 1.0);
+        vec4 sample_z = vec4(textureLod(depthtex0, sample_uv_0, 0.0).r, textureLod(depthtex0, sample_uv_1, 0.0).r, 1.0, 1.0);
         if (i + 2 < CONTACT_SHADOW_STEPS) {
             sample_z.z = textureLod(depthtex0, sample_uv_2, 0.0).r;
             sample_z.w = textureLod(depthtex0, sample_uv_3, 0.0).r;
@@ -461,8 +449,7 @@ void main() {
     vec3 material_f0;
     float material_alpha;
     float material_diffuse_weight;
-    ResolveOpaquePBR(albedo, perceptual_roughness, material_data.g,
-        material_f0, material_alpha, material_diffuse_weight);
+    ResolveOpaquePBR(albedo, perceptual_roughness, material_data.g, material_f0, material_alpha, material_diffuse_weight);
     vec3 emission = albedo * material_data.b * OPAQUE_PBR_EMISSION_SCALE;
 
     vec2 uv = (vec2(texel) + 0.5) * u_render_pixel_size;
@@ -508,12 +495,10 @@ void main() {
         vec3 shadow_proj;
         vec3 shadow_clip;
         ProjectToShadowPair(world_pos, shadow_proj, shadow_clip);
-        if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0
-                && all(lessThanEqual(abs(shadow_clip), vec3(1.0)))) {
+        if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0 && all(lessThanEqual(abs(shadow_clip), vec3(1.0)))) {
             vec2 depth_gradient = ShadowReceiverGradient(geo_normal);
 #if defined(SHADOW_PCSS)
-            shadow_mask *= ShadowFilterPCSS(shadow_proj, shadow_clip,
-                depth_gradient, dither);
+            shadow_mask *= ShadowFilterPCSS(shadow_proj, shadow_clip, depth_gradient, dither);
 #else
             shadow_mask *= ShadowFilterHardwarePCF(shadow_proj, shadow_clip, depth_gradient);
 #endif
@@ -521,8 +506,7 @@ void main() {
 #if defined(CONTACT_SHADOW)
         if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0) {
             vec3 geo_view_normal = normalize(mat3(gbufferModelView) * geo_normal);
-            shadow_mask *= ContactShadowVisibility(view_pos, geo_view_normal,
-                dot(geo_normal, light_world), dither);
+            shadow_mask *= ContactShadowVisibility(view_pos, geo_view_normal, dot(geo_normal, light_world), dither);
         }
 #endif
         vec3 direct_brdf = vec3(0.0);
@@ -548,8 +532,7 @@ void main() {
             vec3 shadow_proj;
             vec3 shadow_clip;
             ProjectToShadowPair(world_pos, shadow_proj, shadow_clip);
-            float coverage = abs(shadow_clip.z) < 1.0
-                ? PlantMapConfidence(shadow_clip, view_pos) : 0.0;
+            float coverage = abs(shadow_clip.z) < 1.0 ? PlantMapConfidence(shadow_clip, view_pos) : 0.0;
 
             vec3 sigma_a;
             vec3 sigma_s;
@@ -559,13 +542,11 @@ void main() {
             vec3 sss_transmittance = vec3(1.0);
             if (coverage > 0.99) {
                 vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
-                float thickness = PlantBlockerThickness(shadow_proj, shadow_clip,
-                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
+                float thickness = PlantBlockerThickness(shadow_proj, shadow_clip, ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
                 sss_transmittance = exp(-sigma_t * thickness);
             } else if (coverage > 0.01) {
                 vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
-                float thickness = PlantBlockerThickness(shadow_proj, shadow_clip,
-                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
+                float thickness = PlantBlockerThickness(shadow_proj, shadow_clip, ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
                 vec3 map_transmittance = exp(-sigma_t * thickness);
                 vec3 screen_transmittance = vec3(1.0);
 #ifdef SHADOW_SSS_SCREEN
@@ -576,9 +557,15 @@ void main() {
                 float screen_visibility;
                 float screen_transport_m;
                 bool screen_blocked;
-                TracePlantShadowProjected(view_pos,
-                    ViewLightDir(), jitter_uv, dither, SHADOW_SSS_SCREEN_DISTANCE,
-                    screen_visibility, screen_transport_m, screen_blocked);
+                TracePlantShadowProjected(
+                    view_pos,
+                    ViewLightDir(),
+                    jitter_uv,
+                    dither,
+                    SHADOW_SSS_SCREEN_DISTANCE,
+                    screen_visibility,
+                    screen_transport_m,
+                    screen_blocked);
                 screen_transmittance = screen_blocked ? vec3(0.0)
                     : (screen_transport_m > 0.0
                         ? exp(-sigma_t * screen_transport_m) : vec3(screen_visibility));
@@ -594,9 +581,15 @@ void main() {
                 float screen_visibility;
                 float screen_transport_m;
                 bool screen_blocked;
-                TracePlantShadowProjected(view_pos,
-                    ViewLightDir(), jitter_uv, dither, SHADOW_SSS_SCREEN_DISTANCE,
-                    screen_visibility, screen_transport_m, screen_blocked);
+                TracePlantShadowProjected(
+                    view_pos,
+                    ViewLightDir(),
+                    jitter_uv,
+                    dither,
+                    SHADOW_SSS_SCREEN_DISTANCE,
+                    screen_visibility,
+                    screen_transport_m,
+                    screen_blocked);
                 screen_transmittance = screen_blocked ? vec3(0.0)
                     : (screen_transport_m > 0.0
                         ? exp(-sigma_t * screen_transport_m) : vec3(screen_visibility));
@@ -615,21 +608,16 @@ void main() {
             // Reflection, tissue transmission, and the backlit sheen share
             // the thickness transmittance; the sun color applies once.
             float sky_prior = SkyLightFromLm(lm_sky);
-            out_caustic = direct_brdf * sss_transmittance
-                * sky_prior * shadow_mask;
+            out_caustic = direct_brdf * sss_transmittance * sky_prior * shadow_mask;
             vec3 reflection = direct_brdf * sss_transmittance;
-            vec3 transmission = SHADOW_SSS_TRANSMISSION * material_diffuse_weight
-                * (2.0 * sigma_s * PHASE_ISOTROPIC * sss_transmittance);
+            vec3 transmission = SHADOW_SSS_TRANSMISSION * material_diffuse_weight * (2.0 * sigma_s * PHASE_ISOTROPIC * sss_transmittance);
             float sun_alignment = saturate(-dot(light_world, view_to_eye));
-            vec3 sheen_tint = mix(vec3(1.0),
-                albedo / max(max(albedo.r, albedo.g), albedo.b),
-                PLANT_SHEEN_WHITE_MIX);
+            vec3 sheen_tint = mix(vec3(1.0), albedo / max(max(albedo.r, albedo.g), albedo.b), PLANT_SHEEN_WHITE_MIX);
             vec3 sheen = SHADOW_SSS_TRANSMISSION * material_diffuse_weight
                 * (PLANT_BACKLIGHT_SHEEN_STRENGTH * transmission_prior
                     * Pow4(sun_alignment * sun_alignment) * sss_transmittance
                     * sheen_tint);
-            total = ground_light.rgb * sky_prior
-                * (reflection + transmission + sheen) * shadow_mask;
+            total = ground_light.rgb * sky_prior * (reflection + transmission + sheen) * shadow_mask;
         } else {
             out_caustic = vec3(0.0);
         }

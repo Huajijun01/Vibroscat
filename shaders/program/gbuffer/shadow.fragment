@@ -48,8 +48,7 @@ void main() {
     vec3 material_f0;
     float material_alpha;
     float material_diffuse_weight;
-    ResolveOpaquePBR(linear_albedo, encoded_material.x, encoded_material.y,
-        material_f0, material_alpha, material_diffuse_weight);
+    ResolveOpaquePBR(linear_albedo, encoded_material.x, encoded_material.y, material_f0, material_alpha, material_diffuse_weight);
     vec3 normal_shadow = normalize(v_normal_shadow);
     vec3 reflectance = EvaluateDiffuseReflectance(linear_albedo, material_f0, material_diffuse_weight);
     // Back-facing surfaces do not reflect the directional source toward a VPL.

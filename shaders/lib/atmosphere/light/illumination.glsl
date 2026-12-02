@@ -20,9 +20,7 @@ const vec4 ATM_MOON_IRR = vec4(3.0, 2.0, 1.0, 1.0) * 0.002;
 const float ATM_EXPOSURE = 0.05;
 
 // Radius in km; horizon visibility and sun/moon handover are the caller's policy.
-vec3 AtmosphereDirectIrradianceAt(float radius_km, float radius_squared_km, float light_mu,
-    vec4 irradiance
-) {
+vec3 AtmosphereDirectIrradianceAt(float radius_km, float radius_squared_km, float light_mu, vec4 irradiance) {
     vec4 transmittance = SampleTransmittance(utex_tslut, radius_km, radius_squared_km, light_mu);
     return SpectralToLinearRec2020WhiteBalanced(transmittance * irradiance) * ATM_EXPOSURE;
 }

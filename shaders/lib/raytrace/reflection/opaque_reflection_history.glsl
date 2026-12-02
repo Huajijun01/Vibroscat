@@ -32,8 +32,7 @@ float OpaqueHistoryRoughness(uvec4 data) {
     return float(data.g & 255u) / 255.0;
 }
 
-uvec4 PackOpaqueHistory(float depth_view, vec2 material,
-        float age, int change_state, float variance) {
+uvec4 PackOpaqueHistory(float depth_view, vec2 material, float age, int change_state, float variance) {
     uint depth_bits = packHalf2x16(vec2(depth_view, 0.0)) & 65535u;
     // Reject unrepresentable depths, including half overflow and underflow.
     if (depth_bits == 0u || depth_bits >= 0x7c00u) return uvec4(0u);
@@ -59,9 +58,17 @@ vec3 OpaquePreviousPosition(ivec2 texel, float depth_view) {
 }
 
 // Visibility and normal proxy evaluated at the tap's current projected location.
-float OpaqueHistoryTapWeight(ivec2 receiver_texel, ivec2 history_texel, uvec4 data,
-        vec3 receiver_view, vec3 previous_receiver_view, vec3 geo_previous_view,
-        vec3 geo_view, vec3 normal_world, vec2 material, float normal_floor) {
+float OpaqueHistoryTapWeight(
+        ivec2 receiver_texel,
+        ivec2 history_texel,
+        uvec4 data,
+        vec3 receiver_view,
+        vec3 previous_receiver_view,
+        vec3 geo_previous_view,
+        vec3 geo_view,
+        vec3 normal_world,
+        vec2 material,
+        float normal_floor) {
     if (OpaqueHistoryAge(data) < 1.0) return 0.0;
     float depth_view = OpaqueHistoryDepth(data);
     if (abs(OpaqueHistoryRoughness(data) - material.x) > 0.025) return 0.0;
@@ -71,8 +78,7 @@ float OpaqueHistoryTapWeight(ivec2 receiver_texel, ivec2 history_texel, uvec4 da
         // depth scales the same view ray, so the plane residual is a scalar
         // depth difference and no projection or normal proxy is needed.
         float plane_tolerance = 0.015 + 0.0006 * depth_view;
-        float plane_error = abs((depth_view + receiver_view.z)
-            * (dot(geo_view, receiver_view) / receiver_view.z));
+        float plane_error = abs((depth_view + receiver_view.z) * (dot(geo_view, receiver_view) / receiver_view.z));
         return 1.0 - smoothstep(plane_tolerance, plane_tolerance * 2.0, plane_error);
     }
     vec3 old_view = OpaquePreviousPosition(history_texel, depth_view);
@@ -98,28 +104,33 @@ float OpaqueHistoryTapWeight(ivec2 receiver_texel, ivec2 history_texel, uvec4 da
     // Depth first: sky does not write the opaque surface packet.
     vec4 proxy = texelFetch(colortex11, current_texel, 0);
     vec2 current_material = UnpackOpaqueReflectance(proxy);
-    if (abs(current_material.x - material.x) > 0.025
-            || abs(current_material.y - material.y) > 1.5 / 255.0) return 0.0;
+    if (abs(current_material.x - material.x) > 0.025 || abs(current_material.y - material.y) > 1.5 / 255.0) return 0.0;
     if (int(texelFetch(colortex1, current_texel, 0).a * 255.0 + 0.5) == 64) return 0.0;
     vec2 center_uv = (vec2(current_texel) + 0.5) * u_render_pixel_size;
     float visible_z = -LinearDepthFromScreenDepth(current_depth);
-    vec2 ray_xy = (center_uv * 2.0 - 1.0)
-        * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
+    vec2 ray_xy = (center_uv * 2.0 - 1.0) * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
     float ray_plane_rate = dot(geo_view.xy, ray_xy) - geo_view.z;
     float ray_plane = -visible_z * ray_plane_rate;
     if (abs(ray_plane) < 1e-6) return 0.0;
     float plane_residual = abs(ray_plane - dot(geo_view, predicted_view));
-    float footprint = -predicted_view.z * 2.0 * u_render_pixel_size.y
-        / abs(gbufferProjection[1][1]);
-    if (plane_residual > min((0.02 + depth_error + footprint * 0.5) * abs(ray_plane_rate),
-            plane_tolerance * 2.0)) return 0.0;
+    float footprint = -predicted_view.z * 2.0 * u_render_pixel_size.y / abs(gbufferProjection[1][1]);
+    if (plane_residual > min((0.02 + depth_error + footprint * 0.5) * abs(ray_plane_rate), plane_tolerance * 2.0)) return 0.0;
     vec3 proxy_normal = DecodeOctahedralNormal(proxy.rg);
     return plane_weight * smoothstep(normal_floor, 1.0, dot(proxy_normal, normal_world));
 }
 
-vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
-        vec3 receiver_view, vec3 view_to_eye, vec3 normal_world, vec3 geo_normal_world, vec3 geo_view,
-        vec2 material, int material_id, out uvec4 metadata) {
+vec3 AccumulateOpaqueHistory(
+        ivec2 texel,
+        vec3 sample_z,
+        vec3 world_pos,
+        vec3 receiver_view,
+        vec3 view_to_eye,
+        vec3 normal_world,
+        vec3 geo_normal_world,
+        vec3 geo_view,
+        vec2 material,
+        int material_id,
+        out uvec4 metadata) {
     vec3 result;
     // View-model samples cannot become history for newly uncovered world surfaces.
     if (material_id == 64) {
@@ -145,8 +156,7 @@ vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
             vec2 ndc_delta = vec2(0.0);
             if (!u_ssr_history_static) {
                 vec4 receiver_world = vec4(world_pos, 1.0);
-                vec3 delta_view = vec3(dot(u_ssr_previous_delta_x, receiver_world),
-                    dot(u_ssr_previous_delta_y, receiver_world), dot(u_ssr_previous_delta_z, receiver_world));
+                vec3 delta_view = vec3(dot(u_ssr_previous_delta_x, receiver_world), dot(u_ssr_previous_delta_y, receiver_world), dot(u_ssr_previous_delta_z, receiver_world));
                 previous_view += delta_view;
                 vec2 current_ndc = (vec2(texel) + 0.5) * u_render_pixel_size * 2.0 - 1.0;
                 ndc_delta = (vec2(gbufferPreviousProjection[0][0], gbufferPreviousProjection[1][1])
@@ -156,8 +166,7 @@ vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
             vec2 pixel_motion = ndc_delta * (0.5 * u_render_res);
             vec2 history_pixel = vec2(texel) + pixel_motion;
             vec2 previous_uv = (history_pixel + 0.5) * u_render_pixel_size;
-            if (previous_view.z < 0.0 && all(greaterThanEqual(previous_uv, vec2(0.0)))
-                    && all(lessThan(previous_uv, vec2(1.0)))) {
+            if (previous_view.z < 0.0 && all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThan(previous_uv, vec2(1.0)))) {
                 ivec2 base = ivec2(floor(history_pixel));
                 vec2 fraction = fract(history_pixel);
                 vec3 sum_z = vec3(0.0);
@@ -167,17 +176,13 @@ vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
                 float dominant_weight = 0.0;
                 uint dominant_data = 0u;
                 vec2 inverse_fraction = vec2(1.0) - fraction;
-                vec3 geo_previous_view = u_ssr_history_static
-                    ? geo_view : mat3(gbufferPreviousModelView) * geo_normal_world;
+                vec3 geo_previous_view = u_ssr_history_static ? geo_view : mat3(gbufferPreviousModelView) * geo_normal_world;
                 float normal_floor = mix(0.999, 0.92, material.x * material.x);
-                vec4 corner_weights = vec4(inverse_fraction.x * inverse_fraction.y,
-                    fraction.x * inverse_fraction.y,
-                    inverse_fraction.x * fraction.y, fraction.x * fraction.y);
+                vec4 corner_weights = vec4(inverse_fraction.x * inverse_fraction.y, fraction.x * inverse_fraction.y, inverse_fraction.x * fraction.y, fraction.x * fraction.y);
                 for (int corner = 0; corner < 4; ++corner) {
                     ivec2 tap = base + ivec2(corner & 1, corner >> 1);
                     float weight = corner_weights[corner];
-                    if (any(lessThan(tap, ivec2(0)))
-                            || any(greaterThanEqual(tap, ivec2(u_render_res)))) continue;
+                    if (any(lessThan(tap, ivec2(0))) || any(greaterThanEqual(tap, ivec2(u_render_res)))) continue;
                     if (weight < 1e-5) continue;
                     uvec4 data = texelFetch(colortex6, tap, 0);
                     weight *= OpaqueHistoryTapWeight(texel, tap, data, receiver_view,
@@ -224,8 +229,7 @@ vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
                     float moving_frames = mix(8.0, 20.0, rough_history);
                     // Even full motion response retains 7/8 of valid smooth
                     // history at convergence, instead of injecting 50% new noise.
-                    float history_limit = 1.0 / mix(1.0 / OPAQUE_HISTORY_MAX,
-                        1.0 / moving_frames, motion_response);
+                    float history_limit = 1.0 / mix(1.0 / OPAQUE_HISTORY_MAX, 1.0 / moving_frames, motion_response);
                     // Random VNDF hit/miss changes at reflection silhouettes are
                     // estimator noise; geometry, camera motion and sustained radiance
                     // changes govern validity and temporal response. Generic entities
@@ -234,8 +238,7 @@ vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
                     if (material_id == 0) {
                         history_limit = min(history_limit, 16.0);
                     }
-                    if ((material_id >= 32 && material_id < 64)
-                            || (wetness > 0.01 && geo_normal_world.y > 0.9)) {
+                    if ((material_id >= 32 && material_id < 64) || (wetness > 0.01 && geo_normal_world.y > 0.9)) {
                         history_limit = min(history_limit, 4.0);
                     }
                     uint state = dominant_data >> 13;
@@ -244,8 +247,7 @@ vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
                     // A wider noise threshold keeps motion from turning ordinary
                     // stochastic variation into a sustained radiance-change event.
                     float change_response = motion_response * (1.0 - rough_history);
-                    float threshold = max(mix(2.5, 2.0, change_response) * sqrt(old_variance),
-                        0.12 * max(old_y, 0.05));
+                    float threshold = max(mix(2.5, 2.0, change_response) * sqrt(old_variance), 0.12 * max(old_y, 0.05));
                     if (abs(residual) > threshold) {
                         int direction = residual > 0.0 ? 1 : -1;
                         change_state = old_change * direction > 0 ? old_change + direction : direction;

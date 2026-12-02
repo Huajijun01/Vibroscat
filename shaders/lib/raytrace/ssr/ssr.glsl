@@ -19,8 +19,7 @@ void MissSSRHit(out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
 
 bool ScreenUVInside(vec2 uv) {
     // [0,1] comparisons already reject NaN (unordered) and +-Inf; no explicit IsFinite sweep needed.
-    return all(greaterThanEqual(uv, vec2(0.0)))
-        && all(lessThanEqual(uv, vec2(1.0)));
+    return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
 }
 
 // One clip-space projection of origin and direction: moving a view-space
@@ -33,8 +32,13 @@ bool ScreenUVInside(vec2 uv) {
 // far-plane crossing, not a screen-edge exit; only away-from-eye rays reach
 // it. Decided from the extent winner because the solved exit z/w straddles
 // the plane within rounding.
-void ComputeSSRChord(vec3 view_origin, vec3 view_dir, bool toward_eye,
-        out vec3 chord_start_pos, out vec3 chord_span, out bool chord_exit_on_far_plane) {
+void ComputeSSRChord(
+        vec3 view_origin,
+        vec3 view_dir,
+        bool toward_eye,
+        out vec3 chord_start_pos,
+        out vec3 chord_span,
+        out bool chord_exit_on_far_plane) {
     vec4 origin_clip = gbufferProjection * vec4(view_origin, 1.0);
     chord_start_pos = origin_clip.xyz / -view_origin.z * 0.5 + 0.5;
     vec4 direction_clip = gbufferProjection * vec4(view_dir, 0.0);
@@ -42,16 +46,12 @@ void ComputeSSRChord(vec3 view_origin, vec3 view_dir, bool toward_eye,
     // Iris 'far' is the render distance, not the clipping plane (~far * 4.0);
     // the fallback must exceed the oblique distance to the true far plane, or
     // chords stop short of it and their sky end never classifies.
-    vec2 edge_near_t = ClipRayScreenCoordT(origin_clip, direction_clip,
-        1.0, u_clip_far_distance * 4.0);
-    vec2 edge_far_t = ClipRayScreenCoordT(origin_clip, direction_clip,
-        -1.0, u_clip_far_distance * 4.0);
-    float trace_length = min(min(edge_near_t.x, edge_near_t.y),
-        min(edge_far_t.x, edge_far_t.y));
+    vec2 edge_near_t = ClipRayScreenCoordT(origin_clip, direction_clip, 1.0, u_clip_far_distance * 4.0);
+    vec2 edge_far_t = ClipRayScreenCoordT(origin_clip, direction_clip, -1.0, u_clip_far_distance * 4.0);
+    float trace_length = min(min(edge_near_t.x, edge_near_t.y), min(edge_far_t.x, edge_far_t.y));
     // The far exit is behind toward-eye rays; they cross the near boundary instead.
     float depth_plane = toward_eye ? -1.0 : 1.0;
-    float depth_plane_t = (depth_plane * origin_clip.w - origin_clip.z)
-        / (direction_clip.z - depth_plane * direction_clip.w);
+    float depth_plane_t = (depth_plane * origin_clip.w - origin_clip.z) / (direction_clip.z - depth_plane * direction_clip.w);
     trace_length = min(trace_length, depth_plane_t);
 
     vec4 exit_clip = origin_clip + direction_clip * trace_length;
@@ -65,20 +65,27 @@ void ComputeSSRChord(vec3 view_origin, vec3 view_dir, bool toward_eye,
 // their segment/thickness test and away-from-eye policy.
 // The two march samples straddle the first accepted crossing; the un-prefixed
 // position is the crossing end.
-void MarchSSRChord(vec3 view_origin, vec3 chord_start_pos, vec3 chord_span, float jitter,
-        int step_budget, bool opaque_trace, out vec3 bracket_previous_pos,
-        out vec3 bracket_sample_pos, out float bracket_previous_ray_depth,
-        out float bracket_previous_surface_sample, out float bracket_ray_depth,
-        out float bracket_surface_sample, out bool bracket_hit_found) {
+void MarchSSRChord(
+        vec3 view_origin,
+        vec3 chord_start_pos,
+        vec3 chord_span,
+        float jitter,
+        int step_budget,
+        bool opaque_trace,
+        out vec3 bracket_previous_pos,
+        out vec3 bracket_sample_pos,
+        out float bracket_previous_ray_depth,
+        out float bracket_previous_surface_sample,
+        out float bracket_ray_depth,
+        out float bracket_surface_sample,
+        out bool bracket_hit_found) {
     vec3 march_step = chord_span / float(step_budget - 1);
     vec3 sample_pos = chord_start_pos + march_step * jitter;
     float ray_start_depth = -view_origin.z;
     bracket_previous_pos = chord_start_pos;
     bracket_previous_ray_depth = RayDepthFromScreen(chord_start_pos.z);
-    bracket_previous_surface_sample = opaque_trace
-        ? ReadDepthSample(chord_start_pos.xy) : 0.0;
-    bool previous_behind = opaque_trace && DepthSampleBeforeRay(
-        bracket_previous_surface_sample, bracket_previous_ray_depth);
+    bracket_previous_surface_sample = opaque_trace ? ReadDepthSample(chord_start_pos.xy) : 0.0;
+    bool previous_behind = opaque_trace && DepthSampleBeforeRay(bracket_previous_surface_sample, bracket_previous_ray_depth);
     bracket_surface_sample = 0.0;
     bracket_ray_depth = bracket_previous_ray_depth;
     bracket_hit_found = false;
@@ -88,11 +95,8 @@ void MarchSSRChord(vec3 view_origin, vec3 chord_start_pos, vec3 chord_span, floa
 
         bracket_surface_sample = ReadDepthSample(sample_pos.xy);
         bracket_ray_depth = RayDepthFromScreen(sample_pos.z);
-        bool behind_surface = DepthSampleBeforeRay(bracket_surface_sample,
-            bracket_ray_depth);
-        bool depth_crossing = opaque_trace
-            ? behind_surface && !previous_behind
-            : behind_surface;
+        bool behind_surface = DepthSampleBeforeRay(bracket_surface_sample, bracket_ray_depth);
+        bool depth_crossing = opaque_trace ? behind_surface && !previous_behind : behind_surface;
         if (depth_crossing) {
             // A coarse endpoint may sit far behind a sloping surface even when
             // the bracket contains an exact hit; validate opaque thickness at
@@ -105,16 +109,13 @@ void MarchSSRChord(vec3 view_origin, vec3 chord_start_pos, vec3 chord_span, floa
 #if !defined(SSR_QUARTER_DEPTH_ACTIVE)
             surface_view_depth = LinearDepthFromScreenDepth(surface_view_depth);
 #endif
-            float segment_start_depth = LinearDepthFromScreenDepth(
-                saturate(bracket_previous_pos.z));
-            float segment_end_depth = LinearDepthFromScreenDepth(
-                saturate(sample_pos.z));
+            float segment_start_depth = LinearDepthFromScreenDepth(saturate(bracket_previous_pos.z));
+            float segment_end_depth = LinearDepthFromScreenDepth(saturate(sample_pos.z));
             float hit_ray_depth = clamp(surface_view_depth,
                 min(segment_start_depth, segment_end_depth),
                 max(segment_start_depth, segment_end_depth));
             float travelled = max(hit_ray_depth - ray_start_depth, 0.0);
-            if (abs(hit_ray_depth - surface_view_depth)
-                    <= SSR_TOL_SLOPE * travelled + SSR_TOL_BIAS) {
+            if (abs(hit_ray_depth - surface_view_depth) <= SSR_TOL_SLOPE * travelled + SSR_TOL_BIAS) {
                 bracket_hit_found = true;
                 break;
             }
@@ -140,22 +141,26 @@ float DepthResidual(float surface_sample, float ray_depth) {
 #endif
 }
 
-void RefineOpaqueSSR(vec3 bracket_previous_pos, vec3 bracket_sample_pos,
-        float bracket_previous_ray_depth, float bracket_previous_surface_sample,
-        float bracket_ray_depth, float bracket_surface_sample, float ray_start_depth,
-        out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
+void RefineOpaqueSSR(
+        vec3 bracket_previous_pos,
+        vec3 bracket_sample_pos,
+        float bracket_previous_ray_depth,
+        float bracket_previous_surface_sample,
+        float bracket_ray_depth,
+        float bracket_surface_sample,
+        float ray_start_depth,
+        out vec3 hit_screen,
+        out bool hit_valid,
+        out bool hit_sky) {
     vec3 front_pos = bracket_previous_pos;
     vec3 behind_pos = bracket_sample_pos;
-    float front_delta = DepthResidual(bracket_previous_surface_sample,
-        bracket_previous_ray_depth);
-    float behind_delta = DepthResidual(bracket_surface_sample,
-        bracket_ray_depth);
+    float front_delta = DepthResidual(bracket_previous_surface_sample, bracket_previous_ray_depth);
+    float behind_delta = DepthResidual(bracket_surface_sample, bracket_ray_depth);
     vec3 hit_pos;
 #ifdef SSR_INTERPOLATION
     for (int j = 0; j < OPAQUE_SSR_BISECT_STEPS; ++j) {
         vec3 mid_pos = 0.5 * (front_pos + behind_pos);
-        float mid_delta = DepthResidual(ReadDepthSample(mid_pos.xy),
-            RayDepthFromScreen(mid_pos.z));
+        float mid_delta = DepthResidual(ReadDepthSample(mid_pos.xy), RayDepthFromScreen(mid_pos.z));
         if (mid_delta > 0.0) {
             behind_pos = mid_pos;
             behind_delta = mid_delta;
@@ -164,8 +169,7 @@ void RefineOpaqueSSR(vec3 bracket_previous_pos, vec3 bracket_sample_pos,
             front_delta = mid_delta;
         }
     }
-    float hit_fraction = saturate(-front_delta
-        / max(behind_delta - front_delta, 1e-20));
+    float hit_fraction = saturate(-front_delta / max(behind_delta - front_delta, 1e-20));
     hit_pos = mix(front_pos, behind_pos, hit_fraction);
 #else
     hit_pos = behind_pos;
@@ -182,8 +186,7 @@ void RefineOpaqueSSR(vec3 bracket_previous_pos, vec3 bracket_sample_pos,
 #endif
     float hit_view_depth = LinearDepthFromScreenDepth(saturate(hit_pos.z));
     float travelled = abs(hit_view_depth - ray_start_depth);
-    if (abs(hit_view_depth - surface_view_depth)
-            > SSR_TOL_SLOPE * travelled + SSR_TOL_BIAS) {
+    if (abs(hit_view_depth - surface_view_depth) > SSR_TOL_SLOPE * travelled + SSR_TOL_BIAS) {
         MissSSRHit(hit_screen, hit_valid, hit_sky);
         return;
     }
@@ -195,14 +198,11 @@ void RefineOpaqueSSR(vec3 bracket_previous_pos, vec3 bracket_sample_pos,
 // Unconditional bisection localizes the depth flip inside the march bracket
 // (planar faces and silhouette steps alike); the final chord-domain correction
 // lands exactly on planar surfaces without clamping the jittered endpoint.
-vec3 RefineSSRBisection(vec3 previous_pos, vec3 sample_pos,
-        float previous_ray_depth, float ray_depth, bool toward_eye,
-        int refine_steps) {
+vec3 RefineSSRBisection(vec3 previous_pos, vec3 sample_pos, float previous_ray_depth, float ray_depth, bool toward_eye, int refine_steps) {
     vec3 hit_pos = 0.5 * (previous_pos + sample_pos);
     // The initial step sign encodes the ray-depth direction, which reverses
     // for toward-eye rays.
-    vec3 refine_step = (sample_pos - previous_pos)
-        * (0.25 - 0.5 * float(toward_eye));
+    vec3 refine_step = (sample_pos - previous_pos) * (0.25 - 0.5 * float(toward_eye));
     for (int j = 0; j < refine_steps; ++j) {
         float mid_surface = ReadDepthSample(hit_pos.xy);
         float mid_ray_depth = RayDepthFromScreen(hit_pos.z);
@@ -215,16 +215,13 @@ vec3 RefineSSRBisection(vec3 previous_pos, vec3 sample_pos,
         refine_step *= 0.5;
     }
     float ray_depth_span = ray_depth - previous_ray_depth;
-    float inverse_span = sign(ray_depth_span)
-        / max(abs(ray_depth_span), 1e-20);
+    float inverse_span = sign(ray_depth_span) / max(abs(ray_depth_span), 1e-20);
     // A zero span collapses hit_frac to the bracket's front sample; nonzero spans retain their sign.
     float hit_surface = ReadDepthSample(hit_pos.xy);
 #if defined(SSR_QUARTER_DEPTH_ACTIVE)
-    float hit_frac = saturate((1.0 / hit_surface - previous_ray_depth)
-        * inverse_span);
+    float hit_frac = saturate((1.0 / hit_surface - previous_ray_depth) * inverse_span);
 #else
-    float hit_frac = saturate((hit_surface - previous_ray_depth)
-        * inverse_span);
+    float hit_frac = saturate((hit_surface - previous_ray_depth) * inverse_span);
 #endif
     return mix(previous_pos, sample_pos, hit_frac);
 }
@@ -250,9 +247,15 @@ void ClassifyScreenHit(vec3 screen_pos, out vec3 hit_screen, out bool hit_valid,
     hit_valid = true;
 }
 
-bool ResolveSSRMissOrSky(vec3 chord_start_pos, vec3 chord_span, bool chord_exit_on_far_plane,
-        bool bracket_hit_found, float bracket_surface_sample,
-        out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
+bool ResolveSSRMissOrSky(
+        vec3 chord_start_pos,
+        vec3 chord_span,
+        bool chord_exit_on_far_plane,
+        bool bracket_hit_found,
+        float bracket_surface_sample,
+        out vec3 hit_screen,
+        out bool hit_valid,
+        out bool hit_sky) {
     if (!bracket_hit_found || DepthSampleIsSky(bracket_surface_sample)) {
         if (chord_exit_on_far_plane) {
             vec2 exit_uv = chord_start_pos.xy + chord_span.xy;
@@ -272,14 +275,12 @@ bool ResolveSSRMissOrSky(vec3 chord_start_pos, vec3 chord_span, bool chord_exit_
 // Opaque SSR (deferred3): reflected rays may point back toward the eye, so the
 // chord can leave through the near plane; crossings use their actual depth bracket.
 // March budget: OPAQUE_SSR_STEPS; first-crossing refinement: the shared SSR_INTERPOLATION toggle.
-void TraceOpaqueSSR(vec3 view_origin, vec3 view_dir, float jitter,
-        out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
+void TraceOpaqueSSR(vec3 view_origin, vec3 view_dir, float jitter, out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
     bool toward_eye = view_dir.z > 0.0;
     vec3 chord_start_pos;
     vec3 chord_span;
     bool chord_exit_on_far_plane;
-    ComputeSSRChord(view_origin, view_dir, toward_eye, chord_start_pos, chord_span,
-        chord_exit_on_far_plane);
+    ComputeSSRChord(view_origin, view_dir, toward_eye, chord_start_pos, chord_span, chord_exit_on_far_plane);
     vec3 bracket_previous_pos;
     vec3 bracket_sample_pos;
     float bracket_previous_ray_depth;
@@ -287,10 +288,20 @@ void TraceOpaqueSSR(vec3 view_origin, vec3 view_dir, float jitter,
     float bracket_ray_depth;
     float bracket_surface_sample;
     bool bracket_hit_found;
-    MarchSSRChord(view_origin, chord_start_pos, chord_span, jitter,
-        OPAQUE_SSR_STEPS, true, bracket_previous_pos, bracket_sample_pos,
-        bracket_previous_ray_depth, bracket_previous_surface_sample, bracket_ray_depth,
-        bracket_surface_sample, bracket_hit_found);
+    MarchSSRChord(
+        view_origin,
+        chord_start_pos,
+        chord_span,
+        jitter,
+        OPAQUE_SSR_STEPS,
+        true,
+        bracket_previous_pos,
+        bracket_sample_pos,
+        bracket_previous_ray_depth,
+        bracket_previous_surface_sample,
+        bracket_ray_depth,
+        bracket_surface_sample,
+        bracket_hit_found);
     // The ray end is the chord's clipped exit unless a crossing was accepted; a
     // sky surface_sample at the final step is the ray passing the far plane, not
     // geometry. The exit pixel owns the sky decision (the last march sample rides
@@ -300,23 +311,28 @@ void TraceOpaqueSSR(vec3 view_origin, vec3 view_dir, float jitter,
         return;
     }
 
-    RefineOpaqueSSR(bracket_previous_pos, bracket_sample_pos,
-        bracket_previous_ray_depth, bracket_previous_surface_sample,
-        bracket_ray_depth, bracket_surface_sample, -view_origin.z,
-        hit_screen, hit_valid, hit_sky);
+    RefineOpaqueSSR(
+        bracket_previous_pos,
+        bracket_sample_pos,
+        bracket_previous_ray_depth,
+        bracket_previous_surface_sample,
+        bracket_ray_depth,
+        bracket_surface_sample,
+        -view_origin.z,
+        hit_screen,
+        hit_valid,
+        hit_sky);
 }
 
 // Translucent SSR (water and glass gbuffers): reflections always travel away
 // from the eye, so the chord exits through the far plane and only surfaces in
 // front of the ray count as crossings.
 // March budget: WATER_SSR_STEPS; first-crossing refinement: the shared SSR_INTERPOLATION toggle.
-void TraceTranslucentSSR(vec3 view_origin, vec3 view_dir, float jitter,
-        out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
+void TraceTranslucentSSR(vec3 view_origin, vec3 view_dir, float jitter, out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
     vec3 chord_start_pos;
     vec3 chord_span;
     bool chord_exit_on_far_plane;
-    ComputeSSRChord(view_origin, view_dir, false, chord_start_pos, chord_span,
-        chord_exit_on_far_plane);
+    ComputeSSRChord(view_origin, view_dir, false, chord_start_pos, chord_span, chord_exit_on_far_plane);
     vec3 bracket_previous_pos;
     vec3 bracket_sample_pos;
     float bracket_previous_ray_depth;
@@ -324,19 +340,27 @@ void TraceTranslucentSSR(vec3 view_origin, vec3 view_dir, float jitter,
     float bracket_ray_depth;
     float bracket_surface_sample;
     bool bracket_hit_found;
-    MarchSSRChord(view_origin, chord_start_pos, chord_span, jitter,
-        WATER_SSR_STEPS, false, bracket_previous_pos, bracket_sample_pos,
-        bracket_previous_ray_depth, bracket_previous_surface_sample, bracket_ray_depth,
-        bracket_surface_sample, bracket_hit_found);
+    MarchSSRChord(
+        view_origin,
+        chord_start_pos,
+        chord_span,
+        jitter,
+        WATER_SSR_STEPS,
+        false,
+        bracket_previous_pos,
+        bracket_sample_pos,
+        bracket_previous_ray_depth,
+        bracket_previous_surface_sample,
+        bracket_ray_depth,
+        bracket_surface_sample,
+        bracket_hit_found);
     if (ResolveSSRMissOrSky(chord_start_pos, chord_span, chord_exit_on_far_plane,
             bracket_hit_found, bracket_surface_sample, hit_screen, hit_valid, hit_sky)) {
         return;
     }
 
 #ifdef SSR_INTERPOLATION
-    vec3 hit_pos = RefineSSRBisection(bracket_previous_pos,
-        bracket_sample_pos, bracket_previous_ray_depth, bracket_ray_depth,
-        false, WATER_SSR_BISECT_STEPS);
+    vec3 hit_pos = RefineSSRBisection(bracket_previous_pos, bracket_sample_pos, bracket_previous_ray_depth, bracket_ray_depth, false, WATER_SSR_BISECT_STEPS);
     ClassifyScreenHit(hit_pos, hit_screen, hit_valid, hit_sky);
 #else
     ClassifyScreenHit(bracket_sample_pos, hit_screen, hit_valid, hit_sky);

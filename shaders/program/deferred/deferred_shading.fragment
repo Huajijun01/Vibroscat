@@ -60,8 +60,7 @@ float ReconstructAO(ivec2 texel, float scene_depth, vec2 normal_oct) {
     vec3 normal_world = DecodeOctahedralNormal(normal_oct);
     vec3 normal_view = mat3(gbufferModelView) * normal_world;
     float receiver_depth_m = LinearDepthFromScreenDepth(scene_depth);
-    vec2 plane_xy = normal_view.xy * vec2(
-        gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
+    vec2 plane_xy = normal_view.xy * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
     vec2 receiver_ndc = (vec2(texel) + 0.5) * u_render_pixel_size * 2.0 - 1.0;
 #ifdef TAA
     receiver_ndc -= u_taa_offset;
@@ -112,8 +111,7 @@ vec3 ApplySurfaceAO(float screen_ao, vec3 albedo) {
 // One surface AO for every indirect term: reconstructed GTAO when active,
 // vanilla vertex AO otherwise. GI replaces only its own ambient term's
 // visibility; the fallback ambient and torch light keep this AO.
-vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, vec2 normal_oct,
-        vec3 albedo, float vertex_ao, bool is_hand) {
+vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, vec2 normal_oct, vec3 albedo, float vertex_ao, bool is_hand) {
     if (is_hand) return vec3(1.0);
 #if defined(GTAO)
     return ApplySurfaceAO(ReconstructAO(texel, scene_depth, normal_oct), albedo);
@@ -173,10 +171,8 @@ void main() {
         // Scattering zero, transmittance one; age 255 marks rays without a cloud frame.
         vec4 accumulated = vec4(0.0, 0.0, 1.0, 0.0);
         float cloud_exit;
-        bool cloud_visible = CloudShellInterval(
-            AtmosphereCameraRadiusKm(), dir, cloud_entry, cloud_exit);
-        if (cloud_visible
-                && AtmosphereCameraRadiusKm() < ATM_PLANET_R + CLOUD_BASE_ALTITUDE) {
+        bool cloud_visible = CloudShellInterval(AtmosphereCameraRadiusKm(), dir, cloud_entry, cloud_exit);
+        if (cloud_visible && AtmosphereCameraRadiusKm() < ATM_PLANET_R + CLOUD_BASE_ALTITUDE) {
             // entry > 0: the ray rises into the layer rather than skimming beneath it.
             cloud_visible = cloud_entry > 0.0;
         }
@@ -200,9 +196,7 @@ void main() {
 #endif
 
         if (!ground_occluded) {
-            vec4 view_transmittance = SampleTransmittance(utex_tslut,
-                AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(),
-                dot(AtmosphereCameraPosition(), dir) / AtmosphereCameraRadiusKm());
+            vec4 view_transmittance = SampleTransmittance(utex_tslut, AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(), dot(AtmosphereCameraPosition(), dir) / AtmosphereCameraRadiusKm());
             vec3 transmittance_rgb = TransmittanceToLinearRec2020(view_transmittance, vec4(1.0));
 #if defined(VOLUMETRIC_CLOUDS)
             if (volumetric_transmittance > 1.0 / 255.0) {
@@ -210,15 +204,13 @@ void main() {
             }
             float night_fade = u_star_night_fade;
             if (volumetric_transmittance > 1.0 / 255.0 && night_fade > 1.0 / 255.0) {
-                sky += RenderStarMap(dir) * transmittance_rgb * night_fade
-                    * cloud_transmittance;
+                sky += RenderStarMap(dir) * transmittance_rgb * night_fade * cloud_transmittance;
             }
 #else
             sky += RenderCelestialDiscs(dir) * transmittance_rgb * cloud_transmittance;
             float night_fade = u_star_night_fade;
             if (night_fade > 1.0 / 255.0) {
-                sky += RenderStarMap(dir) * transmittance_rgb * night_fade
-                    * cloud_transmittance;
+                sky += RenderStarMap(dir) * transmittance_rgb * night_fade * cloud_transmittance;
             }
 #endif
         }
@@ -261,14 +253,12 @@ void main() {
     vec3 material_f0;
     float material_alpha;
     float material_diffuse_weight;
-    ResolveOpaquePBR(albedo, perceptual_roughness, g2.g,
-        material_f0, material_alpha, material_diffuse_weight);
+    ResolveOpaquePBR(albedo, perceptual_roughness, g2.g, material_f0, material_alpha, material_diffuse_weight);
 
     vec3 normal_world = DecodeOctahedralNormal(surface.rg);
     // g2.a: vanilla/material vertex AO; fallback ambient and torch occlusion
     // whenever GTAO does not supply them.
-    vec3 ao_effective = ResolveSurfaceAO(tx, scene_depth, geometry_data.xy,
-        albedo, g2.a, is_opaque_hand);
+    vec3 ao_effective = ResolveSurfaceAO(tx, scene_depth, geometry_data.xy, albedo, g2.a, is_opaque_hand);
     // colortex4 carries the world-space geometric normal (octahedral RG).
     vec3 geo_normal = DecodeOctahedralNormal(geometry_data.xy);
     // geometry_data.zw: (blockLight, skyLight).
@@ -294,8 +284,7 @@ void main() {
     vec3 diffuse_reflectance;
     vec3 color;
     color = texelFetch(colortex0, tx, 0).rgb;
-    diffuse_reflectance = EvaluateDiffuseReflectance(
-        albedo, material_f0, material_diffuse_weight);
+    diffuse_reflectance = EvaluateDiffuseReflectance(albedo, material_f0, material_diffuse_weight);
 
     // AO scales indirect terms only; metals have no diffuse lobe.
     vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
@@ -324,17 +313,12 @@ void main() {
     // mid-range values near 1. Metals keep the environment response at every
     // roughness because they have no diffuse lobe.
     float reflection_smoothness = 1.0 - perceptual_roughness;
-    float reflection_threshold = clamp(
-        OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD, 1e-3, 1.0);
-    float threshold_ratio = (1.0 - reflection_threshold)
-        / reflection_threshold;
-    float reflection_gate = reflection_smoothness
-        - perceptual_roughness * threshold_ratio;
-    float dielectric_reflection_strength = (1.0 - Pow5(perceptual_roughness))
-        * sqrt(saturate(reflection_gate));
+    float reflection_threshold = clamp(OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD, 1e-3, 1.0);
+    float threshold_ratio = (1.0 - reflection_threshold) / reflection_threshold;
+    float reflection_gate = reflection_smoothness - perceptual_roughness * threshold_ratio;
+    float dielectric_reflection_strength = (1.0 - Pow5(perceptual_roughness)) * sqrt(saturate(reflection_gate));
     float metalness = saturate(1.0 - material_diffuse_weight);
-    float surface_reflection_strength = mix(
-        dielectric_reflection_strength, 1.0, metalness);
+    float surface_reflection_strength = mix(dielectric_reflection_strength, 1.0, metalness);
 
     vec3 indirect_specular = vec3(0.0);
     if (surface_reflection_strength > 0.0) {
@@ -342,8 +326,7 @@ void main() {
         vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
         float ndotv = saturate(dot(normal_world, view_to_eye));
         float mean_ao = dot(ao_effective, vec3(1.0 / 3.0));
-        float specular_occlusion = SpecularOcclusion(
-            ndotv, mean_ao, perceptual_roughness);
+        float specular_occlusion = SpecularOcclusion(ndotv, mean_ao, perceptual_roughness);
         vec3 environment_specular = vec3(0.0);
         bool need_environment = true;
 #if defined(OPAQUE_SSR)
@@ -357,33 +340,25 @@ void main() {
 #endif
         if (need_environment) {
             vec3 reflection_direction = reflect(-view_to_eye, normal_world);
-            float reflection_ndotl = saturate(
-                dot(normal_world, reflection_direction));
+            float reflection_ndotl = saturate(dot(normal_world, reflection_direction));
 #if defined(OPAQUE_SSR)
             // Rough surfaces blend into the roughness-convolved SH fallback here.
-            vec3 environment_radiance = EvalSkyRadiance(
-                reflection_direction, perceptual_roughness)
-                * SkyLightFromLm(geometry_data.w);
+            vec3 environment_radiance = EvalSkyRadiance(reflection_direction, perceptual_roughness) * SkyLightFromLm(geometry_data.w);
 #else
 #if defined(OPAQUE_SKYBOX_REFLECTION)
             // Optional environment fallback; the helper applies SkyLightFromLm
             // so occluded surfaces keep no uniform sheen.
-            vec3 environment_radiance = SampleReflectionEnvironment(
-                reflection_direction, perceptual_roughness,
-                geometry_data.w);
+            vec3 environment_radiance = SampleReflectionEnvironment(reflection_direction, perceptual_roughness, geometry_data.w);
 #else
             // Default low-performance fallback: the roughness-convolved SH
             // environment, still gated by the sky lightmap.
-            vec3 environment_radiance = EvalSkyRadiance(
-                reflection_direction, perceptual_roughness)
-                * SkyLightFromLm(geometry_data.w);
+            vec3 environment_radiance = EvalSkyRadiance(reflection_direction, perceptual_roughness) * SkyLightFromLm(geometry_data.w);
 #endif
             // AO-modulate the environment so flat reflections do not read as a
             // uniform sheen.
             environment_radiance *= ao_effective;
 #endif
-            vec3 environment_fresnel = FresnelSchlick(
-                ndotv, material_f0);
+            vec3 environment_fresnel = FresnelSchlick(ndotv, material_f0);
             environment_specular = environment_radiance * environment_fresnel
                 * VisibleGGXVisibility(
                     ndotv,

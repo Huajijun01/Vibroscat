@@ -30,8 +30,7 @@ const vec3 CIRRUS_MIE_PHASE_WEIGHT = vec3(0.1, 0.7, 0.2);
 
 #ifdef CIRRUS
 float SampleCirrusOpticalDepth(vec3 sample_pos_km) {
-    vec2 density_xz_km = sample_pos_km.xz + cameraPosition.xz * 0.001
-        + vec2(frameTimeCounter * CIRRUS_WIND_SPEED, 0.0);
+    vec2 density_xz_km = sample_pos_km.xz + cameraPosition.xz * 0.001 + vec2(frameTimeCounter * CIRRUS_WIND_SPEED, 0.0);
     vec2 uv = density_xz_km.yx / CIRRUS_TILE_SIZE_KM;
     float encoded = textureLod(utex_cirrus_body, uv, 0.0).r;
     if (encoded < 0.001) return 0.0;
@@ -41,26 +40,20 @@ float SampleCirrusOpticalDepth(vec3 sample_pos_km) {
     vec2 bend = q * (1.0 - q);
     bend *= bend;
     float phase = uv.y + 0.125 * uv.x + dot(bend, vec2(0.28, 0.18));
-    float strand = textureLod(utex_cirrus_noise,
-        vec2(uv.x + 0.317, 16.0 * phase + 0.231) * 3.0, 0.0).r - 0.49894876;
+    float strand = textureLod(utex_cirrus_noise, vec2(uv.x + 0.317, 16.0 * phase + 0.231) * 3.0, 0.0).r - 0.49894876;
     float body = encoded * encoded;
-    return CIRRUS_OPTICAL_DEPTH_SCALE * body
-        * (1.0 + (1.0 - 0.6 * body) * strand);
+    return CIRRUS_OPTICAL_DEPTH_SCALE * body * (1.0 + (1.0 - 0.6 * body) * strand);
 }
 #endif
 
 // Returns source radiance; extinction is integrated by RenderCirrusLayer.
-vec3 EvaluateCirrusLighting(vec3 sample_pos_km, vec3 view_dir, float tau_vertical,
-    vec3 sky_color
-) {
+vec3 EvaluateCirrusLighting(vec3 sample_pos_km, vec3 view_dir, float tau_vertical, vec3 sky_color) {
     float sample_r_km = length(sample_pos_km);
     float sample_r_squared = sample_r_km * sample_r_km;
     float sun_mu = dot(sample_pos_km, u_world_sun_dir) / sample_r_km;
     float sun_cos = clamp(dot(view_dir, u_world_sun_dir), -1.0, 1.0);
-    float reference_optical_depth = tau_vertical
-        * (CIRRUS_MS_REFERENCE_LENGTH_KM / CIRRUS_LAYER_THICKNESS_KM);
-    float isotropic_orders = IsotropizedMultipleScatterOrders(
-        reference_optical_depth, CIRRUS_MS_SAT_ALBEDO, CIRRUS_MS_ISOTROPIC);
+    float reference_optical_depth = tau_vertical * (CIRRUS_MS_REFERENCE_LENGTH_KM / CIRRUS_LAYER_THICKNESS_KM);
+    float isotropic_orders = IsotropizedMultipleScatterOrders(reference_optical_depth, CIRRUS_MS_SAT_ALBEDO, CIRRUS_MS_ISOTROPIC);
     vec3 source_radiance = vec3(0.0);
     if (!PlanetHorizonOccluded(sample_pos_km, sample_r_squared, u_world_sun_dir, ATM_PLANET_R2)) {
         vec3 sun_color = AtmosphereDirectIrradianceAt(sample_r_km, sample_r_squared, sun_mu, ATM_SOLAR);
@@ -81,8 +74,7 @@ vec3 EvaluateCirrusLighting(vec3 sample_pos_km, vec3 view_dir, float tau_vertica
 }
 
 #ifdef CIRRUS
-void RenderCirrusLayer(vec3 view_dir, vec3 sky_color, out vec3 radiance,
-        out float transmittance, out float entry_km) {
+void RenderCirrusLayer(vec3 view_dir, vec3 sky_color, out vec3 radiance, out float transmittance, out float entry_km) {
     radiance = vec3(0.0);
     transmittance = 1.0;
     entry_km = 1.0e9;
@@ -112,16 +104,12 @@ void RenderCirrusLayer(vec3 view_dir, vec3 sky_color, out vec3 radiance,
 
     // view_mu is |dot(view, shell normal)| for a sphere chord: (t_far - t_near) / (2R).
     float view_mu = (t_far - t_near) * (0.5 / CIRRUS_RADIUS_KM);
-    float view_path_km = min(entry_km,
-        CIRRUS_LAYER_THICKNESS_KM / max(view_mu, CIRRUS_GRAZING_MIN_MU));
+    float view_path_km = min(entry_km, CIRRUS_LAYER_THICKNESS_KM / max(view_mu, CIRRUS_GRAZING_MIN_MU));
     float tau_view = tau_vertical * (view_path_km / CIRRUS_LAYER_THICKNESS_KM);
     float segment_transmittance = exp(-tau_view);
     // Series form avoids cancellation in 1-exp(-tau) on thin edges (relative error < 5e-8).
-    float opacity = tau_view < 0.01
-        ? tau_view * (1.0 - tau_view * (0.5 - tau_view * (1.0 / 6.0)))
-        : 1.0 - segment_transmittance;
-    radiance = EvaluateCirrusLighting(sample_pos_km, view_dir, tau_vertical, sky_color)
-        * opacity;
+    float opacity = tau_view < 0.01 ? tau_view * (1.0 - tau_view * (0.5 - tau_view * (1.0 / 6.0))) : 1.0 - segment_transmittance;
+    radiance = EvaluateCirrusLighting(sample_pos_km, view_dir, tau_vertical, sky_color) * opacity;
     transmittance = segment_transmittance;
 }
 #endif // CIRRUS

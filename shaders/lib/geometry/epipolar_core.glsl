@@ -66,14 +66,12 @@ vec2 BoundaryHit(vec2 origin, vec2 dir) {
     vec2 tmin = vec2(-1e30);
     vec2 tmax = vec2( 1e30);
     if (abs(dir.x) > 1e-6) {
-        vec2 tx = vec2((-1.0 - origin.x) / dir.x,
-                       ( 1.0 - origin.x) / dir.x);
+        vec2 tx = vec2((-1.0 - origin.x) / dir.x, ( 1.0 - origin.x) / dir.x);
         tmin.x = min(tx.x, tx.y);
         tmax.x = max(tx.x, tx.y);
     }
     if (abs(dir.y) > 1e-6) {
-        vec2 ty = vec2((-1.0 - origin.y) / dir.y,
-                       ( 1.0 - origin.y) / dir.y);
+        vec2 ty = vec2((-1.0 - origin.y) / dir.y, ( 1.0 - origin.y) / dir.y);
         tmin.y = min(ty.x, ty.y);
         tmax.y = max(ty.x, ty.y);
     }
@@ -84,19 +82,23 @@ vec2 BoundaryHit(vec2 origin, vec2 dir) {
 
 // Gather order: lower/upper on slice0 then slice1; linear filtering, clamp-to-edge.
 vec4 GatherKeys(int slice0, int row) {
-    vec2 uv = vec2(float(slice0 + 1) / float(EPIPOLAR_SLICES),
-        float(row + 1) / float(EPIPOLAR_SAMPLES));
+    vec2 uv = vec2(float(slice0 + 1) / float(EPIPOLAR_SLICES), float(row + 1) / float(EPIPOLAR_SAMPLES));
     if (slice0 < SliceCount() - 1) return textureGather(usam_epipolar_term, uv, 3).wxzy;
-    vec4 left = textureGather(usam_epipolar_term, vec2((float(slice0) + 0.5)
-        / float(EPIPOLAR_SLICES), uv.y), 3);
+    vec4 left = textureGather(usam_epipolar_term, vec2((float(slice0) + 0.5) / float(EPIPOLAR_SLICES), uv.y), 3);
     vec4 right = textureGather(usam_epipolar_term, vec2(0.5 / float(EPIPOLAR_SLICES), uv.y), 3);
     return vec4(left.w, left.x, right.w, right.x);
 }
 
 // Relative errors compared by cross multiplication; slice counts are power-of-two
 // (settings), enabling the wrap masks.
-void SelectKey(vec4 keys, float pixel_key, int slice0, int row,
-        inout float closest_distance, inout float closest_scale, inout ivec2 closest_texel) {
+void SelectKey(
+        vec4 keys,
+        float pixel_key,
+        int slice0,
+        int row,
+        inout float closest_distance,
+        inout float closest_scale,
+        inout ivec2 closest_texel) {
     vec4 distance_z = abs(vec4(pixel_key) - keys);
     vec4 scale_z = max(vec4(pixel_key), max(keys, vec4(1.0)));
     distance_z = mix(vec4(1e30), distance_z, greaterThan(keys, vec4(0.0)));
@@ -157,8 +159,7 @@ vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
     // it follows the continuous entry/exit ray (finite-grid approximation).
     float t;
     if (pole_in_screen) {
-        float pole_bound = exit_x ? (negative.x ? 1.0 + pole.x : 1.0 - pole.x)
-            : (negative.y ? 1.0 + pole.y : 1.0 - pole.y);
+        float pole_bound = exit_x ? (negative.x ? 1.0 + pole.x : 1.0 - pole.x) : (negative.y ? 1.0 + pole.y : 1.0 - pole.y);
         t = exit_magnitude / max(pole_bound, 1e-6);
     } else {
         vec2 backward_bounds = vec2(2.0) - forward_bounds;
@@ -174,14 +175,11 @@ vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
     vec4 keys = GatherKeys(slice0, row);
     vec4 distance_z = abs(vec4(pixel_key) - keys);
     vec4 tolerance_z = EPIPOLAR_DEPTH_TOLERANCE * max(vec4(pixel_key), max(keys, vec4(1.0)));
-    vec2 uv = vec2((slice_f + 0.5) / float(EPIPOLAR_SLICES),
-        (sample_f + 0.5) / float(EPIPOLAR_SAMPLES));
-    if (slice0 < SliceCount() - 1 && all(greaterThan(keys, vec4(0.0)))
-            && all(lessThanEqual(distance_z, tolerance_z))) {
+    vec2 uv = vec2((slice_f + 0.5) / float(EPIPOLAR_SLICES), (sample_f + 0.5) / float(EPIPOLAR_SAMPLES));
+    if (slice0 < SliceCount() - 1 && all(greaterThan(keys, vec4(0.0))) && all(lessThanEqual(distance_z, tolerance_z))) {
         return textureLod(usam_epipolar_term, uv, 0.0).rgb;
     }
-    vec4 spatial = vec4((1.0 - blend.x) * (1.0 - blend.y), (1.0 - blend.x) * blend.y,
-        blend.x * (1.0 - blend.y), blend.x * blend.y);
+    vec4 spatial = vec4((1.0 - blend.x) * (1.0 - blend.y), (1.0 - blend.x) * blend.y, blend.x * (1.0 - blend.y), blend.x * blend.y);
     vec4 weight = tolerance_z / max(distance_z, tolerance_z);
     weight *= weight;
     weight *= weight;
@@ -189,8 +187,7 @@ vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
     float total = dot(weight, vec4(1.0));
     if (total >= 1e-4) {
         if (slice0 < SliceCount() - 1) {
-            vec2 footprint_uv = vec2(float(slice0 + 1) / float(EPIPOLAR_SLICES),
-                float(row + 1) / float(EPIPOLAR_SAMPLES));
+            vec2 footprint_uv = vec2(float(slice0 + 1) / float(EPIPOLAR_SLICES), float(row + 1) / float(EPIPOLAR_SAMPLES));
             vec4 red = textureGather(usam_epipolar_term, footprint_uv, 0).wxzy;
             vec4 green = textureGather(usam_epipolar_term, footprint_uv, 1).wxzy;
             vec4 blue = textureGather(usam_epipolar_term, footprint_uv, 2).wxzy;
@@ -210,10 +207,8 @@ vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
     for (int k = 1; k <= EPIPOLAR_EDGE_EXTEND; k += 2) {
         int below = max(row - k - 1, 0);
         int above = min(row + 1 + k, SampleCount() - 2);
-        SelectKey(GatherKeys(slice0, below), pixel_key, slice0, below,
-            closest_distance, closest_scale, closest_texel);
-        SelectKey(GatherKeys(slice0, above), pixel_key, slice0, above,
-            closest_distance, closest_scale, closest_texel);
+        SelectKey(GatherKeys(slice0, below), pixel_key, slice0, below, closest_distance, closest_scale, closest_texel);
+        SelectKey(GatherKeys(slice0, above), pixel_key, slice0, above, closest_distance, closest_scale, closest_texel);
         if (closest_distance <= EPIPOLAR_DEPTH_TOLERANCE * closest_scale) break;
     }
     return closest_distance < 1e30 ? texelFetch(usam_epipolar_term, closest_texel, 0).rgb : fallback;

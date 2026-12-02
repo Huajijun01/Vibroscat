@@ -30,9 +30,7 @@ void SkySHBasisL1(vec3 direction, out vec3 basis_l1) {
 }
 
 void SkySHBasisL2(vec3 direction, out vec4 basis_l2, out float basis_l22) {
-    basis_l2 = vec4(SH_Y20 * (3.0 * direction.y * direction.y - 1.0),
-        SH_Y21 * direction.y * direction.z, SH_Y21 * direction.x * direction.z,
-        SH_Y21 * direction.x * direction.y);
+    basis_l2 = vec4(SH_Y20 * (3.0 * direction.y * direction.y - 1.0), SH_Y21 * direction.y * direction.z, SH_Y21 * direction.x * direction.z, SH_Y21 * direction.x * direction.y);
     basis_l22 = SH_Y22 * (direction.x * direction.x - direction.z * direction.z);
 }
 
@@ -66,9 +64,7 @@ vec3 EvalSkyRadiance(vec3 direction, float perceptual_roughness) {
       + dot(sky_sh_b1, basis_l2)
       + sky_sh_b2.x * basis_l22);
     // Floor at the spherical average so truncated-SH negative lobes cannot darken reflections.
-    vec3 sh_average = max(
-        vec3(sky_sh_r0.x, sky_sh_g0.x, sky_sh_b0.x) * SH_Y0,
-        vec3(0.0));
+    vec3 sh_average = max(vec3(sky_sh_r0.x, sky_sh_g0.x, sky_sh_b0.x) * SH_Y0, vec3(0.0));
     return max(radiance, sh_average);
 }
 

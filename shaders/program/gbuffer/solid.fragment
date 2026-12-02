@@ -20,10 +20,8 @@ const float SHADING_NORMAL_MIN_NDOTV = 1.0 / 64.0;
 vec3 SoftClampShadingNormalToView(vec3 shading_normal, vec3 view_to_eye) {
     float knee_to_floor = SHADING_NORMAL_CLAMP_KNEE - SHADING_NORMAL_MIN_NDOTV;
     float ndotv = dot(shading_normal, view_to_eye);
-    float t = saturate((ndotv + knee_to_floor - SHADING_NORMAL_MIN_NDOTV)
-        * (0.5 / knee_to_floor));
-    float ndotv_clamped = max(ndotv,
-        SHADING_NORMAL_MIN_NDOTV + knee_to_floor * (t * t));
+    float t = saturate((ndotv + knee_to_floor - SHADING_NORMAL_MIN_NDOTV) * (0.5 / knee_to_floor));
+    float ndotv_clamped = max(ndotv, SHADING_NORMAL_MIN_NDOTV + knee_to_floor * (t * t));
     return normalize(shading_normal + view_to_eye * (ndotv_clamped - ndotv));
 }
 
@@ -60,8 +58,7 @@ vec2 EndPortalLayerCoord(vec2 face_coord, float layer) {
 
 vec3 RenderEndPortal(vec3 view_direction) {
     vec3 world_direction = mat3(gbufferModelViewInverse) * view_direction;
-    vec3 cube = world_direction / max(abs(world_direction.x),
-        max(abs(world_direction.y), abs(world_direction.z)));
+    vec3 cube = world_direction / max(abs(world_direction.x), max(abs(world_direction.y), abs(world_direction.z)));
     vec2 face_offset;
     if (abs(world_direction.x) >= max(abs(world_direction.y), abs(world_direction.z))) {
         face_offset = vec2(cube.z * sign(world_direction.x), -cube.y);
@@ -74,8 +71,7 @@ vec3 RenderEndPortal(vec3 view_direction) {
 
     vec3 color = vec3(0.0);
     for (int i = 0; i < 15; ++i) {
-        color += texture(gtexture, EndPortalLayerCoord(face_coord, float(i + 1))).rgb
-            * END_PORTAL_COLORS[i];
+        color += texture(gtexture, EndPortalLayerCoord(face_coord, float(i + 1))).rgb * END_PORTAL_COLORS[i];
     }
     return clamp(color, vec3(0.0), vec3(1.0));
 }
@@ -93,14 +89,16 @@ bool ApplyRainWetness(
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         vec3 surface_view_pos,
 #endif
-        float geo_normal_y, float sky_light, int material_id,
-        inout float perceptual_roughness, inout vec3 normal_world,
+        float geo_normal_y,
+        float sky_light,
+        int material_id,
+        inout float perceptual_roughness,
+        inout vec3 normal_world,
         inout vec3 albedo_srgb) {
     // Default (0) and family terrain (>= 256) get wet except the dry roster; plants (32-63),
     // translucent classes (16-23) and the portal (1) stay dry. Cheap uniform rejects first,
     // so dry weather never walks the roster.
-    if (u_wetness_weight <= 0.001 || isEyeInWater != 0 ||
-        geo_normal_y <= 0.95 || sky_light <= 15.0 / 16.0) return false;
+    if (u_wetness_weight <= 0.001 || isEyeInWater != 0 || geo_normal_y <= 0.95 || sky_light <= 15.0 / 16.0) return false;
     bool wettable_material = material_id == 0 || material_id >= 256;
     if (wettable_material) {
         // Dry roster: hot/lit stone (264-266, 269, 271), lantern/torch metal (425-426) and
@@ -134,8 +132,7 @@ bool ApplyRainWetness(
 
     float puddle;
 #ifdef RAIN_PUDDLES
-    vec2 camera_xz = vec2(cameraPositionInt.xz & ivec2(RAIN_PUDDLE_SCALE_M - 1))
-        + cameraPositionFract.xz;
+    vec2 camera_xz = vec2(cameraPositionInt.xz & ivec2(RAIN_PUDDLE_SCALE_M - 1)) + cameraPositionFract.xz;
     vec2 uv = (world_xz + camera_xz) / float(RAIN_PUDDLE_SCALE_M);
     // Fixed LOD: implicit derivatives are invalid after non-uniform early-outs; puddles stay
     // independent of cloud wind, coverage and cloud toggles.
@@ -147,8 +144,7 @@ bool ApplyRainWetness(
     puddle = wet_surface;
 #endif
 
-    perceptual_roughness = mix(perceptual_roughness,
-        min(perceptual_roughness, 0.04), puddle);
+    perceptual_roughness = mix(perceptual_roughness, min(perceptual_roughness, 0.04), puddle);
     albedo_srgb *= 1.0 - 0.15 * puddle;
     // Selector/emission/AO and the geometric normal stay intact: deferred lighting and its SSR gate consume this single layer.
     vec3 puddle_normal = vec3(0.0, 1.0, 0.0);
@@ -238,33 +234,27 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
             if (material_id == 41) {
                 // Canopy leaves: waxy cuticle sheen riding the direct GGX term only;
                 // the envelope stays above the SSR roughness threshold.
-                perceptual_roughness = mix(0.72, 0.55,
-                    BuiltinPBRRamp(luminance, 101.0 / 255.0, 187.0 / 255.0));
+                perceptual_roughness = mix(0.72, 0.55, BuiltinPBRRamp(luminance, 101.0 / 255.0, 187.0 / 255.0));
             } else if (material_id < 48) {
-                perceptual_roughness = mix(0.72, 0.58,
-                    BuiltinPBRRamp(luminance, 60.0 / 255.0, 185.0 / 255.0));
+                perceptual_roughness = mix(0.72, 0.58, BuiltinPBRRamp(luminance, 60.0 / 255.0, 185.0 / 255.0));
                 if (material_id == 44) {
                     // Glow-vine berries.
                     emission = 0.60 * BuiltinPBRRamp(luminance, 110.0 / 255.0, 132.0 / 255.0);
                 }
             } else if (material_id < 50) {
                 if (material_id == 48) {
-                    perceptual_roughness = mix(0.78, 0.60,
-                        BuiltinPBRRamp(luminance, 77.0 / 255.0, 235.0 / 255.0));
+                    perceptual_roughness = mix(0.78, 0.60, BuiltinPBRRamp(luminance, 77.0 / 255.0, 235.0 / 255.0));
                 } else {
                     // Moss and litter: velvet matte, never emissive.
-                    perceptual_roughness = mix(0.94, 0.80,
-                        BuiltinPBRRamp(luminance, 78.0 / 255.0, 143.0 / 255.0));
+                    perceptual_roughness = mix(0.94, 0.80, BuiltinPBRRamp(luminance, 78.0 / 255.0, 143.0 / 255.0));
                 }
             } else if (material_id == 58) {
                 // Glow lichen keeps the moss velvet plus its L7 emission ramp
                 // (only 5.7% of its texels clear the window, by design).
-                perceptual_roughness = mix(0.94, 0.80,
-                    BuiltinPBRRamp(luminance, 78.0 / 255.0, 143.0 / 255.0));
+                perceptual_roughness = mix(0.94, 0.80, BuiltinPBRRamp(luminance, 78.0 / 255.0, 143.0 / 255.0));
                 emission = 0.35 * BuiltinPBRRamp(luminance, 140.0 / 255.0, 172.0 / 255.0);
             } else {
-                perceptual_roughness = mix(0.72, 0.58,
-                    BuiltinPBRRamp(luminance, 60.0 / 255.0, 185.0 / 255.0));
+                perceptual_roughness = mix(0.72, 0.58, BuiltinPBRRamp(luminance, 60.0 / 255.0, 185.0 / 255.0));
                 if (material_id == 51) {
                     emission = 0.55 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 240.0 / 255.0);
                 } else if (material_id == 57) {
@@ -288,45 +278,32 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
             // branch is the EARTH v0 fit verbatim, so grass-side dirt meets dirt
             // blocks exactly; vegetation keeps the waxy ramp, and snow texels
             // saturate its bright end to the SNOW v0 seam.
-            float vegetation = BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
-                -22.0 / 255.0, -10.0 / 255.0);
-            float dirt_roughness = mix(1.00, 0.86,
-                BuiltinPBRRamp(luminance, 42.0 / 255.0, 158.0 / 255.0));
-            float grass_roughness = mix(0.82, 0.55,
-                BuiltinPBRRamp(luminance, 124.0 / 255.0, 180.0 / 255.0));
+            float vegetation = BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r, -22.0 / 255.0, -10.0 / 255.0);
+            float dirt_roughness = mix(1.00, 0.86, BuiltinPBRRamp(luminance, 42.0 / 255.0, 158.0 / 255.0));
+            float grass_roughness = mix(0.82, 0.55, BuiltinPBRRamp(luminance, 124.0 / 255.0, 180.0 / 255.0));
             perceptual_roughness = mix(dirt_roughness, grass_roughness, vegetation);
         } else if (var == 0) {
-            perceptual_roughness = mix(1.00, 0.86,
-                BuiltinPBRRamp(luminance, 42.0 / 255.0, 158.0 / 255.0));
+            perceptual_roughness = mix(1.00, 0.86, BuiltinPBRRamp(luminance, 42.0 / 255.0, 158.0 / 255.0));
         } else if (var == 2) {
-            perceptual_roughness = mix(0.92, 0.78,
-                BuiltinPBRRamp(luminance, 29.0 / 255.0, 142.0 / 255.0));
+            perceptual_roughness = mix(0.92, 0.78, BuiltinPBRRamp(luminance, 29.0 / 255.0, 142.0 / 255.0));
         } else if (var == 3) {
-            perceptual_roughness = mix(0.92, 0.80,
-                BuiltinPBRRamp(luminance, 47.0 / 255.0, 74.0 / 255.0));
+            perceptual_roughness = mix(0.92, 0.80, BuiltinPBRRamp(luminance, 47.0 / 255.0, 74.0 / 255.0));
         } else if (var == 4) {
-            perceptual_roughness = mix(0.78, 0.66,
-                BuiltinPBRRamp(luminance, 153.0 / 255.0, 185.0 / 255.0));
+            perceptual_roughness = mix(0.78, 0.66, BuiltinPBRRamp(luminance, 153.0 / 255.0, 185.0 / 255.0));
         } else {
-            perceptual_roughness = mix(0.94, 0.82,
-                BuiltinPBRRamp(luminance, 43.0 / 255.0, 101.0 / 255.0));
+            perceptual_roughness = mix(0.94, 0.82, BuiltinPBRRamp(luminance, 43.0 / 255.0, 101.0 / 255.0));
         }
     } else if (fam == MATF_WOOD) {
         if (var == 2) {
-            perceptual_roughness = mix(0.72, 0.55,
-                BuiltinPBRRamp(luminance, 38.0 / 255.0, 252.0 / 255.0));
+            perceptual_roughness = mix(0.72, 0.55, BuiltinPBRRamp(luminance, 38.0 / 255.0, 252.0 / 255.0));
         } else if (var == 0) {
-            perceptual_roughness = mix(0.90, 0.74,
-                BuiltinPBRRamp(luminance, 30.0 / 255.0, 240.0 / 255.0));
+            perceptual_roughness = mix(0.90, 0.74, BuiltinPBRRamp(luminance, 30.0 / 255.0, 240.0 / 255.0));
         } else if (var == 4) {
-            perceptual_roughness = mix(0.76, 0.58,
-                BuiltinPBRRamp(luminance, 40.0 / 255.0, 240.0 / 255.0));
+            perceptual_roughness = mix(0.76, 0.58, BuiltinPBRRamp(luminance, 40.0 / 255.0, 240.0 / 255.0));
         } else if (var == 1) {
-            perceptual_roughness = mix(0.76, 0.58,
-                BuiltinPBRRamp(luminance, 62.0 / 255.0, 162.0 / 255.0));
+            perceptual_roughness = mix(0.76, 0.58, BuiltinPBRRamp(luminance, 62.0 / 255.0, 162.0 / 255.0));
         } else if (var == 3) {
-            perceptual_roughness = mix(0.68, 0.52,
-                BuiltinPBRRamp(luminance, 96.0 / 255.0, 215.0 / 255.0));
+            perceptual_roughness = mix(0.68, 0.52, BuiltinPBRRamp(luminance, 96.0 / 255.0, 215.0 / 255.0));
         } else if (var == 5) {
             // Two plateaus: matte logs, smooth emitting fire.
             perceptual_roughness = 0.68;
@@ -342,11 +319,9 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
     } else if (fam < MATF_EARTH) {
         // STONE: matte rock chain first, glow lamps and molten last.
         if (var == 0) {
-            perceptual_roughness = mix(0.92, 0.68,
-                BuiltinPBRRamp(luminance, 20.0 / 255.0, 220.0 / 255.0));
+            perceptual_roughness = mix(0.92, 0.68, BuiltinPBRRamp(luminance, 20.0 / 255.0, 220.0 / 255.0));
         } else if (var == 2) {
-            perceptual_roughness = mix(0.88, 0.72,
-                BuiltinPBRRamp(luminance, 48.0 / 255.0, 121.0 / 255.0));
+            perceptual_roughness = mix(0.88, 0.72, BuiltinPBRRamp(luminance, 48.0 / 255.0, 121.0 / 255.0));
         } else if (var >= 4 && var < 6) {
             // Ore veins: mineral speckles stay sub-texel, tracing them shimmers.
             perceptual_roughness = var == 4
@@ -357,49 +332,38 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
             // matrices are neutral (stone chroma 0, deepslate <= 6) so the
             // window never fires on host rock; coal's neutral speckles and
             // nether ores (chromatic netherrack host) sit outside entirely.
-            float chroma = max(albedo_srgb.r, max(albedo_srgb.g, albedo_srgb.b))
-                - min(albedo_srgb.r, min(albedo_srgb.g, albedo_srgb.b));
+            float chroma = max(albedo_srgb.r, max(albedo_srgb.g, albedo_srgb.b)) - min(albedo_srgb.r, min(albedo_srgb.g, albedo_srgb.b));
             emission = 0.35 * BuiltinPBRRamp(chroma, 35.0 / 255.0, 110.0 / 255.0);
 #endif
         } else if (var == 7) {
             // Honed finish: satin, out of the SSR band by one byte.
-            perceptual_roughness = mix(0.68, 0.52,
-                BuiltinPBRRamp(luminance, 21.0 / 255.0, 214.0 / 255.0));
+            perceptual_roughness = mix(0.68, 0.52, BuiltinPBRRamp(luminance, 21.0 / 255.0, 214.0 / 255.0));
         } else if (var == 1) {
-            perceptual_roughness = mix(0.94, 0.74,
-                BuiltinPBRRamp(luminance, 53.0 / 255.0, 181.0 / 255.0));
+            perceptual_roughness = mix(0.94, 0.74, BuiltinPBRRamp(luminance, 53.0 / 255.0, 181.0 / 255.0));
         } else if (var == 8) {
-            perceptual_roughness = mix(0.72, 0.55,
-                BuiltinPBRRamp(luminance, 75.0 / 255.0, 255.0 / 255.0));
+            perceptual_roughness = mix(0.72, 0.55, BuiltinPBRRamp(luminance, 75.0 / 255.0, 255.0 / 255.0));
             // L15 lamp: floored so even the dark pores stay emissive.
             emission = 0.60 + 0.35 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 240.0 / 255.0);
         } else if (var == 9) {
             // Glassy lamp shell; the one reflective stone. Floored like v8.
-            perceptual_roughness = mix(0.38, 0.26,
-                BuiltinPBRRamp(luminance, 116.0 / 255.0, 234.0 / 255.0));
+            perceptual_roughness = mix(0.38, 0.26, BuiltinPBRRamp(luminance, 116.0 / 255.0, 234.0 / 255.0));
             emission = 0.80 + 0.15 * BuiltinPBRRamp(luminance, 180.0 / 255.0, 234.0 / 255.0);
         } else if (var == 15) {
             // Matte caging; only the lit face's bright texels emit.
-            perceptual_roughness = mix(0.75, 0.55,
-                BuiltinPBRRamp(luminance, 30.0 / 255.0, 221.0 / 255.0));
+            perceptual_roughness = mix(0.75, 0.55, BuiltinPBRRamp(luminance, 30.0 / 255.0, 221.0 / 255.0));
             emission = 0.85 * BuiltinPBRRamp(luminance, 160.0 / 255.0, 215.0 / 255.0);
         } else if (var == 13) {
             perceptual_roughness = 0.60;
             emission = 0.95 * BuiltinPBRRamp(luminance, 87.0 / 255.0, 180.0 / 255.0);
         } else if (var == 10) {
-            perceptual_roughness = mix(0.82, 0.55,
-                BuiltinPBRRamp(luminance, 31.0 / 255.0, 171.0 / 255.0));
-            emission = 0.70 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.b,
-                12.0 / 255.0, 80.0 / 255.0);
+            perceptual_roughness = mix(0.82, 0.55, BuiltinPBRRamp(luminance, 31.0 / 255.0, 171.0 / 255.0));
+            emission = 0.70 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.b, 12.0 / 255.0, 80.0 / 255.0);
         } else if (var == 3) {
-            perceptual_roughness = mix(0.86, 0.68,
-                BuiltinPBRRamp(luminance, 37.0 / 255.0, 116.0 / 255.0));
+            perceptual_roughness = mix(0.86, 0.68, BuiltinPBRRamp(luminance, 37.0 / 255.0, 116.0 / 255.0));
         } else if (var == 11) {
-            perceptual_roughness = mix(0.80, 0.62,
-                BuiltinPBRRamp(luminance, 90.0 / 255.0, 200.0 / 255.0));
+            perceptual_roughness = mix(0.80, 0.62, BuiltinPBRRamp(luminance, 90.0 / 255.0, 200.0 / 255.0));
         } else {
-            perceptual_roughness = mix(0.90, 0.70,
-                BuiltinPBRRamp(luminance, 34.0 / 255.0, 211.0 / 255.0));
+            perceptual_roughness = mix(0.90, 0.70, BuiltinPBRRamp(luminance, 34.0 / 255.0, 211.0 / 255.0));
         }
     } else if (fam == MATF_GRANULAR) {
         if (var == 0) {
@@ -407,105 +371,79 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
             // (p5..p95 = 196..220) so each grain's luminance spreads across
             // matte-to-satin; the floor stays above the SSR threshold, and red
             // sand's iron-oxide-coated grains sit below the window, matte.
-            perceptual_roughness = mix(1.00, 0.58,
-                BuiltinPBRRamp(luminance, 196.0 / 255.0, 220.0 / 255.0));
+            perceptual_roughness = mix(1.00, 0.58, BuiltinPBRRamp(luminance, 196.0 / 255.0, 220.0 / 255.0));
             specular_selector = BuiltinDielectricSelector(12.0);
         } else if (var == 1) {
             // Bright pebbles glint; the mixed stone keeps the default F0.
-            perceptual_roughness = mix(0.96, 0.62,
-                BuiltinPBRRamp(luminance, 104.0 / 255.0, 174.0 / 255.0));
+            perceptual_roughness = mix(0.96, 0.62, BuiltinPBRRamp(luminance, 104.0 / 255.0, 174.0 / 255.0));
         } else {
-            perceptual_roughness = mix(1.00, 0.86,
-                BuiltinPBRRamp(luminance, 16.0 / 255.0, 247.0 / 255.0));
+            perceptual_roughness = mix(1.00, 0.86, BuiltinPBRRamp(luminance, 16.0 / 255.0, 247.0 / 255.0));
         }
     } else if (fam < MATF_WOOD) {
         if (fam == MATF_MASONRY) {
             if (var == 0) {
-                perceptual_roughness = mix(0.94, 0.80,
-                    BuiltinPBRRamp(luminance, 73.0 / 255.0, 152.0 / 255.0));
+                perceptual_roughness = mix(0.94, 0.80, BuiltinPBRRamp(luminance, 73.0 / 255.0, 152.0 / 255.0));
             } else if (var == 1) {
-                perceptual_roughness = mix(0.90, 0.76,
-                    BuiltinPBRRamp(luminance, 88.0 / 255.0, 154.0 / 255.0));
+                perceptual_roughness = mix(0.90, 0.76, BuiltinPBRRamp(luminance, 88.0 / 255.0, 154.0 / 255.0));
             } else if (var == 2) {
-                perceptual_roughness = mix(0.92, 0.78,
-                    BuiltinPBRRamp(luminance, 10.0 / 255.0, 43.0 / 255.0));
+                perceptual_roughness = mix(0.92, 0.78, BuiltinPBRRamp(luminance, 10.0 / 255.0, 43.0 / 255.0));
             } else if (var == 3) {
-                perceptual_roughness = mix(0.90, 0.76,
-                    BuiltinPBRRamp(luminance, 17.0 / 255.0, 76.0 / 255.0));
+                perceptual_roughness = mix(0.90, 0.76, BuiltinPBRRamp(luminance, 17.0 / 255.0, 76.0 / 255.0));
             } else if (var == 4) {
-                perceptual_roughness = mix(0.88, 0.74,
-                    BuiltinPBRRamp(luminance, 26.0 / 255.0, 110.0 / 255.0));
+                perceptual_roughness = mix(0.88, 0.74, BuiltinPBRRamp(luminance, 26.0 / 255.0, 110.0 / 255.0));
             } else if (var == 5) {
-                perceptual_roughness = mix(0.86, 0.70,
-                    BuiltinPBRRamp(luminance, 26.0 / 255.0, 88.0 / 255.0));
+                perceptual_roughness = mix(0.86, 0.70, BuiltinPBRRamp(luminance, 26.0 / 255.0, 88.0 / 255.0));
             } else if (var == 6) {
-                perceptual_roughness = mix(0.90, 0.76,
-                    BuiltinPBRRamp(luminance, 65.0 / 255.0, 142.0 / 255.0));
+                perceptual_roughness = mix(0.90, 0.76, BuiltinPBRRamp(luminance, 65.0 / 255.0, 142.0 / 255.0));
             } else if (var == 7) {
-                perceptual_roughness = mix(0.94, 0.82,
-                    BuiltinPBRRamp(luminance, 76.0 / 255.0, 139.0 / 255.0));
+                perceptual_roughness = mix(0.94, 0.82, BuiltinPBRRamp(luminance, 76.0 / 255.0, 139.0 / 255.0));
             } else if (var == 8) {
-                perceptual_roughness = mix(0.88, 0.74,
-                    BuiltinPBRRamp(luminance, 175.0 / 255.0, 233.0 / 255.0));
+                perceptual_roughness = mix(0.88, 0.74, BuiltinPBRRamp(luminance, 175.0 / 255.0, 233.0 / 255.0));
             } else if (var == 9) {
-                perceptual_roughness = mix(0.88, 0.74,
-                    BuiltinPBRRamp(luminance, 90.0 / 255.0, 138.0 / 255.0));
+                perceptual_roughness = mix(0.88, 0.74, BuiltinPBRRamp(luminance, 90.0 / 255.0, 138.0 / 255.0));
             } else if (var == 10) {
-                perceptual_roughness = mix(0.86, 0.70,
-                    BuiltinPBRRamp(luminance, 57.0 / 255.0, 194.0 / 255.0));
+                perceptual_roughness = mix(0.86, 0.70, BuiltinPBRRamp(luminance, 57.0 / 255.0, 194.0 / 255.0));
             } else if (var == 11) {
-                perceptual_roughness = mix(0.86, 0.72,
-                    BuiltinPBRRamp(luminance, 160.0 / 255.0, 242.0 / 255.0));
+                perceptual_roughness = mix(0.86, 0.72, BuiltinPBRRamp(luminance, 160.0 / 255.0, 242.0 / 255.0));
             } else if (var == 12) {
                 // Amber satin.
-                perceptual_roughness = mix(0.78, 0.60,
-                    BuiltinPBRRamp(luminance, 76.0 / 255.0, 171.0 / 255.0));
+                perceptual_roughness = mix(0.78, 0.60, BuiltinPBRRamp(luminance, 76.0 / 255.0, 171.0 / 255.0));
                 specular_selector = BuiltinDielectricSelector(12.0);
             } else if (var == 13) {
-                perceptual_roughness = mix(0.88, 0.72,
-                    BuiltinPBRRamp(luminance, 44.0 / 255.0, 114.0 / 255.0));
+                perceptual_roughness = mix(0.88, 0.72, BuiltinPBRRamp(luminance, 44.0 / 255.0, 114.0 / 255.0));
             } else {
-                perceptual_roughness = mix(0.88, 0.72,
-                    BuiltinPBRRamp(luminance, 116.0 / 255.0, 214.0 / 255.0));
+                perceptual_roughness = mix(0.88, 0.72, BuiltinPBRRamp(luminance, 116.0 / 255.0, 214.0 / 255.0));
             }
         } else if (fam == MATF_SMOOTH_MINERAL) {
             if (var == 0) {
                 // Hue-only sprites: vanilla encodes color, not finish, here.
                 perceptual_roughness = 0.62;
             } else if (var == 1) {
-                perceptual_roughness = mix(0.76, 0.68,
-                    BuiltinPBRRamp(luminance, 66.0 / 255.0, 188.0 / 255.0));
+                perceptual_roughness = mix(0.76, 0.68, BuiltinPBRRamp(luminance, 66.0 / 255.0, 188.0 / 255.0));
             } else {
                 // Glaze is a true glass coat: the full-SSR common block.
-                perceptual_roughness = mix(0.30, 0.14,
-                    BuiltinPBRRamp(luminance, 57.0 / 255.0, 230.0 / 255.0));
+                perceptual_roughness = mix(0.30, 0.14, BuiltinPBRRamp(luminance, 57.0 / 255.0, 230.0 / 255.0));
                 specular_selector = BuiltinDielectricSelector(11.0);
             }
         } else {
             // METAL: clean alloys first, oxidized patina last.
             if (var == 0) {
-                perceptual_roughness = mix(0.38, 0.30,
-                    BuiltinPBRRamp(luminance, 56.0 / 255.0, 242.0 / 255.0));
+                perceptual_roughness = mix(0.38, 0.30, BuiltinPBRRamp(luminance, 56.0 / 255.0, 242.0 / 255.0));
                 specular_selector = 1.0;
             } else if (var == 5) {
-                perceptual_roughness = mix(0.36, 0.26,
-                    BuiltinPBRRamp(luminance, 86.0 / 255.0, 149.0 / 255.0));
+                perceptual_roughness = mix(0.36, 0.26, BuiltinPBRRamp(luminance, 86.0 / 255.0, 149.0 / 255.0));
                 specular_selector = 1.0;
             } else if (var == 1) {
-                perceptual_roughness = mix(0.34, 0.22,
-                    BuiltinPBRRamp(luminance, 148.0 / 255.0, 250.0 / 255.0));
+                perceptual_roughness = mix(0.34, 0.22, BuiltinPBRRamp(luminance, 148.0 / 255.0, 250.0 / 255.0));
                 specular_selector = 1.0;
             } else if (var == 2) {
-                perceptual_roughness = mix(0.75, 0.55,
-                    BuiltinPBRRamp(luminance, 84.0 / 255.0, 242.0 / 255.0));
+                perceptual_roughness = mix(0.75, 0.55, BuiltinPBRRamp(luminance, 84.0 / 255.0, 242.0 / 255.0));
                 specular_selector = 1.0;
             } else if (var == 3) {
-                perceptual_roughness = mix(0.68, 0.52,
-                    BuiltinPBRRamp(luminance, 31.0 / 255.0, 88.0 / 255.0));
+                perceptual_roughness = mix(0.68, 0.52, BuiltinPBRRamp(luminance, 31.0 / 255.0, 88.0 / 255.0));
                 specular_selector = 1.0;
             } else if (var == 4) {
-                perceptual_roughness = mix(0.70, 0.55,
-                    BuiltinPBRRamp(luminance, 33.0 / 255.0, 72.0 / 255.0));
+                perceptual_roughness = mix(0.70, 0.55, BuiltinPBRRamp(luminance, 33.0 / 255.0, 72.0 / 255.0));
                 specular_selector = 1.0;
             } else if (var == 6) {
                 // Bimodal patina sprites: patchy coverage keyed on chroma.
@@ -522,22 +460,19 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
                 specular_selector = 1.0;
             } else if (var == 9) {
                 // Two plateaus: matte cage, smooth flame.
-                perceptual_roughness = mix(0.55, 0.35,
-                    BuiltinPBRRamp(luminance, 140.0 / 255.0, 240.0 / 255.0));
+                perceptual_roughness = mix(0.55, 0.35, BuiltinPBRRamp(luminance, 140.0 / 255.0, 240.0 / 255.0));
                 emission = (0.90 - 0.10 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
                     80.0 / 255.0, 150.0 / 255.0))
                     * BuiltinPBRRamp(luminance, 150.0 / 255.0, 240.0 / 255.0);
                 specular_selector = 1.0;
             } else if (var == 10) {
-                perceptual_roughness = mix(0.55, 0.35,
-                    BuiltinPBRRamp(luminance, 140.0 / 255.0, 248.0 / 255.0));
+                perceptual_roughness = mix(0.55, 0.35, BuiltinPBRRamp(luminance, 140.0 / 255.0, 248.0 / 255.0));
                 emission = 0.88 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 248.0 / 255.0);
                 specular_selector = 1.0;
             } else if (var == 11) {
                 // Lit copper bulbs: the stage finish plus a glow keyed on the
                 // lit art (unlit copper never exceeds luminance 149).
-                perceptual_roughness = mix(0.36, 0.26,
-                    BuiltinPBRRamp(luminance, 86.0 / 255.0, 149.0 / 255.0));
+                perceptual_roughness = mix(0.36, 0.26, BuiltinPBRRamp(luminance, 86.0 / 255.0, 149.0 / 255.0));
                 emission = 0.90 * BuiltinPBRRamp(luminance, 165.0 / 255.0, 240.0 / 255.0);
                 specular_selector = 1.0;
             } else if (var == 12) {
@@ -555,31 +490,26 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
                 emission = 0.75 * BuiltinPBRRamp(luminance, 165.0 / 255.0, 205.0 / 255.0);
                 specular_selector = 1.0;
             } else if (var == 14) {
-                perceptual_roughness = mix(0.70, 0.55,
-                    BuiltinPBRRamp(luminance, 89.0 / 255.0, 176.0 / 255.0));
+                perceptual_roughness = mix(0.70, 0.55, BuiltinPBRRamp(luminance, 89.0 / 255.0, 176.0 / 255.0));
                 emission = 0.60 * BuiltinPBRRamp(luminance, 150.0 / 255.0, 180.0 / 255.0);
                 specular_selector = BuiltinDielectricSelector(17.0);
             } else {
                 // Full verdigris crust: a dielectric mineral, not a metal.
-                perceptual_roughness = mix(0.70, 0.55,
-                    BuiltinPBRRamp(luminance, 89.0 / 255.0, 176.0 / 255.0));
+                perceptual_roughness = mix(0.70, 0.55, BuiltinPBRRamp(luminance, 89.0 / 255.0, 176.0 / 255.0));
                 specular_selector = BuiltinDielectricSelector(17.0);
             }
         }
     } else if (fam == MATF_CONSTRUCT) {
         if (var == 0) {
-            perceptual_roughness = mix(0.80, 0.62,
-                BuiltinPBRRamp(luminance, 30.0 / 255.0, 200.0 / 255.0));
+            perceptual_roughness = mix(0.80, 0.62, BuiltinPBRRamp(luminance, 30.0 / 255.0, 200.0 / 255.0));
             emission = 0.80 * BuiltinPBRRamp(luminance, 190.0 / 255.0, 255.0 / 255.0);
         } else if (var == 1) {
             // Charged anchor: the shared charge ID keys emission on core
             // luminance; the charge tiers ride the vanilla block light.
-            perceptual_roughness = mix(0.80, 0.62,
-                BuiltinPBRRamp(luminance, 30.0 / 255.0, 200.0 / 255.0));
+            perceptual_roughness = mix(0.80, 0.62, BuiltinPBRRamp(luminance, 30.0 / 255.0, 200.0 / 255.0));
             emission = 0.90 * BuiltinPBRRamp(luminance, 120.0 / 255.0, 185.0 / 255.0);
         } else {
-            perceptual_roughness = mix(0.70, 0.50,
-                BuiltinPBRRamp(luminance, 32.0 / 255.0, 255.0 / 255.0));
+            perceptual_roughness = mix(0.70, 0.50, BuiltinPBRRamp(luminance, 32.0 / 255.0, 255.0 / 255.0));
             emission = 0.80 * BuiltinPBRRamp(luminance, 140.0 / 255.0, 240.0 / 255.0);
         }
     } else if (fam == MATF_FABRIC) {
@@ -587,34 +517,27 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
             // Hue-only sprites: wool felt is diffuse.
             perceptual_roughness = 0.88;
         } else {
-            perceptual_roughness = mix(0.94, 0.78,
-                BuiltinPBRRamp(luminance, 27.0 / 255.0, 240.0 / 255.0));
+            perceptual_roughness = mix(0.94, 0.78, BuiltinPBRRamp(luminance, 27.0 / 255.0, 240.0 / 255.0));
         }
     } else if (fam == MATF_CRYSTAL) {
         if (var == 0) {
             // Milky quartz reads as honed stone, not a gem.
-            perceptual_roughness = mix(0.65, 0.55,
-                BuiltinPBRRamp(luminance, 217.0 / 255.0, 239.0 / 255.0));
+            perceptual_roughness = mix(0.65, 0.55, BuiltinPBRRamp(luminance, 217.0 / 255.0, 239.0 / 255.0));
             specular_selector = BuiltinDielectricSelector(12.0);
         } else if (var == 1) {
-            perceptual_roughness = mix(0.70, 0.55,
-                BuiltinPBRRamp(luminance, 48.0 / 255.0, 93.0 / 255.0));
+            perceptual_roughness = mix(0.70, 0.55, BuiltinPBRRamp(luminance, 48.0 / 255.0, 93.0 / 255.0));
         } else if (var == 2) {
-            perceptual_roughness = mix(0.36, 0.22,
-                BuiltinPBRRamp(luminance, 150.0 / 255.0, 255.0 / 255.0));
+            perceptual_roughness = mix(0.36, 0.22, BuiltinPBRRamp(luminance, 150.0 / 255.0, 255.0 / 255.0));
             specular_selector = BuiltinDielectricSelector(44.0);
         } else if (var == 3) {
-            perceptual_roughness = mix(0.40, 0.26,
-                BuiltinPBRRamp(luminance, 55.0 / 255.0, 216.0 / 255.0));
+            perceptual_roughness = mix(0.40, 0.26, BuiltinPBRRamp(luminance, 55.0 / 255.0, 216.0 / 255.0));
             specular_selector = BuiltinDielectricSelector(12.0);
         } else if (var == 4) {
-            perceptual_roughness = mix(0.40, 0.26,
-                BuiltinPBRRamp(luminance, 83.0 / 255.0, 251.0 / 255.0));
+            perceptual_roughness = mix(0.40, 0.26, BuiltinPBRRamp(luminance, 83.0 / 255.0, 251.0 / 255.0));
             emission = 0.45 * BuiltinPBRRamp(luminance, 200.0 / 255.0, 250.0 / 255.0);
             specular_selector = BuiltinDielectricSelector(12.0);
         } else {
-            perceptual_roughness = mix(0.38, 0.24,
-                BuiltinPBRRamp(luminance, 118.0 / 255.0, 216.0 / 255.0));
+            perceptual_roughness = mix(0.38, 0.24, BuiltinPBRRamp(luminance, 118.0 / 255.0, 216.0 / 255.0));
             specular_selector = BuiltinDielectricSelector(13.0);
         }
     } else if (fam == MATF_SNOW_ICE) {
@@ -625,84 +548,64 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
             // meet snow blocks without a step.
             perceptual_roughness = 0.55;
         } else if (var == 1) {
-            perceptual_roughness = mix(0.40, 0.28,
-                BuiltinPBRRamp(luminance, 153.0 / 255.0, 210.0 / 255.0));
+            perceptual_roughness = mix(0.40, 0.28, BuiltinPBRRamp(luminance, 153.0 / 255.0, 210.0 / 255.0));
         } else {
-            perceptual_roughness = mix(0.36, 0.24,
-                BuiltinPBRRamp(luminance, 153.0 / 255.0, 197.0 / 255.0));
+            perceptual_roughness = mix(0.36, 0.24, BuiltinPBRRamp(luminance, 153.0 / 255.0, 197.0 / 255.0));
         }
     } else if (fam == MATF_OBSIDIAN) {
         if (var == 0) {
-            perceptual_roughness = mix(0.40, 0.30,
-                BuiltinPBRRamp(luminance, 0.0 / 255.0, 47.0 / 255.0));
+            perceptual_roughness = mix(0.40, 0.30, BuiltinPBRRamp(luminance, 0.0 / 255.0, 47.0 / 255.0));
         } else if (var == 1) {
-            perceptual_roughness = mix(0.40, 0.30,
-                BuiltinPBRRamp(luminance, 0.0 / 255.0, 47.0 / 255.0));
-            emission = 0.24 * BuiltinPBRRamp(albedo_srgb.b - albedo_srgb.g,
-                60.0 / 255.0, 170.0 / 255.0);
+            perceptual_roughness = mix(0.40, 0.30, BuiltinPBRRamp(luminance, 0.0 / 255.0, 47.0 / 255.0));
+            emission = 0.24 * BuiltinPBRRamp(albedo_srgb.b - albedo_srgb.g, 60.0 / 255.0, 170.0 / 255.0);
         } else {
-            perceptual_roughness = mix(0.70, 0.55,
-                BuiltinPBRRamp(luminance, 0.0 / 255.0, 240.0 / 255.0));
+            perceptual_roughness = mix(0.70, 0.55, BuiltinPBRRamp(luminance, 0.0 / 255.0, 240.0 / 255.0));
             emission = 0.45 * BuiltinPBRRamp(luminance, 200.0 / 255.0, 255.0 / 255.0);
         }
     } else if (fam == MATF_CORAL) {
         if (var == 0) {
-            perceptual_roughness = mix(0.72, 0.55,
-                BuiltinPBRRamp(luminance, 47.0 / 255.0, 152.0 / 255.0));
+            perceptual_roughness = mix(0.72, 0.55, BuiltinPBRRamp(luminance, 47.0 / 255.0, 152.0 / 255.0));
         } else {
-            perceptual_roughness = mix(0.90, 0.75,
-                BuiltinPBRRamp(luminance, 91.0 / 255.0, 161.0 / 255.0));
+            perceptual_roughness = mix(0.90, 0.75, BuiltinPBRRamp(luminance, 91.0 / 255.0, 161.0 / 255.0));
         }
     } else if (fam == MATF_ORGANIC) {
         if (var == 0) {
-            perceptual_roughness = mix(0.80, 0.60,
-                BuiltinPBRRamp(luminance, 19.0 / 255.0, 205.0 / 255.0));
+            perceptual_roughness = mix(0.80, 0.60, BuiltinPBRRamp(luminance, 19.0 / 255.0, 205.0 / 255.0));
         } else if (var == 1) {
-            perceptual_roughness = mix(0.94, 0.82,
-                BuiltinPBRRamp(luminance, 112.0 / 255.0, 216.0 / 255.0));
+            perceptual_roughness = mix(0.94, 0.82, BuiltinPBRRamp(luminance, 112.0 / 255.0, 216.0 / 255.0));
         } else if (var == 2) {
-            perceptual_roughness = mix(0.68, 0.52,
-                BuiltinPBRRamp(luminance, 60.0 / 255.0, 172.0 / 255.0));
+            perceptual_roughness = mix(0.68, 0.52, BuiltinPBRRamp(luminance, 60.0 / 255.0, 172.0 / 255.0));
         } else if (var == 3) {
-            perceptual_roughness = mix(0.66, 0.50,
-                BuiltinPBRRamp(luminance, 72.0 / 255.0, 241.0 / 255.0));
+            perceptual_roughness = mix(0.66, 0.50, BuiltinPBRRamp(luminance, 72.0 / 255.0, 241.0 / 255.0));
         } else if (var == 4) {
             // Enamel IOR ~1.6.
-            perceptual_roughness = mix(0.68, 0.55,
-                BuiltinPBRRamp(luminance, 190.0 / 255.0, 229.0 / 255.0));
+            perceptual_roughness = mix(0.68, 0.55, BuiltinPBRRamp(luminance, 190.0 / 255.0, 229.0 / 255.0));
             specular_selector = BuiltinDielectricSelector(14.0);
         } else if (var == 5) {
             // Beeswax IOR 1.44; lit candle flames.
-            perceptual_roughness = mix(0.72, 0.55,
-                BuiltinPBRRamp(luminance, 65.0 / 255.0, 245.0 / 255.0));
+            perceptual_roughness = mix(0.72, 0.55, BuiltinPBRRamp(luminance, 65.0 / 255.0, 245.0 / 255.0));
             emission = 0.35 * BuiltinPBRRamp(luminance, 200.0 / 255.0, 255.0 / 255.0);
             specular_selector = BuiltinDielectricSelector(8.0);
         } else if (var == 6) {
-            perceptual_roughness = mix(0.86, 0.70,
-                BuiltinPBRRamp(luminance, 12.0 / 255.0, 253.0 / 255.0));
+            perceptual_roughness = mix(0.86, 0.70, BuiltinPBRRamp(luminance, 12.0 / 255.0, 253.0 / 255.0));
         } else if (var == 7) {
             // Jack o'lantern: only the carved face glows (face art starts at
             // luminance 200; the pumpkin body stops at 175).
-            perceptual_roughness = mix(0.68, 0.52,
-                BuiltinPBRRamp(luminance, 73.0 / 255.0, 254.0 / 255.0));
+            perceptual_roughness = mix(0.68, 0.52, BuiltinPBRRamp(luminance, 73.0 / 255.0, 254.0 / 255.0));
             emission = 0.92 * BuiltinPBRRamp(luminance, 190.0 / 255.0, 235.0 / 255.0);
         } else if (var == 9) {
             // Uniform glow bodies (shroomlight, froglights): floored emission
             // keeps every texel of the L15 lamp lit.
-            perceptual_roughness = mix(0.68, 0.52,
-                BuiltinPBRRamp(luminance, 73.0 / 255.0, 254.0 / 255.0));
+            perceptual_roughness = mix(0.68, 0.52, BuiltinPBRRamp(luminance, 73.0 / 255.0, 254.0 / 255.0));
             emission = 0.70 + 0.25 * BuiltinPBRRamp(luminance, 180.0 / 255.0, 250.0 / 255.0);
         } else {
             // Resin is amber: genuinely glossy.
-            perceptual_roughness = mix(0.40, 0.30,
-                BuiltinPBRRamp(luminance, 84.0 / 255.0, 184.0 / 255.0));
+            perceptual_roughness = mix(0.40, 0.30, BuiltinPBRRamp(luminance, 84.0 / 255.0, 184.0 / 255.0));
             specular_selector = BuiltinDielectricSelector(12.0);
         }
     } else if (fam == MATF_SCULK) {
-        perceptual_roughness = mix(0.86, 0.68,
-            BuiltinPBRRamp(luminance, 17.0 / 255.0, 84.0 / 255.0));
-        emission = 0.20 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r,
-            10.0 / 255.0, 40.0 / 255.0);
+        perceptual_roughness = mix(0.86, 0.68, BuiltinPBRRamp(luminance, 17.0 / 255.0, 84.0 / 255.0));
+        emission = 0.20 * BuiltinPBRRamp(albedo_srgb.g - albedo_srgb.r, 10.0 / 255.0, 40.0 / 255.0);
     } else {
         perceptual_roughness = 0.60;
         emission = var == 0
@@ -761,8 +664,7 @@ void main() {
     float reciprocal_w = gl_FragCoord.w;
     vec3 surface_view_pos = view_ray / reciprocal_w;
     vec3 homogeneous_surface = vec3(reciprocal_w, v_texcoord * reciprocal_w);
-    vec2 ray_pixel_step = 2.0 * u_render_pixel_size
-        * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
+    vec2 ray_pixel_step = 2.0 * u_render_pixel_size * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
     vec3 plane_x = dFdx(homogeneous_surface) / ray_pixel_step.x;
     vec3 plane_y = dFdy(homogeneous_surface) / ray_pixel_step.y;
     vec3 plane_z = view_ray.x * plane_x + view_ray.y * plane_y - homogeneous_surface;
@@ -772,8 +674,7 @@ void main() {
 #endif
 #if defined(PROGRAM_GBUFFERS_BLOCK)
     if (blockEntityId == MATERIAL_END_PORTAL) {
-        vec3 portal_color = RenderEndPortal(
-            normalize(ReconstructGbufferViewPosition(gl_FragCoord)));
+        vec3 portal_color = RenderEndPortal(normalize(ReconstructGbufferViewPosition(gl_FragCoord)));
         vec2 normal_oct = EncodeOctahedralNormal(normalize(v_world_normal));
         out_albedo_material = vec4(portal_color, float(MATERIAL_END_PORTAL) / 255.0);
         out_geometry = vec4(normal_oct, v_lmcoord);
@@ -818,8 +719,7 @@ void main() {
 #elif defined(PROGRAM_GBUFFERS_PARTICLES)
     // Sprites billboard toward the eye: the lighting normal is the per-fragment direction to the camera, so
     // deferred direct light and ambient follow the view instead of a fixed world axis.
-    vec3 geo_normal_world = mat3(gbufferModelViewInverse)
-        * -normalize(ReconstructGbufferViewPosition(gl_FragCoord));
+    vec3 geo_normal_world = mat3(gbufferModelViewInverse) * -normalize(ReconstructGbufferViewPosition(gl_FragCoord));
 #else
     vec3 geo_normal_world = normalize(v_world_normal);
 #endif
@@ -853,8 +753,7 @@ void main() {
         float uv_sign = sign(dot(u_plane, tangent_view));
         tangent_view *= uv_sign;
         vec3 bitangent_view = cross(normal_view, tangent_view) * uv_sign;
-        vec3 shading_normal_view = tangent_view * ts_normal.x
-            + bitangent_view * ts_normal.y + normal_view * ts_normal.z;
+        vec3 shading_normal_view = tangent_view * ts_normal.x + bitangent_view * ts_normal.y + normal_view * ts_normal.z;
         w_normal = normalize(mat3(gbufferModelViewInverse) * shading_normal_view);
     }
 #elif defined(HAS_AT_TANGENT)
@@ -897,7 +796,12 @@ void main() {
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         surface_view_pos,
 #endif
-        geo_normal_world.y, v_lmcoord.y, mat_id, mat.x, w_normal, albedo);
+        geo_normal_world.y,
+        v_lmcoord.y,
+        mat_id,
+        mat.x,
+        w_normal,
+        albedo);
 #endif
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(PROGRAM_GBUFFERS_HAND)
@@ -910,8 +814,7 @@ void main() {
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
         vec3 view_to_eye_world = mat3(gbufferModelViewInverse) * -normalize(surface_view_pos);
 #else
-        vec3 view_to_eye_world = mat3(gbufferModelViewInverse)
-            * -normalize(ReconstructGbufferViewPosition(gl_FragCoord));
+        vec3 view_to_eye_world = mat3(gbufferModelViewInverse) * -normalize(ReconstructGbufferViewPosition(gl_FragCoord));
 #endif
         w_normal = SoftClampShadingNormalToView(w_normal, view_to_eye_world);
     }
@@ -932,7 +835,6 @@ void main() {
 #else
     out_geometry = vec4(EncodeOctahedralNormal(geo_normal_world), v_lmcoord.xy);
 #endif
-    out_surface = PackOpaqueSurface(EncodeOctahedralNormal(w_normal),
-        vec4(mat, combined_ao));
+    out_surface = PackOpaqueSurface(EncodeOctahedralNormal(w_normal), vec4(mat, combined_ao));
 
 }

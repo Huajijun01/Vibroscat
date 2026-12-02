@@ -31,8 +31,7 @@ vec3 DecodeOpaqueMaterial(vec4 spec) {
     return vec3(perceptual_roughness, specular_selector, emission);
 }
 
-void ResolveOpaquePBR(vec3 albedo, float roughness, float selector,
-        out vec3 f0, out float alpha, out float diffuse_weight) {
+void ResolveOpaquePBR(vec3 albedo, float roughness, float selector, out vec3 f0, out float alpha, out float diffuse_weight) {
     float selector_byte = floor(selector * 255.0 + 0.5);
     alpha = max(roughness * roughness, 0.002);
 #if MATERIAL_FORMAT == 0
@@ -60,8 +59,7 @@ float PlantTransmissionPrior(int id) {
 }
 
 bool PlantUsesTiltedSheets(int id) {
-    return (id >= 32 && id <= 38) || id == 40 || (id >= 42 && id <= 45) || id == 47
-        || (id >= 53 && id <= 57);
+    return (id >= 32 && id <= 38) || id == 40 || (id >= 42 && id <= 45) || id == 47 || (id >= 53 && id <= 57);
 }
 
 // LabPBR normals: XY remapped [0,1] -> [-1,1], Z reconstructed positive. oldPBR: full RGB,

@@ -42,8 +42,7 @@ float DofInverseDepth(float screen_depth) {
 // Encoding: negative = sharp-hand tag, zero = sky, positive = axial 1/m.
 float DofSceneInverseDepth(ivec2 texel) {
     float screen_depth = texelFetch(depthtex0, texel, 0).r;
-    bool hand = screen_depth < 1.0
-        && int(texelFetch(colortex1, texel, 0).a * 255.0 + 0.5) == 64;
+    bool hand = screen_depth < 1.0 && int(texelFetch(colortex1, texel, 0).a * 255.0 + 0.5) == 64;
     return hand ? -1.0 : DofInverseDepth(screen_depth);
 }
 

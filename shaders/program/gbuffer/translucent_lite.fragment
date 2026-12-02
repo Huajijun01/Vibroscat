@@ -65,8 +65,7 @@ void main() {
     // The Nether has no directional light; forward translucents keep the ambient, block and held light terms.
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material.y);
     vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
-    vec3 lit = lambert_brdf * v_ambient_col
-             + diffuse_reflectance * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
+    vec3 lit = lambert_brdf * v_ambient_col + diffuse_reflectance * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
     vec3 view_to_eye = -normalize(view_pos);
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
@@ -76,7 +75,16 @@ void main() {
     vec3 direct_lighting;
     vec3 lambert_brdf;
     vec3 diffuse_reflectance;
-    EvaluateBRDF(base_color, material.x, material.y, surface_normal_view, view_to_eye, ViewLightDir(), direct_lighting, lambert_brdf, diffuse_reflectance);
+    EvaluateBRDF(
+        base_color,
+        material.x,
+        material.y,
+        surface_normal_view,
+        view_to_eye,
+        ViewLightDir(),
+        direct_lighting,
+        lambert_brdf,
+        diffuse_reflectance);
 
     float sunlight_gate = SunlightLeakGate(v_texcoord.w);
     float shadow = 0.0;
@@ -92,8 +100,7 @@ void main() {
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     lit += diffuse_reflectance * HeldItemLightParticles(view_pos);
 #else
-    lit += diffuse_reflectance * HeldItemLight(
-        mat3(gbufferModelViewInverse) * surface_normal_view, view_pos);
+    lit += diffuse_reflectance * HeldItemLight(mat3(gbufferModelViewInverse) * surface_normal_view, view_pos);
 #endif
 #endif
 

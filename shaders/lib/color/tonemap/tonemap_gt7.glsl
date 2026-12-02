@@ -12,18 +12,12 @@
 
 // ICtCp (ITU-R BT.2124) on Rec.2020 primaries; the GLSL columns hold the
 // transposed ITU rows, so M * v matches the ITU row-major form.
-const mat3 GT7_BT2020_TO_LMS = mat3(
-    vec3(1688.0, 683.0, 99.0),
-    vec3(2146.0, 2951.0, 309.0),
-    vec3(262.0, 462.0, 3688.0)) / 4096.0;
+const mat3 GT7_BT2020_TO_LMS = mat3(vec3(1688.0, 683.0, 99.0), vec3(2146.0, 2951.0, 309.0), vec3(262.0, 462.0, 3688.0)) / 4096.0;
 const mat3 GT7_LMS_TO_BT2020 = mat3(
     vec3(3.4366066943, -0.7913295556, -0.0259498997),
     vec3(-2.5064521187, 1.9836004518, -0.0989137147),
     vec3(0.0698454243, -0.1922708962, 1.1248636144));
-const mat3 GT7_LMS_TO_ICTCP = mat3(
-    vec3(2048.0, 6610.0, 17933.0),
-    vec3(2048.0, -13613.0, -17390.0),
-    vec3(0.0, 7003.0, -543.0)) / 4096.0;
+const mat3 GT7_LMS_TO_ICTCP = mat3(vec3(2048.0, 6610.0, 17933.0), vec3(2048.0, -13613.0, -17390.0), vec3(0.0, 7003.0, -543.0)) / 4096.0;
 const mat3 GT7_ICTCP_TO_LMS = mat3(
     vec3(1.0, 1.0, 1.0),
     vec3(0.0086090370, -0.0086090370, 0.5600313357),
@@ -32,17 +26,14 @@ const mat3 GT7_ICTCP_TO_LMS = mat3(
 // ST 2084 (PQ) fitted approximations on the frame-buffer scale.
 float InverseEotfST2084(float framebuffer) {
     float t = sqrt(sqrt(max(framebuffer, 0.0)));
-    float numerator = (((2.3004936807 * t + 19.578484656) * t + 2.3376490862) * t
-        - 0.035154822768) * t + 0.00013389250855;
-    float denominator = (((1.2172895108 * t + 15.544603934) * t + 23.932019724) * t
-        + 5.9143226671) * t + 1.0;
+    float numerator = (((2.3004936807 * t + 19.578484656) * t + 2.3376490862) * t - 0.035154822768) * t + 0.00013389250855;
+    float denominator = (((1.2172895108 * t + 15.544603934) * t + 23.932019724) * t + 5.9143226671) * t + 1.0;
     return numerator / denominator;
 }
 
 float EotfST2084(float pq) {
     float t = saturate(pq);
-    float numerator = ((-0.5306719001 * t + 0.6658327258) * t + 0.39794461679) * t
-        + 0.00065304196493;
+    float numerator = ((-0.5306719001 * t + 0.6658327258) * t + 0.39794461679) * t + 0.00065304196493;
     float denominator = ((-0.30650758822 * t + 1.3182563834) * t - 1.9583739718) * t + 1.0;
     float root = numerator / denominator;
     return root * root;

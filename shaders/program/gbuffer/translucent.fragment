@@ -86,14 +86,12 @@ vec2 RiverTextureWarpPosition(vec2 xz) {
 }
 
 float RiverTextureLayerHeight(vec2 xz, float time, int j, float gain) {
-    vec2 uv = vec2(dot(RIVER_TEX_ROT[j], xz), -RIVER_TEX_ROT[j].y * xz.x
-                   + RIVER_TEX_ROT[j].x * xz.y);
+    vec2 uv = vec2(dot(RIVER_TEX_ROT[j], xz), -RIVER_TEX_ROT[j].y * xz.x + RIVER_TEX_ROT[j].x * xz.y);
     uv = uv * RIVER_TEX_FREQ[j] - RIVER_TEX_VEL[j] * time;
 #if WATER_SURFACE_QUALITY == 1
     uv += RIVER_TEX_PHASE[j];
 #endif
-    return RIVER_TEX_AMP[j] * gain
-         * (textureLod(utex_mother_river, uv, 0.0).r - RIVER_TEX_CENTER);
+    return RIVER_TEX_AMP[j] * gain * (textureLod(utex_mother_river, uv, 0.0).r - RIVER_TEX_CENTER);
 }
 
 
@@ -114,10 +112,8 @@ void RiverTextureNormal(vec2 xz, float time, out vec3 normal) {
 #if WATER_SURFACE_QUALITY == 1
         uv += RIVER_TEX_PHASE[j];
 #endif
-        vec2 slope = textureLod(utex_mother_river_slope, uv, 0.0).rg
-                   * RIVER_SLOPE_RANGE_UV + RIVER_SLOPE_MIN_UV;
-        slope = vec2(rot.x * slope.x - rot.y * slope.y,
-                     rot.y * slope.x + rot.x * slope.y);
+        vec2 slope = textureLod(utex_mother_river_slope, uv, 0.0).rg * RIVER_SLOPE_RANGE_UV + RIVER_SLOPE_MIN_UV;
+        slope = vec2(rot.x * slope.x - rot.y * slope.y, rot.y * slope.x + rot.x * slope.y);
         grad += slope * (RIVER_TEX_AMP[j] * RIVER_TEX_GAIN * RIVER_TEX_FREQ[j]);
     }
     normal = normalize(vec3(-grad.x, 1.0, -grad.y));
@@ -129,8 +125,7 @@ void RiverTextureNormal(vec2 xz, float time, out vec3 normal) {
 const float WATER_HORIZONTAL_FACE_MIN_Y = 0.5;
 
 // Bounds both extrema of the selected POM field at every supported gain.
-const float OCEAN_POM_MAX_DEPTH = RIVER_TEX_POM_AMPLITUDE * RIVER_TEX_GAIN
-                              * max(RIVER_TEX_CENTER, 1.0 - RIVER_TEX_CENTER);
+const float OCEAN_POM_MAX_DEPTH = RIVER_TEX_POM_AMPLITUDE * RIVER_TEX_GAIN * max(RIVER_TEX_CENTER, 1.0 - RIVER_TEX_CENTER);
 const float OCEAN_POM_MAX_OFFSET = 2.0; // m, clamp grazing offsets
 const float OCEAN_POM_MIN_SHIFT = 0.05; // m, skip invisible shifts
 
@@ -213,8 +208,7 @@ layout(location = 1) out vec4 out_surface_data;
 #if defined(PROGRAM_GBUFFERS_WATER)
 vec3 WaterFogCol(vec3 view_pos) {
     vec3 world_view_dir = normalize(mat3(gbufferModelViewInverse) * normalize(view_pos));
-    return FastWaterFogRadiance(ground_light.rgb, v_ambient_col,
-        dot(world_view_dir, WorldLightDir()), u_water_skylight);
+    return FastWaterFogRadiance(ground_light.rgb, v_ambient_col, dot(world_view_dir, WorldLightDir()), u_water_skylight);
 }
 #endif
 
@@ -242,8 +236,7 @@ void main() {
     // The Nether has no directional light; forward translucents keep the ambient and torch terms only.
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(diffuse.rgb, material.y);
     vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
-        vec3 lit = lambert_brdf * v_ambient_col
-                 + diffuse_reflectance * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
+        vec3 lit = lambert_brdf * v_ambient_col + diffuse_reflectance * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
     // Same BRDF configuration as deferred5 (shared BRDF helper).
     vec3 surface_normal_view = normalize(v_normal);
@@ -251,7 +244,16 @@ void main() {
     vec3 direct_lighting;
     vec3 lambert_brdf;
     vec3 diffuse_reflectance;
-    EvaluateBRDF(diffuse.rgb, material.x, material.y, surface_normal_view, view_to_eye, ViewLightDir(), direct_lighting, lambert_brdf, diffuse_reflectance);
+    EvaluateBRDF(
+        diffuse.rgb,
+        material.x,
+        material.y,
+        surface_normal_view,
+        view_to_eye,
+        ViewLightDir(),
+        direct_lighting,
+        lambert_brdf,
+        diffuse_reflectance);
         float sunlight_gate = SunlightLeakGate(v_texcoord.w);
         float shadow = 0.0;
         if (sunlight_gate > 0.0) {
@@ -300,10 +302,8 @@ void main() {
         }
 #if defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
         // Slopes are added before the underwater inversion, grazing clamp, SSR, glint, and refraction consume the normal.
-        if (u_rain_weight > 0.001 && RAIN_RIPPLE_STRENGTH > 0.0
-                && geo_n_world.y > WATER_HORIZONTAL_FACE_MIN_Y) {
-            float ripple_weight = u_rain_weight * RAIN_RIPPLE_STRENGTH
-                * smoothstep(15.0 / 16.0, 1.0, v_texcoord.w);
+        if (u_rain_weight > 0.001 && RAIN_RIPPLE_STRENGTH > 0.0 && geo_n_world.y > WATER_HORIZONTAL_FACE_MIN_Y) {
+            float ripple_weight = u_rain_weight * RAIN_RIPPLE_STRENGTH * smoothstep(15.0 / 16.0, 1.0, v_texcoord.w);
             if (ripple_weight > 0.001) {
                 vec2 slope = SampleRainRippleSlope(world_pos.xz) * ripple_weight;
                 world_n = normalize(world_n + vec3(slope.x, 0.0, slope.y) * world_n.y);
@@ -325,16 +325,13 @@ void main() {
         float water_ndotv = dot(current_normal, -view_dir);
         if (water_ndotv < 0.0) {
             const float horizon_ndotv = 1.0e-4;
-            current_normal = normalize(current_normal
-                - view_dir * (horizon_ndotv - water_ndotv));
+            current_normal = normalize(current_normal - view_dir * (horizon_ndotv - water_ndotv));
         }
         vec3 world_n_clamped = normalize(mat3(gbufferModelViewInverse) * current_normal);
         // Refraction perturbation stored for blend: clamped normal minus flat reference, in the wave
         // field's frame (world up for horizontal faces on either side, the face normal for vertical
         // ones), rotated to the view basis composite1 applies it in.
-        vec3 flat_ref = abs(geo_n_world.y) > WATER_HORIZONTAL_FACE_MIN_Y
-            ? vec3(0.0, sign(geo_n_world.y), 0.0)
-            : geo_n_world;
+        vec3 flat_ref = abs(geo_n_world.y) > WATER_HORIZONTAL_FACE_MIN_Y ? vec3(0.0, sign(geo_n_world.y), 0.0) : geo_n_world;
         vec3 world_delta = world_n_clamped - flat_ref;
         perturb_view = (gbufferModelView * vec4(world_delta, 0.0)).xy;
     }
@@ -369,11 +366,9 @@ void main() {
         trace_coord = trace_pos.xy;
         // Sky hits reproject at their reported far-plane depth: nearer current-frame water over that pixel must not become the history sample.
 #if defined(TAAU_ACTIVE)
-        float trace_scene_depth = trace_hit_sky ? trace_pos.z
-            : textureLod(depthtex0, SceneTextureUV(trace_coord), 0.0).x;
+        float trace_scene_depth = trace_hit_sky ? trace_pos.z : textureLod(depthtex0, SceneTextureUV(trace_coord), 0.0).x;
 #else
-        float trace_scene_depth = trace_hit_sky ? trace_pos.z
-            : textureLod(depthtex0, trace_coord, 0.0).x;
+        float trace_scene_depth = trace_hit_sky ? trace_pos.z : textureLod(depthtex0, trace_coord, 0.0).x;
 #endif
         prev_coord = ToPrevious(vec3(trace_coord, trace_scene_depth));
         history_hit = ScreenUVInside(prev_coord.xy);
@@ -387,16 +382,14 @@ void main() {
             reflect_color = WaterFogCol(view_pos);
         } else {
             vec3 view_refl_dir = normalize(mat3(gbufferModelViewInverse) * reflect_dir);
-            reflect_color = SampleReflectionEnvironment(
-                view_refl_dir, 0.0, v_texcoord.w);
+            reflect_color = SampleReflectionEnvironment(view_refl_dir, 0.0, v_texcoord.w);
         }
     }
 
     vec3 view_to_eye = -view_dir;
 
     float ndotv = saturate(dot(current_normal, view_to_eye));
-    vec3 base_color = is_water ? vec3(0.0)
-        : DecodeSRGBToScene(diffuse.rgb * v_color.rgb);
+    vec3 base_color = is_water ? vec3(0.0) : DecodeSRGBToScene(diffuse.rgb * v_color.rgb);
 
     vec3 sun_reflect = vec3(0.0);
 #if defined(DIM_OVERWORLD_OR_END)
@@ -465,7 +458,6 @@ void main() {
     float perturb_dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBN_STREAM_1);
 #endif
     // One 11-bit code step spans 2/2047 in perturbation space; the dither peaks at half of it.
-    out_surface_data = PackTranslucentSurface(perturb_view + (perturb_dither - 0.5) * (2.0 / 2047.0),
-        v_texcoord.w, is_water ? 1.0 : 0.0);
+    out_surface_data = PackTranslucentSurface(perturb_view + (perturb_dither - 0.5) * (2.0 / 2047.0), v_texcoord.w, is_water ? 1.0 : 0.0);
 #endif
 }

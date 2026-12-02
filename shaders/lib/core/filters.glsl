@@ -3,8 +3,7 @@
 
 // Fast 5-tap Catmull-Rom bicubic; sharpness 0.5 is typical. The optional bounds clamp
 // lets cropped scene inputs reuse the filter.
-vec4 FastCatmullRom5Tap(sampler2D tex, vec2 uv, vec2 texel_size, float sharpness,
-        vec2 uv_min, vec2 uv_max) {
+vec4 FastCatmullRom5Tap(sampler2D tex, vec2 uv, vec2 texel_size, float sharpness, vec2 uv_min, vec2 uv_max) {
     vec2 res = 1.0 / texel_size;
     vec2 texel = uv * res;
     vec2 center = floor(texel - 0.5) + 0.5;

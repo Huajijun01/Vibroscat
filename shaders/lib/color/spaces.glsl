@@ -100,23 +100,20 @@ vec3 SpectralToLinearRec2020WhiteBalanced(vec4 spectral_radiance) {
 vec3 TransmittanceToLinearSRGB(vec4 t, vec4 light) {
     vec4 safe_light = max(light, vec4(1.0e-4));
     vec3 white = SpectralToLinearSRGB(safe_light);
-    return saturate(SpectralToLinearSRGB(saturate(t) * safe_light)
-        / max(white, vec3(1.0e-4)));
+    return saturate(SpectralToLinearSRGB(saturate(t) * safe_light) / max(white, vec3(1.0e-4)));
 }
 
 // Same white-target contract as TransmittanceToLinearSRGB, projected to Rec.2020.
 vec3 TransmittanceToLinearRec2020(vec4 t, vec4 light) {
     vec4 safe_light = max(light, vec4(1.0e-4));
     vec3 white = SpectralToLinearRec2020(safe_light);
-    return saturate(SpectralToLinearRec2020(saturate(t) * safe_light)
-        / max(white, vec3(1.0e-4)));
+    return saturate(SpectralToLinearRec2020(saturate(t) * safe_light) / max(white, vec3(1.0e-4)));
 }
 
 // Neutral spectrum maps to white (same convention as TransmittanceToLinearRec2020); the matrix
 // white point is folded into per-channel reciprocal multiplies. The caller owns saturation.
 vec3 SpectralFractionToLinearRec2020(vec4 x) {
-    return SpectralToLinearRec2020(saturate(x))
-        * vec3(0.0109292474551, 0.0105032203847, 0.0103759045106);
+    return SpectralToLinearRec2020(saturate(x)) * vec3(0.0109292474551, 0.0105032203847, 0.0103759045106);
 }
 
 #endif // LIB_COLOR_SPACES_GLSL

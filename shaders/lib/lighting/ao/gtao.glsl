@@ -9,8 +9,7 @@
 #include "/lib/atmosphere/light/sky_light.glsl"
 // Integrates (w, cos(theta)*w, sin(theta)*w) for w = max(a*cos+b*sin,0)*sin over
 // the blocked arc of the sky's affine SH L(omega) = C + G . omega.
-vec3 SkySideArcMoments(float a, float b, float sin_beta, float cos_beta,
-        float beta, float horizon_cos) {
+vec3 SkySideArcMoments(float a, float b, float sin_beta, float cos_beta, float beta, float horizon_cos) {
     vec3 result = vec3(0.0);
     bool valid;
     float theta_lo;
@@ -50,14 +49,11 @@ vec3 SkySideArcMoments(float a, float b, float sin_beta, float cos_beta,
         float cos_hi3 = cos_hi * cos_hi * cos_hi;
         float cos_lo3 = cos_lo * cos_lo * cos_lo;
         float d_jcs = 0.5 * (sin_hi2 - sin_lo2);
-        float d_jss = 0.5 * ((theta_hi - theta_lo)
-            - (sin_hi * cos_hi - sin_lo * cos_lo));
+        float d_jss = 0.5 * ((theta_hi - theta_lo) - (sin_hi * cos_hi - sin_lo * cos_lo));
         float d_jccs = (cos_lo3 - cos_hi3) * (1.0 / 3.0);
         float d_jcss = (sin_hi2 * sin_hi - sin_lo2 * sin_lo) * (1.0 / 3.0);
         float d_jsss = (cos_hi3 - cos_lo3) * (1.0 / 3.0) - (cos_hi - cos_lo);
-        result = vec3(a * d_jcs + b * d_jss,
-            a * d_jccs + b * d_jcss,
-            a * d_jcss + b * d_jsss);
+        result = vec3(a * d_jcs + b * d_jss, a * d_jccs + b * d_jcss, a * d_jcss + b * d_jsss);
     }
     return result;
 }
@@ -79,10 +75,8 @@ vec3 IntegrateSkyBlockedArcPairMoments(float ndotv, float ndott, vec2 horizon_co
     if (beta_neg < -0.5 * PI) beta_neg += TAU;
     float sin_beta = ndott * inv_r;
     float cos_beta = ndotv * inv_r;
-    vec3 positive = SkySideArcMoments(ndotv, ndott, sin_beta, cos_beta,
-        beta, horizon_cos.x);
-    vec3 negative = SkySideArcMoments(ndotv, -ndott, -sin_beta, cos_beta,
-        beta_neg, horizon_cos.y);
+    vec3 positive = SkySideArcMoments(ndotv, ndott, sin_beta, cos_beta, beta, horizon_cos.x);
+    vec3 negative = SkySideArcMoments(ndotv, -ndott, -sin_beta, cos_beta, beta_neg, horizon_cos.y);
     return vec3(positive.xy + negative.xy, positive.z - negative.z);
 }
 
@@ -100,8 +94,7 @@ vec2 ScreenDir(vec3 tangent_view, vec3 center_view, vec2 center_ndc, out float r
     return delta / radius_px;
 }
 
-float UpdateHorizon(vec2 sample_uv, float sample_depth, vec3 center_view,
-                        float center_depth, vec3 view_axis, float horizon_cos) {
+float UpdateHorizon(vec2 sample_uv, float sample_depth, vec3 center_view, float center_depth, vec3 view_axis, float horizon_cos) {
     float result = horizon_cos;
     // Same-surface and sky samples do not update the horizon.
     if (!(sample_depth >= 1.0 || abs(sample_depth - center_depth) < 3.0e-7)) {
@@ -112,9 +105,7 @@ float UpdateHorizon(vec2 sample_uv, float sample_depth, vec3 center_view,
             float inv_offset_len = inversesqrt(offset_len_sq);
             float offset_len = offset_len_sq * inv_offset_len;
             // Near-field fade (Jimenez section 4.3): linear band [GTAO_FALLOFF_START*R, R].
-            float fade = saturate(
-                (offset_len - GTAO_RADIUS * GTAO_FALLOFF_START)
-                    / max(GTAO_RADIUS * (1.0 - GTAO_FALLOFF_START), 1.0e-4));
+            float fade = saturate((offset_len - GTAO_RADIUS * GTAO_FALLOFF_START) / max(GTAO_RADIUS * (1.0 - GTAO_FALLOFF_START), 1.0e-4));
             float sample_cos = dot(view_axis, offset) * inv_offset_len * (1.0 - fade) - fade;
             result = max(horizon_cos, sample_cos);
         }
@@ -123,9 +114,14 @@ float UpdateHorizon(vec2 sample_uv, float sample_depth, vec3 center_view,
 }
 
 // Returns positive/negative cosines in [-1,1]; -1 = fully open.
-vec2 SearchHorizons(vec2 center_uv, vec3 center_view, vec2 screen_dir,
-                        float radius_px, float center_depth, vec3 view_axis,
-                        float step_noise) {
+vec2 SearchHorizons(
+        vec2 center_uv,
+        vec3 center_view,
+        vec2 screen_dir,
+        float radius_px,
+        float center_depth,
+        vec3 view_axis,
+        float step_noise) {
     if (radius_px <= 2.0) {
         return vec2(-1.0);  // sub-2px radius: nothing resolvable
     }
@@ -139,10 +135,8 @@ vec2 SearchHorizons(vec2 center_uv, vec3 center_view, vec2 screen_dir,
         vec2 sample_offset = screen_dir_px * dist_px;
         vec2 sample_uv_pos = center_uv + sample_offset;
         vec2 sample_uv_neg = center_uv - sample_offset;
-        active_pos = active_pos && !any(lessThan(sample_uv_pos, vec2(0.0)))
-            && !any(greaterThan(sample_uv_pos, vec2(1.0)));
-        active_neg = active_neg && !any(lessThan(sample_uv_neg, vec2(0.0)))
-            && !any(greaterThan(sample_uv_neg, vec2(1.0)));
+        active_pos = active_pos && !any(lessThan(sample_uv_pos, vec2(0.0))) && !any(greaterThan(sample_uv_pos, vec2(1.0)));
+        active_neg = active_neg && !any(lessThan(sample_uv_neg, vec2(0.0))) && !any(greaterThan(sample_uv_neg, vec2(1.0)));
         if (!active_pos && !active_neg) {
             break;
         }
@@ -162,10 +156,8 @@ vec2 SearchHorizons(vec2 center_uv, vec3 center_view, vec2 screen_dir,
             sample_depth_neg = textureLod(depthtex2, sample_uv_neg, 0.0).r;
 #endif
         }
-        horizon_cos.x = UpdateHorizon(sample_uv_pos, sample_depth_pos,
-            center_view, center_depth, view_axis, horizon_cos.x);
-        horizon_cos.y = UpdateHorizon(sample_uv_neg, sample_depth_neg,
-            center_view, center_depth, view_axis, horizon_cos.y);
+        horizon_cos.x = UpdateHorizon(sample_uv_pos, sample_depth_pos, center_view, center_depth, view_axis, horizon_cos.x);
+        horizon_cos.y = UpdateHorizon(sample_uv_neg, sample_depth_neg, center_view, center_depth, view_axis, horizon_cos.y);
     }
     return clamp(horizon_cos, vec2(-1.0), vec2(1.0));
 }
@@ -177,8 +169,7 @@ float BlockedArc(float a, float b, float normal_angle, float inv_normal_length, 
         if (c <= -b * inv_normal_length) return 0.0;
         float h = acos(c);
         float s = sqrt(saturate(1.0 - c * c));
-        return max(0.5 * (a * c * c
-            + b * (normal_angle + PI * 0.5 - h + s * c)), 0.0);
+        return max(0.5 * (a * c * c + b * (normal_angle + PI * 0.5 - h + s * c)), 0.0);
     }
     float h = acos(c);
     if (normal_angle < -PI * 0.5) normal_angle += TAU;
@@ -187,23 +178,26 @@ float BlockedArc(float a, float b, float normal_angle, float inv_normal_length, 
     if (hi <= lo) return 0.0;
     float sin_lo = sin(lo);
     float sin_hi = sin(hi);
-    return max(0.5 * a * (sin_hi * sin_hi - sin_lo * sin_lo)
-        + b * (0.5 * (hi - lo) - 0.25 * (sin(2.0 * hi) - sin(2.0 * lo))), 0.0);
+    return max(0.5 * a * (sin_hi * sin_hi - sin_lo * sin_lo) + b * (0.5 * (hi - lo) - 0.25 * (sin(2.0 * hi) - sin(2.0 * lo))), 0.0);
 }
 
 // AO in [0,1]; each slice's SearchHorizons call feeds both AO and sky visibility.
 // The sky outputs carry no lightmap/strength/floor composition; ambient_light.glsl
 // owns that.
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
-void ComputeGTAOSkyFromGeometry(vec2 uv, float center_depth,
-        vec2 normal_oct, vec2 stbn_noise, vec3 sky_normal_world, out float sky_ao,
+void ComputeGTAOSkyFromGeometry(
+        vec2 uv,
+        float center_depth,
+        vec2 normal_oct,
+        vec2 stbn_noise,
+        vec3 sky_normal_world,
+        out float sky_ao,
         out vec3 visible_sky) {
     sky_ao = 1.0;
     vec3 open_sky = EvalSkyLight(sky_normal_world);
     visible_sky = open_sky;
 #else
-float ComputeGTAOFromGeometry(vec2 uv, float center_depth,
-        vec2 normal_oct, vec2 stbn_noise) {
+float ComputeGTAOFromGeometry(vec2 uv, float center_depth, vec2 normal_oct, vec2 stbn_noise) {
 #endif
     if (center_depth >= 1.0) {
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
@@ -216,8 +210,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth,
     vec3 view_axis = normalize(-center_view);
     // colortex4 carries the world-space geometric normal; the decode returns a
     // unit vector and the camera rotation preserves its length.
-    vec3 normal_view = mat3(gbufferModelView)
-        * DecodeOctahedralNormal(normal_oct);
+    vec3 normal_view = mat3(gbufferModelView) * DecodeOctahedralNormal(normal_oct);
 
     vec3 slice_up = abs(view_axis.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     vec3 slice_t = normalize(cross(slice_up, view_axis));
@@ -277,8 +270,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth,
         float radius_px;
         screen_dir = ScreenDir(tangent, center_view, center_ndc, radius_px);
 
-        vec2 horizons = SearchHorizons(uv, center_view, screen_dir, radius_px,
-            center_depth, view_axis, stbn_noise.y);
+        vec2 horizons = SearchHorizons(uv, center_view, screen_dir, radius_px, center_depth, view_axis, stbn_noise.y);
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
         if (geometric_arc_open) {
             float theta_n = atan(ndott, ndotv);
@@ -297,18 +289,13 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth,
 #endif
     }
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
-    vec3 blocked_direction_view = view_axis * blocked_moments.y
-        + slice_t * blocked_moments.z + slice_b * blocked_moments.w;
-    vec3 blocked_sky = EvalSkyRadianceL01Moments(blocked_moments.x,
-        mat3(gbufferModelViewInverse) * blocked_direction_view);
+    vec3 blocked_direction_view = view_axis * blocked_moments.y + slice_t * blocked_moments.z + slice_b * blocked_moments.w;
+    vec3 blocked_sky = EvalSkyRadianceL01Moments(blocked_moments.x, mat3(gbufferModelViewInverse) * blocked_direction_view);
     float blocked_fraction = occlusion / float(GTAO_SLICES);
     sky_ao = saturate(1.0 - blocked_fraction);
     // Clamp only here: arcs stay linear so raw SH negative lobes cancel across
     // slices instead of biasing each arc positive.
-    visible_sky = clamp(open_sky
-        - blocked_sky * (PI / float(GTAO_SLICES))
-        - blocked_fraction * sky_l2_blocked,
-        vec3(0.0), open_sky);
+    visible_sky = clamp(open_sky - blocked_sky * (PI / float(GTAO_SLICES)) - blocked_fraction * sky_l2_blocked, vec3(0.0), open_sky);
     return;
 #else
     return saturate(1.0 - occlusion / float(GTAO_SLICES));

@@ -42,26 +42,22 @@ vec3 EndStarMapDirection(vec3 world_dir) {
     float elevation = EndLightElevation();
     float c = cos(elevation);
     float s = sin(elevation);
-    vec3 map_dir = vec3(c * sky_frame_dir.x + s * sky_frame_dir.y,
-        -s * sky_frame_dir.x + c * sky_frame_dir.y, sky_frame_dir.z);
+    vec3 map_dir = vec3(c * sky_frame_dir.x + s * sky_frame_dir.y, -s * sky_frame_dir.x + c * sky_frame_dir.y, sky_frame_dir.z);
     float drift_angle = radians(END_SKY_DRIFT_SPEED) * frameTimeCounter;
     float drift_cos = cos(drift_angle);
     float drift_sin = sin(drift_angle);
-    return vec3(map_dir.x, drift_cos * map_dir.y - drift_sin * map_dir.z,
-        drift_sin * map_dir.y + drift_cos * map_dir.z);
+    return vec3(map_dir.x, drift_cos * map_dir.y - drift_sin * map_dir.z, drift_sin * map_dir.y + drift_cos * map_dir.z);
 }
 
 vec3 RenderEndStarMap(vec3 world_dir, vec4 view_transmittance) {
     vec2 uv = StarMapEquirectUV(EndStarMapDirection(world_dir));
-    return LINEAR_REC709_TO_REC2020 * LogLuv32ToLinear(SampleStarMapFiltered(utex_end_sky, uv))
-        * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0)) * END_SKY_INTENSITY;
+    return LINEAR_REC709_TO_REC2020 * LogLuv32ToLinear(SampleStarMapFiltered(utex_end_sky, uv)) * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0)) * END_SKY_INTENSITY;
 }
 
 // Low-resolution panorama for the environment bake, matching RenderEndStarMap.
 vec3 RenderEndStarMapGlow(vec3 world_dir, vec4 view_transmittance) {
     vec2 uv = StarMapEquirectUV(EndStarMapDirection(world_dir));
-    return LINEAR_REC709_TO_REC2020 * LogLuv32ToLinear(textureLod(utex_end_sky_lowres, uv, 0.0))
-        * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0)) * END_SKY_INTENSITY;
+    return LINEAR_REC709_TO_REC2020 * LogLuv32ToLinear(textureLod(utex_end_sky_lowres, uv, 0.0)) * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0)) * END_SKY_INTENSITY;
 }
 
 #endif // LIB_ATMOSPHERE_SKY_END_SKY_GLSL

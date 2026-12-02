@@ -39,8 +39,7 @@ void main() {
     // The Nether has no directional light; particles keep the ambient, block and held light terms.
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material.y);
     vec3 lambert_brdf = diffuse_reflectance * (1.0 / PI);
-    vec3 lit = lambert_brdf * v_ambient_col
-             + diffuse_reflectance * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
+    vec3 lit = lambert_brdf * v_ambient_col + diffuse_reflectance * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
     // Camera-facing billboard normal: the sprite is lit as a surface that always turns toward the eye.
     vec3 view_to_eye = -normalize(view_pos);
@@ -48,7 +47,16 @@ void main() {
     vec3 direct_lighting;
     vec3 lambert_brdf;
     vec3 diffuse_reflectance;
-    EvaluateBRDF(base_color, material.x, material.y, surface_normal_view, view_to_eye, ViewLightDir(), direct_lighting, lambert_brdf, diffuse_reflectance);
+    EvaluateBRDF(
+        base_color,
+        material.x,
+        material.y,
+        surface_normal_view,
+        view_to_eye,
+        ViewLightDir(),
+        direct_lighting,
+        lambert_brdf,
+        diffuse_reflectance);
 
     float sunlight_gate = SunlightLeakGate(v_texcoord.w);
     float shadow = 0.0;

@@ -81,8 +81,7 @@ vec4 CausticSampleBspline(vec2 uv, float time) {
 
 // Hardware-filtered fallback used while the caustic field is minified.
 vec4 SampleCaustics(vec2 uv, float time) {
-    return textureLod(utex_caustics, vec3(uv, time + 0.5 / CAUSTIC_FRAME_COUNT), 0.0)
-        * CAUSTIC_INTENSITY_MAX;
+    return textureLod(utex_caustics, vec3(uv, time + 0.5 / CAUSTIC_FRAME_COUNT), 0.0) * CAUSTIC_INTENSITY_MAX;
 }
 
 float CausticDepthBlend(vec4 lin, float path) {
@@ -95,13 +94,18 @@ float CausticDepthBlend(vec4 lin, float path) {
 
 // Caller supplies the surface height (water fragment above water; sky-lightmap estimate underwater)
 // and the per-metre path; eta < 1 refraction cannot TIR, so the 1e-3 clamp never moves the value.
-vec3 CausticLightContribution(vec3 world_pos, vec3 brdf, vec3 transmission, float surface_y,
-    float sample_y, vec3 light_dir, float path_per_metre, bool use_bspline
-) {
+vec3 CausticLightContribution(
+        vec3 world_pos,
+        vec3 brdf,
+        vec3 transmission,
+        float surface_y,
+        float sample_y,
+        vec3 light_dir,
+        float path_per_metre,
+        bool use_bspline) {
     float reach = (sample_y - world_pos.y) / max(light_dir.y, 1.0e-3);
     vec3 entry_pos = world_pos + light_dir * max(reach, 0.0);
-    vec2 uv = SURFACE_CAUSTIC_ABSOLUTE_TO_UV
-        * (entry_pos.xz - u_caustic_advection);
+    vec2 uv = SURFACE_CAUSTIC_ABSOLUTE_TO_UV * (entry_pos.xz - u_caustic_advection);
     float path_m = max(surface_y - world_pos.y, 0.0) * path_per_metre;
 #if CAUSTIC_BSPLINE_ENABLED
     vec4 caustic_lut;
@@ -121,9 +125,7 @@ vec3 CausticLightContribution(vec3 world_pos, vec3 brdf, vec3 transmission, floa
     vec3 attenuation = WaterAbsorptionTransmittance(path_m);
     // Fade gates only the delta: the base direct light must not black out at zero path.
     float fade = smoothstep(0.0, CAUSTIC_FADE_DEPTH, path_m);
-    return (brdf * ground_light.rgb) * attenuation
-        * (1.0 + delta * fade)
-        * transmission * step(0.01, light_dir.y);
+    return (brdf * ground_light.rgb) * attenuation * (1.0 + delta * fade) * transmission * step(0.01, light_dir.y);
 }
 
 void main() {
@@ -165,8 +167,7 @@ void main() {
         water_path_per_metre = WaterLightPathPerMetre();
         // Above water the fog follows the water surface's own sky lightmap; underwater the eye column drives it.
         float fog_skylight = isEyeInWater == 1 ? u_water_skylight : refraction_data.b;
-        fast_fog_radiance = FastWaterFogRadiance(ground_light.rgb, EvalSkyLightAverage(),
-            dot(world_dir, WorldLightDir()), fog_skylight);
+        fast_fog_radiance = FastWaterFogRadiance(ground_light.rgb, EvalSkyLightAverage(), dot(world_dir, WorldLightDir()), fog_skylight);
     }
     vec3 color;
 

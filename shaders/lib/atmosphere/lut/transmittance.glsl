@@ -83,9 +83,7 @@ vec4 SampleMultiScatter(sampler2D lut_tex, float r, float mu) {
 
 // UE GetTransmittance scheme: miss T(r, mu)/T(r_d, mu_d), hit T(r_d, -mu_d)/T(r, -mu). The LUT
 // stores the full chord, so the miss branch is valid for dir.y < 0.
-vec3 AtmosphereTransmittanceToSurface(vec3 surface_pos, vec3 view_dir, float surface_r,
-    bool ground_hit, vec4 camera_transmittance
-) {
+vec3 AtmosphereTransmittanceToSurface(vec3 surface_pos, vec3 view_dir, float surface_r, bool ground_hit, vec4 camera_transmittance) {
     float surface_mu = dot(surface_pos, view_dir) / surface_r;
     vec4 numerator;
     vec4 denominator;

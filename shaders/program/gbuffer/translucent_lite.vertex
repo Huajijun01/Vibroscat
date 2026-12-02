@@ -51,9 +51,7 @@ void main() {
 #if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     vec3 normal_view = gl_NormalMatrix * gl_Normal;
     float normal_view_sq = dot(normal_view, normal_view);
-    v_normal = normal_view_sq < 1.0e-8
-        ? vec3(0.0, 0.0, 1.0)
-        : normal_view * inversesqrt(normal_view_sq);
+    v_normal = normal_view_sq < 1.0e-8 ? vec3(0.0, 0.0, 1.0) : normal_view * inversesqrt(normal_view_sq);
     vec3 normal_world = mat3(gbufferModelViewInverse) * v_normal;
 #else
     // Translucent sprites billboard toward the eye: the ambient basis is the per-vertex direction to the camera.

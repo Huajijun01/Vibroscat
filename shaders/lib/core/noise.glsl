@@ -18,8 +18,7 @@ const ivec3 STBN_SCALAR_SIZE = ivec3(128, 128, 64);
 
 // Point sampling preserves the spatial and temporal blue-noise distribution.
 float SampleSTBN(ivec2 pixel, int frame) {
-    return texelFetch(utex_stbn_scalar, ivec3(pixel & (STBN_SCALAR_SIZE.xy - ivec2(1)),
-        frame & (STBN_SCALAR_SIZE.z - 1)), 0).r;
+    return texelFetch(utex_stbn_scalar, ivec3(pixel & (STBN_SCALAR_SIZE.xy - ivec2(1)), frame & (STBN_SCALAR_SIZE.z - 1)), 0).r;
 }
 
 // .x is the unshifted stream, .y the one advanced by slice_offset and spatial_shift;
@@ -44,8 +43,7 @@ int STBNFrame() {
 
 // Interleaved gradient noise (Jimenez et al. 2016).
 float InterleavedGradientNoise(vec2 pixel) {
-    return fract(52.9829189
-        * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+    return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
 }
 
 // Wellons' lowbias32 avalanche hash; IGN is a dither pattern, not a hash, and

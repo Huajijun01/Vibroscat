@@ -18,8 +18,7 @@ const float FAST_WATERFOG_PHASE_G = 0.15;
 // In-water sunlight path per metre of vertical drop (flat-surface air->water IOR 1.333 inlined).
 float WaterLightPathPerMetre() {
 #if defined(WORLD_END)
-    float refract_sq = (1.0 / 1.333) * (1.0 / 1.333)
-        * (1.0 - WorldLightDir().y * WorldLightDir().y);
+    float refract_sq = (1.0 / 1.333) * (1.0 / 1.333) * (1.0 - WorldLightDir().y * WorldLightDir().y);
     return inversesqrt(1.0 - refract_sq);
 #else
     return u_water_light_path;
@@ -35,8 +34,7 @@ vec3 FastWaterFogRadiance(vec3 light_color, vec3 ambient_color, float light_view
     vec3 water_tau = FAST_WATERFOG_EXTINCTION * max((1.0 - skylight) * 15.0, 1.0);
     vec3 illumination = ambient_color * exp(-water_tau) * (PHASE_ISOTROPIC * skylight)
         + light_color * exp(-water_tau * WaterLightPathPerMetre()) * (phase * skylight * skylight);
-    return FAST_WATERFOG_SCATTERING / FAST_WATERFOG_EXTINCTION
-        * illumination * u_water_wetness_gain;
+    return FAST_WATERFOG_SCATTERING / FAST_WATERFOG_EXTINCTION * illumination * u_water_wetness_gain;
 }
 
 void FastWaterFogRender(inout vec3 color, float segment_length_m, vec3 fog_radiance) {

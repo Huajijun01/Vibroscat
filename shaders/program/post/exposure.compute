@@ -72,8 +72,7 @@ void main() {
         weight_sum += float(sample_weight);
 
         // One clamp: the affine histogram map commutes with the EV clamp and its endpoints land on the same bins (0 and 63).
-        uint bin = uint(clamp((log_luminance + (AE_REF_LOG2_INV + 12.0)) * (64.0 / 20.0),
-            0.0, 63.0));
+        uint bin = uint(clamp((log_luminance + (AE_REF_LOG2_INV + 12.0)) * (64.0 / 20.0), 0.0, 63.0));
         atomicAdd(histogram_cache[bin], sample_weight);
 
         col += 1024u;

@@ -87,36 +87,31 @@ float FastAtan2(float y, float x) {
 float FastAcos(float x) {
     x = clamp(x, -1.0, 1.0);
     float ax = abs(x);
-    float polynomial = 1.5707963267948966
-        + (-0.20491203466059038 + 0.04832927023878897 * ax) * ax;
+    float polynomial = 1.5707963267948966 + (-0.20491203466059038 + 0.04832927023878897 * ax) * ax;
     float value = polynomial * sqrt(1.0 - ax);
     return x < 0.0 ? PI - value : value;
 }
 vec2 FastAcos(vec2 x) {
     x = clamp(x, -1.0, 1.0);
     vec2 ax = abs(x);
-    vec2 value = (1.5707963267948966
-        + (-0.20491203466059038 + 0.04832927023878897 * ax) * ax) * sqrt(1.0 - ax);
+    vec2 value = (1.5707963267948966 + (-0.20491203466059038 + 0.04832927023878897 * ax) * ax) * sqrt(1.0 - ax);
     return mix(value, PI - value, lessThan(x, vec2(0.0)));
 }
 vec3 FastAcos(vec3 x) {
     x = clamp(x, -1.0, 1.0);
     vec3 ax = abs(x);
-    vec3 value = (1.5707963267948966
-        + (-0.20491203466059038 + 0.04832927023878897 * ax) * ax) * sqrt(1.0 - ax);
+    vec3 value = (1.5707963267948966 + (-0.20491203466059038 + 0.04832927023878897 * ax) * ax) * sqrt(1.0 - ax);
     return mix(value, PI - value, lessThan(x, vec3(0.0)));
 }
 vec4 FastAcos(vec4 x) {
     x = clamp(x, -1.0, 1.0);
     vec4 ax = abs(x);
-    vec4 value = (1.5707963267948966
-        + (-0.20491203466059038 + 0.04832927023878897 * ax) * ax) * sqrt(1.0 - ax);
+    vec4 value = (1.5707963267948966 + (-0.20491203466059038 + 0.04832927023878897 * ax) * ax) * sqrt(1.0 - ax);
     return mix(value, PI - value, lessThan(x, vec4(0.0)));
 }
 
 vec2 Rotate2D(vec2 value, vec2 rotation) {
-    return vec2(value.x * rotation.x - value.y * rotation.y,
-        value.y * rotation.x + value.x * rotation.y);
+    return vec2(value.x * rotation.x - value.y * rotation.y, value.y * rotation.x + value.x * rotation.y);
 }
 
 #endif // LIB_CORE_MATH_SCALAR_GLSL

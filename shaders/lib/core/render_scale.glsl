@@ -7,8 +7,7 @@
 // allocations and projection UVs stay [0, 1]; without it, consumers skip these calls.
 
 vec2 SceneTextureUV(vec2 screen_uv) {
-    return clamp(screen_uv * u_render_scale, 0.5 * u_view_pixel_size,
-        (u_render_res - 0.5) * u_view_pixel_size);
+    return clamp(screen_uv * u_render_scale, 0.5 * u_view_pixel_size, (u_render_res - 0.5) * u_view_pixel_size);
 }
 
 vec2 SceneImageUV(vec2 screen_uv, vec2 allocation_size, float image_scale) {

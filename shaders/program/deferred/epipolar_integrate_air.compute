@@ -22,8 +22,7 @@ float ShadowVisibility(vec3 shadow_clip_start, vec3 shadow_clip_end, float u) {
 
 // Dimensionless RGB visibility (shadowed / unshadowed direct-source integral
 // ratio); no incident light color or radiance.
-vec3 AirShadowRatio(vec3 start_world, vec3 end_world, AirFogDensityProfile profile,
-        AirFogMedium medium, float stbn_jitter) {
+vec3 AirShadowRatio(vec3 start_world, vec3 end_world, AirFogDensityProfile profile, AirFogMedium medium, float stbn_jitter) {
     vec3 delta = end_world - start_world;
     float length_m = length(delta);
     if (length_m <= 1e-6) return vec3(1.0);
@@ -48,8 +47,7 @@ vec3 AirShadowRatio(vec3 start_world, vec3 end_world, AirFogDensityProfile profi
         prefix_transmittance *= bin_transmittance;
     }
     // No in-scattering weight means no shadowing; return neutral E=1.
-    return mix(vec3(1.0), numerator / max(denominator, vec3(1e-20)),
-        greaterThan(denominator, vec3(1e-20)));
+    return mix(vec3(1.0), numerator / max(denominator, vec3(1e-20)), greaterThan(denominator, vec3(1e-20)));
 }
 
 // Same caustic carrier and Y=64 projection plane as the surface field in blend.fragment.
@@ -88,11 +86,9 @@ vec3 WaterRadiance(vec3 start_world, vec3 direction_world, float distance_m, flo
         float u = mix(a, b, ray_jitter);
         vec3 next_transmittance = exp(-FAST_WATERFOG_EXTINCTION * (length_m * b));
         vec3 weight = transmittance - next_transmittance;
-        vec2 atlas_uv = u_godray_caustic_atlas.xy
-            + fract(source_uv + source_delta * u) * GODRAY_CAUSTIC_ATLAS_UV_SCALE;
+        vec2 atlas_uv = u_godray_caustic_atlas.xy + fract(source_uv + source_delta * u) * GODRAY_CAUSTIC_ATLAS_UV_SCALE;
         vec2 irradiance_pair = textureLod(utex_godray_caustics, atlas_uv, 0.0).rg;
-        float irradiance = mix(irradiance_pair.r, irradiance_pair.g, u_godray_caustic_atlas.z)
-            * GODRAY_CAUSTIC_IRRADIANCE_SCALE;
+        float irradiance = mix(irradiance_pair.r, irradiance_pair.g, u_godray_caustic_atlas.z) * GODRAY_CAUSTIC_IRRADIANCE_SCALE;
         float source = max(irradiance - 0.9, 0.0) * 4.0;
         float visibility = ShadowVisibility(shadow_start, shadow_end, u);
         integral += weight * (source * visibility);
@@ -184,8 +180,7 @@ void main() {
 #else
                 float jitter = SampleSTBN(texel, 0);
 #endif
-                air_transmittance = AirShadowRatio(air_start, air_start + direction_world * length_m,
-                    profile, medium, jitter);
+                air_transmittance = AirShadowRatio(air_start, air_start + direction_world * length_m, profile, medium, jitter);
             }
         }
 #endif

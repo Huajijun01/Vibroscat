@@ -53,12 +53,9 @@ vec3 GIHistoryNormal(vec4 metadata) {
 
 // RGBA16F: oct6 normal/change count, second moment, view depth, and exact age
 // code age[0:7]/representative[8:9]/source[10]. Age zero is invalid.
-vec4 EncodeGIHistory(vec3 normal_world, float depth_view, float age, int offset_code,
-        float second_moment, float change_count) {
-    int code = int(clamp(age, 1.0, GI_HISTORY_LIMIT))
-        + 256 * offset_code + 1024 * int(ACTIVE_GI_MODE == 2);
-    return vec4(PackGIHistoryNormal(normal_world, change_count), clamp(second_moment, 0.0, 65504.0),
-        min(depth_view, 65000.0), float(code));
+vec4 EncodeGIHistory(vec3 normal_world, float depth_view, float age, int offset_code, float second_moment, float change_count) {
+    int code = int(clamp(age, 1.0, GI_HISTORY_LIMIT)) + 256 * offset_code + 1024 * int(ACTIVE_GI_MODE == 2);
+    return vec4(PackGIHistoryNormal(normal_world, change_count), clamp(second_moment, 0.0, 65504.0), min(depth_view, 65000.0), float(code));
 }
 
 float GIHistoryAge(vec4 metadata) {
@@ -95,16 +92,14 @@ vec3 GIHistoryTriangleWeights(vec2 a, vec2 b, vec2 c) {
     vec2 ac = c - a;
     float area = ab.x * ac.y - ab.y * ac.x;
     if (!(abs(area) < 1.0e-5)) {
-        result = vec3(b.x * c.y - b.y * c.x, c.x * a.y - c.y * a.x,
-            a.x * b.y - a.y * b.x) / area;
+        result = vec3(b.x * c.y - b.y * c.x, c.x * a.y - c.y * a.x, a.x * b.y - a.y * b.x) / area;
     }
     return result;
 }
 
 // Depth error is measured along the ray to its receiver-plane intersection,
 // not the legitimate displacement along a grazing plane; opposite sides are invalid.
-bool GIHistoryMatchesPlane(vec3 sample_view, vec3 receiver_view, vec3 normal_view,
-        float plane_tolerance_m, float depth_tolerance_m) {
+bool GIHistoryMatchesPlane(vec3 sample_view, vec3 receiver_view, vec3 normal_view, float plane_tolerance_m, float depth_tolerance_m) {
     float receiver_plane = dot(receiver_view, normal_view);
     float sample_plane = dot(sample_view, normal_view);
     float plane_error_m = dot(sample_view - receiver_view, normal_view);
@@ -116,9 +111,15 @@ bool GIHistoryMatchesPlane(vec3 sample_view, vec3 receiver_view, vec3 normal_vie
 
 // Disocclusion prior: nearby converged same-plane samples, capped at age 16,
 // deliberately below the donor's true history age.
-void BootstrapGIHistory(vec2 previous_uv, vec3 previous_view,
-        vec3 normal_previous_view, vec3 normal_world, out vec3 history_irradiance,
-        out float history_age, out float history_weight, out float history_change_count,
+void BootstrapGIHistory(
+        vec2 previous_uv,
+        vec3 previous_view,
+        vec3 normal_previous_view,
+        vec3 normal_world,
+        out vec3 history_irradiance,
+        out float history_age,
+        out float history_weight,
+        out float history_change_count,
         out float history_second_moment) {
     history_irradiance = vec3(0.0);
     history_age = 0.0;
@@ -152,8 +153,7 @@ void BootstrapGIHistory(vec2 previous_uv, vec3 previous_view,
         if (any(isnan(irradiance)) || any(isinf(irradiance))) continue;
         vec2 pixel_delta = (sample_uv - previous_uv) * u_render_res * 0.5;
         float confidence = saturate(age / 64.0);
-        float weight = exp2(-0.04 * dot(pixel_delta, pixel_delta))
-            * (1.0 - plane_distance) * (1.0 - plane_distance) * confidence * confidence;
+        float weight = exp2(-0.04 * dot(pixel_delta, pixel_delta)) * (1.0 - plane_distance) * (1.0 - plane_distance) * confidence * confidence;
         history_irradiance += irradiance * weight;
         history_second_moment += metadata.g * weight;
         weight_sum += weight;
@@ -167,8 +167,13 @@ void BootstrapGIHistory(vec2 previous_uv, vec3 previous_view,
 
 // Camera-only reprojection cannot track arbitrary moving objects; every tap
 // is validated before its irradiance is read.
-void ReprojectGIHistory(vec3 receiver_world, vec3 normal_world, out vec3 history_irradiance,
-        out float history_age, out float history_weight, out float history_change_count,
+void ReprojectGIHistory(
+        vec3 receiver_world,
+        vec3 normal_world,
+        out vec3 history_irradiance,
+        out float history_age,
+        out float history_weight,
+        out float history_change_count,
         out float history_second_moment) {
     history_irradiance = vec3(0.0);
     history_age = 0.0;
@@ -186,15 +191,13 @@ void ReprojectGIHistory(vec3 receiver_world, vec3 normal_world, out vec3 history
     previous_uv += u_taa_offset_previous * 0.5;
 #endif
     vec2 support_margin = 18.0 / u_render_res;
-    if (any(lessThan(previous_uv, -support_margin))
-            || any(greaterThanEqual(previous_uv, vec2(1.0) + support_margin))) return;
+    if (any(lessThan(previous_uv, -support_margin)) || any(greaterThanEqual(previous_uv, vec2(1.0) + support_margin))) return;
 
     ivec2 history_size = GIHistorySize();
     // At odd resolutions rounded endpoints can land past the block boundary;
     // the half-pixel correction keeps them in the search fan.
     vec2 block_scale = u_render_res / vec2(history_size);
-    ivec2 owner_texel = clamp(ivec2(ceil((previous_uv * u_render_res + 0.5) / block_scale)) - 1,
-        ivec2(0), history_size - 1);
+    ivec2 owner_texel = clamp(ivec2(ceil((previous_uv * u_render_res + 0.5) / block_scale)) - 1, ivec2(0), history_size - 1);
     vec4 owner_metadata = texelFetch(colortex10, owner_texel, 0);
     vec2 owner_delta = RepresentativePixelUV(owner_texel, GIHistoryOffset(owner_metadata)) - previous_uv;
     ivec2 primary_corner = ivec2(greaterThan(owner_delta, vec2(0.0)));
@@ -230,8 +233,7 @@ void ReprojectGIHistory(vec3 receiver_world, vec3 normal_world, out vec3 history
     for (int candidate = 0; candidate < 4; ++candidate) {
         ivec2 corner = primary_corner ^ ivec2(candidate & 1, candidate >> 1);
         ivec2 base_texel = owner_texel - corner;
-        if (any(lessThan(base_texel, ivec2(0)))
-                || any(greaterThanEqual(base_texel + 1, history_size))) continue;
+        if (any(lessThan(base_texel, ivec2(0))) || any(greaterThanEqual(base_texel + 1, history_size))) continue;
         vec4 samples[4];
         vec2 deltas[4];
         for (int i = 0; i < 4; ++i) {
@@ -256,8 +258,7 @@ void ReprojectGIHistory(vec3 receiver_world, vec3 normal_world, out vec3 history
             if (age < 1.0 || dot(normal_world, GIHistoryNormal(metadata)) < GI_NORMAL_DOT_FLOOR) continue;
             vec2 sample_uv = RepresentativePixelUV(sample_texel, GIHistoryOffset(metadata));
             vec3 sample_view = ReceiverViewFromUV(sample_uv, metadata.b, true);
-            if (!GIHistoryMatchesPlane(sample_view, previous_view, normal_previous_view,
-                    plane_tolerance_m, reject_radius_m)) continue;
+            if (!GIHistoryMatchesPlane(sample_view, previous_view, normal_previous_view, plane_tolerance_m, reject_radius_m)) continue;
             vec3 irradiance = texelFetch(colortex9, sample_texel, 0).rgb;
             if (any(isnan(irradiance)) || any(isinf(irradiance))) continue;
             float pixel_distance2 = dot(deltas[i], deltas[i]);
@@ -278,8 +279,15 @@ void ReprojectGIHistory(vec3 receiver_world, vec3 normal_world, out vec3 history
         break;
     }
     if (weight_sum < 0.05) {
-        BootstrapGIHistory(previous_uv, previous_view, normal_previous_view, normal_world,
-            history_irradiance, history_age, history_weight, history_change_count,
+        BootstrapGIHistory(
+            previous_uv,
+            previous_view,
+            normal_previous_view,
+            normal_world,
+            history_irradiance,
+            history_age,
+            history_weight,
+            history_change_count,
             history_second_moment);
         return;
     }
@@ -299,14 +307,11 @@ vec3 QuantizeGIHistory(vec3 irradiance, ivec2 gi_texel, int frame) {
     uvec3 codes = uvec3(packed_rg & 65535u, packed_rg >> 16, packed_b & 65535u);
     vec3 nearest = vec3(unpackHalf2x16(packed_rg), unpackHalf2x16(packed_b).x);
     uvec3 lower_codes = codes - uvec3(greaterThan(nearest, irradiance));
-    vec3 lower = vec3(unpackHalf2x16(lower_codes.r).x,
-        unpackHalf2x16(lower_codes.g).x, unpackHalf2x16(lower_codes.b).x);
+    vec3 lower = vec3(unpackHalf2x16(lower_codes.r).x, unpackHalf2x16(lower_codes.g).x, unpackHalf2x16(lower_codes.b).x);
     uvec3 upper_codes = min(lower_codes + 1u, uvec3(31743u));
-    vec3 upper = vec3(unpackHalf2x16(upper_codes.r).x,
-        unpackHalf2x16(upper_codes.g).x, unpackHalf2x16(upper_codes.b).x);
+    vec3 upper = vec3(unpackHalf2x16(upper_codes.r).x, unpackHalf2x16(upper_codes.g).x, unpackHalf2x16(upper_codes.b).x);
     vec3 probability = (irradiance - lower) / max(upper - lower, vec3(5.960464477539063e-8));
-    uint random_bits = LowBias32Hash(uint(gi_texel.x) ^ (uint(gi_texel.y) * 0x9e3779b9u)
-        ^ (uint(frame) * 0x85ebca6bu));
+    uint random_bits = LowBias32Hash(uint(gi_texel.x) ^ (uint(gi_texel.y) * 0x9e3779b9u) ^ (uint(frame) * 0x85ebca6bu));
     vec3 thresholds = vec3(random_bits & 1023u, (random_bits >> 10) & 1023u, random_bits >> 20)
         * vec3(1.0 / 1024.0, 1.0 / 1024.0, 1.0 / 4096.0);
     return mix(lower, upper, lessThan(thresholds, probability));
@@ -320,8 +325,13 @@ float QuantizeGISecondMoment(float second_moment, ivec2 gi_texel, int frame) {
 
 // Irradiance filters before albedo demodulation, per Schied et al., SVGF (2017).
 // history_age carries the reprojected age in and the accepted post-update age out.
-vec3 AccumulateGI(vec3 current_irradiance, float sample_sigma, vec3 history_irradiance,
-        float history_weight, inout float history_age, inout float history_change_count,
+vec3 AccumulateGI(
+        vec3 current_irradiance,
+        float sample_sigma,
+        vec3 history_irradiance,
+        float history_weight,
+        inout float history_age,
+        inout float history_change_count,
         inout float history_second_moment) {
     float current_luminance = Luminance(current_irradiance);
     if (history_weight < 0.05) {
@@ -334,16 +344,14 @@ vec3 AccumulateGI(vec3 current_irradiance, float sample_sigma, vec3 history_irra
     float temporal_sigma = sqrt(max(history_second_moment - history_luminance * history_luminance, 0.0));
     // noise_extent is angular/lighting contrast, not estimator noise: it must
     // not veto a changed light on an unchanged plane. Variance covers rare hits.
-    float noise_extent = 1.25 * temporal_sigma + 0.015
-        + 0.05 * max(current_luminance, history_luminance);
+    float noise_extent = 1.25 * temporal_sigma + 0.015 + 0.05 * max(current_luminance, history_luminance);
     float change = abs(current_luminance - history_luminance) / max(noise_extent, 0.015);
     float age = min(floor(history_age) + 1.0, GI_HISTORY_LIMIT);
     float previous_change_count = history_change_count;
     history_change_count = 0.0;
     if (history_age >= 16.0 && change > 1.0) {
         float direction = sign(current_luminance - history_luminance);
-        float count = sign(previous_change_count) == direction
-            ? floor(abs(previous_change_count)) + 1.0 : 1.0;
+        float count = sign(previous_change_count) == direction ? floor(abs(previous_change_count)) + 1.0 : 1.0;
         if (count >= GI_RESPONSE_FRAMES) {
             age = 2.0;
         } else {
@@ -352,16 +360,24 @@ vec3 AccumulateGI(vec3 current_irradiance, float sample_sigma, vec3 history_irra
     }
     history_age = age;
     // The cap bounds both the real age and the EMA window 1/age drives.
-    history_second_moment = mix(history_second_moment,
-        current_luminance * current_luminance, 1.0 / age);
+    history_second_moment = mix(history_second_moment, current_luminance * current_luminance, 1.0 / age);
     return mix(history_irradiance, current_irradiance, 1.0 / age);
 }
 
 // Rejects on current-frame representative geometry, never on history.
-bool SampleGITap(ivec2 sample_texel, ivec2 gi_size, vec2 block_scale,
-        vec2 receiver_pixel, vec4 receiver_plane, float inverse_tolerance,
-        vec3 normal_world, uint normal_code, float spatial_falloff,
-        out vec3 irradiance, out float age, out float weight) {
+bool SampleGITap(
+        ivec2 sample_texel,
+        ivec2 gi_size,
+        vec2 block_scale,
+        vec2 receiver_pixel,
+        vec4 receiver_plane,
+        float inverse_tolerance,
+        vec3 normal_world,
+        uint normal_code,
+        float spatial_falloff,
+        out vec3 irradiance,
+        out float age,
+        out float weight) {
     bool result = false;
     irradiance = vec3(0.0);
     age = 0.0;
@@ -377,8 +393,7 @@ bool SampleGITap(ivec2 sample_texel, ivec2 gi_size, vec2 block_scale,
             uint payload = GIHistoryPayload(metadata);
             float normal_dot = 1.0;
             if ((payload & 4095u) != normal_code) {
-                vec3 sample_normal = DecodeOctahedralNormal(
-                    vec2(payload & 63u, (payload >> 6) & 63u) * (1.0 / 63.0));
+                vec3 sample_normal = DecodeOctahedralNormal(vec2(payload & 63u, (payload >> 6) & 63u) * (1.0 / 63.0));
                 normal_dot = dot(normal_world, sample_normal);
             }
             if (!(normal_dot < GI_NORMAL_DOT_FLOOR)) {
@@ -395,8 +410,7 @@ bool SampleGITap(ivec2 sample_texel, ivec2 gi_size, vec2 block_scale,
                         // geometry-matched neighbors dominate.
                         float confidence = saturate(age / 64.0);
                         confidence *= confidence;
-                        weight = exp2(-spatial_falloff * dot(spatial_delta, spatial_delta))
-                            * plane_weight * plane_weight * confidence;
+                        weight = exp2(-spatial_falloff * dot(spatial_delta, spatial_delta)) * plane_weight * plane_weight * confidence;
                         result = true;
                     }
                 }
@@ -420,8 +434,7 @@ bool ReconstructGI(ivec2 scene_texel, vec3 receiver_view, vec3 normal_world, out
 #ifdef TAA
     ray_bias -= u_taa_offset;
 #endif
-    vec4 receiver_plane = vec4(plane_xy * (2.0 / u_render_res),
-        dot(plane_xy, ray_bias) - normal_view.z, dot(receiver_view, normal_view));
+    vec4 receiver_plane = vec4(plane_xy * (2.0 / u_render_res), dot(plane_xy, ray_bias) - normal_view.z, dot(receiver_view, normal_view));
     float inverse_tolerance = 1.0 / (0.015 + abs(receiver_view.z) * 0.0015);
     uvec2 normal_oct = uvec2(round(saturate(EncodeOctahedralNormal(normal_world)) * 63.0));
     uint normal_code = normal_oct.x + (normal_oct.y << 6);

@@ -34,10 +34,7 @@ const mat3 ACES_INPUT_MAT = mat3(
     vec3(0.04823, 0.01566, 0.83777)) * LINEAR_REC2020_TO_REC709;
 
 // ODT saturation -> XYZ -> D60 to D65 -> linear Rec.709.
-const mat3 ACES_OUTPUT_MAT = mat3(
-    vec3(1.60475, -0.10208, -0.00327),
-    vec3(-0.53108, 1.10813, -0.07276),
-    vec3(-0.07367, -0.00605, 1.07602));
+const mat3 ACES_OUTPUT_MAT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
 
 vec3 TonemapACESFitted(vec3 linear_rgb) {
     vec3 working = ACES_INPUT_MAT * linear_rgb;

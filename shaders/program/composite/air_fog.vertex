@@ -8,8 +8,7 @@ flat out int v_epipolar_pole_in_screen;
 #endif
 
 void main() {
-    gl_Position = vec4(float(gl_VertexID == 1) * 4.0 - 1.0,
-        float(gl_VertexID == 2) * 4.0 - 1.0, 0.0, 1.0);
+    gl_Position = vec4(float(gl_VertexID == 1) * 4.0 - 1.0, float(gl_VertexID == 2) * 4.0 - 1.0, 0.0, 1.0);
 #if defined(EPIPOLAR_ACTIVE)
     bool pole_in_screen;
     v_epipolar_pole = LightNDC(pole_in_screen);

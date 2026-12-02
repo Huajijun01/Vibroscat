@@ -48,8 +48,7 @@ AirFogDensityProfile AirFogProfile() {
     float dark_density = mix(AIR_FOG_DENSITY_NIGHT, AIR_FOG_DENSITY_DUSK, u_airfog_twilight_weight);
     float clear_density = mix(dark_density, AIR_FOG_DENSITY_DAY, u_airfog_day_weight);
     // Absolute camera altitude avoids cameraPosition's feet-player offset (Iris contract).
-    return AirFogDensityProfile(clear_density,
-        AIR_FOG_DENSITY_RAIN * saturate(rainStrength * u_rain_biome), u_eye_height_m);
+    return AirFogDensityProfile(clear_density, AIR_FOG_DENSITY_RAIN * saturate(rainStrength * u_rain_biome), u_eye_height_m);
 #endif
 }
 
@@ -66,22 +65,19 @@ AirFogMedium AirFogReferenceMedium() {
     vec3 mie = saturate(SpectralToLinearRec2020(reference.sigma_s_mie * 0.001) / white);
     vec4 absorption_spectral = reference.sigma_t - reference.sigma_s_ray - reference.sigma_s_mie;
     vec3 absorption = saturate(SpectralToLinearRec2020(absorption_spectral * 0.001) / white);
-    return AirFogMedium(ray + mie + absorption, ray, mie,
-        dot(reference.sigma_s_mie, vec4(0.25)) * 0.001);
+    return AirFogMedium(ray + mie + absorption, ray, mie, dot(reference.sigma_s_mie, vec4(0.25)) * 0.001);
 }
 
 // Profiles meet the reference height with matching value and slope; all exp arguments are nonpositive.
 float AirFogHeightColumn(float lower_height_m, float upper_height_m, float length_m) {
     bool above_reference = lower_height_m >= AIR_FOG_REFERENCE_HEIGHT_M;
     float lower_density_span = AIR_FOG_MAX_HEIGHT_MULTIPLIER - 1.0;
-    float scale_height_m = above_reference ? AIR_FOG_SCALE_HEIGHT_M
-        : lower_density_span * AIR_FOG_SCALE_HEIGHT_M;
+    float scale_height_m = above_reference ? AIR_FOG_SCALE_HEIGHT_M : lower_density_span * AIR_FOG_SCALE_HEIGHT_M;
     float x = (upper_height_m - lower_height_m) / scale_height_m;
     float height_integral = (1.0 - exp(-x)) / x;
     float mean_density;
     if (above_reference) {
-        mean_density = exp((AIR_FOG_REFERENCE_HEIGHT_M - lower_height_m) / scale_height_m)
-            * height_integral;
+        mean_density = exp((AIR_FOG_REFERENCE_HEIGHT_M - lower_height_m) / scale_height_m) * height_integral;
     } else {
         mean_density = AIR_FOG_MAX_HEIGHT_MULTIPLIER - lower_density_span
             * exp((upper_height_m - AIR_FOG_REFERENCE_HEIGHT_M) / scale_height_m) * height_integral;
@@ -99,8 +95,7 @@ float AirFogColumnDensity(AirFogDensityProfile profile, float direction_y, float
     float upper_height_m = profile.eye_height_m + max(height_delta, 0.0);
     float column;
     if (lower_height_m < AIR_FOG_REFERENCE_HEIGHT_M && upper_height_m > AIR_FOG_REFERENCE_HEIGHT_M) {
-        float lower_length_m = length_m * (AIR_FOG_REFERENCE_HEIGHT_M - lower_height_m)
-            / (upper_height_m - lower_height_m);
+        float lower_length_m = length_m * (AIR_FOG_REFERENCE_HEIGHT_M - lower_height_m) / (upper_height_m - lower_height_m);
         column = AirFogHeightColumn(lower_height_m, AIR_FOG_REFERENCE_HEIGHT_M, lower_length_m)
             + AirFogHeightColumn(AIR_FOG_REFERENCE_HEIGHT_M, upper_height_m, length_m - lower_length_m);
     } else {
@@ -114,8 +109,7 @@ vec3 AirFogTau(AirFogMedium medium, float clear_column, float rain_tau) {
     return medium.extinction * clear_column + vec3(rain_tau);
 }
 
-vec3 AirFogOpticalDepth(AirFogDensityProfile profile, AirFogMedium medium,
-        float direction_y, float length_m) {
+vec3 AirFogOpticalDepth(AirFogDensityProfile profile, AirFogMedium medium, float direction_y, float length_m) {
     float clear_column = AirFogColumnDensity(profile, direction_y, length_m);
     float rain_tau = medium.rain_mie * profile.rain_density * length_m;
     return AirFogTau(medium, clear_column, rain_tau);
@@ -145,13 +139,11 @@ struct AirFogSource {
 AirFogSource AirFogSourceFunction(AirFogMedium medium, float clear_column, float rain_tau) {
     vec3 tau = AirFogTau(medium, clear_column, rain_tau);
     vec3 inv_tau = 1.0 / max(tau, vec3(1e-20));
-    return AirFogSource(medium.scattering_ray * clear_column * inv_tau,
-        (medium.scattering_mie * clear_column + vec3(rain_tau)) * inv_tau);
+    return AirFogSource(medium.scattering_ray * clear_column * inv_tau, (medium.scattering_mie * clear_column + vec3(rain_tau)) * inv_tau);
 }
 
 // Constant source: integral S*sigma_t(s)*T(s) ds = S*(1-T(L)), in closed form.
-AirFogIntegral IntegrateAirFogScattering(AirFogDensityProfile profile, AirFogMedium medium,
-        float direction_y, float length_m) {
+AirFogIntegral IntegrateAirFogScattering(AirFogDensityProfile profile, AirFogMedium medium, float direction_y, float length_m) {
     float clear_column = AirFogColumnDensity(profile, direction_y, length_m);
     float rain_tau = medium.rain_mie * profile.rain_density * length_m;
     vec3 tau = AirFogTau(medium, clear_column, rain_tau);
@@ -169,8 +161,7 @@ AirFogSource AirFogSkySource(vec3 world_dir) {
     SkySHBasisL1(world_dir, basis_l1);
     SkySHBasisL2(world_dir, basis_l2, basis_l22);
     vec3 l0 = vec3(sky_sh_r0.x, sky_sh_g0.x, sky_sh_b0.x) * SH_Y0;
-    vec3 l1 = vec3(dot(sky_sh_r0.yzw, basis_l1), dot(sky_sh_g0.yzw, basis_l1),
-        dot(sky_sh_b0.yzw, basis_l1));
+    vec3 l1 = vec3(dot(sky_sh_r0.yzw, basis_l1), dot(sky_sh_g0.yzw, basis_l1), dot(sky_sh_b0.yzw, basis_l1));
     vec3 l2 = vec3(dot(sky_sh_r1, basis_l2), dot(sky_sh_g1, basis_l2), dot(sky_sh_b1, basis_l2))
         + vec3(sky_sh_r2.x, sky_sh_g2.x, sky_sh_b2.x) * basis_l22;
     vec3 phase_moments = AIRFOG_MIE_PHASE_WEIGHT * AIRFOG_MIE_PHASE_G;

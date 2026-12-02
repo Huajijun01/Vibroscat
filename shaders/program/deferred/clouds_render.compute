@@ -47,11 +47,7 @@ void main() {
 
     // R2 offset slides the low-res lattice continuously within each full-res cell.
     vec2 sample_pos = CloudCurrentSamplePosition(id);
-    ivec2 sample_pos_i = clamp(
-        ivec2(floor(sample_pos)),
-        ivec2(0),
-        ivec2(u_render_res) - ivec2(1)
-    );
+    ivec2 sample_pos_i = clamp(ivec2(floor(sample_pos)), ivec2(0), ivec2(u_render_res) - ivec2(1));
 #endif
     // Vanilla terrain stays below the cloud shell; ground texels carry no cloud.
     if (texelFetch(depthtex0, sample_pos_i, 0).r < 1.0) {
@@ -82,14 +78,7 @@ void main() {
         float view_jitter;
         float light_jitter;
         CloudJitterFromSTBN(sample_pos_i, noise_frame, view_jitter, light_jitter);
-        cloud_signal = MarchVolumetricClouds(
-            camera_atmosphere_pos,
-            view_dir,
-            view_jitter,
-            light_jitter,
-            march_start,
-            march_end
-        );
+        cloud_signal = MarchVolumetricClouds(camera_atmosphere_pos, view_dir, view_jitter, light_jitter, march_start, march_end);
     }
     vec4 frame = cloud_visible ? vec4(cloud_signal, 1.0) : vec4(cloud_signal, 0.0);
     imageStore(colorimg12, id, frame);

@@ -7,8 +7,7 @@
 #include "/lib/core/math_scalar.glsl"
 
 vec3 TonemapACESFilmic(vec3 linear_rgb) {
-    return saturate((linear_rgb * (2.51 * linear_rgb + 0.03))
-        / (linear_rgb * (2.43 * linear_rgb + 0.59) + 0.14));
+    return saturate((linear_rgb * (2.51 * linear_rgb + 0.03)) / (linear_rgb * (2.43 * linear_rgb + 0.59) + 0.14));
 }
 
 #endif // LIB_COLOR_TONEMAP_TONEMAP_ACES_FILMIC_GLSL

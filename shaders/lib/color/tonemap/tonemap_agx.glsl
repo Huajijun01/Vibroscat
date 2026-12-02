@@ -27,8 +27,7 @@ vec3 AgXInset(vec3 color) {
 
 vec3 AgXOutset(vec3 color) {
     float neutral = dot(color, AGX_NEUTRAL_WEIGHTS);
-    return (color - AGX_GAMUT_COMPRESSION * vec3(neutral))
-        / (1.0 - AGX_GAMUT_COMPRESSION);
+    return (color - AGX_GAMUT_COMPRESSION * vec3(neutral)) / (1.0 - AGX_GAMUT_COMPRESSION);
 }
 
 // Rational (3/2) fit of the AgX sigmoid; the 0, pivot, and 1 anchors are exact.
@@ -89,8 +88,7 @@ vec3 TonemapAGX(vec3 linear_rgb) {
     working = (log2(max(working, 2e-10)) - AGX_MIN_LOG2) * AGX_INVERSE_DYNAMIC_RANGE;
     working = saturate(working);
 
-    working = vec3(AgXCurveComponent(working.x), AgXCurveComponent(working.y),
-        AgXCurveComponent(working.z));
+    working = vec3(AgXCurveComponent(working.x), AgXCurveComponent(working.y), AgXCurveComponent(working.z));
     working = AgXOutset(working);
 
     working = AgXRepairHue(original, working);

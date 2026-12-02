@@ -27,10 +27,7 @@ vec3 LogLuv32ToLinear(vec4 v_log_luv) {
 
 // Celestial frame -> map labeling (north at v=0, RA toward -u); art-directed so the
 // galactic-center bulge (RA 17.85h, dec -32.9) centers on the moon's rigid position.
-const mat3 STAR_MAP_ALIGNMENT = mat3(
-     0.021827, -0.839993, -0.542157,
-     0.033791,  0.542596, -0.839314,
-     0.999191,  0.000000,  0.040228);
+const mat3 STAR_MAP_ALIGNMENT = mat3(0.021827, -0.839993, -0.542157, 0.033791,  0.542596, -0.839314, 0.999191,  0.000000,  0.040228);
 
 float CelestialAngularMask(float cos_view, float disc_radius, float glow_radius) {
     return smoothstep(cos(glow_radius), cos(disc_radius), cos_view);
@@ -68,8 +65,7 @@ vec4 SampleStarMapFastBicubic(sampler2D source, vec2 uv) {
     float half_outer = 0.5 * w0.x + 0.5 * w3.x;
     vec4 row0 = (sample_a + sample_b) * half_outer + sample_a * s0.x;
     vec4 row1 = sample_b * w0.x + sample_c * s0.x + sample_d * w3.x;
-    vec4 row2 = sample_b * (0.5 * w0.x) + sample_e * (0.5 * w0.x + s0.x)
-        + sample_d * (0.5 * w3.x);
+    vec4 row2 = sample_b * (0.5 * w0.x) + sample_e * (0.5 * w0.x + s0.x) + sample_d * (0.5 * w3.x);
     return row0 * w0.y + row1 * s0.y + row2 * w3.y;
 }
 
@@ -96,11 +92,8 @@ vec3 StarMapDirection(vec3 view_dir, vec3 sun_dir) {
     const float path_sin = sin(radians(sunPathRotation));
 
     // World -> celestial frame: R_z(-T) * R_y(+90).
-    vec3 d = vec3(view_dir.z * path_cos + view_dir.y * path_sin,
-                  view_dir.y * path_cos - view_dir.z * path_sin,
-                  -view_dir.x);
-    vec3 celestial = vec3(d.x, d.y * u_star_cos_theta + d.z * u_star_sin_theta,
-                          d.z * u_star_cos_theta - d.y * u_star_sin_theta);
+    vec3 d = vec3(view_dir.z * path_cos + view_dir.y * path_sin, view_dir.y * path_cos - view_dir.z * path_sin, -view_dir.x);
+    vec3 celestial = vec3(d.x, d.y * u_star_cos_theta + d.z * u_star_sin_theta, d.z * u_star_cos_theta - d.y * u_star_sin_theta);
     return STAR_MAP_ALIGNMENT * celestial;
 }
 
@@ -137,19 +130,15 @@ vec3 RenderCelestialDiscs(vec3 view_dir) {
 
     float sun_cos = dot(view_dir, u_world_sun_dir);
     if (sun_cos > cos(SUN_GLOW_RADIUS)) {
-        vec3 sun_radiance = SpectralToLinearSRGB(ATM_SOLAR)
-            / (PI * SUN_DISC_RADIUS * SUN_DISC_RADIUS) * ATM_EXPOSURE * BRIGHTNESS_FACT;
-        contribution += sun_radiance
-            * CelestialAngularMask(sun_cos, SUN_DISC_RADIUS, SUN_GLOW_RADIUS);
+        vec3 sun_radiance = SpectralToLinearSRGB(ATM_SOLAR) / (PI * SUN_DISC_RADIUS * SUN_DISC_RADIUS) * ATM_EXPOSURE * BRIGHTNESS_FACT;
+        contribution += sun_radiance * CelestialAngularMask(sun_cos, SUN_DISC_RADIUS, SUN_GLOW_RADIUS);
     }
 
     // Host moon dir is the exact negation of the sun dir: bit-identical to dot(view_dir, moon_dir).
     float moon_cos = -sun_cos;
     if (moon_cos > cos(MOON_GLOW_RADIUS)) {
-        vec3 moon_radiance = SpectralToLinearSRGB(ATM_MOON_IRR)
-            / (PI * MOON_DISC_RADIUS * MOON_DISC_RADIUS) * ATM_EXPOSURE * BRIGHTNESS_FACT;
-        contribution += moon_radiance
-            * CelestialAngularMask(moon_cos, MOON_DISC_RADIUS, MOON_GLOW_RADIUS);
+        vec3 moon_radiance = SpectralToLinearSRGB(ATM_MOON_IRR) / (PI * MOON_DISC_RADIUS * MOON_DISC_RADIUS) * ATM_EXPOSURE * BRIGHTNESS_FACT;
+        contribution += moon_radiance * CelestialAngularMask(moon_cos, MOON_DISC_RADIUS, MOON_GLOW_RADIUS);
     }
 
     return LINEAR_REC709_TO_REC2020 * (contribution * SRGB_WHITE_BALANCE);

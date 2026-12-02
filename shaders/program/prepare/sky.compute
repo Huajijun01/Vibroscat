@@ -17,8 +17,7 @@ const float ATM_NUM_STEPS = 32.0;
 // light pinned to the bake frame's +Z axis; the Overworld uses the host LUT frame.
 vec3 AtmosphereBakeLightDir() {
 #if defined(WORLD_END)
-    return vec3(0.0, WorldLightDir().y,
-        sqrt(max(1.0 - WorldLightDir().y * WorldLightDir().y, 0.0)));
+    return vec3(0.0, WorldLightDir().y, sqrt(max(1.0 - WorldLightDir().y * WorldLightDir().y, 0.0)));
 #else
     return u_sky_lut_sun_dir;
 #endif

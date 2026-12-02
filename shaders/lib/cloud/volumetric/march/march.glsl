@@ -13,9 +13,7 @@
 
 // Seeded by the pass main: screen pass (view texel, frameCounter), skybox (skybox
 // texel, frameCounter / 4). The stream offset decorrelates the two marches.
-void CloudJitterFromSTBN(ivec2 texel, int noise_frame,
-    out float view_jitter, out float light_jitter
-) {
+void CloudJitterFromSTBN(ivec2 texel, int noise_frame, out float view_jitter, out float light_jitter) {
     view_jitter = SampleSTBN(texel, noise_frame);
     light_jitter = SampleSTBN(texel, noise_frame + STBN_STREAM_3);
 }
@@ -23,9 +21,13 @@ void CloudJitterFromSTBN(ivec2 texel, int noise_frame,
 // Returns the unlit cloud signal: x = folded sun/moon weight, y = independently
 // attenuated sky weight, z = true transmittance; RelightClouds applies the colors
 // at the ray's first entry into the cloud layer.
-vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir,
-    float view_jitter, float light_jitter, float march_start, float march_end
-) {
+vec3 MarchVolumetricClouds(
+        vec3 camera_atmosphere_pos,
+        vec3 view_dir,
+        float view_jitter,
+        float light_jitter,
+        float march_start,
+        float march_end) {
     float moonlight_factor = CloudMoonlightFactor(u_world_sun_dir.y);
     vec3 light_dir = CloudLightDirection(u_world_sun_dir, moonlight_factor);
     float light_phase_weight[CLOUD_MS_OCTAVES];
@@ -47,16 +49,14 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir,
     vec3 sample_position = camera_atmosphere_pos + view_dir * sample_distance;
     float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
     float sample_column_optical_depth;
-    float sample_density = CloudDensityFineErosion(sample_position.xz, sample_altitude_km,
-        CloudHeightFraction(sample_altitude_km), sample_column_optical_depth);
+    float sample_density = CloudDensityFineErosion(sample_position.xz, sample_altitude_km, CloudHeightFraction(sample_altitude_km), sample_column_optical_depth);
     for (int i = 0; i < max(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS); ++i) {
         if (i >= step_count) break;
         float next_distance = march_start + (float(i + 1) + view_jitter) * step_length;
         vec3 next_position = camera_atmosphere_pos + view_dir * next_distance;
         float next_altitude_km = length(next_position) - ATM_PLANET_R;
         float next_column_optical_depth;
-        float next_density = CloudDensityFineErosion(next_position.xz, next_altitude_km,
-            CloudHeightFraction(next_altitude_km), next_column_optical_depth);
+        float next_density = CloudDensityFineErosion(next_position.xz, next_altitude_km, CloudHeightFraction(next_altitude_km), next_column_optical_depth);
 
         if (sample_density >= 1.0e-4) {
             float sample_r2 = dot(sample_position, sample_position);
@@ -64,17 +64,13 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir,
             float reference_optical_depth = sample_density
                 * (CLOUD_ALPHA_EXTINCTION_SRGB_GRAY * CLOUD_EXTINCTION_PER_KM_TO_PER_M
                     * CLOUD_MS_REFERENCE_LENGTH_M);
-            float isotropic_orders = IsotropizedMultipleScatterOrders(
-                reference_optical_depth, CLOUD_MS_SAT_ALBEDO, CLOUD_MS_ISOTROPIC);
+            float isotropic_orders = IsotropizedMultipleScatterOrders(reference_optical_depth, CLOUD_MS_SAT_ALBEDO, CLOUD_MS_ISOTROPIC);
 
             float sample_light = 0.0;
             if (!PlanetHorizonOccluded(sample_position, sample_r2, light_dir, ATM_PLANET_R2)) {
-                float sample_light_jitter = fract(light_jitter
-                    + (float(i) + 0.5) * GOLDEN_RATIO_CONJUGATE);
-                float light_optical_depth = CloudLightOpticalDepth(sample_position, light_dir,
-                    sample_light_jitter);
-                sample_light = CloudDirectionalScattering(light_phase_weight,
-                    octave_attenuation, light_optical_depth, isotropic_orders);
+                float sample_light_jitter = fract(light_jitter + (float(i) + 0.5) * GOLDEN_RATIO_CONJUGATE);
+                float light_optical_depth = CloudLightOpticalDepth(sample_position, light_dir, sample_light_jitter);
+                sample_light = CloudDirectionalScattering(light_phase_weight, octave_attenuation, light_optical_depth, isotropic_orders);
             }
             float optical_depth = sample_density * extinction_per_step;
             float segment_transmittance = exp(-optical_depth);

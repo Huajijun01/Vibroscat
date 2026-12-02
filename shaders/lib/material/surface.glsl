@@ -8,9 +8,7 @@
 vec4 PackOpaqueSurface(vec2 normal_oct, vec4 material_data) {
     vec4 codes = floor(saturate(material_data) * 255.0);
     vec2 normal_codes = floor(normal_oct * 255.0 + 0.5);
-    return vec4(normal_codes * (1.0 / 255.0),
-        (codes.r + 256.0 * codes.g) * (1.0 / 65535.0),
-        (codes.b + 256.0 * codes.a) * (1.0 / 65535.0));
+    return vec4(normal_codes * (1.0 / 255.0), (codes.r + 256.0 * codes.g) * (1.0 / 65535.0), (codes.b + 256.0 * codes.a) * (1.0 / 65535.0));
 }
 
 vec2 UnpackOpaqueReflectance(vec4 surface) {

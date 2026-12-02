@@ -32,8 +32,7 @@ bool CloudProjectToPrevious(vec3 view_dir_world, float distance_km, out vec2 pre
     if (previous_clip.w <= 0.0) return false;
     vec3 previous_ndc = previous_clip.xyz / previous_clip.w;
     previous_uv = previous_ndc.xy * 0.5 + 0.5;
-    return all(greaterThanEqual(previous_uv, vec2(0.0)))
-        && all(lessThanEqual(previous_uv, vec2(1.0)));
+    return all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThanEqual(previous_uv, vec2(1.0)));
 }
 
 vec4 CloudSampleCurrentBilinear(ivec2 full_res_texel) {
@@ -50,8 +49,7 @@ vec4 CloudSampleCurrentBilinear(ivec2 full_res_texel) {
 // texels blend their stored clear-sky RGB within the filter weights, so the
 // caller falls back only on a rejected center.
 bool CloudHistorySample(vec2 previous_uv, out vec4 history) {
-    ivec2 center_texel = clamp(ivec2(previous_uv * u_render_res), ivec2(0),
-        ivec2(u_render_res) - 1);
+    ivec2 center_texel = clamp(ivec2(previous_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
     if (CloudLoadAge(center_texel) == 255) {
         history = vec4(0.0, 0.0, 1.0, 0.0);
         return false;
@@ -60,8 +58,7 @@ bool CloudHistorySample(vec2 previous_uv, out vec4 history) {
 #if defined(TAAU_ACTIVE)
     vec4 col = FastCatmullRom5Tap(colortex8, SceneTextureUV(previous_uv), u_view_pixel_size, 0.5);
 #else
-    vec4 col = FastCatmullRom5Tap(colortex8, previous_uv, u_view_pixel_size, 0.5,
-        0.5 * u_view_pixel_size, (u_render_res - 0.5) * u_view_pixel_size);
+    vec4 col = FastCatmullRom5Tap(colortex8, previous_uv, u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size, (u_render_res - 0.5) * u_view_pixel_size);
 #endif
     history = col;
     return true;
@@ -80,8 +77,7 @@ vec4 CloudAccumulate(vec4 current, vec4 history, int pixel_age) {
 
 // Provisional spatial fill; phase_offset is uniform per frame and already evaluated by the caller.
 vec4 CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset) {
-    vec2 grid = (vec2(full_res_texel) - vec2(phase_offset))
-        / float(CLOUD_TEMPORAL_UPSCALING);
+    vec2 grid = (vec2(full_res_texel) - vec2(phase_offset)) / float(CLOUD_TEMPORAL_UPSCALING);
     ivec2 base = ivec2(floor(grid));
     vec2 fraction = grid - vec2(base);
     ivec2 grid_max = CloudCheckerboardSize() - 1;
@@ -91,15 +87,9 @@ vec4 CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset) {
     vec4 tap10 = texelFetch(colortex12, clamp(base + ivec2(1, 0), ivec2(0), grid_max), 0);
     vec4 tap01 = texelFetch(colortex12, clamp(base + ivec2(0, 1), ivec2(0), grid_max), 0);
     vec4 tap11 = texelFetch(colortex12, clamp(base + ivec2(1, 1), ivec2(0), grid_max), 0);
-    vec4 weight = vec4(
-        weight_x.x * weight_y.x,
-        weight_x.y * weight_y.x,
-        weight_x.x * weight_y.y,
-        weight_x.y * weight_y.y);
-    weight *= vec4(step(0.5, tap00.a), step(0.5, tap10.a),
-        step(0.5, tap01.a), step(0.5, tap11.a));
-    vec4 frame_sum = tap00 * weight.x + tap10 * weight.y
-        + tap01 * weight.z + tap11 * weight.w;
+    vec4 weight = vec4(weight_x.x * weight_y.x, weight_x.y * weight_y.x, weight_x.x * weight_y.y, weight_x.y * weight_y.y);
+    weight *= vec4(step(0.5, tap00.a), step(0.5, tap10.a), step(0.5, tap01.a), step(0.5, tap11.a));
+    vec4 frame_sum = tap00 * weight.x + tap10 * weight.y + tap01 * weight.z + tap11 * weight.w;
     float weight_sum = weight.x + weight.y + weight.z + weight.w;
     return weight_sum > 0.0 ? frame_sum / weight_sum : vec4(0.0, 0.0, 1.0, 0.0);
 }
@@ -111,9 +101,7 @@ bool CloudCheckerboardHistory(vec2 previous_uv, out vec4 history) {
         history = vec4(0.0, 0.0, 1.0, 0.0);
         return false;
     }
-    vec4 filtered = FastCatmullRom5Tap(colortex8, previous_uv * u_render_scale,
-        u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size,
-        (u_render_res - 0.5) * u_view_pixel_size);
+    vec4 filtered = FastCatmullRom5Tap(colortex8, previous_uv * u_render_scale, u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size, (u_render_res - 0.5) * u_view_pixel_size);
     history = vec4(max(filtered.xy, vec2(0.0)), saturate(filtered.z), 0.0);
     return true;
 }

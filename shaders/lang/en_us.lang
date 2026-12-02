@@ -446,9 +446,8 @@ option.OPAQUE_SSR_RADIANCE_LIMIT.comment = Maximum reflection brightness: lower 
 option.OPAQUE_SSR_STEPS = SSR Trace Steps
 option.OPAQUE_SSR_STEPS.comment = Depth samples along the reflection ray: higher = reflections reach farther, slower. Requires PBR Material Reflections.
 option.OPAQUE_SSR_COLOR_MIPS = SSR Frame Filtering
-option.OPAQUE_SSR_COLOR_MIPS.comment = Filters reflection history by roughness and hit distance: Off, Generate Only, Full Filter (Exp.). Filtering reduces sparkle but bright silhouettes may bleed color. Requires PBR Material Reflections.
+option.OPAQUE_SSR_COLOR_MIPS.comment = Filters reflection history by roughness and hit distance: Off, Full Filter (Exp.). Filtering reduces sparkle but bright silhouettes may bleed color. Requires PBR Material Reflections.
 value.OPAQUE_SSR_COLOR_MIPS.0 = Off
-value.OPAQUE_SSR_COLOR_MIPS.1 = Generate Only
 value.OPAQUE_SSR_COLOR_MIPS.2 = Full Filter (Exp.)
 option.OPAQUE_SSR_COLOR_MIP_SCALE = SSR Blur Range
 option.OPAQUE_SSR_COLOR_MIP_SCALE.comment = Larger = smoother reflections, more detail loss and silhouette bleed. Requires PBR Material Reflections.

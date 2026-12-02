@@ -260,9 +260,9 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define OPAQUE_SSR_FILTER 1 // [0 1]
 #define OPAQUE_SSR_DEMODULATION
 
-// History-color filtering: 0 = base, 1 = generate only, 2 = roughness/distance
-// footprint; a biased filter on the VNDF sample, not a second GGX convolution.
-#define OPAQUE_SSR_COLOR_MIPS 2 // [0 1 2]
+// History-color filtering: 0 = base, 2 = roughness/distance footprint; a
+// biased filter on the VNDF sample, not a second GGX convolution.
+#define OPAQUE_SSR_COLOR_MIPS 2 // [0 2]
 #define OPAQUE_SSR_COLOR_MIP_SCALE 1.0 // [0.125 0.25 0.5 1.0]
 #define OPAQUE_SSR_COLOR_MIP_MAX 5 // [2 3 4 5]
 // Firefly clamp: the sun disk would otherwise flicker as bright sparkles through the filter.

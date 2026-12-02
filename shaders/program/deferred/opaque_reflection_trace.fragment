@@ -19,7 +19,7 @@
 #include "/lib/raytrace/reflection/opaque_reflection_history.glsl"
 #include "/lib/raytrace/reflection/reflection_environment.glsl"
 
-#if OPAQUE_SSR_COLOR_MIPS > 0
+#if OPAQUE_SSR_COLOR_MIPS == 2
 // Mips cover only the physical history side this pass reads, built before tracing.
 const bool colortex5MipmapEnabled = true;
 #endif

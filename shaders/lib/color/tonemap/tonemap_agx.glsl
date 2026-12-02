@@ -15,8 +15,6 @@
 const float AGX_GAMUT_COMPRESSION = 0.05;
 const float AGX_MIN_LOG2 = -12.473931188332412333;    // log2(0.18) - 10 EV
 const float AGX_INVERSE_DYNAMIC_RANGE = 0.060606060606060606; // 1 / 16.5 EV
-const float AGX_INPUT_PIVOT = 0.6060606060606061;     // 10 / 16.5 EV
-const float AGX_OUTPUT_PIVOT = 0.4613561300;          // sRGB OETF(0.18)
 const vec3 AGX_NEUTRAL_WEIGHTS = vec3(0.2120053547549465, 0.3921825078090138, 0.3958121374360396);
 
 const float AGX_WHITE_HUE_RETENTION = 0.5;
@@ -33,15 +31,11 @@ vec3 AgXOutset(vec3 color) {
         / (1.0 - AGX_GAMUT_COMPRESSION);
 }
 
-// Degree-6 toe/shoulder fits; both segments preserve the pivot and outer endpoint values.
+// Rational (3/2) fit of the AgX sigmoid; the 0, pivot, and 1 anchors are exact.
 float AgXCurveComponent(float value) {
-    bool toe = value <= AGX_INPUT_PIVOT;
-    float t = (value - AGX_INPUT_PIVOT) * (toe ? -1.65 : 2.5384615384615385);
-    float toe_value = (((((-1.0720958708 * t + 3.1268145866) * t - 2.7914172515) * t
-        - 0.27643456832) * t + 2.1409202513) * t - 1.5891432771) * t + AGX_OUTPUT_PIVOT;
-    float shoulder_value = (((((-4.8885598032 * t + 14.96519738) * t - 15.989722099) * t
-        + 6.5648895721) * t - 1.1605649624) * t + 1.0474037825) * t + AGX_OUTPUT_PIVOT;
-    return toe ? toe_value : shoulder_value;
+    float d = 1.0 + value * (1.708118732458 * value - 2.376336979234);
+    float n = value * (0.1600224269525 + value * (0.509368484632 * value - 0.3376091583725));
+    return n / d;
 }
 
 // Hue repair in a pure-2.2 domain: original_linear is scene color, mapped the tone-scaled display value.

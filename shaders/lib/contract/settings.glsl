@@ -13,7 +13,7 @@
 // Linear gain after the LogLuv32 decode (celestial.glsl).
 #define STAR_MAP_INTENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] night star brightness
 // Artistic grade applied before the transmittance and night fades (celestial.glsl).
-#define STAR_MAP_CONTRAST 2.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 2.0] star map contrast exponent
+#define STAR_MAP_CONTRAST 2.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 2.0 2.5] star map contrast exponent
 #define STAR_MAP_BRIGHT_BOOST 4.0 // [0.0 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0] luminance-keyed bright star gain
 #define STAR_MAP_BICUBIC
 
@@ -33,8 +33,8 @@ const float MOON_GLOW_RADIUS = 0.012;
 //#define CLOUD_SHADOWS // Single-lookup cloud shadows on direct sunlight and its RSM bounce.
 #define CIRRUS // Independent of the volumetric layer.
 #define CIRRUS_WIND_SPEED 0.01 // [0.0 0.005 0.01 0.015 0.02 0.03 0.04 0.06 0.08 0.1] Cirrus drift speed (km/s); moves the body and strands together.
-#define CLOUD_VIEW_MIN_STEPS 12 // [12 16 20 24 32 40 48 56 64 96 128] Minimum cloud steps for short view rays; higher values stabilize near silhouettes at higher cost.
-#define CLOUD_VIEW_MAX_STEPS 36 // [36 40 48 64 80 96 112 128 160 192 256] Maximum cloud steps for long view rays; controls horizon quality and cost.
+#define CLOUD_VIEW_MIN_STEPS 12 // [8 12 16 20 24 32 40 48 56 64 96 128] Minimum cloud steps for short view rays; higher values stabilize near silhouettes at higher cost.
+#define CLOUD_VIEW_MAX_STEPS 36 // [24 32 36 40 48 64 80 96 112 128 160 192 256] Maximum cloud steps for long view rays; controls horizon quality and cost.
 #define CLOUD_LIGHT_STEPS 6 // [3 4 5 6 8] Light-direction steps per cloud sample; affects self-shadow quality and primary lighting cost.
 #define CLOUD_LIGHT_START_OFFSET_KM 0.0 // [0.0 0.025 0.05 0.075 0.1 0.15 0.2 0.3 0.4 0.5] Distance skipped toward the light before cloud self-shadow integration (km).
 #define CLOUD_BASE_ALTITUDE 1.4 // [0.8 1.0 1.2 1.4 1.6 1.8 2.0] Cloud base altitude above terrain (km).
@@ -45,9 +45,9 @@ const float MOON_GLOW_RADIUS = 0.012;
 #define CLOUD_WIND_SPEED 0.01 // [0.0 0.005 0.01 0.015 0.02 0.03 0.04 0.06 0.08 0.1] Cloud wind speed (km/s); distribution drifts with wind, higher = faster motion.
 #define CLOUD_FINE_EROSION_SCALE 1.5 // [1.0 1.5 2.0 3.0 4.0 5.0 6.0 8.0] Voronoise coordinate scale per kilometer; higher = smaller, denser erosion cells.
 #define CLOUD_FINE_EROSION_STRENGTH 0.8 // [0.25 0.5 0.6 0.7 0.8 1.0 1.5] Light-trace erosion strength; scales the voronoise mean the same way the view path scales its per-point read.
-#define CLOUD_ALPHA_EXTINCTION_SRGB_GRAY 100.0 // [25.0 35.0 50.0 65.0 80.0 100.0] Extinction of a fully dense sample (km^-1); higher = denser, more opaque clouds.
+#define CLOUD_ALPHA_EXTINCTION_SRGB_GRAY 100.0 // [25.0 35.0 50.0 65.0 80.0 100.0 125.0 150.0] Extinction of a fully dense sample (km^-1); higher = denser, more opaque clouds.
 #define CLOUD_LIGHT_MAX_DISTANCE_KM 4.0 // [1.0 1.5 2.0 3.0 4.0 6.0 8.0] Maximum light-direction optical depth trace distance (km).
-#define CLOUD_PHASE_FORWARD_G 0.95 // [0.65 0.75 0.8 0.85 0.9 0.95] Forward HG eccentricity of the cloud phase.
+#define CLOUD_PHASE_FORWARD_G 0.95 // [0.65 0.75 0.8 0.85 0.9 0.95 0.97] Forward HG eccentricity of the cloud phase.
 #define CLOUD_PHASE_BACKWARD_G 0.3 // [0.15 0.2 0.25 0.3 0.35 0.4] Backward HG eccentricity of the cloud phase.
 #define CLOUD_MS_ATTENUATION 0.4 // [0.25 0.3 0.35 0.4 0.5 0.65 0.75 0.85 1.0] Per-octave optical depth multiplier.
 #define CLOUD_MS_CONTRIBUTION 0.7 // [0.0 0.25 0.35 0.5 0.65 0.7 0.75 1.0] Per-octave energy multiplier.
@@ -84,7 +84,7 @@ const float eyeBrightnessHalflife = 3.0;
 #define AIR_FOG_DENSITY_NIGHT 80.0 // [0.0 1.0 2.0 5.0 10.0 15.0 20.0 30.0 40.0 60.0 80.0 100.0 120.0 160.0 200.0 240.0 300.0]
 #define AIR_FOG_DENSITY_RAIN 160.0 // [0.0 5.0 10.0 20.0 30.0 40.0 60.0 80.0 100.0 120.0 160.0 200.0 256.0]
 #define AIR_FOG_REFERENCE_HEIGHT_M 64.0 // [0.0 32.0 64.0 96.0 128.0]
-#define AIR_FOG_SCALE_HEIGHT_M 8.0 // [8.0 12.0 32.0 48.0 64.0 96.0 128.0 192.0 256.0]
+#define AIR_FOG_SCALE_HEIGHT_M 8.0 // [4.0 8.0 12.0 32.0 48.0 64.0 96.0 128.0 192.0 256.0]
 #define AIR_FOG_SKY_STRENGTH 0.5 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0]
 #define AIR_FOG_SHADOWS
 #define EPIPOLAR_SLICES 512 // [256 512 1024 2048]
@@ -95,7 +95,7 @@ const float eyeBrightnessHalflife = 3.0;
 
 #define WATER_GODRAYS
 #define WATER_GODRAYS_STRENGTH 3.0 // [0.0 0.5 1.0 1.5 2.0 3.0 4.0 6.0 8.0]
-#define WATER_GODRAYS_STEPS 32 // [8 12 16 24 32]
+#define WATER_GODRAYS_STEPS 32 // [8 12 16 24 32 40 48]
 #define WATER_GODRAYS_DISTANCE_M 16.0 // [2.0 4.0 6.0 8.0 12.0 16.0 24.0 32.0]
 
 // All dimensions; independent of the analytic water fog.
@@ -129,7 +129,7 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 #define SHADOW_PLANT_BLOCKER_RADIUS_TEXELS 3.0 // [1.0 2.0 3.0 4.0 6.0 8.0] Search radius in shadow-map texels; the disk covers the same texels at every distance and resolution.
 #define SHADOW_PLANT_BLOCKER_SAMPLES 4 // [2 3 4 5 6 8 10 12] Plant tissue thickness taps; independent of PCSS.
 #define SHADOW_SUN_ANGULAR_RADIUS 0.02 // [0.01 0.02 0.03 0.04 0.05 0.06 0.08 0.10 0.12 0.15]
-#define SHADOW_PCF_MIN_SAMPLES 2 // [2 3 4 5 6 8]
+#define SHADOW_PCF_MIN_SAMPLES 2 // [1 2 3 4 5 6 8]
 #define SHADOW_PCF_MAX_SAMPLES 8 // [6 8 10 12 16 20 24]
 #define SHADOW_PCF_GAIN 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5]
 #define SHADOW_PENUMBRA_CAP_BOOST 1.0 // [0.0 0.5 1.0 1.5 2.0] Multiplier on the penumbra-radius cap; no sun-height dependence.
@@ -151,8 +151,8 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 // shadow-map result (Overworld and End).
 #define CONTACT_SHADOW // Screen-space contact shadows alongside the shadow map.
 #define CONTACT_SHADOW_STEPS 8 // [4 6 8 12 16 24] depth samples per receiver pixel.
-#define CONTACT_SHADOW_MAX_DISTANCE 24.0 // [4.0 6.0 8.0 10.0 12.0 16.0 24.0] world-space march reach cap (m); the reach scales with view distance.
-#define CONTACT_SHADOW_THICKNESS 0.02 // [0.02 0.05 0.1 0.25 0.5 1.0] near-field occluder thickness slab (m); it also widens with view distance.
+#define CONTACT_SHADOW_MAX_DISTANCE 24.0 // [4.0 6.0 8.0 10.0 12.0 16.0 24.0 32.0 48.0] world-space march reach cap (m); the reach scales with view distance.
+#define CONTACT_SHADOW_THICKNESS 0.02 // [0.01 0.02 0.05 0.1 0.25 0.5 1.0] near-field occluder thickness slab (m); it also widens with view distance.
 const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion guard (m)
 
 // Zero sky light means no direct sunlight regardless of the shadow map.
@@ -176,7 +176,7 @@ const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion gu
 //#define SSGI_SCREEN_EDGE_MARCH
 #define SSGI_THICKNESS 0.5 // [0.1 0.25 0.5 0.75 1.0 1.5 2.0] Sample geometry thickness in view-depth meters.
 #define SSGI_RADIANCE_LIMIT 128.0 // [16.0 32.0 64.0 128.0 256.0 512.0] Bounds the unscaled SSGI bounce before strength and sky are added.
-#define RSM_SAMPLES 8 // [8 16 32 64]
+#define RSM_SAMPLES 8 // [4 8 16 32 64]
 #define RSM_RADIUS 8.0 // [2.0 4.0 8.0 12.0 16.0 24.0]
 #define RSM_STRENGTH 1.5 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0 2.5 3.0]
 #define RSM_DIRECTIONAL_SKY // Directional sky visibility for RSM with GTAO; extra shading cost.
@@ -187,7 +187,7 @@ const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion gu
 const float ambientOcclusionLevel = 1.0;
 
 #define AO_MODE 0 // [0 1] 0=vanilla AO 1=GTAO
-#define GTAO_SLICES 2 // [2 3 4 6 8 10 12] horizon slices per pixel
+#define GTAO_SLICES 2 // [1 2 3 4 6 8 10 12] horizon slices per pixel
 #define GTAO_RADIUS 1.5 // [0.5 1.0 1.5 2.0 3.0 4.0] view-space search radius (m)
 #define GTAO_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0] AO contrast (exponent)
 #define GTAO_HORIZON_STEPS 3 // [2 3 4 6 8] depth samples per horizon side
@@ -249,7 +249,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define RAIN_RIPPLES
 #define RAIN_PUDDLE_COVERAGE 0.5 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8] puddle coverage threshold on the cloud distribution atlas
 #define RAIN_PUDDLE_SCALE_M 64 // [16 32 64 128 256] world-space wrap of the puddle pattern (m)
-#define RAIN_RIPPLE_STRENGTH 4.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0 3.5 4.0] slope strength on wet ground and water
+#define RAIN_RIPPLE_STRENGTH 4.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0 3.5 4.0 5.0 6.0] slope strength on wet ground and water
 
 // #define OPAQUE_REFLECTION // opaque screen-space reflection toggle; off = diffuse ambient only (see OPAQUE_SKYBOX_REFLECTION)
 // Low-performance Overworld/End opaque reflection samples the baked clouded environment instead of diffuse ambient.
@@ -263,8 +263,8 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 // History-color filtering: 0 = base, 2 = roughness/distance footprint; a
 // biased filter on the VNDF sample, not a second GGX convolution.
 #define OPAQUE_SSR_COLOR_MIPS 2 // [0 2]
-#define OPAQUE_SSR_COLOR_MIP_SCALE 1.0 // [0.125 0.25 0.5 1.0]
-#define OPAQUE_SSR_COLOR_MIP_MAX 5 // [2 3 4 5]
+#define OPAQUE_SSR_COLOR_MIP_SCALE 1.0 // [0.125 0.25 0.5 1.0 1.5 2.0]
+#define OPAQUE_SSR_COLOR_MIP_MAX 5 // [2 3 4 5 6]
 // Firefly clamp: the sun disk would otherwise flicker as bright sparkles through the filter.
 #define OPAQUE_SSR_RADIANCE_LIMIT 12.0 // [2.0 4.0 8.0 12.0 16.0 24.0 32.0 64.0 128.0] cap on radiance sampled from the reflected scene
 
@@ -297,7 +297,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define CAUSTIC_SAMPLING 1 // [0 1 2]
 
 // Small-wave height and slope gain.
-#define WATER_RIVER_GAIN 1.0 // [0.5 1.0 1.5 2.0 2.5 3.0 3.69 5.0]
+#define WATER_RIVER_GAIN 1.0 // [0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.69 5.0]
 
 // Large-wave height and slope gain; 1.0 uses the baked amplitude.
 #define WATER_LARGE_POM_HEIGHT 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
@@ -332,7 +332,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define AGX_LOOK_SLOPE_G 1.0 // [0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5] green gain
 #define AGX_LOOK_SLOPE_B 1.0 // [0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5] blue gain
 #define AGX_LOOK_CONTRAST 1.2 // [0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5 1.55 1.6] contrast (gamma applied to all channels)
-#define AGX_LOOK_SATURATION 1.1 // [0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5] look saturation
+#define AGX_LOOK_SATURATION 1.1 // [0.0 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5] look saturation
 
 // #define PURKINJE_EFFECT // Requires AE: rod-vision night grading driven by the exposure state.
 #define PURKINJE_STRENGTH 0.8 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0] Night vision strength
@@ -398,7 +398,7 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 // the Nether sky SH; ambient AO and SSGI directional visibility control its
 // contribution.
 #define NETHER_VIRTUAL_LAVA_DIFFUSE
-#define NETHER_VIRTUAL_LAVA_STRENGTH 1.0 // [1.0 1.5 2.0 3.0 4.0]
+#define NETHER_VIRTUAL_LAVA_STRENGTH 1.0 // [0.5 1.0 1.5 2.0 3.0 4.0]
 
 // 11. DERIVED STATE - internal pass toggles computed from the options above
 

@@ -284,6 +284,8 @@ option.SHADOW_SSS_SCREEN = Distant Plant Shadows
 option.SHADOW_SSS_SCREEN.comment = Adds screen-space plant occlusion beyond the shadow map. Independent of contact shadows. Requires Plant Translucency.
 option.UNDERGROUND_LEAK_FIX = Cave Light Leak Fix
 option.UNDERGROUND_LEAK_FIX.comment = Skips direct sunlight where sky light is zero, preventing leaks underground. Overworld only.
+option.END_SHADOW_CULLING_FIX = End Shadow Disappearance Fix
+option.END_SHADOW_CULLING_FIX.comment = Controls the shadow-culling strategy. With shadow culling enabled, the End's custom light position makes some shadows suddenly disappear; enable this if that is unacceptable while playing there. Iris cannot vary shaders.properties per dimension, so this stays a manual option. Do not enable it in the Overworld: depending on the GPU, it can cause a clearly noticeable performance drop of varying magnitude.
 
 #Lighting: soft shadow quality
 option.SHADOW_BLOCKER_SAMPLES = PCSS Blocker Samples

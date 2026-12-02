@@ -284,6 +284,8 @@ option.SHADOW_SSS_SCREEN = 远处植被阴影
 option.SHADOW_SSS_SCREEN.comment = 在阴影贴图范围外用屏幕空间补充远处植被的遮挡。独立于接触阴影。需要开启植被透光（SSS）。
 option.UNDERGROUND_LEAK_FIX = 洞穴防漏光
 option.UNDERGROUND_LEAK_FIX.comment = 天空光为零的洞穴里不计算太阳直射，避免地下漏进阳光。仅主世界。
+option.END_SHADOW_CULLING_FIX = 末地阴影消失修复
+option.END_SHADOW_CULLING_FIX.comment = 用于控制阴影剔除策略。开启阴影剔除时，末地会因自定义光源位置而出现部分阴影莫名消失；如果在末地游玩时难以接受，请打开本开关。Iris 目前无法按维度控制 shaders.properties 的内容，因此该开关由玩家手动调整。请勿在主世界开启：视机型而定，会造成不同幅度的明显性能下降。
 
 #Lighting: soft shadow quality
 option.SHADOW_BLOCKER_SAMPLES = PCSS 遮挡采样数

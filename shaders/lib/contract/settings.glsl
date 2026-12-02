@@ -158,6 +158,10 @@ const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion gu
 // Zero sky light means no direct sunlight regardless of the shadow map.
 #define UNDERGROUND_LEAK_FIX
 
+// The End's fixed light axis can drop visible shadows under view-frustum
+// shadow culling; reversed culling keeps a voxelDistance no-cull zone.
+//#define END_SHADOW_CULLING_FIX
+
 // 5. GLOBAL ILLUMINATION - Diffuse indirect (SSGI / RSM)
 
 // Both SSGI and RSM supply SH for uncovered directions.
@@ -602,6 +606,8 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #ifdef CONTACT_SHADOW
 #endif
 #ifdef UNDERGROUND_LEAK_FIX
+#endif
+#ifdef END_SHADOW_CULLING_FIX
 #endif
 // Ambient occlusion
 #ifdef AO_TEMPORAL

@@ -10,12 +10,12 @@
 #include "/lib/core/packing.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/color/spaces.glsl"
-#include "/lib/lighting/ambient_light.glsl"
-#include "/lib/lighting/gi_filter.glsl"
+#include "/lib/lighting/lights/ambient_light.glsl"
+#include "/lib/lighting/gi/gi_filter.glsl"
 #include "/lib/cloud/volumetric/shadow.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/lighting/gtao.glsl"
-#include "/lib/lighting/rsm_data.glsl"
+#include "/lib/lighting/ao/gtao.glsl"
+#include "/lib/lighting/gi/rsm_data.glsl"
 
 // Digitally shifted 3D Sobol net: GI must keep exploring after the 64-frame
 // STBN volume repeats. STBN slices only supply spatial shifts.

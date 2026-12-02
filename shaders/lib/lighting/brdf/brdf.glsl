@@ -1,5 +1,5 @@
-#ifndef LIB_LIGHTING_BRDF_GLSL
-#define LIB_LIGHTING_BRDF_GLSL
+#ifndef LIB_LIGHTING_BRDF_BRDF_GLSL
+#define LIB_LIGHTING_BRDF_BRDF_GLSL
 
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -143,4 +143,4 @@ void EvaluateBRDF(vec3 albedo, float roughness, float metalness, vec3 normal_vie
     lambert_brdf = diffuse_reflectance * (1.0 / PI);
 }
 
-#endif // LIB_LIGHTING_BRDF_GLSL
+#endif // LIB_LIGHTING_BRDF_BRDF_GLSL

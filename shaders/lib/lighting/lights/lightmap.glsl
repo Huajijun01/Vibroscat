@@ -1,5 +1,5 @@
-#ifndef LIB_LIGHTING_LIGHTMAP_GLSL
-#define LIB_LIGHTING_LIGHTMAP_GLSL
+#ifndef LIB_LIGHTING_LIGHTS_LIGHTMAP_GLSL
+#define LIB_LIGHTING_LIGHTS_LIGHTMAP_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -33,4 +33,4 @@ float SunlightLeakGate(float lm_sky) {
 #endif
 }
 
-#endif // LIB_LIGHTING_LIGHTMAP_GLSL
+#endif // LIB_LIGHTING_LIGHTS_LIGHTMAP_GLSL

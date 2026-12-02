@@ -1,10 +1,10 @@
-#ifndef LIB_LIGHTING_AMBIENT_LIGHT_GLSL
-#define LIB_LIGHTING_AMBIENT_LIGHT_GLSL
+#ifndef LIB_LIGHTING_LIGHTS_AMBIENT_LIGHT_GLSL
+#define LIB_LIGHTING_LIGHTS_AMBIENT_LIGHT_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/lighting/lightmap.glsl"
+#include "/lib/lighting/lights/lightmap.glsl"
 
 // ao = 1 where no screen-space AO exists (translucent).
 vec3 SkyAmbientColor(vec3 normal_world, vec3 ao) {
@@ -35,4 +35,4 @@ vec3 AmbientLightWithSkyVisibility(vec3 visible_sky, float raw_ao, float lm_sky)
 }
 #endif
 
-#endif // LIB_LIGHTING_AMBIENT_LIGHT_GLSL
+#endif // LIB_LIGHTING_LIGHTS_AMBIENT_LIGHT_GLSL

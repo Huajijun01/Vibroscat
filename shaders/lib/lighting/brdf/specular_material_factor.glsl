@@ -1,5 +1,5 @@
-#ifndef LIB_LIGHTING_SPECULAR_MATERIAL_FACTOR_GLSL
-#define LIB_LIGHTING_SPECULAR_MATERIAL_FACTOR_GLSL
+#ifndef LIB_LIGHTING_BRDF_SPECULAR_MATERIAL_FACTOR_GLSL
+#define LIB_LIGHTING_BRDF_SPECULAR_MATERIAL_FACTOR_GLSL
 
 // Fitted approximation of this pack's GGX unit-environment response
 // (E = A + B, M = F0 * A + B); call only while demodulation runs.
@@ -18,4 +18,4 @@ vec3 SpecularMaterialFactor(vec3 f0, float ndotv, float roughness) {
     return max(f0 * (e - b) + vec3(b), vec3(1.0 / 1024.0));
 }
 
-#endif // LIB_LIGHTING_SPECULAR_MATERIAL_FACTOR_GLSL
+#endif // LIB_LIGHTING_BRDF_SPECULAR_MATERIAL_FACTOR_GLSL

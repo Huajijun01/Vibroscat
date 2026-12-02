@@ -1,5 +1,5 @@
-#ifndef LIB_LIGHTING_GI_FILTER_GLSL
-#define LIB_LIGHTING_GI_FILTER_GLSL
+#ifndef LIB_LIGHTING_GI_GI_FILTER_GLSL
+#define LIB_LIGHTING_GI_GI_FILTER_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -481,4 +481,4 @@ bool ReconstructGI(ivec2 scene_texel, vec3 receiver_view, vec3 normal_world, out
     return weight_sum > 1.0e-5;
 }
 
-#endif // LIB_LIGHTING_GI_FILTER_GLSL
+#endif // LIB_LIGHTING_GI_GI_FILTER_GLSL

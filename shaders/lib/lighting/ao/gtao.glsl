@@ -1,5 +1,5 @@
-#ifndef LIB_LIGHTING_GTAO_GLSL
-#define LIB_LIGHTING_GTAO_GLSL
+#ifndef LIB_LIGHTING_AO_GTAO_GLSL
+#define LIB_LIGHTING_AO_GTAO_GLSL
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
@@ -326,4 +326,4 @@ float ComputeGTAO(vec2 uv, vec2 texel, vec2 stbn_noise) {
 }
 #endif
 
-#endif // LIB_LIGHTING_GTAO_GLSL
+#endif // LIB_LIGHTING_AO_GTAO_GLSL

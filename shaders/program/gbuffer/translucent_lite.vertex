@@ -5,7 +5,7 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
-#include "/lib/lighting/ambient_light.glsl"
+#include "/lib/lighting/lights/ambient_light.glsl"
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
 flat out vec3 v_normal;

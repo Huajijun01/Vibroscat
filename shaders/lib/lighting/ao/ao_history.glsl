@@ -1,5 +1,5 @@
-#ifndef LIB_LIGHTING_AO_HISTORY_GLSL
-#define LIB_LIGHTING_AO_HISTORY_GLSL
+#ifndef LIB_LIGHTING_AO_AO_HISTORY_GLSL
+#define LIB_LIGHTING_AO_AO_HISTORY_GLSL
 
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -27,4 +27,4 @@ float AOHistoryViewDepth(float encoded) {
     return sqrt(squared_depth) * u_squared_depth_decode;
 }
 
-#endif // LIB_LIGHTING_AO_HISTORY_GLSL
+#endif // LIB_LIGHTING_AO_AO_HISTORY_GLSL

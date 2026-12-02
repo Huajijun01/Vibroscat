@@ -1,5 +1,5 @@
-#ifndef LIB_LIGHTING_HELD_ITEM_LIGHT_GLSL
-#define LIB_LIGHTING_HELD_ITEM_LIGHT_GLSL
+#ifndef LIB_LIGHTING_LIGHTS_HELD_ITEM_LIGHT_GLSL
+#define LIB_LIGHTING_LIGHTS_HELD_ITEM_LIGHT_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -32,4 +32,4 @@ vec3 HeldItemLightParticles(vec3 view_pos) {
 }
 #endif // HELD_ITEM_LIGHT
 
-#endif // LIB_LIGHTING_HELD_ITEM_LIGHT_GLSL
+#endif // LIB_LIGHTING_LIGHTS_HELD_ITEM_LIGHT_GLSL

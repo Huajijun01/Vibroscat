@@ -35,7 +35,7 @@ flat in int v_epipolar_pole_in_screen;
 #endif
 #include "/lib/atmosphere/sky_light.glsl"
 #include "/lib/color/spaces.glsl"
-#include "/lib/lighting/lightmap.glsl"
+#include "/lib/lighting/lights/lightmap.glsl"
 #include "/lib/atmosphere/phase.glsl"
 #include "/lib/geometry/epipolar_core.glsl"
 #include "/lib/water/fog.glsl"

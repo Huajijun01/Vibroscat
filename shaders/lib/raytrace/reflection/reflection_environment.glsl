@@ -8,7 +8,7 @@
 #include "/lib/atmosphere/nether_medium.glsl"
 #endif
 #include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/lighting/lightmap.glsl"
+#include "/lib/lighting/lights/lightmap.glsl"
 
 vec3 SampleSkyEnvironment(vec3 direction_world) {
 #if defined(WORLD_NETHER)

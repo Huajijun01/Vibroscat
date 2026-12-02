@@ -5,8 +5,8 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/packing.glsl"
 #include "/lib/core/noise.glsl"
-#include "/lib/lighting/ao_history.glsl"
-#include "/lib/lighting/gtao.glsl"
+#include "/lib/lighting/ao/ao_history.glsl"
+#include "/lib/lighting/ao/gtao.glsl"
 
 bool AOReprojectToPrevious(vec3 world_pos, out vec2 previous_uv, out vec3 receiver_prev_view) {
     vec4 previous_view = gbufferPreviousModelView * vec4(world_pos + u_camera_delta, 1.0);

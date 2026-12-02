@@ -34,10 +34,10 @@
 #endif
 #include "/lib/color/spaces.glsl"
 #include "/lib/color/color_jitter.glsl"
-#include "/lib/lighting/ambient_light.glsl"
-#include "/lib/lighting/lightmap.glsl"
+#include "/lib/lighting/lights/ambient_light.glsl"
+#include "/lib/lighting/lights/lightmap.glsl"
 #if defined(GTAO)
-#include "/lib/lighting/ao_history.glsl"
+#include "/lib/lighting/ao/ao_history.glsl"
 #endif
 
 #if defined(GTAO)
@@ -122,10 +122,10 @@ vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, vec2 normal_oct,
 #endif
 }
 
-#include "/lib/lighting/brdf.glsl"
-#include "/lib/lighting/held_item_light.glsl"
-#include "/lib/lighting/specular_material_factor.glsl"
-#include "/lib/lighting/gi_filter.glsl"
+#include "/lib/lighting/brdf/brdf.glsl"
+#include "/lib/lighting/lights/held_item_light.glsl"
+#include "/lib/lighting/brdf/specular_material_factor.glsl"
+#include "/lib/lighting/gi/gi_filter.glsl"
 #include "/lib/material/model.glsl"
 #include "/lib/material/surface.glsl"
 #include "/lib/raytrace/reflection/opaque_reflection.glsl"

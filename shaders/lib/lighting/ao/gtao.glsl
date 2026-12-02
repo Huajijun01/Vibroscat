@@ -6,7 +6,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/packing.glsl"
 #include "/lib/core/render_scale.glsl"
-#include "/lib/atmosphere/sky_light.glsl"
+#include "/lib/atmosphere/light/sky_light.glsl"
 // Integrates (w, cos(theta)*w, sin(theta)*w) for w = max(a*cos+b*sin,0)*sin over
 // the blocked arc of the sky's affine SH L(omega) = C + G . omega.
 vec3 SkySideArcMoments(float a, float b, float sin_beta, float cos_beta,

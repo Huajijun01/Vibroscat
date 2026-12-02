@@ -5,11 +5,11 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/illumination.glsl"
-#include "/lib/atmosphere/sky_light.glsl"
+#include "/lib/atmosphere/light/illumination.glsl"
+#include "/lib/atmosphere/light/sky_light.glsl"
 #include "/lib/cloud/volumetric/march/medium.glsl"
 #include "/lib/cloud/volumetric/march/geometry.glsl"
-#include "/lib/atmosphere/phase.glsl"
+#include "/lib/atmosphere/optics/phase.glsl"
 
 // Extinction (km^-1) times this length (m) gives the dimensionless reference optical depth.
 const float CLOUD_MS_REFERENCE_LENGTH_M = 700.0;

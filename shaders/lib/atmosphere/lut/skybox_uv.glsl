@@ -1,5 +1,5 @@
-#ifndef LIB_ATMOSPHERE_SKYBOX_UV_GLSL
-#define LIB_ATMOSPHERE_SKYBOX_UV_GLSL
+#ifndef LIB_ATMOSPHERE_LUT_SKYBOX_UV_GLSL
+#define LIB_ATMOSPHERE_LUT_SKYBOX_UV_GLSL
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -31,4 +31,4 @@ vec2 SkyRadianceUV(vec3 dir) {
     return vec2(u, v);
 }
 
-#endif // LIB_ATMOSPHERE_SKYBOX_UV_GLSL
+#endif // LIB_ATMOSPHERE_LUT_SKYBOX_UV_GLSL

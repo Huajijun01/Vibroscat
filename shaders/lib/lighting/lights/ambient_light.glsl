@@ -3,7 +3,7 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/atmosphere/sky_light.glsl"
+#include "/lib/atmosphere/light/sky_light.glsl"
 #include "/lib/lighting/lights/lightmap.glsl"
 
 // ao = 1 where no screen-space AO exists (translucent).

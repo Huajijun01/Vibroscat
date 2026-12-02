@@ -1,8 +1,8 @@
-#ifndef LIB_ATMOSPHERE_ILLUMINATION_GLSL
-#define LIB_ATMOSPHERE_ILLUMINATION_GLSL
+#ifndef LIB_ATMOSPHERE_LIGHT_ILLUMINATION_GLSL
+#define LIB_ATMOSPHERE_LIGHT_ILLUMINATION_GLSL
 
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/atmosphere/transmittance.glsl"
+#include "/lib/atmosphere/lut/transmittance.glsl"
 #include "/lib/color/spaces.glsl"
 
 #if defined(WORLD_END)
@@ -27,4 +27,4 @@ vec3 AtmosphereDirectIrradianceAt(float radius_km, float radius_squared_km, floa
     return SpectralToLinearRec2020WhiteBalanced(transmittance * irradiance) * ATM_EXPOSURE;
 }
 
-#endif // LIB_ATMOSPHERE_ILLUMINATION_GLSL
+#endif // LIB_ATMOSPHERE_LIGHT_ILLUMINATION_GLSL

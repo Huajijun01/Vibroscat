@@ -2,13 +2,13 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/celestial.glsl"
-#include "/lib/atmosphere/sky_lut.glsl"
-#include "/lib/atmosphere/skybox_uv.glsl"
-#include "/lib/atmosphere/transmittance.glsl"
+#include "/lib/atmosphere/sky/celestial.glsl"
+#include "/lib/atmosphere/lut/sky_lut.glsl"
+#include "/lib/atmosphere/lut/skybox_uv.glsl"
+#include "/lib/atmosphere/lut/transmittance.glsl"
 #include "/lib/color/spaces.glsl"
 #if defined(WORLD_END)
-#include "/lib/atmosphere/end_sky.glsl"
+#include "/lib/atmosphere/sky/end_sky.glsl"
 #endif
 // Reduced march budget: the skybox only feeds the SH probe and reflection fallbacks.
 #define CLOUD_SKYBOX_VIEW_STEPS 14

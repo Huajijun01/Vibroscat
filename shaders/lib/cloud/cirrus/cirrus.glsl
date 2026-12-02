@@ -5,8 +5,8 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/illumination.glsl"
-#include "/lib/atmosphere/phase.glsl"
+#include "/lib/atmosphere/light/illumination.glsl"
+#include "/lib/atmosphere/optics/phase.glsl"
 
 // Cirrus deck sampled once at the thin shell's crossing; returned radiance excludes the sky background.
 const float CIRRUS_HEIGHT_KM = 7.0;

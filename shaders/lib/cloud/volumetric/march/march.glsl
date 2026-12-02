@@ -6,7 +6,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/phase.glsl"
+#include "/lib/atmosphere/optics/phase.glsl"
 #include "/lib/cloud/volumetric/march/medium.glsl"
 #include "/lib/cloud/volumetric/march/lighting.glsl"
 #include "/lib/cloud/volumetric/march/geometry.glsl"

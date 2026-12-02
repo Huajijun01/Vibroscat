@@ -3,9 +3,9 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/noise.glsl"
-#include "/lib/atmosphere/air_fog.glsl"
+#include "/lib/atmosphere/optics/air_fog.glsl"
 #include "/lib/geometry/epipolar_core.glsl"
-#include "/lib/atmosphere/phase.glsl"
+#include "/lib/atmosphere/optics/phase.glsl"
 #include "/lib/water/fog.glsl"
 
 // Undistorted shadow-clip endpoints; distortion is applied inside, per step.

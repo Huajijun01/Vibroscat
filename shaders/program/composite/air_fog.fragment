@@ -22,21 +22,21 @@ flat in int v_epipolar_pole_in_screen;
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #if defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
-#include "/lib/atmosphere/air_fog.glsl"
+#include "/lib/atmosphere/optics/air_fog.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #endif
 #if defined(DIM_NETHER_OR_END)
-#include "/lib/atmosphere/sky_background.glsl"
+#include "/lib/atmosphere/sky/sky_background.glsl"
 #else
-#include "/lib/atmosphere/sky_lut.glsl"
+#include "/lib/atmosphere/lut/sky_lut.glsl"
 #endif
 #if defined(WORLD_NETHER)
-#include "/lib/atmosphere/nether_medium.glsl"
+#include "/lib/atmosphere/sky/nether_medium.glsl"
 #endif
-#include "/lib/atmosphere/sky_light.glsl"
+#include "/lib/atmosphere/light/sky_light.glsl"
 #include "/lib/color/spaces.glsl"
 #include "/lib/lighting/lights/lightmap.glsl"
-#include "/lib/atmosphere/phase.glsl"
+#include "/lib/atmosphere/optics/phase.glsl"
 #include "/lib/geometry/epipolar_core.glsl"
 #include "/lib/water/fog.glsl"
 

@@ -1,12 +1,12 @@
-#ifndef LIB_ATMOSPHERE_END_SKY_GLSL
-#define LIB_ATMOSPHERE_END_SKY_GLSL
+#ifndef LIB_ATMOSPHERE_SKY_END_SKY_GLSL
+#define LIB_ATMOSPHERE_SKY_END_SKY_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/celestial.glsl"
-#include "/lib/atmosphere/transmittance.glsl"
+#include "/lib/atmosphere/sky/celestial.glsl"
+#include "/lib/atmosphere/lut/transmittance.glsl"
 #include "/lib/color/spaces.glsl"
 
 vec3 EndHorizontalLightDirection() {
@@ -64,4 +64,4 @@ vec3 RenderEndStarMapGlow(vec3 world_dir, vec4 view_transmittance) {
         * TransmittanceToLinearRec2020(view_transmittance, vec4(1.0)) * END_SKY_INTENSITY;
 }
 
-#endif // LIB_ATMOSPHERE_END_SKY_GLSL
+#endif // LIB_ATMOSPHERE_SKY_END_SKY_GLSL

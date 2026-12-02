@@ -3,11 +3,11 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/atmosphere/skybox_uv.glsl"
+#include "/lib/atmosphere/lut/skybox_uv.glsl"
 #if defined(WORLD_NETHER)
-#include "/lib/atmosphere/nether_medium.glsl"
+#include "/lib/atmosphere/sky/nether_medium.glsl"
 #endif
-#include "/lib/atmosphere/sky_light.glsl"
+#include "/lib/atmosphere/light/sky_light.glsl"
 #include "/lib/lighting/lights/lightmap.glsl"
 
 vec3 SampleSkyEnvironment(vec3 direction_world) {

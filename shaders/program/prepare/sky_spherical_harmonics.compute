@@ -4,10 +4,10 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/illumination.glsl"
-#include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/atmosphere/skybox_uv.glsl"
-#include "/lib/atmosphere/transmittance.glsl"
+#include "/lib/atmosphere/light/illumination.glsl"
+#include "/lib/atmosphere/light/sky_light.glsl"
+#include "/lib/atmosphere/lut/skybox_uv.glsl"
+#include "/lib/atmosphere/lut/transmittance.glsl"
 #include "/lib/color/spaces.glsl"
 
 // Coefficients integrate in the environment LUT's world axes in every dimension.

@@ -1,5 +1,5 @@
-#ifndef LIB_ATMOSPHERE_TRANSMITTANCE_GLSL
-#define LIB_ATMOSPHERE_TRANSMITTANCE_GLSL
+#ifndef LIB_ATMOSPHERE_LUT_TRANSMITTANCE_GLSL
+#define LIB_ATMOSPHERE_LUT_TRANSMITTANCE_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -101,4 +101,4 @@ vec3 AtmosphereTransmittanceToSurface(vec3 surface_pos, vec3 view_dir, float sur
     return saturate(SpectralFractionToLinearRec2020(segment_transmittance));
 }
 
-#endif // LIB_ATMOSPHERE_TRANSMITTANCE_GLSL
+#endif // LIB_ATMOSPHERE_LUT_TRANSMITTANCE_GLSL

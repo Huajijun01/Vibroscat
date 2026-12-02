@@ -17,7 +17,7 @@
 #include "/lib/lighting/lights/lightmap.glsl"
 #include "/lib/material/model.glsl"
 #include "/lib/material/surface.glsl"
-#include "/lib/atmosphere/phase.glsl"
+#include "/lib/atmosphere/optics/phase.glsl"
 
 layout(location = 0) out vec3 out_direct_rgb;
 layout(location = 1) out vec3 out_caustic;

@@ -4,11 +4,11 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/illumination.glsl"
-#include "/lib/atmosphere/media.glsl"
-#include "/lib/atmosphere/sky_lut.glsl"
-#include "/lib/atmosphere/transmittance.glsl"
-#include "/lib/atmosphere/phase.glsl"
+#include "/lib/atmosphere/light/illumination.glsl"
+#include "/lib/atmosphere/optics/media.glsl"
+#include "/lib/atmosphere/lut/sky_lut.glsl"
+#include "/lib/atmosphere/lut/transmittance.glsl"
+#include "/lib/atmosphere/optics/phase.glsl"
 #include "/lib/color/spaces.glsl"
 
 const float ATM_NUM_STEPS = 32.0;

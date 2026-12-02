@@ -1,10 +1,10 @@
-#ifndef LIB_ATMOSPHERE_MEDIA_GLSL
-#define LIB_ATMOSPHERE_MEDIA_GLSL
+#ifndef LIB_ATMOSPHERE_OPTICS_MEDIA_GLSL
+#define LIB_ATMOSPHERE_OPTICS_MEDIA_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/phase.glsl"
+#include "/lib/atmosphere/optics/phase.glsl"
 
 struct AtmosphereMedia {
     vec4 sigma_s_ray;
@@ -85,7 +85,7 @@ const vec4 ATM_MIE_NEAR_E = vec4(
     0.07826896397622593, 0.06887583434463689,
     0.05860808850252333, 0.05103810940978969);
 
-// Phase weights sum to 1, so the blend stays a normalized phase; formulas in /lib/atmosphere/phase.glsl.
+// Phase weights sum to 1, so the blend stays a normalized phase; formulas in /lib/atmosphere/optics/phase.glsl.
 const float ATM_MIE_KN_E = 200.0;
 // 1 / sphere integral of the K-N shape at ATM_MIE_KN_E, double precision.
 const float ATM_MIE_KN_NORM = 4.9321931418319;
@@ -135,4 +135,4 @@ AtmosphereMedia AtmosphereMediaAt(float r) {
 
 #endif
 
-#endif // LIB_ATMOSPHERE_MEDIA_GLSL
+#endif // LIB_ATMOSPHERE_OPTICS_MEDIA_GLSL

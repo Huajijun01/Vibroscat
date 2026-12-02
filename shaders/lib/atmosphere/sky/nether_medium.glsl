@@ -1,5 +1,5 @@
-#ifndef LIB_ATMOSPHERE_NETHER_MEDIUM_GLSL
-#define LIB_ATMOSPHERE_NETHER_MEDIUM_GLSL
+#ifndef LIB_ATMOSPHERE_SKY_NETHER_MEDIUM_GLSL
+#define LIB_ATMOSPHERE_SKY_NETHER_MEDIUM_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -39,4 +39,4 @@ vec3 ApplyNetherFog(vec3 radiance, vec3 fog_radiance, vec3 view_pos, out float t
     return radiance * transmittance + fog_radiance * (1.0 - transmittance);
 }
 
-#endif // LIB_ATMOSPHERE_NETHER_MEDIUM_GLSL
+#endif // LIB_ATMOSPHERE_SKY_NETHER_MEDIUM_GLSL

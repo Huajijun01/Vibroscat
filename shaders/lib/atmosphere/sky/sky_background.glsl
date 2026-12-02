@@ -1,19 +1,19 @@
-#ifndef LIB_ATMOSPHERE_SKY_BACKGROUND_GLSL
-#define LIB_ATMOSPHERE_SKY_BACKGROUND_GLSL
+#ifndef LIB_ATMOSPHERE_SKY_SKY_BACKGROUND_GLSL
+#define LIB_ATMOSPHERE_SKY_SKY_BACKGROUND_GLSL
 
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #if defined(WORLD_NETHER)
-#include "/lib/atmosphere/nether_medium.glsl"
+#include "/lib/atmosphere/sky/nether_medium.glsl"
 #else
-#include "/lib/atmosphere/sky_lut.glsl"
+#include "/lib/atmosphere/lut/sky_lut.glsl"
 #endif
 #if defined(WORLD_END)
-#include "/lib/atmosphere/end_sky.glsl"
+#include "/lib/atmosphere/sky/end_sky.glsl"
 #elif defined(WORLD_OVERWORLD)
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/celestial.glsl"
-#include "/lib/atmosphere/transmittance.glsl"
+#include "/lib/atmosphere/sky/celestial.glsl"
+#include "/lib/atmosphere/lut/transmittance.glsl"
 #include "/lib/color/spaces.glsl"
 #endif
 
@@ -55,4 +55,4 @@ vec3 SampleSkyBackgroundAtPixel(ivec2 texel) {
 #endif
 }
 
-#endif // LIB_ATMOSPHERE_SKY_BACKGROUND_GLSL
+#endif // LIB_ATMOSPHERE_SKY_SKY_BACKGROUND_GLSL

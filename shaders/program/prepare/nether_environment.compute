@@ -2,8 +2,8 @@
 #include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/atmosphere/nether_medium.glsl"
-#include "/lib/atmosphere/sky_light.glsl"
+#include "/lib/atmosphere/sky/nether_medium.glsl"
+#include "/lib/atmosphere/light/sky_light.glsl"
 
 layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 const ivec3 workGroups = ivec3(1, 1, 1);

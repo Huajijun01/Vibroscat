@@ -1,11 +1,11 @@
-#ifndef LIB_ATMOSPHERE_CELESTIAL_GLSL
-#define LIB_ATMOSPHERE_CELESTIAL_GLSL
+#ifndef LIB_ATMOSPHERE_SKY_CELESTIAL_GLSL
+#define LIB_ATMOSPHERE_SKY_CELESTIAL_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/illumination.glsl"
+#include "/lib/atmosphere/light/illumination.glsl"
 #include "/lib/color/spaces.glsl"
 
 const float BRIGHTNESS_FACT = 0.03;
@@ -155,4 +155,4 @@ vec3 RenderCelestialDiscs(vec3 view_dir) {
     return LINEAR_REC709_TO_REC2020 * (contribution * SRGB_WHITE_BALANCE);
 }
 
-#endif // LIB_ATMOSPHERE_CELESTIAL_GLSL
+#endif // LIB_ATMOSPHERE_SKY_CELESTIAL_GLSL

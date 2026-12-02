@@ -1,5 +1,5 @@
-#ifndef LIB_ATMOSPHERE_AIR_FOG_GLSL
-#define LIB_ATMOSPHERE_AIR_FOG_GLSL
+#ifndef LIB_ATMOSPHERE_OPTICS_AIR_FOG_GLSL
+#define LIB_ATMOSPHERE_OPTICS_AIR_FOG_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/ssbo/sky_light_data.glsl"
@@ -7,9 +7,9 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/media.glsl"
-#include "/lib/atmosphere/sky_light.glsl"
-#include "/lib/atmosphere/phase.glsl"
+#include "/lib/atmosphere/optics/media.glsl"
+#include "/lib/atmosphere/light/sky_light.glsl"
+#include "/lib/atmosphere/optics/phase.glsl"
 #include "/lib/color/spaces.glsl"
 
 #if defined(WORLD_END)
@@ -198,4 +198,4 @@ AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile p
     return AirFogResult(integral.transmittance, direct + ambient);
 }
 
-#endif // LIB_ATMOSPHERE_AIR_FOG_GLSL
+#endif // LIB_ATMOSPHERE_OPTICS_AIR_FOG_GLSL

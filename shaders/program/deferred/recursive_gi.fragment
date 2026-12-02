@@ -347,7 +347,11 @@ vec3 TraceGI(
     vec2 sample_range = (target_coord - origin_coord) * u_render_res;
     float inv_range = inversesqrt(dot(sample_range, sample_range));
     vec2 step_dir = sample_range * inv_range * u_render_pixel_size;
+#ifdef SSGI_SCREEN_EDGE_MARCH
+    float march_width = 1.0 / max(saturate(inv_range), 1.0e-6);
+#else
     float march_width = min(SSGI_MARCH_PIXELS, 1.0 / max(saturate(inv_range), 1.0e-6));
+#endif
     float step_scale = pow(march_width, 1.0 / float(SSGI_STEPS));
     float step_size = pow(march_width, stbn_noise.y / float(SSGI_STEPS));
     vec2 inverse_projection_scale = vec2(gbufferProjectionInverse[0].x, gbufferProjectionInverse[1].y);

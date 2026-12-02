@@ -171,7 +171,9 @@ const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion gu
 // Traces the previous frame's resolved scene color instead of current direct light; SSGI_STRENGTH is bypassed for energy conservation.
 //#define SSGI_RECURSIVE_BOUNCE
 #define SSGI_STEPS 16 // [4 8 12 16 24 32 48 64] Geometric march steps per pixel; higher = smoother distant bounce light, linear cost.
-#define SSGI_MARCH_PIXELS 512.0 // [128.0 256.0 384.0 512.0 768.0 1024.0] March width cap in screen pixels.
+#define SSGI_MARCH_PIXELS 512.0 // [128.0 256.0 384.0 512.0 768.0 1024.0] March width cap in screen pixels; ignored by SSGI_SCREEN_EDGE_MARCH.
+// Traces each bounce ray to its clipped screen exit instead of the SSGI_MARCH_PIXELS cap.
+//#define SSGI_SCREEN_EDGE_MARCH
 #define SSGI_THICKNESS 0.5 // [0.1 0.25 0.5 0.75 1.0 1.5 2.0] Sample geometry thickness in view-depth meters.
 #define SSGI_RADIANCE_LIMIT 128.0 // [16.0 32.0 64.0 128.0 256.0 512.0] Bounds the unscaled SSGI bounce before strength and sky are added.
 #define RSM_SAMPLES 8 // [8 16 32 64]
@@ -616,6 +618,8 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #endif
 // GI
 #ifdef SSGI_RECURSIVE_BOUNCE
+#endif
+#ifdef SSGI_SCREEN_EDGE_MARCH
 #endif
 #ifdef RSM_DIRECTIONAL_SKY
 #endif

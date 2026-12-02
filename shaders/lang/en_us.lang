@@ -335,7 +335,9 @@ option.SSGI_STEPS = SSGI Steps
 option.SSGI_STEPS.comment = Bounce-tracing steps per half-resolution GI pixel: higher = better detail, slower. SSGI only.
 option.SSGI_MARCH_PIXELS = SSGI Distance
 suffix.SSGI_MARCH_PIXELS = \ px
-option.SSGI_MARCH_PIXELS.comment = Maximum screen distance of the bounce ray (pixels): higher = light reaches farther, slower. SSGI only.
+option.SSGI_MARCH_PIXELS.comment = Maximum screen distance of the bounce ray (pixels): higher = light reaches farther, slower. Ignored by SSGI Screen Edge March. SSGI only.
+option.SSGI_SCREEN_EDGE_MARCH = SSGI Screen Edge March
+option.SSGI_SCREEN_EDGE_MARCH.comment = Ignores SSGI Distance and traces each bounce ray to the screen edge: farther reach, slower. SSGI only.
 option.SSGI_THICKNESS = SSGI Thickness
 suffix.SSGI_THICKNESS = \ blocks
 option.SSGI_THICKNESS.comment = Assumed object thickness (blocks): higher lets thin objects block bounce light (less leak); lower lets light pass through. SSGI only.

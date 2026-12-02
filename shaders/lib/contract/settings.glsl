@@ -273,7 +273,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 // Each iteration halves the march bracket; 4 keeps the hit within step/16 of the flip.
 #define OPAQUE_SSR_BISECT_STEPS 4
 #define OPAQUE_SSR_RECURSION_DECAY 1.0
-#define OPAQUE_PBR_EMISSION_SCALE 1.0
+#define OPAQUE_PBR_EMISSION_SCALE 3.0
 
 #define WATER_SSR
 

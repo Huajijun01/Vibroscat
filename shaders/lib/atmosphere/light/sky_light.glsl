@@ -34,45 +34,6 @@ void SkySHBasisL2(vec3 direction, out vec4 basis_l2, out float basis_l22) {
     basis_l22 = SH_Y22 * (direction.x * direction.x - direction.z * direction.z);
 }
 
-// Roughness-aware SH specular convolution: normalized Phong zonal kernel via the usual
-// perceptual-roughness-to-Phong exponent approximation.
-vec3 EvalSkyRadiance(vec3 direction, float perceptual_roughness) {
-    if (dot(direction, direction) < 1e-8) return vec3(0.0);
-    vec3 unit_direction = normalize(direction);
-    float roughness_squared = max(perceptual_roughness * perceptual_roughness, 1e-3);
-    float phong_exponent = max(2.0 / roughness_squared - 2.0, 0.0);
-    float sh_l1_weight = (phong_exponent + 1.0) / (phong_exponent + 2.0);
-    // 0.5*(p+1)*(3/(p+3) - 1/(p+1)) collapses algebraically to p/(p+3).
-    float sh_l2_weight = phong_exponent / (phong_exponent + 3.0);
-    vec3 basis_l1;
-    vec4 basis_l2;
-    float basis_l22;
-    SkySHBasisL1(unit_direction, basis_l1);
-    SkySHBasisL2(unit_direction, basis_l2, basis_l22);
-    basis_l1 *= sh_l1_weight;
-    basis_l2 *= sh_l2_weight;
-    basis_l22 *= sh_l2_weight;
-
-    vec3 radiance = vec3(
-        dot(sky_sh_r0, vec4(SH_Y0, basis_l1))
-      + dot(sky_sh_r1, basis_l2)
-      + sky_sh_r2.x * basis_l22,
-        dot(sky_sh_g0, vec4(SH_Y0, basis_l1))
-      + dot(sky_sh_g1, basis_l2)
-      + sky_sh_g2.x * basis_l22,
-        dot(sky_sh_b0, vec4(SH_Y0, basis_l1))
-      + dot(sky_sh_b1, basis_l2)
-      + sky_sh_b2.x * basis_l22);
-    // Floor at the spherical average so truncated-SH negative lobes cannot darken reflections.
-    vec3 sh_average = max(vec3(sky_sh_r0.x, sky_sh_g0.x, sky_sh_b0.x) * SH_Y0, vec3(0.0));
-    return max(radiance, sh_average);
-}
-
-// Zero-roughness overload; deferred specular shading should pass material roughness.
-vec3 EvalSkyRadiance(vec3 direction) {
-    return EvalSkyRadiance(direction, 0.0);
-}
-
 // Coefficients are world-frame in every dimension; all nine terms contribute.
 vec3 EvalSkyLight(vec3 normal_world) {
     vec3 basis_l1;

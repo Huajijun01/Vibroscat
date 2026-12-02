@@ -418,9 +418,9 @@ option.BUILTIN_PBR_COLOR_NORMALS.comment = Generates normals from color differen
 option.ORE_SPECKLE_EMISSION = Ore Glow
 option.ORE_SPECKLE_EMISSION.comment = Makes the colored mineral speckles in stone and deepslate ores glow slightly. Built-in PBR only.
 option.OPAQUE_REFLECTION = PBR Material Reflections (SSR)
-option.OPAQUE_REFLECTION.comment = SSR (screen-space reflections): shiny PBR materials reflect the real scene around them. Off uses the SH environment reflection; Sky Reflection Fallback switches it to the clouded sky. Noticeable cost.
+option.OPAQUE_REFLECTION.comment = SSR (screen-space reflections): shiny PBR materials reflect the real scene around them. Off uses diffuse ambient only; Sky Reflection Fallback adds the clouded sky reflection. Noticeable cost.
 option.OPAQUE_SKYBOX_REFLECTION = Sky Reflection Fallback
-option.OPAQUE_SKYBOX_REFLECTION.comment = When PBR material reflections are off, use the clouded sky texture instead of the computed environment color. The Nether always uses lava.
+option.OPAQUE_SKYBOX_REFLECTION.comment = When PBR material reflections are off, reflect the clouded sky texture instead of diffuse ambient. The Nether uses its analytic environment.
 option.TERRAIN_DERIVATIVE_TBN = Derivative-Reconstructed Normals
 option.TERRAIN_DERIVATIVE_TBN.comment = Rebuilds surface normals per pixel from derivatives (dFdx/dFdy), reducing vertex-shader cost but possibly introducing precision artifacts. Off keeps flat per-face normals.
 option.OPAQUE_SSR_FILTER = SSR Denoising
@@ -430,9 +430,9 @@ value.OPAQUE_SSR_FILTER.1 = Temporal
 
 #Materials: reflection appearance
 option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD = Reflection Roughness Limit
-option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = Roughness at which the dielectric sheen fades and SSR hands over to the SH environment: higher = more surfaces reflect (more cost); lower = only near-mirrors. Metals keep their environment reflection at every roughness. Requires PBR Material Reflections.
+option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = Roughness at which the dielectric sheen fades and SSR hands over to diffuse ambient: higher = more surfaces reflect (more cost); lower = only near-mirrors. Metals keep their reflection response at every roughness. Requires PBR Material Reflections.
 option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION = Reflection-to-Sky Blend Width
-option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION.comment = Blend width between screen-space and environment reflections, avoiding a hard switch. Requires PBR Material Reflections.
+option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION.comment = Blend width over which SSR fades out, avoiding a hard switch. Requires PBR Material Reflections.
 option.OPAQUE_SSR_DEMODULATION = SSR Keep Material Detail
 option.OPAQUE_SSR_DEMODULATION.comment = Separates and restores material color and brightness around denoising, preserving metal colors and texture detail. Requires PBR Material Reflections.
 option.OPAQUE_SSR_RADIANCE_LIMIT = SSR Brightness Limit

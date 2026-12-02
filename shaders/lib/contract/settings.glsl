@@ -245,11 +245,11 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define RAIN_PUDDLE_SCALE_M 64 // [16 32 64 128 256] world-space wrap of the puddle pattern (m)
 #define RAIN_RIPPLE_STRENGTH 4.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0 3.5 4.0] slope strength on wet ground and water
 
-// #define OPAQUE_REFLECTION // opaque screen-space reflection toggle; off = SH environment reflection (see OPAQUE_SKYBOX_REFLECTION)
-// Low-performance Overworld/End opaque reflection samples the baked clouded environment instead of the SH reflection.
+// #define OPAQUE_REFLECTION // opaque screen-space reflection toggle; off = diffuse ambient only (see OPAQUE_SKYBOX_REFLECTION)
+// Low-performance Overworld/End opaque reflection samples the baked clouded environment instead of diffuse ambient.
 //#define OPAQUE_SKYBOX_REFLECTION
-#define OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD 0.5 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0] roughness at which the dielectric sheen fades out; metals keep the environment reflection at every roughness. SSR (OPAQUE_REFLECTION on) blends into the SH fallback here
-#define OPAQUE_REFLECTION_ROUGHNESS_TRANSITION 0.1 // [0.01 0.05 0.1 0.15 0.2 0.25 0.3 0.4 0.5] roughness span used to blend SSR into the SH fallback
+#define OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD 0.5 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0] roughness at which the dielectric sheen fades out; metals keep their reflection response at every roughness. SSR (OPAQUE_REFLECTION on) fades out here; surfaces above it receive diffuse ambient only
+#define OPAQUE_REFLECTION_ROUGHNESS_TRANSITION 0.1 // [0.01 0.05 0.1 0.15 0.2 0.25 0.3 0.4 0.5] roughness span used to fade SSR out
 // 0 = unfiltered, 1 = temporal denoising.
 #define OPAQUE_SSR_FILTER 1 // [0 1]
 #define OPAQUE_SSR_DEMODULATION
@@ -485,6 +485,10 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 
 #if defined(OPAQUE_REFLECTION)
 #define OPAQUE_SSR
+#endif
+
+#if defined(OPAQUE_REFLECTION) || defined(OPAQUE_SKYBOX_REFLECTION)
+#define MATERIAL_REFLECTION_ACTIVE
 #endif
 
 #if defined(SSR_QUARTER_DEPTH) && (defined(WATER_SSR) || defined(OPAQUE_SSR))

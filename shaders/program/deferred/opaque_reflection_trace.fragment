@@ -87,7 +87,7 @@ void main() {
         float recursion_decay = min(OPAQUE_SSR_RECURSION_DECAY, 0.989);
         reflection_radiance = recursion_decay * history;
     } else {
-        reflection_radiance = SampleReflectionEnvironment(reflection_direction, material_data.r, geometry_data.w);
+        reflection_radiance = SampleReflectionEnvironment(reflection_direction, geometry_data.w);
     }
 
     vec3 material_f0;

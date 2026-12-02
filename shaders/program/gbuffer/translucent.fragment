@@ -382,7 +382,7 @@ void main() {
             reflect_color = WaterFogCol(view_pos);
         } else {
             vec3 view_refl_dir = normalize(mat3(gbufferModelViewInverse) * reflect_dir);
-            reflect_color = SampleReflectionEnvironment(view_refl_dir, 0.0, v_texcoord.w);
+            reflect_color = SampleReflectionEnvironment(view_refl_dir, v_texcoord.w);
         }
     }
 

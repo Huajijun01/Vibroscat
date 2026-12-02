@@ -128,9 +128,9 @@ vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, vec2 normal_oct,
 #include "/lib/lighting/gi_filter.glsl"
 #include "/lib/material/model.glsl"
 #include "/lib/material/surface.glsl"
-#include "/lib/raytrace/opaque_reflection.glsl"
-#include "/lib/raytrace/opaque_reflection_history.glsl"
-#include "/lib/raytrace/reflection_environment.glsl"
+#include "/lib/raytrace/reflection/opaque_reflection.glsl"
+#include "/lib/raytrace/reflection/opaque_reflection_history.glsl"
+#include "/lib/raytrace/reflection/reflection_environment.glsl"
 
 const float COLOR_JITTER_SEED = 11.0;
 

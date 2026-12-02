@@ -1,11 +1,11 @@
-#ifndef LIB_RAYTRACE_SSR_GLSL
-#define LIB_RAYTRACE_SSR_GLSL
+#ifndef LIB_RAYTRACE_SSR_SSR_GLSL
+#define LIB_RAYTRACE_SSR_SSR_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/raytrace/ssr_depth.glsl"
+#include "/lib/raytrace/ssr/ssr_depth.glsl"
 
 // Accepted-crossing tolerance in view-depth units: |ray - surface| <= SSR_TOL_SLOPE * travelled + SSR_TOL_BIAS.
 #define SSR_TOL_SLOPE 0.1
@@ -342,4 +342,4 @@ void TraceTranslucentSSR(vec3 view_origin, vec3 view_dir, float jitter,
 #endif
 }
 
-#endif // LIB_RAYTRACE_SSR_GLSL
+#endif // LIB_RAYTRACE_SSR_SSR_GLSL

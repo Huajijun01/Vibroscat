@@ -14,10 +14,10 @@
 #include "/lib/lighting/specular_material_factor.glsl"
 #include "/lib/material/model.glsl"
 #include "/lib/material/surface.glsl"
-#include "/lib/raytrace/ssr.glsl"
-#include "/lib/raytrace/opaque_reflection.glsl"
-#include "/lib/raytrace/opaque_reflection_history.glsl"
-#include "/lib/raytrace/reflection_environment.glsl"
+#include "/lib/raytrace/ssr/ssr.glsl"
+#include "/lib/raytrace/reflection/opaque_reflection.glsl"
+#include "/lib/raytrace/reflection/opaque_reflection_history.glsl"
+#include "/lib/raytrace/reflection/reflection_environment.glsl"
 
 #if OPAQUE_SSR_COLOR_MIPS > 0
 // Mips cover only the physical history side this pass reads, built before tracing.

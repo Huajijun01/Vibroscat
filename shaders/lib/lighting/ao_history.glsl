@@ -3,7 +3,7 @@
 
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/raytrace/ssr_depth.glsl"
+#include "/lib/raytrace/ssr/ssr_depth.glsl"
 
 // RG16 UNORM: R packs AO10/age6; G carries the squared-depth FP16 bit pattern.
 // Age zero invalidates allocation clears and sky. Decode before filtering.

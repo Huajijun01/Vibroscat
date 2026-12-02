@@ -1,12 +1,12 @@
-#ifndef LIB_RAYTRACE_OPAQUE_REFLECTION_GLSL
-#define LIB_RAYTRACE_OPAQUE_REFLECTION_GLSL
+#ifndef LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_GLSL
+#define LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
-#include "/lib/raytrace/ssr.glsl"
+#include "/lib/raytrace/ssr/ssr.glsl"
 
 // This pass's registered STBN stream: the pair keeps the GGX lobe sample and
 // the trace jitter decorrelated. The clamp keeps the GGX inverse-CDF finite
@@ -95,4 +95,4 @@ bool SampleOpaqueHistory(vec3 hit_screen, bool hit_valid, bool hit_sky, vec3 tra
     history = min(history, vec3(OPAQUE_SSR_RADIANCE_LIMIT));
     return true;
 }
-#endif // LIB_RAYTRACE_OPAQUE_REFLECTION_GLSL
+#endif // LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_GLSL

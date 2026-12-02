@@ -1,5 +1,5 @@
-#ifndef LIB_RAYTRACE_SSR_DEPTH_GLSL
-#define LIB_RAYTRACE_SSR_DEPTH_GLSL
+#ifndef LIB_RAYTRACE_SSR_SSR_DEPTH_GLSL
+#define LIB_RAYTRACE_SSR_SSR_DEPTH_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -73,4 +73,4 @@ bool DepthSampleBeforeRay(float surface_depth, float ray_depth) {
 #endif
 }
 
-#endif // LIB_RAYTRACE_SSR_DEPTH_GLSL
+#endif // LIB_RAYTRACE_SSR_SSR_DEPTH_GLSL

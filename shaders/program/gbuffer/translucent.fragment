@@ -15,8 +15,8 @@
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/legacy.glsl"
 #include "/lib/material/surface.glsl"
-#include "/lib/raytrace/reflection_environment.glsl"
-#include "/lib/raytrace/ssr.glsl"
+#include "/lib/raytrace/reflection/reflection_environment.glsl"
+#include "/lib/raytrace/ssr/ssr.glsl"
 #include "/lib/cloud/volumetric/shadow.glsl"
 #include "/lib/water/fog.glsl"
 #if WATER_SURFACE_QUALITY == 1

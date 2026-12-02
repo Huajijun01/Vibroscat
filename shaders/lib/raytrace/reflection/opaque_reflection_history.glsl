@@ -1,5 +1,5 @@
-#ifndef LIB_RAYTRACE_OPAQUE_REFLECTION_HISTORY_GLSL
-#define LIB_RAYTRACE_OPAQUE_REFLECTION_HISTORY_GLSL
+#ifndef LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_HISTORY_GLSL
+#define LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_HISTORY_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -278,4 +278,4 @@ vec3 AccumulateOpaqueHistory(ivec2 texel, vec3 sample_z, vec3 world_pos,
 }
 
 #endif
-#endif // LIB_RAYTRACE_OPAQUE_REFLECTION_HISTORY_GLSL
+#endif // LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_HISTORY_GLSL

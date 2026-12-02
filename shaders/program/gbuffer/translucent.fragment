@@ -19,6 +19,7 @@
 #include "/lib/raytrace/ssr/ssr.glsl"
 #include "/lib/cloud/volumetric/shadow.glsl"
 #include "/lib/water/fog.glsl"
+#include "/lib/water/surface_warp.glsl"
 #if WATER_SURFACE_QUALITY == 1
 // Offline Phillips fit (R8 height, RG8 slope basis), height sigma ~0.18 m at gain 1.
 // Fixed phases decorrelate sampling frames; translations approximate dispersion.
@@ -80,8 +81,7 @@ vec2 RiverTextureWarpPosition(vec2 xz) {
 #if WATER_SURFACE_QUALITY == 1
     return xz;
 #else
-    float noise = textureLod(utex_cloud_distribution_tex, xz * (1.0 / 1024.0), 0.0).r;
-    return xz + (noise - 0.5) * vec2(0.6, 0.8) * 8.0;
+    return xz + WaterSurfaceWarpOffset(xz);
 #endif
 }
 

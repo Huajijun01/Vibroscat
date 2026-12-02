@@ -10,6 +10,7 @@
 #include "/lib/color/color_jitter.glsl"
 #include "/lib/material/surface.glsl"
 #include "/lib/water/fog.glsl"
+#include "/lib/water/surface_warp.glsl"
 
 const float COLOR_JITTER_SEED = 83.0;
 
@@ -105,7 +106,8 @@ vec3 CausticLightContribution(
         bool use_bspline) {
     float reach = (sample_y - world_pos.y) / max(light_dir.y, 1.0e-3);
     vec3 entry_pos = world_pos + light_dir * max(reach, 0.0);
-    vec2 uv = SURFACE_CAUSTIC_ABSOLUTE_TO_UV * (entry_pos.xz - u_caustic_advection);
+    vec2 entry_xz = entry_pos.xz + WaterSurfaceWarpOffset(entry_pos.xz);
+    vec2 uv = SURFACE_CAUSTIC_ABSOLUTE_TO_UV * (entry_xz - u_caustic_advection);
     float path_m = max(surface_y - world_pos.y, 0.0) * path_per_metre;
 #if CAUSTIC_BSPLINE_ENABLED
     vec4 caustic_lut;

@@ -42,9 +42,8 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
     float camera_radius_km = AtmosphereCameraRadiusKm();
     float camera_r2 = camera_radius_km * camera_radius_km;
     float b = camera_radius_km * view_dir.y;
-    float atmo_discriminant = b * b - (camera_r2 - ATM_ATMO_R2);
-    if (atmo_discriminant <= 0.0) return vec4(0.0);
-    float max_dist = -b + sqrt(atmo_discriminant);
+    float max_dist;
+    if (!SphereFarRootUnit(b, camera_r2 - ATM_ATMO_R2, max_dist)) return vec4(0.0);
 
     // Horizon below-dip: below-horizon rays end ATM_HORIZON_DIP_SCALE km beneath the surface so the
     // march integrates denser low air (hazier horizon); the dip also disables the ground term below.
@@ -55,9 +54,9 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
 #if defined(ATM_HORIZON_DIP) && defined(WORLD_OVERWORLD)
         ground_radius = max(ATM_PLANET_R - ATM_HORIZON_DIP_SCALE, 1.0);
 #endif
-        float ground_discriminant = b * b - (camera_r2 - ground_radius * ground_radius);
-        if (ground_discriminant > 0.0) {
-            float t_entry = -b - sqrt(ground_discriminant);
+        float ground_c = camera_r2 - ground_radius * ground_radius;
+        float t_entry;
+        if (SphereNearRootUnit(b, ground_c, t_entry)) {
             if (t_entry > 0.0) {
                 max_dist = t_entry;
                 ground_hit = true;

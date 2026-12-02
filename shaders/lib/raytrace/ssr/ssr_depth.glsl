@@ -55,8 +55,7 @@ float RayDepthFromScreen(float screen_depth) {
 #if defined(SSR_QUARTER_DEPTH_ACTIVE)
     // Reciprocal view depth stays affine even when the jittered final step
     // extends beyond the far plane; linear depth would cross its pole.
-    return (screen_depth * 2.0 - 1.0) * gbufferProjectionInverse[2][3]
-        + gbufferProjectionInverse[3][3];
+    return InverseViewDepthFromScreenDepth(screen_depth);
 #else
     return screen_depth;
 #endif

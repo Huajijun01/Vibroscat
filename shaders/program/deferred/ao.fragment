@@ -9,9 +9,7 @@
 #include "/lib/lighting/ao/gtao.glsl"
 
 bool AOReprojectToPrevious(vec3 world_pos, out vec2 previous_uv, out vec3 receiver_prev_view) {
-    vec4 previous_view = gbufferPreviousModelView * vec4(world_pos + u_camera_delta, 1.0);
-    receiver_prev_view = previous_view.xyz;
-    vec4 previous_clip = gbufferPreviousProjection * previous_view;
+    vec4 previous_clip = PreviousClipFromWorld(world_pos, receiver_prev_view);
     vec3 previous_ndc = previous_clip.xyz / previous_clip.w;
     previous_uv = previous_ndc.xy * 0.5 + 0.5;
 #ifdef TAA
@@ -27,9 +25,8 @@ vec3 AOHistoryViewPosition(vec2 history_uv, float encoded_depth) {
 #ifdef TAA
     projection_uv -= u_taa_offset_previous * 0.5;
 #endif
-    vec2 previous_ray = (projection_uv * 2.0 - 1.0 + gbufferPreviousProjection[2].xy)
-        / vec2(gbufferPreviousProjection[0].x, gbufferPreviousProjection[1].y);
-    return vec3(previous_ray, -1.0) * AOHistoryViewDepth(encoded_depth);
+    vec2 ndc_xy = projection_uv * 2.0 - 1.0;
+    return ViewFromNDCDepth(ndc_xy, AOHistoryViewDepth(encoded_depth), gbufferPreviousProjection);
 }
 
 float AOHistoryNormalWeight(vec3 sample_prev_view, vec3 receiver_prev_view, vec3 receiver_view,

@@ -7,6 +7,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/cloud/volumetric/temporal/grid.glsl"
+#include "/lib/geometry/coordinates.glsl"
 
 layout(r8) writeonly uniform image2D uimg_clouds_age;
 
@@ -26,9 +27,8 @@ int CloudLoadAge(ivec2 texel) {
 // Camera-only reprojection: the stationary erosion and scrolling distribution are not a rigid flow.
 bool CloudProjectToPrevious(vec3 view_dir_world, float distance_km, out vec2 previous_uv) {
     vec3 world_pos = view_dir_world * (distance_km * 1000.0);
-    vec4 previous_view = gbufferPreviousModelView
-        * vec4(world_pos + u_camera_delta, 1.0);
-    vec4 previous_clip = gbufferPreviousProjection * previous_view;
+    vec3 previous_view;
+    vec4 previous_clip = PreviousClipFromWorld(world_pos, previous_view);
     if (previous_clip.w <= 0.0) return false;
     vec3 previous_ndc = previous_clip.xyz / previous_clip.w;
     previous_uv = previous_ndc.xy * 0.5 + 0.5;

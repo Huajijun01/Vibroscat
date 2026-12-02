@@ -110,10 +110,15 @@ float AirFogColumnDensity(AirFogDensityProfile profile, float direction_y, float
 #endif
 }
 
+vec3 AirFogTau(AirFogMedium medium, float clear_column, float rain_tau) {
+    return medium.extinction * clear_column + vec3(rain_tau);
+}
+
 vec3 AirFogOpticalDepth(AirFogDensityProfile profile, AirFogMedium medium,
         float direction_y, float length_m) {
-    return medium.extinction * AirFogColumnDensity(profile, direction_y, length_m)
-        + vec3(medium.rain_mie * profile.rain_density * length_m);
+    float clear_column = AirFogColumnDensity(profile, direction_y, length_m);
+    float rain_tau = medium.rain_mie * profile.rain_density * length_m;
+    return AirFogTau(medium, clear_column, rain_tau);
 }
 
 float AirFogSegmentLength(float depth_distance_m, float radius_m) {
@@ -138,7 +143,7 @@ struct AirFogSource {
 
 // The epipolar air-shadow ratio (program/deferred/epipolar_integrate_air.compute) must reuse this whole-ray source.
 AirFogSource AirFogSourceFunction(AirFogMedium medium, float clear_column, float rain_tau) {
-    vec3 tau = medium.extinction * clear_column + vec3(rain_tau);
+    vec3 tau = AirFogTau(medium, clear_column, rain_tau);
     vec3 inv_tau = 1.0 / max(tau, vec3(1e-20));
     return AirFogSource(medium.scattering_ray * clear_column * inv_tau,
         (medium.scattering_mie * clear_column + vec3(rain_tau)) * inv_tau);
@@ -149,7 +154,7 @@ AirFogIntegral IntegrateAirFogScattering(AirFogDensityProfile profile, AirFogMed
         float direction_y, float length_m) {
     float clear_column = AirFogColumnDensity(profile, direction_y, length_m);
     float rain_tau = medium.rain_mie * profile.rain_density * length_m;
-    vec3 tau = medium.extinction * clear_column + vec3(rain_tau);
+    vec3 tau = AirFogTau(medium, clear_column, rain_tau);
     vec3 transmittance = exp(-tau);
     vec3 removed = 1.0 - transmittance;
     AirFogSource source = AirFogSourceFunction(medium, clear_column, rain_tau);
@@ -158,11 +163,11 @@ AirFogIntegral IntegrateAirFogScattering(AirFogDensityProfile profile, AirFogMed
 
 // SH phase moments: Rayleigh (1,0,0.1), HG (1,g,g^2); surface irradiance uses different moments.
 AirFogSource AirFogSkySource(vec3 world_dir) {
-    vec3 basis_l1 = SH_Y1 * world_dir.yzx;
-    vec4 basis_l2 = vec4(SH_Y20 * (3.0 * world_dir.y * world_dir.y - 1.0),
-        SH_Y21 * world_dir.y * world_dir.z, SH_Y21 * world_dir.x * world_dir.z,
-        SH_Y21 * world_dir.x * world_dir.y);
-    float basis_l22 = SH_Y22 * (world_dir.x * world_dir.x - world_dir.z * world_dir.z);
+    vec3 basis_l1;
+    vec4 basis_l2;
+    float basis_l22;
+    SkySHBasisL1(world_dir, basis_l1);
+    SkySHBasisL2(world_dir, basis_l2, basis_l22);
     vec3 l0 = vec3(sky_sh_r0.x, sky_sh_g0.x, sky_sh_b0.x) * SH_Y0;
     vec3 l1 = vec3(dot(sky_sh_r0.yzw, basis_l1), dot(sky_sh_g0.yzw, basis_l1),
         dot(sky_sh_b0.yzw, basis_l1));

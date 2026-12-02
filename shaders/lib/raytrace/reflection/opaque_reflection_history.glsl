@@ -55,9 +55,7 @@ uvec4 PackOpaqueHistory(float depth_view, vec2 material,
 // addressing follows camera motion only, independently of TAA jitter.
 vec3 OpaquePreviousPosition(ivec2 texel, float depth_view) {
     vec2 uv = (vec2(texel) + 0.5) * u_render_pixel_size;
-    vec2 ray = (uv * 2.0 - 1.0 + gbufferPreviousProjection[2].xy)
-        / vec2(gbufferPreviousProjection[0][0], gbufferPreviousProjection[1][1]);
-    return vec3(ray, -1.0) * depth_view;
+    return ViewFromNDCDepth(uv * 2.0 - 1.0, depth_view, gbufferPreviousProjection);
 }
 
 // Visibility and normal proxy evaluated at the tap's current projected location.

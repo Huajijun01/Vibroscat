@@ -23,6 +23,16 @@ const float CLOUD_TWILIGHT_FADE_START = 0.03;
 const float CLOUD_TWILIGHT_FADE_END = 0.08;
 const float CLOUD_EXTINCTION_PER_KM_TO_PER_M = 0.001;
 
+// Isotropized orders past the first: fms / (1 - fms); albedo < 1 bounds the series.
+float IsotropizedMultipleScatterOrders(float reference_optical_depth,
+        float saturation_albedo, float isotropic_strength) {
+    float ms_unscattered = exp2(-reference_optical_depth);
+    float ms_fms = saturation_albedo * (1.0 - ms_unscattered);
+    // (1 - a) + a * unscattered, not 1 - fms: subtracting rounded fms loses the high-tau term.
+    float ms_remaining = (1.0 - saturation_albedo) + saturation_albedo * ms_unscattered;
+    return isotropic_strength * PHASE_ISOTROPIC * (ms_fms / ms_remaining);
+}
+
 float CloudMoonlightFactor(float sun_dir_y) {
     return 1.0 - smoothstep(CLOUD_MOON_FADE_LOW, CLOUD_MOON_FADE_HIGH, sun_dir_y);
 }

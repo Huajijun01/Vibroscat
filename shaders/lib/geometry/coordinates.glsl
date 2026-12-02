@@ -97,25 +97,48 @@ vec3 ToPrevious(vec3 closest_to_camera, bool apply_camera_delta) {
     return pos.xyz * 0.5 + 0.5;
 }
 
+// World position (camera-relative) to the previous frame's clip position; the
+// previous view position is returned for callers that validate against it.
+vec4 PreviousClipFromWorld(vec3 world_pos, out vec3 previous_view) {
+    previous_view = (gbufferPreviousModelView * vec4(world_pos + u_camera_delta, 1.0)).xyz;
+    return gbufferPreviousProjection * vec4(previous_view, 1.0);
+}
+
 // Legacy overload without material classification; hand-aware callers must use the explicit overload.
 vec3 ToPrevious(vec3 closest_to_camera) {
     return ToPrevious(closest_to_camera, closest_to_camera.z >= 0.56);
 }
 
-vec3 PreviousScreenToView(vec3 screen_position) {
-    vec3 projected = screen_position * 2.0 - 1.0;
-    projected.xy += gbufferPreviousProjection[2].xy;
-    projected.x /= gbufferPreviousProjection[0].x;
-    projected.y /= gbufferPreviousProjection[1].y;
-    float view_depth = gbufferPreviousProjection[3].z
-        / (projected.z + gbufferPreviousProjection[2].z);
-    return vec3(projected.xy * view_depth, -view_depth);
+vec3 ViewFromNDCDepth(vec2 ndc_xy, float depth_view, mat4 projection) {
+    vec2 ray_xy = (ndc_xy + projection[2].xy) / vec2(projection[0].x, projection[1].y);
+    return vec3(ray_xy, -1.0) * depth_view;
 }
 
-// Returns |view z| (positive distance), via the analytic inverse of the perspective projection.
-float LinearDepthFromScreenDepth(float screen_depth) {
+vec3 PreviousScreenToView(vec3 screen_position) {
+    vec3 ndc = screen_position * 2.0 - 1.0;
+    float view_depth = gbufferPreviousProjection[3].z
+        / (ndc.z + gbufferPreviousProjection[2].z);
+    return ViewFromNDCDepth(ndc.xy, view_depth, gbufferPreviousProjection);
+}
+
+// Reciprocal of positive |view z|, via the analytic inverse of the perspective projection.
+float InverseViewDepthFromScreenDepth(float screen_depth) {
     screen_depth = screen_depth * 2.0 - 1.0;
-    return 1.0 / (screen_depth * gbufferProjectionInverse[2][3] + gbufferProjectionInverse[3][3]);
+    return screen_depth * gbufferProjectionInverse[2][3] + gbufferProjectionInverse[3][3];
+}
+
+vec4 InverseViewDepthFromScreenDepth(vec4 screen_depth) {
+    screen_depth = screen_depth * 2.0 - 1.0;
+    return screen_depth * gbufferProjectionInverse[2][3] + gbufferProjectionInverse[3][3];
+}
+
+// Returns |view z| (positive distance).
+float LinearDepthFromScreenDepth(float screen_depth) {
+    return 1.0 / InverseViewDepthFromScreenDepth(screen_depth);
+}
+
+vec4 LinearDepthFromScreenDepth(vec4 screen_depth) {
+    return 1.0 / InverseViewDepthFromScreenDepth(screen_depth);
 }
 
 // No depth fetch: valid for the world gbuffer projection only (symmetric form, clip.w = -view.z,

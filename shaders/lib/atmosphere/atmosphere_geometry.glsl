@@ -62,15 +62,61 @@ vec3 AtmosphereCameraPosition() {
 #endif
 }
 
+// Unit form uses b = dot(origin, dir) and discriminant b*b - c; scaled form uses
+// b = 2*dot(origin, dir) and discriminant b*b - 4*c. Single-root variants avoid
+// computing a root the caller does not consume.
+bool SphereNearRootUnit(float b, float c, out float near_root) {
+    float discriminant = b * b - c;
+    if (discriminant <= 0.0) return false;
+    near_root = -b - sqrt(discriminant);
+    return true;
+}
+
+bool SphereFarRootUnit(float b, float c, out float far_root) {
+    float discriminant = b * b - c;
+    if (discriminant <= 0.0) return false;
+    far_root = -b + sqrt(discriminant);
+    return true;
+}
+
+bool SphereRootsUnit(float b, float c, out float near_root, out float far_root) {
+    float discriminant = b * b - c;
+    if (discriminant <= 0.0) return false;
+    float root = sqrt(discriminant);
+    near_root = -b - root;
+    far_root = -b + root;
+    return true;
+}
+
+bool SphereNearRootScaled(float b, float c, out float near_root) {
+    float discriminant = b * b - 4.0 * c;
+    if (discriminant <= 0.0) return false;
+    near_root = 0.5 * (-b - sqrt(discriminant));
+    return true;
+}
+
+bool SphereFarRootScaled(float b, float c, out float far_root) {
+    float discriminant = b * b - 4.0 * c;
+    if (discriminant <= 0.0) return false;
+    far_root = 0.5 * (-b + sqrt(discriminant));
+    return true;
+}
+
+bool SphereRootsScaled(float b, float c, out float near_root, out float far_root) {
+    float discriminant = b * b - 4.0 * c;
+    if (discriminant <= 0.0) return false;
+    float root = sqrt(discriminant);
+    near_root = 0.5 * (-b - root);
+    far_root = 0.5 * (-b + root);
+    return true;
+}
+
 // Caller passes r2 = dot(origin, origin); occluded when the near root exceeds its epsilon.
 bool PlanetHorizonOccluded(vec3 origin, float origin_r2, vec3 dir, float planet_r2) {
     float b = dot(origin, dir);
     float c = origin_r2 - planet_r2;
-    float discriminant = b * b - c;
-    if (discriminant <= 0.0) return false;
-
-    float ground_near = -b - sqrt(discriminant);
-    return ground_near > 1.0e-5;
+    float near_root;
+    return SphereNearRootUnit(b, c, near_root) && near_root > 1.0e-5;
 }
 
 // Camera-origin form of PlanetHorizonOccluded: the atmosphere camera is pinned to the
@@ -80,8 +126,8 @@ bool CameraHorizonOccluded(vec3 direction_world) {
     float camera_radius_km = AtmosphereCameraRadiusKm();
     float b = camera_radius_km * direction_world.y;
     float camera_r2 = camera_radius_km * camera_radius_km;
-    float discriminant = b * b - (camera_r2 - ATM_PLANET_R2);
-    return discriminant > 0.0 && -b - sqrt(discriminant) > 1.0e-5;
+    float near_root;
+    return SphereNearRootUnit(b, camera_r2 - ATM_PLANET_R2, near_root) && near_root > 1.0e-5;
 }
 
 #endif // LIB_ATMOSPHERE_ATMOSPHERE_GEOMETRY_GLSL

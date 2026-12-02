@@ -64,14 +64,8 @@ vec3 MarchVolumetricClouds(vec3 camera_atmosphere_pos, vec3 view_dir,
             float reference_optical_depth = sample_density
                 * (CLOUD_ALPHA_EXTINCTION_SRGB_GRAY * CLOUD_EXTINCTION_PER_KM_TO_PER_M
                     * CLOUD_MS_REFERENCE_LENGTH_M);
-            // Isotropized orders past the first: fms / (1 - fms); albedo < 1 bounds the series.
-            float ms_unscattered = exp2(-reference_optical_depth);
-            float ms_fms = CLOUD_MS_SAT_ALBEDO * (1.0 - ms_unscattered);
-            // (1 - a) + a * unscattered, not 1 - fms: subtracting rounded fms loses the high-tau term.
-            float ms_remaining = (1.0 - CLOUD_MS_SAT_ALBEDO)
-                + CLOUD_MS_SAT_ALBEDO * ms_unscattered;
-            float isotropic_orders = CLOUD_MS_ISOTROPIC * PHASE_ISOTROPIC
-                * (ms_fms / ms_remaining);
+            float isotropic_orders = IsotropizedMultipleScatterOrders(
+                reference_optical_depth, CLOUD_MS_SAT_ALBEDO, CLOUD_MS_ISOTROPIC);
 
             float sample_light = 0.0;
             if (!PlanetHorizonOccluded(sample_position, sample_r2, light_dir, ATM_PLANET_R2)) {

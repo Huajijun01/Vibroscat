@@ -4,6 +4,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/ssbo/dof_data.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/geometry/coordinates.glsl"
 
 // Radius scale and cap in display pixels, specified at 1080p; sources order by an
 // uncapped affine inverse-depth coordinate, independent of the blur cap.
@@ -35,9 +36,7 @@ const float DOF_GATHER_RADII[24] = float[](0.144337567, 0.250000000, 0.322748612
 
 float DofInverseDepth(float screen_depth) {
     // Sky has no finite distance; hand depth is tagged by the caller, never decoded here.
-    return screen_depth == 1.0 ? 0.0
-        : (2.0 * screen_depth - 1.0) * gbufferProjectionInverse[2][3]
-            + gbufferProjectionInverse[3][3];
+    return screen_depth == 1.0 ? 0.0 : InverseViewDepthFromScreenDepth(screen_depth);
 }
 
 // Encoding: negative = sharp-hand tag, zero = sky, positive = axial 1/m.

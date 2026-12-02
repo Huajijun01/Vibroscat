@@ -7,6 +7,7 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/light/illumination.glsl"
 #include "/lib/atmosphere/optics/phase.glsl"
+#include "/lib/cloud/volumetric/march/lighting.glsl"
 
 // Cirrus deck sampled once at the thin shell's crossing; returned radiance excludes the sky background.
 const float CIRRUS_HEIGHT_KM = 7.0;
@@ -58,14 +59,8 @@ vec3 EvaluateCirrusLighting(vec3 sample_pos_km, vec3 view_dir, float tau_vertica
     float sun_cos = clamp(dot(view_dir, u_world_sun_dir), -1.0, 1.0);
     float reference_optical_depth = tau_vertical
         * (CIRRUS_MS_REFERENCE_LENGTH_KM / CIRRUS_LAYER_THICKNESS_KM);
-    // Isotropized orders past the first: fms / (1 - fms); albedo < 1 bounds the series.
-    float ms_unscattered = exp2(-reference_optical_depth);
-    float ms_fms = CIRRUS_MS_SAT_ALBEDO * (1.0 - ms_unscattered);
-    // (1 - a) + a * unscattered, not 1 - fms: subtracting rounded fms loses the high-tau term.
-    float ms_remaining = (1.0 - CIRRUS_MS_SAT_ALBEDO)
-        + CIRRUS_MS_SAT_ALBEDO * ms_unscattered;
-    float isotropic_orders = CIRRUS_MS_ISOTROPIC * PHASE_ISOTROPIC
-        * (ms_fms / ms_remaining);
+    float isotropic_orders = IsotropizedMultipleScatterOrders(
+        reference_optical_depth, CIRRUS_MS_SAT_ALBEDO, CIRRUS_MS_ISOTROPIC);
     vec3 source_radiance = vec3(0.0);
     if (!PlanetHorizonOccluded(sample_pos_km, sample_r_squared, u_world_sun_dir, ATM_PLANET_R2)) {
         vec3 sun_color = AtmosphereDirectIrradianceAt(sample_r_km, sample_r_squared, sun_mu, ATM_SOLAR);
@@ -97,19 +92,16 @@ void RenderCirrusLayer(vec3 view_dir, vec3 sky_color, out vec3 radiance,
     float camera_r2 = camera_radius_km * camera_radius_km;
     float b = camera_radius_km * view_dir.y;
     float shell_c = camera_r2 - CIRRUS_RADIUS_KM * CIRRUS_RADIUS_KM;
-    float shell_discriminant = b * b - shell_c;
-    if (shell_discriminant <= 0.0) return;
-    float shell_root = sqrt(shell_discriminant);
-    float t_near = -b - shell_root;
-    float t_far = -b + shell_root;
+    float t_near;
+    float t_far;
+    if (!SphereRootsUnit(b, shell_c, t_near, t_far)) return;
     entry_km = t_near > 0.0 ? t_near : t_far;
     if (entry_km <= 0.0) return;
 
     if (view_dir.y < 0.0) {
         float ground_c = camera_r2 - ATM_PLANET_R2;
-        float ground_discriminant = b * b - ground_c;
-        if (ground_discriminant > 0.0) {
-            float ground_near_km = -b - sqrt(ground_discriminant);
+        float ground_near_km;
+        if (SphereNearRootUnit(b, ground_c, ground_near_km)) {
             if (ground_near_km > 0.0 && ground_near_km <= entry_km) return;
         }
     }

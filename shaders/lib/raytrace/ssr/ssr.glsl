@@ -250,6 +250,25 @@ void ClassifyScreenHit(vec3 screen_pos, out vec3 hit_screen, out bool hit_valid,
     hit_valid = true;
 }
 
+bool ResolveSSRMissOrSky(vec3 chord_start_pos, vec3 chord_span, bool chord_exit_on_far_plane,
+        bool bracket_hit_found, float bracket_surface_sample,
+        out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
+    if (!bracket_hit_found || DepthSampleIsSky(bracket_surface_sample)) {
+        if (chord_exit_on_far_plane) {
+            vec2 exit_uv = chord_start_pos.xy + chord_span.xy;
+            if (DepthSampleIsSky(ReadDepthSample(exit_uv))) {
+                SkyEndpointHit(exit_uv, hit_screen, hit_valid, hit_sky);
+                return true;
+            }
+        }
+        if (!bracket_hit_found) {
+            MissSSRHit(hit_screen, hit_valid, hit_sky);
+            return true;
+        }
+    }
+    return false;
+}
+
 // Opaque SSR (deferred3): reflected rays may point back toward the eye, so the
 // chord can leave through the near plane; crossings use their actual depth bracket.
 // March budget: OPAQUE_SSR_STEPS; first-crossing refinement: the shared SSR_INTERPOLATION toggle.
@@ -276,18 +295,9 @@ void TraceOpaqueSSR(vec3 view_origin, vec3 view_dir, float jitter,
     // sky surface_sample at the final step is the ray passing the far plane, not
     // geometry. The exit pixel owns the sky decision (the last march sample rides
     // the trace jitter); edge exits are misses.
-    if (!bracket_hit_found || DepthSampleIsSky(bracket_surface_sample)) {
-        if (chord_exit_on_far_plane) {
-            vec2 exit_uv = chord_start_pos.xy + chord_span.xy;
-            if (DepthSampleIsSky(ReadDepthSample(exit_uv))) {
-                SkyEndpointHit(exit_uv, hit_screen, hit_valid, hit_sky);
-                return;
-            }
-        }
-        if (!bracket_hit_found) {
-            MissSSRHit(hit_screen, hit_valid, hit_sky);
-            return;
-        }
+    if (ResolveSSRMissOrSky(chord_start_pos, chord_span, chord_exit_on_far_plane,
+            bracket_hit_found, bracket_surface_sample, hit_screen, hit_valid, hit_sky)) {
+        return;
     }
 
     RefineOpaqueSSR(bracket_previous_pos, bracket_sample_pos,
@@ -318,18 +328,9 @@ void TraceTranslucentSSR(vec3 view_origin, vec3 view_dir, float jitter,
         WATER_SSR_STEPS, false, bracket_previous_pos, bracket_sample_pos,
         bracket_previous_ray_depth, bracket_previous_surface_sample, bracket_ray_depth,
         bracket_surface_sample, bracket_hit_found);
-    if (!bracket_hit_found || DepthSampleIsSky(bracket_surface_sample)) {
-        if (chord_exit_on_far_plane) {
-            vec2 exit_uv = chord_start_pos.xy + chord_span.xy;
-            if (DepthSampleIsSky(ReadDepthSample(exit_uv))) {
-                SkyEndpointHit(exit_uv, hit_screen, hit_valid, hit_sky);
-                return;
-            }
-        }
-        if (!bracket_hit_found) {
-            MissSSRHit(hit_screen, hit_valid, hit_sky);
-            return;
-        }
+    if (ResolveSSRMissOrSky(chord_start_pos, chord_span, chord_exit_on_far_plane,
+            bracket_hit_found, bracket_surface_sample, hit_screen, hit_valid, hit_sky)) {
+        return;
     }
 
 #ifdef SSR_INTERPOLATION

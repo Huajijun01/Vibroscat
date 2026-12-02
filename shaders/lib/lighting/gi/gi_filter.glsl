@@ -7,6 +7,7 @@
 #include "/lib/core/noise.glsl"
 #include "/lib/core/packing.glsl"
 #include "/lib/color/spaces.glsl"
+#include "/lib/geometry/coordinates.glsl"
 
 const float GI_HISTORY_LIMIT = ACTIVE_GI_MODE == 2 ? 128.0 : 64.0;
 const float GI_RESPONSE_FRAMES = 8.0;
@@ -83,8 +84,7 @@ vec3 ReceiverViewFromUV(vec2 sample_uv, float depth_view, bool previous) {
     ndc_xy -= previous ? u_taa_offset_previous : u_taa_offset;
 #endif
     mat4 projection = previous ? gbufferPreviousProjection : gbufferProjection;
-    vec2 ray_xy = (ndc_xy + projection[2].xy) / vec2(projection[0].x, projection[1].y);
-    return vec3(ray_xy, -1.0) * depth_view;
+    return ViewFromNDCDepth(ndc_xy, depth_view, projection);
 }
 
 // Barycentric at the origin: affine interpolation has zero spatial first
@@ -178,8 +178,8 @@ void ReprojectGIHistory(vec3 receiver_world, vec3 normal_world, out vec3 history
     if (frameCounter < 2 || dot(u_camera_delta, u_camera_delta) > 64.0) return;
     // FOV changes (sprint/flight) do not invalidate world-space history;
     // rejecting a projection-scale change would reset the whole screen.
-    vec3 previous_view = (gbufferPreviousModelView * vec4(receiver_world + u_camera_delta, 1.0)).xyz;
-    vec4 previous_clip = gbufferPreviousProjection * vec4(previous_view, 1.0);
+    vec3 previous_view;
+    vec4 previous_clip = PreviousClipFromWorld(receiver_world, previous_view);
     if (previous_clip.w <= 0.0) return;
     vec2 previous_uv = previous_clip.xy / previous_clip.w * 0.5 + 0.5;
 #ifdef TAA

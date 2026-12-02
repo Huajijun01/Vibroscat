@@ -35,7 +35,7 @@ void main() {
     vec2 scene_uv = (vec2(sample_texel) + 0.5) * u_render_pixel_size;
     vec3 previous_pos = ToPrevious(vec3(scene_uv, scene_depth), scene_depth < 1.0);
     vec2 velocity = previous_pos.xy - scene_uv;
-#endif
+#endif // TAA
     vec3 scene = texelFetch(colortex5, tx, 0).rgb;
 
     bool is_opaque_hand = IsOpaqueHand(tx);
@@ -45,7 +45,7 @@ void main() {
         out_color = JitterR11G11B10F(scene, gl_FragCoord.xy, COLOR_JITTER_SEED);
 #else
         out_color = scene;
-#endif
+#endif // COLOR_DITHER
         return;
     }
 
@@ -55,7 +55,7 @@ void main() {
         out_color = JitterR11G11B10F(scene, gl_FragCoord.xy, COLOR_JITTER_SEED);
 #else
         out_color = scene;
-#endif
+#endif // COLOR_DITHER
         return;
     }
 
@@ -77,5 +77,5 @@ void main() {
     out_color = JitterR11G11B10F(motion_blurred_scene, gl_FragCoord.xy, COLOR_JITTER_SEED);
 #else
     out_color = motion_blurred_scene;
-#endif
+#endif // COLOR_DITHER
 }

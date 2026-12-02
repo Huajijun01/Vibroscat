@@ -9,7 +9,7 @@
 #include "/lib/color/spaces.glsl"
 #if defined(WORLD_END)
 #include "/lib/atmosphere/sky/end_sky.glsl"
-#endif
+#endif // defined(WORLD_END)
 // Reduced march budget: the skybox only feeds the SH probe and reflection fallbacks.
 #define CLOUD_SKYBOX_VIEW_STEPS 14
 #define CLOUD_SKYBOX_MIN_STEPS 8
@@ -22,11 +22,11 @@
 #define CLOUD_LIGHT_STEPS CLOUD_SKYBOX_LIGHT_STEPS
 #if defined(CLOUD_LAYERS_ACTIVE)
 #include "/lib/cloud/common/compose.glsl"
-#endif
+#endif // defined(CLOUD_LAYERS_ACTIVE)
 #if defined(VOLUMETRIC_CLOUDS)
 #include "/lib/cloud/volumetric/march/geometry.glsl"
 #include "/lib/cloud/volumetric/march/march.glsl"
-#endif
+#endif // defined(VOLUMETRIC_CLOUDS)
 
 layout(local_size_x = 8, local_size_y = 8) in;
 const ivec3 workGroups = ivec3(16, 16, 1);
@@ -67,10 +67,10 @@ void main() {
     // The skybox clock advances one STBN slice per 4-frame checkerboard cycle.
 #ifdef VOLUMETRIC_CLOUDS
     int cloud_frame = frameCounter / 4;
-#endif
+#endif // VOLUMETRIC_CLOUDS
 #ifdef VOLUMETRIC_CLOUDS
     vec3 camera_atmosphere_pos = AtmosphereCameraPosition();
-#endif
+#endif // VOLUMETRIC_CLOUDS
 
     for (int i = 0; i < 4; ++i) {
         ivec2 offset = SkyboxCheckerboardOffset(i);
@@ -95,10 +95,10 @@ void main() {
             CloudJitterFromSTBN(texel, cloud_frame, view_jitter, light_jitter);
             cloud_signal = MarchVolumetricClouds(camera_atmosphere_pos, view_dir, view_jitter, light_jitter, cloud_entry, cloud_exit);
         }
-#endif
+#endif // VOLUMETRIC_CLOUDS
 #if defined(CLOUD_LAYERS_ACTIVE)
         sky_color = ComposeCloudLayers(sky_color, view_dir, cloud_signal, cloud_entry, cloud_transmittance);
-#endif
+#endif // defined(CLOUD_LAYERS_ACTIVE)
 
         bool horizon_occluded = CameraHorizonOccluded(view_dir);
         // Raw glow at the blend: view transmittance, night fade and cloud
@@ -112,7 +112,7 @@ void main() {
             }
 #else
             sky_color += RenderMilkyWayGlow(view_dir) * transmittance_rgb * u_star_night_fade * cloud_transmittance;
-#endif
+#endif // defined(VOLUMETRIC_CLOUDS)
         }
         vec3 fresh = sky_color;
         if (texel.x == SKY_RADIANCE_LUT_SIZE - 1 && !full_init) {
@@ -124,4 +124,4 @@ void main() {
         imageStore(uimg_sky_radiance, texel, vec4(mix(previous.rgb, fresh, alpha), 1.0));
     }
 }
-#endif
+#endif // defined(WORLD_END)

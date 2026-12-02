@@ -14,35 +14,35 @@
 
 #if defined(SHADOW_TEXCOORD_ACTIVE)
 in vec2 v_texcoord;
-#endif
+#endif // defined(SHADOW_TEXCOORD_ACTIVE)
 #if defined(SHADOW_RSM_PAYLOAD_ACTIVE)
 in vec3 v_color;
 in vec3 v_normal_shadow;
-#endif
+#endif // defined(SHADOW_RSM_PAYLOAD_ACTIVE)
 
 layout(location = 0) out vec4 out_color;
 
 #if defined(PROGRAM_SHADOW_SOLID) || defined(PROGRAM_SHADOW_WATER)
 layout(early_fragment_tests) in;
-#endif
+#endif // defined(PROGRAM_SHADOW_SOLID) || defined(PROGRAM_SHADOW_WATER)
 
 void main() {
     // shadowcolor0's only reader (program/deferred/recursive_gi.fragment) compiles in only at GI_MODE == 2;
     // other configurations keep the atlas fetch only for the cutout alpha test and skip the RGBA8 write.
 #if defined(SHADOW_TEXCOORD_ACTIVE)
     vec4 albedo = texture(gtexture, v_texcoord);
-#endif
+#endif // defined(SHADOW_TEXCOORD_ACTIVE)
 
 #if defined(USE_DISCARD)
     DiscardBelowAlphaTest(albedo.a, 0.01);
-#endif
+#endif // defined(USE_DISCARD)
 
 #if defined(SHADOW_RSM_PAYLOAD_ACTIVE)
     // Translucent depth in shadowtex0 must never pick up an opaque VPL's payload.
     vec3 tinted_albedo = albedo.rgb * v_color;
 #if defined(PROGRAM_SHADOW_ENTITIES)
     tinted_albedo = mix(tinted_albedo, entityColor.rgb, entityColor.a);
-#endif
+#endif // defined(PROGRAM_SHADOW_ENTITIES)
     vec3 linear_albedo = DecodeSRGBToScene(tinted_albedo);
     vec3 encoded_material = DecodeOpaqueMaterial(texture(specular, v_texcoord));
     vec3 material_f0;
@@ -58,7 +58,7 @@ void main() {
     out_color = vec4(0.0);
 #else
     // No RSM payload consumer: shadowcolor0 stays unwritten.
-#endif
+#endif // defined(SHADOW_RSM_PAYLOAD_ACTIVE)
 
     // Depth protection lives in shadow.vertex (clip-z scale); no fragment depth write here (early-Z).
 }

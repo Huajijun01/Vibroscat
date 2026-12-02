@@ -47,7 +47,7 @@ bool ComposeCirrusLayer(
     layer_transmittance = cirrus_transmittance;
     return true;
 }
-#endif
+#endif // defined(CIRRUS)
 
 // The screen pass and the skybox bake share this entry. background_sky is the
 // clear sky before any layer; transmittance is the product of layer values.
@@ -100,7 +100,7 @@ vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_sign
         cloud_radiance = cirrus_layer;
         cloud_transmittance = cirrus_transmittance;
     }
-#endif
+#endif // defined(VOLUMETRIC_CLOUDS) && defined(CIRRUS)
 
     transmittance = cloud_transmittance;
     return cloud_radiance + cloud_transmittance * background_sky;

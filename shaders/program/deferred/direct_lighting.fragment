@@ -75,7 +75,7 @@ vec2 ShadowFilterTexelScale(vec3 clip_pos) {
     return 2.0 * factor * factor / (1.0 - DISTORT_FACTOR) / real_shadow_map_resolution;
 }
 
-#endif
+#endif // defined(SHADOW_PCSS) || defined(SHADOW_SSS)
 
 #if defined(SHADOW_PCSS)
 
@@ -182,7 +182,7 @@ float ShadowFilterHardwarePCF(vec3 sp, vec3 clip_pos, vec2 depth_gradient) {
     return textureLod(shadowtex1, sp, 0.0);
 }
 
-#endif
+#endif // defined(SHADOW_PCSS)
 
 // -- Plant screen occlusion ---------------------------------------------------
 
@@ -245,7 +245,7 @@ void TracePlantShadowProjected(
     }
 }
 
-#endif
+#endif // defined(SHADOW_SSS) && defined(SHADOW_SSS_SCREEN)
 
 // -- Plant transmittance ------------------------------------------------------
 
@@ -301,7 +301,7 @@ float PlantBlockerThickness(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 di
     return 0.5 * ShadowDepthGapToWorld(saturate(delta_sum * inv_steps));
 }
 
-#endif
+#endif // defined(SHADOW_SSS)
 
 // -- Contact shadow -----------------------------------------------------------
 
@@ -386,7 +386,7 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
         sample_uv_1 = SceneTextureUV(sample_uv_1);
         sample_uv_2 = SceneTextureUV(sample_uv_2);
         sample_uv_3 = SceneTextureUV(sample_uv_3);
-#endif
+#endif // defined(TAAU_ACTIVE)
 #if CONTACT_SHADOW_STEPS % 4 == 0
         vec4 sample_z = vec4(
             textureLod(depthtex0, sample_uv_0, 0.0).r,
@@ -400,7 +400,7 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
             sample_z.z = textureLod(depthtex0, sample_uv_2, 0.0).r;
             sample_z.w = textureLod(depthtex0, sample_uv_3, 0.0).r;
         }
-#endif
+#endif // CONTACT_SHADOW_STEPS % 4 == 0
         // The slab comparison is precision-sensitive; do not reassociate.
         vec4 sample_linear = LinearDepthFromScreenDepth(sample_z);
         vec4 gap = ray_depth - sample_linear;
@@ -420,14 +420,14 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
     return occluded ? 0.0 : 1.0;
 }
 
-#endif
+#endif // defined(CONTACT_SHADOW)
 
 // -- Direct light --------------------------------------------------------------
 
 void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
-#endif
+#endif // defined(TAAU_ACTIVE)
     ivec2 texel = ivec2(gl_FragCoord.xy);
     float scene_depth = texelFetch(depthtex0, texel, 0).r;
     if (scene_depth >= 1.0) {
@@ -455,7 +455,7 @@ void main() {
     vec2 uv = (vec2(texel) + 0.5) * u_render_pixel_size;
 #ifdef TAA
     uv -= u_taa_offset * 0.5;
-#endif
+#endif // TAA
     float ndc_depth = scene_depth * 2.0 - 1.0;
     if (material_id == MATERIAL_OPAQUE_HAND) ndc_depth /= MC_HAND_DEPTH;
     vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, ndc_depth));
@@ -472,7 +472,7 @@ void main() {
     float dither = SampleSTBN(texel, STBNFrame());
 #else
     float dither = SampleSTBN(texel, 0);
-#endif
+#endif // TAA
 
     vec3 total = vec3(0.0);
     // With SHADOW_SSS off the preprocessor strips the branch tokens below and
@@ -483,15 +483,15 @@ void main() {
     // scalar shadow-mask path.
     float transmission_prior = PlantTransmissionPrior(material_id);
     if (transmission_prior <= 0.0)
-#endif
+#endif // defined(SHADOW_SSS)
     {
         float shadow_mask = 1.0;
 #if defined(UNDERGROUND_LEAK_FIX)
         shadow_mask *= SunlightLeakGate(lm_sky);
-#endif
+#endif // defined(UNDERGROUND_LEAK_FIX)
 #if defined(CLOUD_SHADOW_ACTIVE)
         shadow_mask *= CloudShadowTransmittance(world_pos);
-#endif
+#endif // defined(CLOUD_SHADOW_ACTIVE)
         vec3 shadow_proj;
         vec3 shadow_clip;
         ProjectToShadowPair(world_pos, shadow_proj, shadow_clip);
@@ -501,14 +501,14 @@ void main() {
             shadow_mask *= ShadowFilterPCSS(shadow_proj, shadow_clip, depth_gradient, dither);
 #else
             shadow_mask *= ShadowFilterHardwarePCF(shadow_proj, shadow_clip, depth_gradient);
-#endif
+#endif // defined(SHADOW_PCSS)
         }
 #if defined(CONTACT_SHADOW)
         if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0) {
             vec3 geo_view_normal = normalize(mat3(gbufferModelView) * geo_normal);
             shadow_mask *= ContactShadowVisibility(view_pos, geo_view_normal, dot(geo_normal, light_world), dither);
         }
-#endif
+#endif // defined(CONTACT_SHADOW)
         vec3 direct_brdf = vec3(0.0);
         if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0) {
             vec3 unused_diffuse;
@@ -524,10 +524,10 @@ void main() {
         float shadow_mask = 1.0;
 #if defined(UNDERGROUND_LEAK_FIX)
         shadow_mask *= SunlightLeakGate(lm_sky);
-#endif
+#endif // defined(UNDERGROUND_LEAK_FIX)
 #if defined(CLOUD_SHADOW_ACTIVE)
         shadow_mask *= CloudShadowTransmittance(world_pos);
-#endif
+#endif // defined(CLOUD_SHADOW_ACTIVE)
         if (shadow_mask > 1.0 / 255.0) {
             vec3 shadow_proj;
             vec3 shadow_clip;
@@ -553,7 +553,7 @@ void main() {
                 vec2 jitter_uv = vec2(0.0);
 #ifdef TAA
                 jitter_uv = u_taa_offset * 0.5;
-#endif
+#endif // TAA
                 float screen_visibility;
                 float screen_transport_m;
                 bool screen_blocked;
@@ -569,7 +569,7 @@ void main() {
                 screen_transmittance = screen_blocked ? vec3(0.0)
                     : (screen_transport_m > 0.0
                         ? exp(-sigma_t * screen_transport_m) : vec3(screen_visibility));
-#endif
+#endif // SHADOW_SSS_SCREEN
                 sss_transmittance = mix(screen_transmittance, map_transmittance, coverage);
             } else {
                 vec3 screen_transmittance = vec3(1.0);
@@ -577,7 +577,7 @@ void main() {
                 vec2 jitter_uv = vec2(0.0);
 #ifdef TAA
                 jitter_uv = u_taa_offset * 0.5;
-#endif
+#endif // TAA
                 float screen_visibility;
                 float screen_transport_m;
                 bool screen_blocked;
@@ -593,7 +593,7 @@ void main() {
                 screen_transmittance = screen_blocked ? vec3(0.0)
                     : (screen_transport_m > 0.0
                         ? exp(-sigma_t * screen_transport_m) : vec3(screen_visibility));
-#endif
+#endif // SHADOW_SSS_SCREEN
                 sss_transmittance = screen_transmittance;
             }
 
@@ -622,7 +622,7 @@ void main() {
             out_caustic = vec3(0.0);
         }
     }
-#endif
+#endif // defined(SHADOW_SSS)
     total += emission;
     out_direct_rgb = total;
 }

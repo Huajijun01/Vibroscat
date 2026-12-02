@@ -24,7 +24,7 @@ float WaterLightPathPerMetre() {
     return inversesqrt(1.0 - refract_sq);
 #else
     return u_water_light_path;
-#endif
+#endif // defined(WORLD_END)
 }
 
 // Lightmap proxy matches caustics at ~1 m near-surface depth; shared with the

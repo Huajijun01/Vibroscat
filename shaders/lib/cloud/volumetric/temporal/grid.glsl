@@ -29,7 +29,7 @@ ivec2 CloudCheckerboardCell(ivec2 full_res_texel) {
     return full_res_texel / CLOUD_TEMPORAL_UPSCALING;
 }
 
-#endif
+#endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
 
 // Active lower-left cloud rectangle in colortex12's deferred borrow (the
 // non-translucent side), matching clouds_render.
@@ -44,7 +44,7 @@ vec2 CloudCurrentSamplePosition(ivec2 cell) {
     vec2 r2_offset = vec2(0.5);
 #else
     vec2 r2_offset = R2Offset();
-#endif
+#endif // CLOUD_TEMPORAL_UPSCALING == 1
     return (vec2(cell) + r2_offset) * cell_size;
 }
 
@@ -56,7 +56,7 @@ vec2 CloudCurrentGridPosition(ivec2 full_res_texel) {
     vec2 r2_offset = vec2(0.5);
 #else
     vec2 r2_offset = R2Offset();
-#endif
+#endif // CLOUD_TEMPORAL_UPSCALING == 1
     return (vec2(full_res_texel) + 0.5) / cell_size - r2_offset;
 }
 

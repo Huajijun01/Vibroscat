@@ -11,10 +11,10 @@ void main() {
     gl_Position = ViewToClip(gl_ProjectionMatrix, view_pos.xyz);
 #ifdef TAA
     gl_Position.xy += u_taa_offset * gl_Position.w;
-#endif
+#endif // TAA
 #if defined(TAAU_ACTIVE)
     gl_Position = ScaleSceneClipPosition(gl_Position);
-#endif
+#endif // defined(TAAU_ACTIVE)
     v_texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     v_color = gl_Color;
 }

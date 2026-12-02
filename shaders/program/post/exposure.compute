@@ -21,7 +21,7 @@ layout(r11f_g11f_b10f) readonly uniform image2D colorimg0;
 #else
 layout(r11f_g11f_b10f) readonly uniform image2D colorimg5;
 #define SCENE_HDR_IMAGE colorimg5
-#endif
+#endif // MOTION_BLUR
 
 shared float log_cache[1024];
 shared float weight_cache[1024];
@@ -101,5 +101,5 @@ void main() {
     if (gl_LocalInvocationIndex < 64u) {
         luminance_histogram[wid * 64u + gl_LocalInvocationIndex] = histogram_cache[gl_LocalInvocationIndex];
     }
-#endif
+#endif // AE
 }

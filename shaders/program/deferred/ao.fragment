@@ -14,7 +14,7 @@ bool AOReprojectToPrevious(vec3 world_pos, out vec2 previous_uv, out vec3 receiv
     previous_uv = previous_ndc.xy * 0.5 + 0.5;
 #ifdef TAA
     previous_uv += u_taa_offset_previous * 0.5;
-#endif
+#endif // TAA
     return previous_clip.w > 0.0 && all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThanEqual(previous_uv, vec2(1.0)));
 }
 
@@ -23,7 +23,7 @@ vec3 AOHistoryViewPosition(vec2 history_uv, float encoded_depth) {
     vec2 projection_uv = history_uv;
 #ifdef TAA
     projection_uv -= u_taa_offset_previous * 0.5;
-#endif
+#endif // TAA
     vec2 ndc_xy = projection_uv * 2.0 - 1.0;
     return ViewFromNDCDepth(ndc_xy, AOHistoryViewDepth(encoded_depth), gbufferPreviousProjection);
 }
@@ -37,7 +37,7 @@ float AOHistoryNormalWeight(vec3 sample_prev_view, vec3 receiver_prev_view, vec3
     vec2 normal_uv = ViewToNDC(sample_view).xy * 0.5 + 0.5;
 #ifdef TAA
     normal_uv += u_taa_offset * 0.5;
-#endif
+#endif // TAA
     if (any(lessThan(normal_uv, vec2(0.0))) || any(greaterThanEqual(normal_uv, vec2(1.0)))) return 0.0;
     ivec2 history_texel = clamp(ivec2(normal_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
     vec3 history_normal = DecodeOctahedralNormal(texelFetch(colortex4, history_texel, 0).xy);
@@ -95,7 +95,7 @@ vec3 ReprojectAOHistory(ivec2 texel, float scene_depth, vec2 normal_oct) {
         vec2 uv = (vec2(texel) + 0.5) * u_render_pixel_size;
 #ifdef TAA
         uv -= u_taa_offset * 0.5;
-#endif
+#endif // TAA
         vec3 receiver_view;
         vec3 world_pos = DepthToWorldPosView(uv, scene_depth, receiver_view);
         vec2 history_uv;
@@ -105,7 +105,7 @@ vec3 ReprojectAOHistory(ivec2 texel, float scene_depth, vec2 normal_oct) {
             return SampleAOHistory(receiver_prev_view, receiver_view, normal_world, history_uv);
         }
     }
-#endif
+#endif // defined(AO_TEMPORAL_ENABLED)
     return vec3(1.0, 0.0, 0.0);
 }
 
@@ -113,7 +113,7 @@ vec2 ResolveTemporalAO(vec3 history, float fresh_ao) {
     float next_age = 1.0;
 #if defined(AO_TEMPORAL_ENABLED)
     fresh_ao = AOAccumulate(fresh_ao, history.r, history.g, history.b, next_age);
-#endif
+#endif // defined(AO_TEMPORAL_ENABLED)
     return vec2(fresh_ao, next_age);
 }
 

@@ -63,7 +63,7 @@ float OpaqueHistoryLod(vec3 hit_screen, bool hit_sky, vec3 previous_hit, vec3 tr
     return smoothstep(0.04, 0.12, roughness) * clamp(log2(max(diameter, 1.0)), 0.0, max_lod);
 #else
     return 0.0;
-#endif
+#endif // OPAQUE_SSR_COLOR_MIPS == 2
 }
 
 bool SampleOpaqueHistory(vec3 hit_screen, bool hit_valid, bool hit_sky, vec3 trace_origin, float roughness, out vec3 history) {

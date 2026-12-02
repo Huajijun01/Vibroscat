@@ -8,7 +8,7 @@ layout(local_size_x = 8, local_size_y = 8) in;
 const vec2 workGroupsRender = vec2(TAAU_RENDER_SCALE, TAAU_RENDER_SCALE);
 #else
 const vec2 workGroupsRender = vec2(1.0, 1.0);
-#endif
+#endif // defined(TAAU_ACTIVE)
 layout(rgba16f) writeonly uniform image2D colorimg12;
 
 void main() {

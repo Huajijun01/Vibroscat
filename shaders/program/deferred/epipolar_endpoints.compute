@@ -13,7 +13,7 @@ const ivec3 workGroups = ivec3(4, 1, 1);
 const ivec3 workGroups = ivec3(8, 1, 1);
 #else
 const ivec3 workGroups = ivec3(16, 1, 1);
-#endif
+#endif // EPIPOLAR_SLICES == 256
 
 #if defined(EPIPOLAR_ACTIVE)
 layout(rgba16f) uniform writeonly image2D uimg_epipolar_endpoints;
@@ -22,7 +22,7 @@ void main() {
 #if !defined(AIR_EPIPOLAR_ACTIVE)
     // Water-only workspace: the endpoints feed only the underwater integration rows.
     if (isEyeInWater != 1) return;
-#endif
+#endif // !defined(AIR_EPIPOLAR_ACTIVE)
     if (gl_GlobalInvocationID.x >= uint(SliceCount())) return;
     bool pole_in_screen;
     vec2 pole = LightNDC(pole_in_screen);
@@ -49,4 +49,4 @@ void main() {
 }
 #else
 void main() {}
-#endif
+#endif // defined(EPIPOLAR_ACTIVE)

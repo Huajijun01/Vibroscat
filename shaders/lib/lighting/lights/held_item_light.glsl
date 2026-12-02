@@ -29,6 +29,6 @@ vec3 HeldItemLightParticles(vec3 view_pos) {
     vec3 held_to_eye_world = EyePositionWorldSpace() - ViewToWorldSpace(view_pos);
     return u_held_light_color * HeldItemLightFalloff(length(held_to_eye_world));
 }
-#endif // HELD_ITEM_LIGHT
+#endif // defined(HELD_ITEM_LIGHT)
 
 #endif // LIB_LIGHTING_LIGHTS_HELD_ITEM_LIGHT_GLSL

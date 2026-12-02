@@ -5,10 +5,10 @@
 /* RENDERTARGETS: 0,2,12,8 */
 #else
 /* RENDERTARGETS: 0,2,12 */
-#endif
+#endif // defined(VOLUMETRIC_CLOUDS)
 #else
 /* RENDERTARGETS: 0,2,12 */
-#endif
+#endif // defined(WORLD_OVERWORLD)
 
 #include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -26,19 +26,19 @@
 #include "/lib/atmosphere/lut/transmittance.glsl"
 #if defined(CLOUD_LAYERS_ACTIVE)
 #include "/lib/cloud/common/compose.glsl"
-#endif
+#endif // defined(CLOUD_LAYERS_ACTIVE)
 #if defined(VOLUMETRIC_CLOUDS)
 #include "/lib/cloud/volumetric/march/geometry.glsl"
 #include "/lib/cloud/volumetric/temporal/reconstruct.glsl"
-#endif
-#endif
+#endif // defined(VOLUMETRIC_CLOUDS)
+#endif // defined(WORLD_OVERWORLD)
 #include "/lib/color/spaces.glsl"
 #include "/lib/color/color_jitter.glsl"
 #include "/lib/lighting/lights/ambient_light.glsl"
 #include "/lib/lighting/lights/lightmap.glsl"
 #if defined(GTAO)
 #include "/lib/lighting/ao/ao_history.glsl"
-#endif
+#endif // defined(GTAO)
 
 #if defined(GTAO)
 float ReconstructAO(ivec2 texel, float scene_depth, vec2 normal_oct) {
@@ -64,7 +64,7 @@ float ReconstructAO(ivec2 texel, float scene_depth, vec2 normal_oct) {
     vec2 receiver_ndc = (vec2(texel) + 0.5) * u_render_pixel_size * 2.0 - 1.0;
 #ifdef TAA
     receiver_ndc -= u_taa_offset;
-#endif
+#endif // TAA
     float receiver_ray_plane = dot(plane_xy, receiver_ndc) - normal_view.z;
     vec2 plane_pixel_step = plane_xy * (2.0 * u_render_pixel_size);
     // Compare displacement off the receiver ray plane: grazing neighbors share
@@ -91,7 +91,7 @@ float ReconstructAO(ivec2 texel, float scene_depth, vec2 normal_oct) {
     }
     return weight_sum > 1.0e-5 ? ao_sum / weight_sum : 1.0;
 }
-#endif
+#endif // defined(GTAO)
 
 // Shared by standalone AO and RSM; RSM filters AO-weighted irradiance, not AO
 // separately.
@@ -104,7 +104,7 @@ vec3 ApplySurfaceAO(float screen_ao, vec3 albedo) {
     vec3 b = -4.7951 * albedo + 0.6417;
     vec3 c = 2.7552 * albedo + 0.6903;
     return max(vec3(screen_ao), ((screen_ao * a + b) * screen_ao + c) * screen_ao);
-#endif
+#endif // GTAO_MULTIBOUNCE
     return vec3(screen_ao);
 }
 
@@ -117,7 +117,7 @@ vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, vec2 normal_oct, vec3 albe
     return ApplySurfaceAO(ReconstructAO(texel, scene_depth, normal_oct), albedo);
 #else
     return vec3(vertex_ao);
-#endif
+#endif // defined(GTAO)
 }
 
 #include "/lib/lighting/brdf/brdf.glsl"
@@ -138,13 +138,13 @@ layout(location = 2) out vec4 out_translucent_clear;
 #if defined(WORLD_OVERWORLD)
 #if defined(VOLUMETRIC_CLOUDS)
 layout(location = 3) out vec4 out_history;
-#endif
-#endif
+#endif // defined(VOLUMETRIC_CLOUDS)
+#endif // defined(WORLD_OVERWORLD)
 
 void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
-#endif
+#endif // defined(TAAU_ACTIVE)
     ivec2 tx = ivec2(gl_FragCoord.xy);
     float scene_depth = texelFetch(depthtex0, tx, 0).r;
     // Last opaque-gbuffer consumer: clear colortex2/12 for the translucent side;
@@ -189,11 +189,11 @@ void main() {
         if (!ground_occluded || camera_above_cloud_base) {
             cloud_data = accumulated.rgb;
         }
-#endif
+#endif // defined(VOLUMETRIC_CLOUDS)
         float volumetric_transmittance = cloud_data.z;
 #if defined(CLOUD_LAYERS_ACTIVE)
         sky = ComposeCloudLayers(sky, dir, cloud_data, cloud_entry, cloud_transmittance);
-#endif
+#endif // defined(CLOUD_LAYERS_ACTIVE)
 
         if (!ground_occluded) {
             vec4 view_transmittance = SampleTransmittance(utex_tslut, AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(), dot(AtmosphereCameraPosition(), dir) / AtmosphereCameraRadiusKm());
@@ -212,21 +212,21 @@ void main() {
             if (night_fade > 1.0 / 255.0) {
                 sky += RenderStarMap(dir) * transmittance_rgb * night_fade * cloud_transmittance;
             }
-#endif
+#endif // defined(VOLUMETRIC_CLOUDS)
         }
 #ifdef COLOR_DITHER
         out_color = JitterR11G11B10F(sky, gl_FragCoord.xy, COLOR_JITTER_SEED);
 #else
         out_color = sky;
-#endif
+#endif // COLOR_DITHER
 #else // WORLD_END
         vec3 sky_color = SampleSkyBackgroundAtPixel(tx);
 #ifdef COLOR_DITHER
         out_color = JitterR11G11B10F(sky_color, gl_FragCoord.xy, COLOR_JITTER_SEED);
 #else
         out_color = sky_color;
-#endif
-#endif
+#endif // COLOR_DITHER
+#endif // defined(WORLD_NETHER)
         return;
     }
 
@@ -234,8 +234,8 @@ void main() {
 #if defined(VOLUMETRIC_CLOUDS)
     // Geometry texels carry no cloud; the age-255 marker rejects stale history.
     out_history = CloudRejectTexel(tx);
-#endif
-#endif
+#endif // defined(VOLUMETRIC_CLOUDS)
+#endif // defined(WORLD_OVERWORLD)
 
     vec4 g1 = texelFetch(colortex1, tx, 0);
     vec4 surface = texelFetch(colortex11, tx, 0);
@@ -265,7 +265,7 @@ void main() {
     vec2 uv = (vec2(tx) + 0.5) * u_render_pixel_size;
 #ifdef TAA
     uv -= u_taa_offset * 0.5;
-#endif
+#endif // TAA
     // Iris scales hand clip Z by MC_HAND_DEPTH; undo it in NDC before reconstructing the receiver.
     float ndc_depth = scene_depth * 2.0 - 1.0;
     if (is_opaque_hand) ndc_depth /= MC_HAND_DEPTH;
@@ -277,7 +277,7 @@ void main() {
     } else if (!ReconstructGI(tx, view_pos, geo_normal, gi_ambient)) {
         gi_ambient = AmbientLight(normal_world, ao_effective, geometry_data.w);
     }
-#endif
+#endif // ACTIVE_GI_MODE == 2
 
     float block_light = BlockLightFromLm(geometry_data.z);
 
@@ -300,19 +300,19 @@ void main() {
     } else if (!ReconstructGI(tx, view_pos, geo_normal, gi_ambient)) {
         gi_ambient = AmbientLight(geo_normal, ao_effective, geometry_data.w);
     }
-#endif
+#endif // ACTIVE_GI_MODE == 1
     // GI supplies its own visibility; its ambient term is not darkened again here.
     color += ambient_lambert_brdf * gi_ambient;
 #else
     vec3 sky_ambient = AmbientLight(normal_world, ao_effective, geometry_data.w);
     color += ambient_lambert_brdf * sky_ambient * ao_effective;
-#endif
+#endif // ACTIVE_GI_MODE != 0
     color += diffuse_reflectance * VANILLA_LIGHT_COLOR * block_light * ao_effective;
 #if defined(HELD_ITEM_LIGHT)
     if (u_held_light_active) {
         color += diffuse_reflectance * HeldItemLight(normal_world, view_pos);
     }
-#endif
+#endif // defined(HELD_ITEM_LIGHT)
 
 #if defined(MATERIAL_REFLECTION_ACTIVE)
     // Dielectric sheen gate: fades out at the configured cutoff, sqrt keeps
@@ -344,7 +344,7 @@ void main() {
             vec3 ssr_specular = ssr_z * SpecularMaterialFactor(material_f0, ndotv, perceptual_roughness);
 #else
             vec3 ssr_specular = ssr_z;
-#endif
+#endif // defined(OPAQUE_SSR_DEMODULATION) && OPAQUE_SSR_FILTER > 0
             ssr_specular *= specular_occlusion;
             indirect_specular = ssr_specular * ssr_weight;
         }
@@ -364,15 +364,15 @@ void main() {
                 reflection_ndotl,
                 material_alpha)
             * specular_occlusion;
-#endif
+#endif // defined(OPAQUE_SSR)
         indirect_specular *= surface_reflection_strength;
     }
     color += indirect_specular;
-#endif
+#endif // defined(MATERIAL_REFLECTION_ACTIVE)
 
 #ifdef COLOR_DITHER
     out_color = JitterR11G11B10F(color, gl_FragCoord.xy, COLOR_JITTER_SEED);
 #else
     out_color = color;
-#endif
+#endif // COLOR_DITHER
 }

@@ -18,10 +18,10 @@ const vec2 workGroupsRender = vec2(0.5, 0.5);
 const vec2 workGroupsRender = vec2(0.333334, 0.333334);
 #else
 const vec2 workGroupsRender = vec2(0.333333, 0.333333);
-#endif
+#endif // CLOUD_RECONSTRUCTION_MODE == 1
 #else
 const vec2 workGroupsRender = vec2(0.25, 0.25);
-#endif
+#endif // CLOUD_TEMPORAL_UPSCALING == 1
 
 // Writes the alt workspace deferred_pre selected; opaque inputs stay readable in colortex11.
 layout(rgba16f) uniform restrict writeonly image2D colorimg12;
@@ -30,7 +30,7 @@ void main() {
 #ifndef VOLUMETRIC_CLOUDS
     // The following AO letter keeps this entry loadable even without clouds.
     return;
-#endif
+#endif // VOLUMETRIC_CLOUDS
     ivec2 id = ivec2(gl_GlobalInvocationID.xy);
 #if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
     ivec2 render_size = CloudCheckerboardSize();
@@ -48,7 +48,7 @@ void main() {
     // R2 offset slides the low-res lattice continuously within each full-res cell.
     vec2 sample_pos = CloudCurrentSamplePosition(id);
     ivec2 sample_pos_i = clamp(ivec2(floor(sample_pos)), ivec2(0), ivec2(u_render_res) - ivec2(1));
-#endif
+#endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
     // Vanilla terrain stays below the cloud shell; ground texels carry no cloud.
     if (texelFetch(depthtex0, sample_pos_i, 0).r < 1.0) {
         imageStore(colorimg12, id, vec4(0.0, 0.0, 1.0, 0.0));
@@ -74,7 +74,7 @@ void main() {
         // x = view march jitter, y = light march base. frameCounter, not
         // STBNFrame(): the march accumulator runs with or without TAA.
         int noise_frame = frameCounter;
-#endif
+#endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
         float view_jitter;
         float light_jitter;
         CloudJitterFromSTBN(sample_pos_i, noise_frame, view_jitter, light_jitter);

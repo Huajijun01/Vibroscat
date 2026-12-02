@@ -17,7 +17,7 @@
 in vec3 v_ambient_col;
 #if defined(DIM_OVERWORLD_OR_END)
 in vec3 v_shadow_proj_pos;
-#endif
+#endif // defined(DIM_OVERWORLD_OR_END)
 in vec4 v_color;
 in vec4 v_texcoord;
 
@@ -26,7 +26,7 @@ layout(location = 0) out vec4 out_layer_color;
 void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
-#endif
+#endif // defined(TAAU_ACTIVE)
     vec4 albedo = texture(gtexture, v_texcoord.xy);
     DiscardBelowAlphaTest(albedo.a, 0.001);
     albedo *= v_color;
@@ -66,13 +66,13 @@ void main() {
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
              + diffuse_reflectance * VANILLA_LIGHT_COLOR * torch_light;
-#endif
+#endif // defined(WORLD_NETHER)
 
 #if defined(HELD_ITEM_LIGHT)
     if (u_held_light_active) {
         lit += diffuse_reflectance * HeldItemLightParticles(view_pos);
     }
-#endif
+#endif // defined(HELD_ITEM_LIGHT)
 
     out_layer_color = vec4(lit * albedo.a, albedo.a);
 }

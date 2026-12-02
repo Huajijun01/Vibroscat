@@ -44,7 +44,7 @@ float SampleCirrusOpticalDepth(vec3 sample_pos_km) {
     float body = encoded * encoded;
     return CIRRUS_OPTICAL_DEPTH_SCALE * body * (1.0 + (1.0 - 0.6 * body) * strand);
 }
-#endif
+#endif // CIRRUS
 
 // Returns source radiance; extinction is integrated by RenderCirrusLayer.
 vec3 EvaluateCirrusLighting(vec3 sample_pos_km, vec3 view_dir, float tau_vertical, vec3 sky_color) {

@@ -16,7 +16,7 @@ const mat3 END_SHADOW_ROT = mat3(
     vec3(END_SHADOW_RIGHT.x, END_SHADOW_UP.x, END_LIGHT_DIR.x),
     vec3(END_SHADOW_RIGHT.y, END_SHADOW_UP.y, END_LIGHT_DIR.y),
     vec3(END_SHADOW_RIGHT.z, END_SHADOW_UP.z, END_LIGHT_DIR.z));
-#endif
+#endif // defined(WORLD_END)
 
 vec3 ViewToWorldSpace(vec3 view_pos) {
     return (gbufferModelViewInverse * vec4(view_pos, 1.0)).xyz;
@@ -144,7 +144,7 @@ vec3 ReconstructGbufferViewRay(vec2 pixel_position) {
     vec2 ndc_xy = pixel_position * u_render_pixel_size * 2.0 - 1.0;
 #ifdef TAA
     ndc_xy -= u_taa_offset;
-#endif
+#endif // TAA
     vec2 inverse_diagonal = vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
     return vec3(ndc_xy * inverse_diagonal, -1.0);
 }
@@ -203,14 +203,14 @@ float ShadowDepthGapFromWorld(float world_gap) {
 vec3 EndShadowTranslation() {
     return END_SHADOW_ROT * (mat3(shadowModelViewInverse) * shadowModelView[3].xyz);
 }
-#endif
+#endif // defined(WORLD_END)
 
 vec3 WorldToShadowView(vec3 world_pos) {
 #if defined(WORLD_END)
     return END_SHADOW_ROT * world_pos + EndShadowTranslation();
 #else
     return mat3(shadowModelView) * world_pos + shadowModelView[3].xyz;
-#endif
+#endif // defined(WORLD_END)
 }
 
 vec3 WorldNormalToShadowView(vec3 normal_world) {
@@ -218,7 +218,7 @@ vec3 WorldNormalToShadowView(vec3 normal_world) {
     return END_SHADOW_ROT * normal_world;
 #else
     return mat3(shadowModelView) * normal_world;
-#endif
+#endif // defined(WORLD_END)
 }
 
 // Returns undistorted clip space; PCSS offset math re-applies distortion per sample via DistortShadowClip().
@@ -256,7 +256,7 @@ vec3 ProjectForwardShadowPosition(vec3 world_pos, vec3 normal) {
     float shadow_ndc_z = shadow_clip.z * 0.5 + 0.5 - 0.0001;
     return vec3(shadow_ndc_xy, ProtectShadowDepth(shadow_ndc_z));
 }
-#endif
+#endif // defined(DIM_OVERWORLD_OR_END)
 
 // The End replaces the host-driven light direction with the fixed pack basis;
 // every other dimension reads the shader.properties uniforms.
@@ -265,7 +265,7 @@ vec3 WorldLightDir() {
     return END_LIGHT_DIR;
 #else
     return u_world_light_dir;
-#endif
+#endif // defined(WORLD_END)
 }
 
 vec3 ViewLightDir() {
@@ -273,7 +273,7 @@ vec3 ViewLightDir() {
     return mat3(gbufferModelView) * END_LIGHT_DIR;
 #else
     return u_view_light_dir;
-#endif
+#endif // defined(WORLD_END)
 }
 
 // Toward-light direction in shadow-view space; the End shadow basis is rebuilt on the
@@ -283,7 +283,7 @@ vec3 ShadowLightDir() {
     return vec3(0.0, 0.0, 1.0);
 #else
     return u_shadow_light_dir;
-#endif
+#endif // defined(WORLD_END)
 }
 
 // Apparent angular radius in radians of the shadow-casting disc.
@@ -292,7 +292,7 @@ float LightDiscRadius() {
     return SHADOW_SUN_ANGULAR_RADIUS;
 #else
     return u_light_disc_radius;
-#endif
+#endif // defined(WORLD_END)
 }
 
 #endif // LIB_GEOMETRY_COORDINATES_GLSL

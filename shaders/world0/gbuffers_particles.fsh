@@ -7,4 +7,4 @@
 #else
 #define USE_DISCARD
 #include "/program/gbuffer/solid.fragment"
-#endif
+#endif // PARTICLE_FORWARD

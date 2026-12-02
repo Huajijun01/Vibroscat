@@ -59,7 +59,7 @@ bool CloudHistorySample(vec2 previous_uv, out vec4 history) {
     vec4 col = FastCatmullRom5Tap(colortex8, SceneTextureUV(previous_uv), u_view_pixel_size, 0.5);
 #else
     vec4 col = FastCatmullRom5Tap(colortex8, previous_uv, u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size, (u_render_res - 0.5) * u_view_pixel_size);
-#endif
+#endif // defined(TAAU_ACTIVE)
     history = col;
     return true;
 }
@@ -124,7 +124,7 @@ vec4 CloudCheckerboardAccumulate(vec4 current, vec4 history, int pixel_age) {
     float retained4 = retained2 * retained2;
     float retained8 = retained4 * retained4;
     float decayed = retained8 * retained8;
-#endif
+#endif // CLOUD_TEMPORAL_UPSCALING == 2
     float alpha = 1.0 - decayed;
     vec4 result;
     // Transmittance must average arithmetically with the same observation weights as scattering;
@@ -135,7 +135,7 @@ vec4 CloudCheckerboardAccumulate(vec4 current, vec4 history, int pixel_age) {
     return result;
 }
 
-#endif
+#endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
 
 vec4 CloudRejectTexel(ivec2 texel) {
     imageStore(uimg_clouds_age, texel, vec4(1.0));
@@ -196,7 +196,7 @@ vec4 CloudReconstruct(ivec2 texel, vec3 view_dir_world, float entry_km) {
             }
         }
     }
-#endif
+#endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
     imageStore(uimg_clouds_age, texel, vec4(float(new_age) * (1.0 / 255.0), 0.0, 0.0, 0.0));
     return accumulated;
 }

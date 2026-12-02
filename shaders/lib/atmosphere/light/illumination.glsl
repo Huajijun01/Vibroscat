@@ -11,7 +11,7 @@ const vec4 ATM_SOLAR = vec4(0.101949282, 0.019706046, 0.055280773, 0.046019821);
 #else
 // TOA solar irradiance (W/m2/nm).
 const vec4 ATM_SOLAR = vec4(2.01085377, 1.92558253, 1.85678685, 1.56775546);
-#endif
+#endif // defined(WORLD_END)
 
 // Moonlight irradiance (W/m2/nm).
 const vec4 ATM_MOON_IRR = vec4(3.0, 2.0, 1.0, 1.0) * 0.002;

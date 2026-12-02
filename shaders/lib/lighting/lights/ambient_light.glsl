@@ -20,7 +20,7 @@ vec3 WeightSkyAmbient(vec3 sky_irradiance, float lm_sky) {
     return sky_irradiance;
 #else
     return sky_irradiance * SkyLightFromLm(lm_sky) * SKY_AMBIENT_STRENGTH;
-#endif
+#endif // defined(WORLD_NETHER)
 }
 
 vec3 AmbientLight(vec3 normal_world, vec3 ao, float lm_sky) {
@@ -33,6 +33,6 @@ vec3 AmbientLight(vec3 normal_world, vec3 ao, float lm_sky) {
 vec3 AmbientLightWithSkyVisibility(vec3 visible_sky, float raw_ao, float lm_sky) {
     return WeightSkyAmbient(visible_sky, lm_sky) + AmbientLightFloor() * raw_ao;
 }
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
 
 #endif // LIB_LIGHTING_LIGHTS_AMBIENT_LIGHT_GLSL

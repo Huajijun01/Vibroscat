@@ -72,7 +72,7 @@ const vec2 RIVER_SLOPE_MIN_UV = vec2(-22.964086615, -14.789986130);
 const vec2 RIVER_SLOPE_RANGE_UV = vec2(52.728907765, 29.079023962);
 const float RIVER_TEX_POM_AMPLITUDE = RIVER_TEX_AMP[0] + RIVER_TEX_AMP[1];
 const float RIVER_TEX_GAIN = WATER_RIVER_GAIN;
-#endif
+#endif // WATER_SURFACE_QUALITY == 1
 
 // Wave-field position in metres -> metres; one 1024 m cloud-atlas repeat bounds the
 // displacement at 4 m.
@@ -88,7 +88,7 @@ vec2 RiverTextureWarpPosition(vec2 xz) {
     return xz;
 #else
     return xz + WaterSurfaceWarpOffset(xz);
-#endif
+#endif // WATER_SURFACE_QUALITY == 1
 }
 
 float RiverTextureLayerHeight(vec2 xz, float time, int j, float gain) {
@@ -96,7 +96,7 @@ float RiverTextureLayerHeight(vec2 xz, float time, int j, float gain) {
     uv = uv * RIVER_TEX_FREQ[j] - RIVER_TEX_VEL[j] * time;
 #if WATER_SURFACE_QUALITY == 1
     uv += RIVER_TEX_PHASE[j];
-#endif
+#endif // WATER_SURFACE_QUALITY == 1
     return RIVER_TEX_AMP[j] * gain * (textureLod(utex_mother_river, uv, 0.0).r - RIVER_TEX_CENTER);
 }
 
@@ -117,7 +117,7 @@ void RiverTextureNormal(vec2 xz, float time, out vec3 normal) {
         uv = uv * RIVER_TEX_FREQ[j] - RIVER_TEX_VEL[j] * time;
 #if WATER_SURFACE_QUALITY == 1
         uv += RIVER_TEX_PHASE[j];
-#endif
+#endif // WATER_SURFACE_QUALITY == 1
         vec2 slope = textureLod(utex_mother_river_slope, uv, 0.0).rg * RIVER_SLOPE_RANGE_UV + RIVER_SLOPE_MIN_UV;
         slope = vec2(rot.x * slope.x - rot.y * slope.y, rot.y * slope.x + rot.x * slope.y);
         grad += slope * (RIVER_TEX_AMP[j] * RIVER_TEX_GAIN * RIVER_TEX_FREQ[j]);
@@ -190,21 +190,21 @@ void OceanFlatNormal(vec2 xz, float time, out vec3 normal) {
     xz = RiverTextureWarpPosition(xz);
     RiverTextureNormal(xz, time, normal);
 }
-#endif
+#endif // WATER_POM
 
 #include "/lib/water/rain_ripples.glsl"
 
 #if defined(PROGRAM_GBUFFERS_WATER)
 flat in int v_surface_flags;
-#endif
+#endif // defined(PROGRAM_GBUFFERS_WATER)
 flat in vec3 v_normal;
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
 flat in vec3 v_world_tangent;
-#endif
+#endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
 in vec3 v_ambient_col;
 #if defined(DIM_OVERWORLD_OR_END)
 in vec3 v_shadow_proj_pos;
-#endif
+#endif // defined(DIM_OVERWORLD_OR_END)
 in vec3 v_color;
 in vec4 v_texcoord;
 
@@ -216,12 +216,12 @@ vec3 WaterFogCol(vec3 view_pos) {
     vec3 world_view_dir = normalize(mat3(gbufferModelViewInverse) * normalize(view_pos));
     return FastWaterFogRadiance(ground_light.rgb, v_ambient_col, dot(world_view_dir, WorldLightDir()), u_water_skylight);
 }
-#endif
+#endif // defined(PROGRAM_GBUFFERS_WATER)
 
 void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
-#endif
+#endif // defined(TAAU_ACTIVE)
     // View position crosses no varying: reconstructed per fragment from window coords.
     vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
     vec4 diffuse = texture(gtexture, v_texcoord.xy);
@@ -230,7 +230,7 @@ void main() {
     bool is_water = (v_surface_flags & 1) != 0;
     bool is_glass = (v_surface_flags & 2) != 0;
     if (!is_water && !is_glass) {
-#endif
+#endif // defined(PROGRAM_GBUFFERS_WATER)
     diffuse.rgb *= v_color.rgb;
     diffuse.rgb = DecodeSRGBToScene(diffuse.rgb);
     DiscardBelowAlphaTest(diffuse.a, 0.001);
@@ -268,7 +268,7 @@ void main() {
         float torch_light = BlockLightFromLm(v_texcoord.z);
         vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
                  + diffuse_reflectance * VANILLA_LIGHT_COLOR * torch_light;
-#endif
+#endif // defined(WORLD_NETHER)
         out_layer_color = vec4(lit * diffuse.a, diffuse.a);
         out_surface_data = PackTranslucentSurface(vec2(0.0), v_texcoord.w, 0.0);
         return;
@@ -291,7 +291,7 @@ void main() {
             OceanSurfacePOM((world_pos + cameraPosition).xz, normalize(world_pos), frameTimeCounter, world_n);
 #else
             OceanFlatNormal((world_pos + cameraPosition).xz, frameTimeCounter, world_n);
-#endif
+#endif // WATER_POM
         } else {
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
             float tangent_handedness = (v_surface_flags & 4) != 0 ? -1.0 : 1.0;
@@ -304,7 +304,7 @@ void main() {
             world_n = normalize(mat3(v_world_tangent, geo_n_world, world_bitangent) * ts_n);
 #else
             world_n = geo_n_world; // no tangent attribute: flat side face
-#endif
+#endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
         }
 #if defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
         // Slopes are added before the underwater inversion, grazing clamp, SSR, glint, and refraction consume the normal.
@@ -315,9 +315,9 @@ void main() {
                 world_n = normalize(world_n + vec3(slope.x, 0.0, slope.y) * world_n.y);
             }
         }
-#endif
+#endif // defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
         current_normal = normalize(mat3(gbufferModelView) * world_n);
-#endif
+#endif // WATER_NORMAL_ENABLED
         if (isEyeInWater == 1) {
             // From below, the visible side carries the inverted normal (refraction tilt and Snell alpha depend on it).
             current_normal = -current_normal;
@@ -355,17 +355,17 @@ void main() {
     bool ssr_allowed = is_water || is_glass;
 #if WATER_SSR_SKY_SKIP
     if (ssr_allowed && reflect_dir.z < 0.0)
-#endif
+#endif // WATER_SSR_SKY_SKIP
     {
     // STBN dither for the ray trace; the time slice stays 0 without TAA (nothing accumulates temporally).
 #ifdef TAA
     float dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBNFrame());
 #else
     float dither = SampleSTBN(ivec2(gl_FragCoord.xy), 0);
-#endif
+#endif // TAA
     TraceTranslucentSSR(view_pos, reflect_dir, dither, trace_pos, trace_hit, trace_hit_sky);
     }
-#endif
+#endif // WATER_SSR
     vec3 prev_coord = vec3(0.0);
     bool history_hit = false;
     if (frameCounter > 0 && trace_hit && ScreenUVInside(trace_pos.xy)) {
@@ -375,7 +375,7 @@ void main() {
         float trace_scene_depth = trace_hit_sky ? trace_pos.z : textureLod(depthtex0, SceneTextureUV(trace_coord), 0.0).x;
 #else
         float trace_scene_depth = trace_hit_sky ? trace_pos.z : textureLod(depthtex0, trace_coord, 0.0).x;
-#endif
+#endif // defined(TAAU_ACTIVE)
         prev_coord = ToPrevious(vec3(trace_coord, trace_scene_depth));
         history_hit = ScreenUVInside(prev_coord.xy);
     }
@@ -429,7 +429,7 @@ void main() {
         }
         sun_reflect = sun_light * (sun_specular) * ndotl;
     }
-#endif
+#endif // defined(DIM_OVERWORLD_OR_END)
 
     float out_alpha = 0.0;
 
@@ -449,7 +449,7 @@ void main() {
     vec3 sky_reflect = reflect_color * out_alpha;
 #else
     vec3 sky_reflect = reflect_color * out_alpha * v_texcoord.w;
-#endif
+#endif // defined(WORLD_NETHER)
     // v_ambient_col is cosine-convolved sky irradiance: the 1/PI is its Lambert E/pi conversion, else it reads pi times too bright.
     vec3 env_reflect = is_water ? vec3(0.0) : v_ambient_col * base_color * (1.0 / PI);
 
@@ -462,8 +462,8 @@ void main() {
     float perturb_dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBNFrame() + STBN_STREAM_1);
 #else
     float perturb_dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBN_STREAM_1);
-#endif
+#endif // TAA
     // One 11-bit code step spans 2/2047 in perturbation space; the dither peaks at half of it.
     out_surface_data = PackTranslucentSurface(perturb_view + (perturb_dither - 0.5) * (2.0 / 2047.0), v_texcoord.w, is_water ? 1.0 : 0.0);
-#endif
+#endif // defined(PROGRAM_GBUFFERS_WATER)
 }

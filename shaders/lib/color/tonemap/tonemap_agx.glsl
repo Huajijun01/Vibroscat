@@ -73,13 +73,13 @@ vec3 AgXLook(vec3 val) {
     slope = vec3(AGX_LOOK_SLOPE_R, AGX_LOOK_SLOPE_G, AGX_LOOK_SLOPE_B);
     power = vec3(AGX_LOOK_CONTRAST);
     saturation = AGX_LOOK_SATURATION;
-#endif
+#endif // AGX_LOOK_PRESET == 1
 
     val = pow(max(val * slope + offset, vec3(0.0)), power);
     float luma = Rec709Luminance(val);
     return luma + saturation * (val - luma);
 }
-#endif
+#endif // defined(AGX_LOOK_ACTIVE)
 
 vec3 TonemapAGX(vec3 linear_rgb) {
     vec3 original = max(linear_rgb, 0.0);
@@ -95,7 +95,7 @@ vec3 TonemapAGX(vec3 linear_rgb) {
 
 #if defined(AGX_LOOK_ACTIVE)
     working = AgXLook(working);
-#endif
+#endif // defined(AGX_LOOK_ACTIVE)
 
     return ToLinear(saturate(working));
 }

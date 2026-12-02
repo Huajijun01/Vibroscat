@@ -6,4 +6,4 @@
 #include "/program/gbuffer/solid_lite.vertex"
 #else
 #include "/program/gbuffer/solid.vertex"
-#endif
+#endif // PARTICLE_FORWARD

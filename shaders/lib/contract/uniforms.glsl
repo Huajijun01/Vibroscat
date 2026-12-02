@@ -74,10 +74,10 @@ uniform sampler2D colortex4;      // geometric normal/lightmap main; weather alt
 uniform sampler2D colortex5;      // TAA history; the deferred1 direct fragment writes the caustic BRDF to the opposite side
 #if defined(OPAQUE_SSR) && OPAQUE_SSR_FILTER > 0
 uniform usampler2D colortex6;     // packed 64-bit SSR metadata; integer texelFetch only
-#endif
+#endif // defined(OPAQUE_SSR) && OPAQUE_SSR_FILTER > 0
 #if defined(GTAO)
 uniform sampler2D colortex7;      // half-res RG16 AO/age/depth history
-#endif
+#endif // defined(GTAO)
 uniform sampler2D colortex8;      // cloud history (flip pair)
 uniform sampler2D colortex9;      // half-res unblurred temporal GI irradiance
 uniform sampler2D colortex10;     // half-res GI receiver geometry and age
@@ -113,7 +113,7 @@ uniform sampler3D utex_cloud_voronoise_tex;   // experimental voronoise volume (
 #if defined(CIRRUS)
 uniform sampler2D utex_cirrus_body;  // base-only R8, 1024x1024, bilinear/repeat
 uniform sampler2D utex_cirrus_noise; // base-only R8, 128x128, bilinear/repeat
-#endif
+#endif // defined(CIRRUS)
 uniform sampler3D utex_stbn_scalar;           // 128x128x64 STBN volume
 uniform sampler3D utex_caustics;              // baked water caustics volume
 uniform sampler2D utex_godray_caustics;       // RG8: adjacent frames of linear caustic irradiance / 2
@@ -123,15 +123,15 @@ uniform sampler3D utex_rain_ripples;          // periodic linear XZ slopes (RG8,
 #if defined(EPIPOLAR_ACTIVE)
 uniform sampler2D usam_epipolar_endpoints; // slice endpoints, composite1 compute -> composite2
 uniform sampler2D usam_epipolar_term; // RGBA16F: air E or underwater additive radiance in RGB, viewZ in A
-#endif
+#endif // defined(EPIPOLAR_ACTIVE)
 uniform sampler2D usam_skylut;        // sky view LUT (128x128 RGBA16F, linear Rec.2020 RGB)
 uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F, linear Rec.2020 RGB)
 #if defined(SSR_QUARTER_DEPTH_ACTIVE)
 uniform sampler2D usam_ssr_depth;     // quarter-size squared linear depth, clip endpoint = sky
-#endif
+#endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
 #if defined(VOLUMETRIC_CLOUDS)
 uniform sampler2D usam_clouds_age;     // cloud pixel age (R8); 255 marks no-data texels
-#endif
+#endif // defined(VOLUMETRIC_CLOUDS)
 
 // -- Camera and screen --
 uniform vec2 u_screen_res;
@@ -164,14 +164,14 @@ uniform float u_rain_ripple_time_uv; // CPU-corrected volume Z, including half-t
 uniform float u_rain_ripple_gain; // CPU-fitted subframe slope gain, [1, 1.534]
 #if defined(WORLD_NETHER)
 uniform vec4 u_nether_biome_weights;
-#endif
+#endif // defined(WORLD_NETHER)
 
 // -- Held item light --
 #if defined(HELD_ITEM_LIGHT)
 uniform vec3 u_held_light_color; // scene-linear Rec.2020, main plus offhand sum; zero when both hands are dark
 uniform float u_held_light_radius_m; // reach of the brighter hand in m; 1.0 when both hands are dark
 uniform bool u_held_light_active; // true when either hand emits held-item light; false skips the term
-#endif
+#endif // defined(HELD_ITEM_LIGHT)
 
 // -- Frame-constant derives (shaders.properties) --
 uniform vec3 u_camera_delta;      // cameraPosition - previousCameraPosition

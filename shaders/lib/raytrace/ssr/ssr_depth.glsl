@@ -29,7 +29,7 @@ float ReadDepthSample(vec2 uv) {
     float encoded_depth = textureLod(usam_ssr_depth, SceneImageUV(uv, vec2(textureSize(usam_ssr_depth, 0)), 0.25), 0.0).r;
 #else
     float encoded_depth = textureLod(usam_ssr_depth, uv, 0.0).r;
-#endif
+#endif // defined(TAAU_ACTIVE)
     // The CPU folds the inverse-depth row-sum divide into u_squared_depth_decode.
     return sqrt(encoded_depth) * u_squared_depth_decode;
 #else
@@ -37,8 +37,8 @@ float ReadDepthSample(vec2 uv) {
     return textureLod(depthtex1, SceneTextureUV(uv), 0.0).r;
 #else
     return textureLod(depthtex1, uv, 0.0).r;
-#endif
-#endif
+#endif // defined(TAAU_ACTIVE)
+#endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
 }
 
 bool DepthSampleIsSky(float depth_sample) {
@@ -47,7 +47,7 @@ bool DepthSampleIsSky(float depth_sample) {
     return depth_sample * u_inv_clip_depth >= 1.0;
 #else
     return depth_sample >= 1.0;
-#endif
+#endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
 }
 
 float RayDepthFromScreen(float screen_depth) {
@@ -57,7 +57,7 @@ float RayDepthFromScreen(float screen_depth) {
     return InverseViewDepthFromScreenDepth(screen_depth);
 #else
     return screen_depth;
-#endif
+#endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
 }
 
 bool DepthSampleBeforeRay(float surface_depth, float ray_depth) {
@@ -68,7 +68,7 @@ bool DepthSampleBeforeRay(float surface_depth, float ray_depth) {
     return ray_depth * surface_depth < 1.0;
 #else
     return surface_depth < ray_depth;
-#endif
+#endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
 }
 
 #endif // LIB_RAYTRACE_SSR_SSR_DEPTH_GLSL

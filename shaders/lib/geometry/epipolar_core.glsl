@@ -18,14 +18,14 @@
 int SliceCount() {
 #if defined(WATER_EPIPOLAR_ACTIVE)
     if (isEyeInWater == 1) return min(EPIPOLAR_SLICES, 512);
-#endif
+#endif // defined(WATER_EPIPOLAR_ACTIVE)
     return EPIPOLAR_SLICES;
 }
 
 int SampleCount() {
 #if defined(WATER_EPIPOLAR_ACTIVE)
     if (isEyeInWater == 1) return min(EPIPOLAR_SAMPLES, 256);
-#endif
+#endif // defined(WATER_EPIPOLAR_ACTIVE)
     return EPIPOLAR_SAMPLES;
 }
 
@@ -41,7 +41,7 @@ vec2 LightNDC(out bool pole_in_screen) {
     vec3 light_dir_view = ViewLightDir();
 #if defined(WATER_EPIPOLAR_ACTIVE)
     if (isEyeInWater == 1) light_dir_view = u_view_sun_dir;
-#endif
+#endif // defined(WATER_EPIPOLAR_ACTIVE)
     vec4 clip = gbufferProjection * vec4(light_dir_view, 0.0);
     float side = clip.w >= 0.0 ? 1.0 : -1.0;
     pole_in_screen = clip.w > 1e-6 && abs(clip.x) <= clip.w && abs(clip.y) <= clip.w;
@@ -136,7 +136,7 @@ vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
 #else
     pole = LightNDC(pole_in_screen);
     if (pole_in_screen) pole = unpackHalf2x16(packHalf2x16(pole));
-#endif
+#endif // defined(EPIPOLAR_POLE_VARYING)
     vec2 delta = ndc - pole;
     vec2 magnitude = max(abs(delta), vec2(1e-10));
     bvec2 negative = lessThan(delta, vec2(0.0));
@@ -214,5 +214,5 @@ vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
     return closest_distance < 1e30 ? texelFetch(usam_epipolar_term, closest_texel, 0).rgb : fallback;
 }
 
-#endif // EPIPOLAR_ACTIVE
+#endif // defined(EPIPOLAR_ACTIVE)
 #endif // LIB_GEOMETRY_EPIPOLAR_CORE_GLSL

@@ -114,7 +114,7 @@ const ivec3 workGroups = ivec3(256, 1, 1);
 const ivec3 workGroups = ivec3(512, 1, 1);
 #else
 const ivec3 workGroups = ivec3(1024, 1, 1);
-#endif
+#endif // EPIPOLAR_SLICES == 256
 
 layout(rgba16f) uniform writeonly image2D uimg_epipolar_term;
 
@@ -123,7 +123,7 @@ void main() {
     // Water-only workspace: the term image is read only for underwater rays, so
     // surface-camera frames have no consumer for any of these texels.
     if (isEyeInWater != 1) return;
-#endif
+#endif // !defined(AIR_EPIPOLAR_ACTIVE)
     uint slice = gl_WorkGroupID.x * 2u + gl_LocalInvocationID.x;
     if (slice >= uint(SliceCount())) return;
     vec4 line = texelFetch(usam_epipolar_endpoints, ivec2(int(slice), 0), 0);
@@ -155,14 +155,14 @@ void main() {
                     float jitter = SampleSTBN(texel, STBNFrame());
 #else
                     float jitter = SampleSTBN(texel, 0);
-#endif
+#endif // TAA
                     radiance = WaterRadiance(air_start, delta / distance_m, distance_m, jitter);
                 }
             }
             imageStore(uimg_epipolar_term, ivec2(int(slice), int(sample_index)), vec4(radiance, water_key));
             continue;
         }
-#endif
+#endif // defined(WATER_EPIPOLAR_ACTIVE)
 #if defined(AIR_EPIPOLAR_ACTIVE)
         if (line_valid && isEyeInWater == 0) {
             float sample_param = float(sample_index) * sample_rcp;
@@ -179,11 +179,11 @@ void main() {
                 float jitter = SampleSTBN(texel, STBNFrame());
 #else
                 float jitter = SampleSTBN(texel, 0);
-#endif
+#endif // TAA
                 air_transmittance = AirShadowRatio(air_start, air_start + direction_world * length_m, profile, medium, jitter);
             }
         }
-#endif
+#endif // defined(AIR_EPIPOLAR_ACTIVE)
         // Historical RGBA16F contract: RGB = E, A = linear viewZ column key.
         imageStore(uimg_epipolar_term, ivec2(int(slice), int(sample_index)), vec4(air_transmittance, air_key));
     }

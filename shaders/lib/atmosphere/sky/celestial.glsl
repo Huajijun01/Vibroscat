@@ -75,7 +75,7 @@ vec4 SampleStarMapFiltered(sampler2D source, vec2 uv) {
     return SampleStarMapFastBicubic(source, uv);
 #else
     return textureLod(source, uv, 0.0);
-#endif
+#endif // STAR_MAP_BICUBIC
 }
 
 // The NaN guard absorbs the atan branch cut at the antimeridian.

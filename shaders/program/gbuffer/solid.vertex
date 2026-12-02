@@ -13,17 +13,17 @@ out vec2 v_lmcoord;
 out vec3 v_color;
 #else
 out vec4 v_color;
-#endif
+#endif // defined(PROGRAM_GBUFFERS_PARTICLES)
 #if defined(GBUFFER_MATERIAL_ID_VARYING)
 flat out int v_material_id;
-#endif
+#endif // defined(GBUFFER_MATERIAL_ID_VARYING)
 #if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(GBUFFER_TERRAIN_ACTIVE)
 flat out vec3 v_world_normal;
 #else
 out vec3 v_world_normal;
-#endif
-#endif
+#endif // defined(GBUFFER_TERRAIN_ACTIVE)
+#endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(GBUFFER_TERRAIN_ACTIVE)
 flat out vec3 v_world_tangent;
@@ -31,18 +31,18 @@ flat out vec3 v_world_bitangent;
 #else
 out vec3 v_world_tangent;
 out vec3 v_world_bitangent;
-#endif
-#endif
+#endif // defined(GBUFFER_TERRAIN_ACTIVE)
+#endif // defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 
 #if defined(HAS_MC_ENTITY)
 in vec4 mc_Entity;
-#endif
+#endif // defined(HAS_MC_ENTITY)
 #if defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 in vec4 at_tangent;
-#endif
+#endif // defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(PLANT_WIND_TERRAIN_ACTIVE)
 in vec4 at_midBlock;
-#endif
+#endif // defined(PLANT_WIND_TERRAIN_ACTIVE)
 
 void SetupGbufferVertex() {
     vec4 view_pos = gl_ModelViewMatrix * gl_Vertex;
@@ -53,25 +53,25 @@ void SetupGbufferVertex() {
         vec3 offset_world = PlantWindOffset(world_pos, at_midBlock.xyz / 64.0, block_id);
         view_pos.xyz += mat3(gbufferModelView) * offset_world;
     }
-#endif
+#endif // defined(PLANT_WIND_TERRAIN_ACTIVE)
 #if defined(PROGRAM_GBUFFERS_HAND)
     // Keep the full product: ViewToClip drops the hand's walking sway.
     gl_Position = gl_ProjectionMatrix * view_pos;
 #else
     gl_Position = ViewToClip(gl_ProjectionMatrix, view_pos.xyz);
-#endif
+#endif // defined(PROGRAM_GBUFFERS_HAND)
 #ifdef TAA
     gl_Position.xy += u_taa_offset * gl_Position.w;
-#endif
+#endif // TAA
 #if defined(TAAU_ACTIVE)
     gl_Position = ScaleSceneClipPosition(gl_Position);
-#endif
+#endif // defined(TAAU_ACTIVE)
 
 #if defined(PROGRAM_GBUFFERS_PARTICLES)
     v_color = gl_Color.rgb;
 #else
     v_color = gl_Color;
-#endif
+#endif // defined(PROGRAM_GBUFFERS_PARTICLES)
 #if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     // With the derivative terrain basis on, the vertex stage must reference neither gl_Normal nor
     // at_tangent: the host keeps the attribute decode alive while either is referenced.
@@ -86,7 +86,7 @@ void SetupGbufferVertex() {
     vec3 bitangent = cross(tangent, normal_world) * sign(at_tangent.w);
     v_world_tangent = tangent;
     v_world_bitangent = bitangent;
-#endif
+#endif // defined(HAS_AT_TANGENT)
 #else
     vec3 normal_world = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal));
     v_world_normal = normal_world;
@@ -96,9 +96,9 @@ void SetupGbufferVertex() {
     vec3 bitangent = cross(tangent, normal_world) * sign(at_tangent.w);
     v_world_tangent = tangent;
     v_world_bitangent = bitangent;
-#endif
-#endif
-#endif
+#endif // defined(HAS_AT_TANGENT)
+#endif // defined(GBUFFER_TERRAIN_ACTIVE)
+#endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 
     v_texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     v_lmcoord = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
@@ -116,6 +116,6 @@ void main() {
 #else
     // PROGRAM_GBUFFERS_ENTITIES: the host entity id minus its base offset.
     v_material_id = entityId - 10000;
-#endif
-#endif
+#endif // defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
+#endif // defined(GBUFFER_MATERIAL_ID_VARYING)
 }

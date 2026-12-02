@@ -8,29 +8,29 @@
 
 #if defined(SHADOW_TEXCOORD_ACTIVE)
 out vec2 v_texcoord;
-#endif
+#endif // defined(SHADOW_TEXCOORD_ACTIVE)
 #if defined(SHADOW_RSM_PAYLOAD_ACTIVE)
 out vec3 v_color;
 out vec3 v_normal_shadow;
-#endif
+#endif // defined(SHADOW_RSM_PAYLOAD_ACTIVE)
 
 in vec4 mc_Entity;
 #if defined(PLANT_WIND_SHADOW_ACTIVE)
 in vec4 at_midBlock;
-#endif
+#endif // defined(PLANT_WIND_SHADOW_ACTIVE)
 
 void main() {
 #if defined(SHADOW_TEXCOORD_ACTIVE)
     v_texcoord = gl_MultiTexCoord0.xy;
-#endif
+#endif // defined(SHADOW_TEXCOORD_ACTIVE)
 #if defined(SHADOW_RSM_PAYLOAD_ACTIVE)
     v_color = gl_Color.rgb;
 #if defined(WORLD_END)
     v_normal_shadow = normalize(WorldNormalToShadowView(mat3(shadowModelViewInverse) * (gl_NormalMatrix * gl_Normal)));
 #else
     v_normal_shadow = normalize(gl_NormalMatrix * gl_Normal);
-#endif
-#endif
+#endif // defined(WORLD_END)
+#endif // defined(SHADOW_RSM_PAYLOAD_ACTIVE)
 
     // world -> shadowView -> shadowClip (orthographic, diagonal-only matrix multiply)
     vec3 shadow_view_pos = mat3(gl_ModelViewMatrix) * vec3(gl_Vertex) + gl_ModelViewMatrix[3].xyz;
@@ -43,7 +43,7 @@ void main() {
     if (plant_id >= 32 && plant_id < 64) {
         world_pos += PlantWindOffset(world_pos, at_midBlock.xyz / 64.0, plant_id);
     }
-#endif
+#endif // defined(PLANT_WIND_SHADOW_ACTIVE)
     shadow_view_pos = WorldToShadowView(world_pos);
 #elif defined(PLANT_WIND_SHADOW_ACTIVE)
     int plant_id = int(mc_Entity.x + 0.5);
@@ -52,7 +52,7 @@ void main() {
         vec3 offset_world = PlantWindOffset(world_pos, at_midBlock.xyz / 64.0, plant_id);
         shadow_view_pos += mat3(shadowModelView) * offset_world;
     }
-#endif
+#endif // defined(WORLD_END)
 
     gl_Position.x = gl_ProjectionMatrix[0].x * shadow_view_pos.x + gl_ProjectionMatrix[3].x;
     gl_Position.y = gl_ProjectionMatrix[1].y * shadow_view_pos.y + gl_ProjectionMatrix[3].y;
@@ -68,7 +68,7 @@ void main() {
 #if defined(PROGRAM_SHADOW) || defined(PROGRAM_SHADOW_WATER)
     int block_id = int(mc_Entity.x + 0.5);
     if (block_id == 16) { gl_Position.w = -1.0; return; }
-#endif
+#endif // defined(PROGRAM_SHADOW) || defined(PROGRAM_SHADOW_WATER)
 
     gl_Position.xy /= GetDistortFactor(gl_Position.xy);
 }

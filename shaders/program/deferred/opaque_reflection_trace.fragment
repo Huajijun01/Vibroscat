@@ -3,7 +3,7 @@
 /* RENDERTARGETS: 3,6 */
 #else
 /* RENDERTARGETS: 3 */
-#endif
+#endif // OPAQUE_SSR_FILTER > 0
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -22,21 +22,21 @@
 #if OPAQUE_SSR_COLOR_MIPS == 2
 // Mips cover only the physical history side this pass reads, built before tracing.
 const bool colortex5MipmapEnabled = true;
-#endif
+#endif // OPAQUE_SSR_COLOR_MIPS == 2
 
 layout(location = 0) out vec3 out_reflection_radiance;
 #if OPAQUE_SSR_FILTER > 0
 layout(location = 1) out uvec4 out_history_metadata;
-#endif
+#endif // OPAQUE_SSR_FILTER > 0
 
 void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
-#endif
+#endif // defined(TAAU_ACTIVE)
     out_reflection_radiance = vec3(0.0);
 #if OPAQUE_SSR_FILTER > 0
     out_history_metadata = uvec4(0u);
-#endif
+#endif // OPAQUE_SSR_FILTER > 0
 
     ivec2 tx = ivec2(gl_FragCoord.xy);
     float scene_depth = texelFetch(depthtex0, tx, 0).r;
@@ -59,7 +59,7 @@ void main() {
     vec2 uv = (vec2(tx) + 0.5) * u_render_pixel_size;
 #ifdef TAA
     uv -= u_taa_offset * 0.5;
-#endif
+#endif // TAA
     float ndc_depth = scene_depth * 2.0 - 1.0;
     if (is_hand) ndc_depth /= MC_HAND_DEPTH;
     vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, ndc_depth));
@@ -105,10 +105,10 @@ void main() {
     vec3 sample_z = reflection_radiance * throughput;
 #if defined(OPAQUE_SSR_DEMODULATION) && OPAQUE_SSR_FILTER > 0
     sample_z /= SpecularMaterialFactor(material_f0, ndotv, material_data.r);
-#endif
+#endif // defined(OPAQUE_SSR_DEMODULATION) && OPAQUE_SSR_FILTER > 0
 #if OPAQUE_SSR_FILTER > 0
     out_reflection_radiance = AccumulateOpaqueHistory(tx, sample_z, world_pos, view_pos, view_to_eye, normal_world, geo_normal_world, geo_view_normal, material_data.rg, material_id, out_history_metadata);
 #else
     out_reflection_radiance = sample_z;
-#endif
+#endif // OPAQUE_SSR_FILTER > 0
 }

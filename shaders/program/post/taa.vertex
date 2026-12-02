@@ -1,20 +1,20 @@
 #include "/lib/contract/settings.glsl"
 #ifdef DOF
 #include "/lib/contract/ssbo/dof_data.glsl"
-#endif
+#endif // DOF
 #include "/lib/contract/uniforms.glsl"
 
 flat out int v_history_frame_valid;
 #ifdef DOF
 flat out float v_dof_current_weight;
-#endif
+#endif // DOF
 
 void main() {
     gl_Position = vec4(float(gl_VertexID == 1) * 4.0 - 1.0, float(gl_VertexID == 2) * 4.0 - 1.0, 0.0, 1.0);
 #ifdef DOF
     // A one-pixel change in blur support admits half current-frame color; frame-uniform, so once per triangle vertex.
     v_dof_current_weight = min(dof_focus_change_px * 0.5, 1.0);
-#endif
+#endif // DOF
     // Frame-uniform camera-cut checks, delivered per pixel through the flat varying.
     vec3 camera_forward = gbufferModelViewInverse[2].xyz;
     vec3 previous_forward = vec3(gbufferPreviousModelView[0].z, gbufferPreviousModelView[1].z, gbufferPreviousModelView[2].z);

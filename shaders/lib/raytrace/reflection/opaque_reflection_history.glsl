@@ -277,5 +277,5 @@ vec3 AccumulateOpaqueHistory(
     return result;
 }
 
-#endif
+#endif // defined(OPAQUE_SSR) && OPAQUE_SSR_FILTER > 0
 #endif // LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_HISTORY_GLSL

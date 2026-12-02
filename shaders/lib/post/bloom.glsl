@@ -156,10 +156,10 @@ vec3 ApplyBloom(vec2 uv, vec3 hdr) {
     vec2 fog_uv = uv;
 #ifdef TAA
     fog_uv += u_taa_offset * 0.5;
-#endif
+#endif // TAA
     float fog_transmittance = textureLod(colortex11, SceneTextureUV(fog_uv), 0.0).r;
     hdr = mix(hdr, bloom, BLOOMY_FOG_STRENGTH * (1.0 - fog_transmittance));
-#endif
+#endif // defined(BLOOMY_FOG_ACTIVE)
     return hdr + bloom * BLOOM_STRENGTH;
 }
 

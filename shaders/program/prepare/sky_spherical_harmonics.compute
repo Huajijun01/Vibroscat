@@ -26,7 +26,7 @@ const float SH_SAMPLE_WEIGHT = 4.0 * PI / (float(SKY_RADIANCE_LUT_SIZE) * float(
 #define SH_ROW_SAMPLE_STRIDE 2
 const float SKY_GROUND_REFLECTANCE = 0.2;
 const float SH_SAMPLE_WEIGHT = 8.0 * PI / (float(SKY_RADIANCE_LUT_SIZE) * float(SKY_RADIANCE_LUT_SIZE));
-#endif
+#endif // defined(WORLD_END)
 #define SH_ROWS_PER_STRIPE (SH_SKY_ROWS / SH_ROW_STRIPES)
 layout(local_size_x = SKY_RADIANCE_LUT_SIZE, local_size_y = SH_ROW_STRIPES) in;
 const ivec3 workGroups = ivec3(9, 1, 1);
@@ -101,6 +101,6 @@ void main() {
         ground_color = SpectralToLinearRec2020WhiteBalanced(trans * (u_world_sun_dir.y > 0.0 ? ATM_SOLAR : ATM_MOON_IRR)) * ATM_EXPOSURE;
         ground_light.rgb = ground_color * (1.0 - rainStrength * 0.9);
         ground_light.a = 0.0;
-#endif
+#endif // defined(WORLD_END)
     }
 }

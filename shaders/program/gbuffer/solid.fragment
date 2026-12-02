@@ -76,7 +76,7 @@ vec3 RenderEndPortal(vec3 view_direction) {
     return clamp(color, vec3(0.0), vec3(1.0));
 }
 
-#endif
+#endif // defined(PROGRAM_GBUFFERS_BLOCK)
 #include "/lib/material/model.glsl"
 #include "/lib/material/surface.glsl"
 #if defined(RAIN_WETNESS_ACTIVE)
@@ -88,7 +88,7 @@ vec3 RenderEndPortal(vec3 view_direction) {
 bool ApplyRainWetness(
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         vec3 surface_view_pos,
-#endif
+#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         float geo_normal_y,
         float sky_light,
         int material_id,
@@ -117,7 +117,7 @@ bool ApplyRainWetness(
     if (!wettable_material) return false;
 #ifdef RAIN_PUDDLES
     if (RAIN_PUDDLE_COVERAGE <= 0.0) return false;
-#endif
+#endif // RAIN_PUDDLES
 
     float rain_exposure = smoothstep(15.0 / 16.0, 1.0, sky_light);
     float wet_surface = u_wetness_weight * rain_exposure * smoothstep(0.95, 1.0, geo_normal_y);
@@ -126,9 +126,9 @@ bool ApplyRainWetness(
 #if defined(RAIN_WETNESS_POSITION_ACTIVE)
 #if !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     vec3 surface_view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
-#endif
+#endif // !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     vec2 world_xz = ViewToWorldSpace(surface_view_pos).xz;
-#endif
+#endif // defined(RAIN_WETNESS_POSITION_ACTIVE)
 
     float puddle;
 #ifdef RAIN_PUDDLES
@@ -142,7 +142,7 @@ bool ApplyRainWetness(
     if (puddle <= 0.001) return false;
 #else
     puddle = wet_surface;
-#endif
+#endif // RAIN_PUDDLES
 
     perceptual_roughness = mix(perceptual_roughness, min(perceptual_roughness, 0.04), puddle);
     albedo_srgb *= 1.0 - 0.15 * puddle;
@@ -154,12 +154,12 @@ bool ApplyRainWetness(
         vec2 slope = SampleRainRippleSlope(world_xz) * ripple_weight;
         puddle_normal = vec3(slope.x, 1.0, slope.y);
     }
-#endif
+#endif // RAIN_RIPPLES
     normal_world = normalize(mix(normal_world, puddle_normal, puddle));
     return true;
 }
 
-#endif
+#endif // defined(RAIN_WETNESS_ACTIVE)
 #if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
 // Family indices of the >= 256 ID space: ID = 256 + family*32 + variant
 // (block.properties). Plant values 32-63 carry their own fits.
@@ -210,7 +210,7 @@ float BuiltinDielectricSelector(float f0_byte) {
     return (f0_byte + 0.5) / 255.0;
 #else
     return 0.0;
-#endif
+#endif // MATERIAL_FORMAT == 0
 }
 
 // Fits are albedo-keyed ramps over the measured 26.3 sprite luminance
@@ -334,7 +334,7 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
             // nether ores (chromatic netherrack host) sit outside entirely.
             float chroma = max(albedo_srgb.r, max(albedo_srgb.g, albedo_srgb.b)) - min(albedo_srgb.r, min(albedo_srgb.g, albedo_srgb.b));
             emission = 0.35 * BuiltinPBRRamp(chroma, 35.0 / 255.0, 110.0 / 255.0);
-#endif
+#endif // ORE_SPECKLE_EMISSION
         } else if (var == 7) {
             // Honed finish: satin, out of the SSR band by one byte.
             perceptual_roughness = mix(0.68, 0.52, BuiltinPBRRamp(luminance, 21.0 / 255.0, 214.0 / 255.0));
@@ -615,7 +615,7 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
     material = vec3(perceptual_roughness, specular_selector, emission);
 }
 
-#endif
+#endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
 
 in vec2 v_texcoord;
 in vec2 v_lmcoord;
@@ -623,17 +623,17 @@ in vec2 v_lmcoord;
 in vec3 v_color;
 #else
 in vec4 v_color;
-#endif
+#endif // defined(PROGRAM_GBUFFERS_PARTICLES)
 #if defined(GBUFFER_MATERIAL_ID_VARYING)
 flat in int v_material_id;
-#endif
+#endif // defined(GBUFFER_MATERIAL_ID_VARYING)
 #if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(GBUFFER_TERRAIN_ACTIVE)
 flat in vec3 v_world_normal;
 #else
 in vec3 v_world_normal;
-#endif
-#endif
+#endif // defined(GBUFFER_TERRAIN_ACTIVE)
+#endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(GBUFFER_TERRAIN_ACTIVE)
 flat in vec3 v_world_tangent;
@@ -641,8 +641,8 @@ flat in vec3 v_world_bitangent;
 #else
 in vec3 v_world_tangent;
 in vec3 v_world_bitangent;
-#endif
-#endif
+#endif // defined(GBUFFER_TERRAIN_ACTIVE)
+#endif // defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 
 layout(location = 0) out vec4 out_albedo_material;
 layout(location = 1) out vec4 out_geometry;
@@ -655,7 +655,7 @@ const float GBUFFER_DERIVATIVE_ZERO_EPSILON = 1.0 / 255.0;
 // Terrain programs do not alpha test, so they can run early depth tests.
 #if defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID)
 layout(early_fragment_tests) in;
-#endif
+#endif // defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID)
 
 void main() {
     // Derivatives are gathered before any discard or divergent return: a 2x2 quad can straddle primitives.
@@ -668,10 +668,10 @@ void main() {
     vec3 plane_x = dFdx(homogeneous_surface) / ray_pixel_step.x;
     vec3 plane_y = dFdy(homogeneous_surface) / ray_pixel_step.y;
     vec3 plane_z = view_ray.x * plane_x + view_ray.y * plane_y - homogeneous_surface;
-#endif
+#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
-#endif
+#endif // defined(TAAU_ACTIVE)
 #if defined(PROGRAM_GBUFFERS_BLOCK)
     if (blockEntityId == MATERIAL_END_PORTAL) {
         vec3 portal_color = RenderEndPortal(normalize(ReconstructGbufferViewPosition(gl_FragCoord)));
@@ -681,13 +681,13 @@ void main() {
         out_surface = PackOpaqueSurface(normal_oct, vec4(1.0, 0.0, 1.0, 1.0));
         return;
     }
-#endif
+#endif // defined(PROGRAM_GBUFFERS_BLOCK)
     vec4 albedo_tex = texture(gtexture, v_texcoord);
 
     // USE_DISCARD is set by the gbuffer wrapper.
 #if defined(USE_DISCARD)
     DiscardBelowAlphaTest(albedo_tex.a, 0.001);
-#endif
+#endif // defined(USE_DISCARD)
 
     vec3 albedo = albedo_tex.rgb * v_color.rgb;
 
@@ -699,7 +699,7 @@ void main() {
     int mat_id = 0;   // beam has no deferred material consumer
 #else
     int mat_id = 0;
-#endif
+#endif // defined(GBUFFER_MATERIAL_ID_VARYING)
     // Built-in PBR family IDs (>= 256) are gbuffer-only: they rewrite to 0
     // before the deferred ID write, so post passes see semantic-or-zero.
     int deferred_mat_id = mat_id < 256 ? mat_id : 0;
@@ -707,11 +707,11 @@ void main() {
 #if defined(PROGRAM_GBUFFERS_ENTITIES)
     // entityColor is a host tint overlay (e.g. sheep wool, dyed leather armor).
     albedo = mix(albedo, entityColor.rgb, entityColor.a);
-#endif
+#endif // defined(PROGRAM_GBUFFERS_ENTITIES)
 #if defined(PROGRAM_GBUFFERS_BEACONBEAM)
     // Vanilla leaves the beam untested; its soft edge would render as a solid box.
     if (albedo_tex.a < 0.5) discard;
-#endif
+#endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
 
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     vec3 normal_view = -normalize(vec3(plane_x.x, plane_y.x, plane_z.x));
@@ -722,10 +722,10 @@ void main() {
     vec3 geo_normal_world = mat3(gbufferModelViewInverse) * -normalize(ReconstructGbufferViewPosition(gl_FragCoord));
 #else
     vec3 geo_normal_world = normalize(v_world_normal);
-#endif
+#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     geo_normal_world *= step(vec3(GBUFFER_DERIVATIVE_ZERO_EPSILON), abs(geo_normal_world));
-#endif
+#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     vec3 w_normal = geo_normal_world;
     // albedo = w_normal;
 #if !defined(PROGRAM_GBUFFERS_PARTICLES)
@@ -743,7 +743,7 @@ void main() {
         ts_normal = BuiltinPBRColorNormal(v_texcoord);
         has_shading_normal = true;
     }
-#endif
+#endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1 && defined(BUILTIN_PBR_COLOR_NORMALS)
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     if (has_shading_normal) {
         vec3 u_plane = vec3(plane_x.y, plane_y.y, plane_z.y);
@@ -761,17 +761,17 @@ void main() {
         mat3 tbn = mat3(v_world_tangent, v_world_bitangent, v_world_normal);
         w_normal = normalize(tbn * ts_normal);
     }
-#endif
+#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 
     float material_ao = 1.0;
 #if MATERIAL_FORMAT == 0
     material_ao = normal_tex.b;
-#endif
+#endif // MATERIAL_FORMAT == 0
     float combined_ao = min(v_color.a, material_ao);
 #else
     // Particles shade as rough, non-metallic, non-emissive: no atlas data at the sprite UV.
     float combined_ao = 1.0;
-#endif
+#endif // !defined(PROGRAM_GBUFFERS_PARTICLES)
 
     // The explicit zero default is rough, non-metallic and non-emissive.
     vec4 spec_tex = vec4(0.0);
@@ -780,45 +780,45 @@ void main() {
     // Built-in PBR and No PBR modes synthesize the material; no specular atlas read.
 #else
     if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord);
-#endif
-#endif
+#endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
+#endif // !defined(PROGRAM_GBUFFERS_PARTICLES)
     vec3 mat = DecodeOpaqueMaterial(spec_tex);
 #if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
     ResolveBuiltinTerrainMaterial(v_material_id, albedo_tex.rgb, mat);
-#endif
+#endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
 
 #if defined(PROGRAM_GBUFFERS_BEACONBEAM)
     mat.z = 1.0;
-#endif
+#endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
 
 #if defined(RAIN_WETNESS_ACTIVE)
     bool wetness_applied = ApplyRainWetness(
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         surface_view_pos,
-#endif
+#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         geo_normal_world.y,
         v_lmcoord.y,
         mat_id,
         mat.x,
         w_normal,
         albedo);
-#endif
+#endif // defined(RAIN_WETNESS_ACTIVE)
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(PROGRAM_GBUFFERS_HAND)
     // The view reconstruction is valid for the world gbuffer projection only; the hand keeps its unclamped normal.
     if (has_shading_normal
 #if defined(RAIN_WETNESS_ACTIVE)
             || wetness_applied
-#endif
+#endif // defined(RAIN_WETNESS_ACTIVE)
         ) {
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
         vec3 view_to_eye_world = mat3(gbufferModelViewInverse) * -normalize(surface_view_pos);
 #else
         vec3 view_to_eye_world = mat3(gbufferModelViewInverse) * -normalize(ReconstructGbufferViewPosition(gl_FragCoord));
-#endif
+#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
         w_normal = SoftClampShadingNormalToView(w_normal, view_to_eye_world);
     }
-#endif
+#endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(PROGRAM_GBUFFERS_HAND)
 
     out_albedo_material.rgb = albedo;
     out_albedo_material.a   = float(deferred_mat_id) / 255.0;
@@ -829,12 +829,12 @@ void main() {
     float lmcoord_dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBNFrame());
 #else
     float lmcoord_dither = SampleSTBN(ivec2(gl_FragCoord.xy), 0);
-#endif
+#endif // TAA
     vec2 lmcoord_stored = saturate(v_lmcoord + (lmcoord_dither - 0.5) * (1.0 / 255.0));
     out_geometry = vec4(EncodeOctahedralNormal(geo_normal_world), lmcoord_stored);
 #else
     out_geometry = vec4(EncodeOctahedralNormal(geo_normal_world), v_lmcoord.xy);
-#endif
+#endif // defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
     out_surface = PackOpaqueSurface(EncodeOctahedralNormal(w_normal), vec4(mat, combined_ao));
 
 }

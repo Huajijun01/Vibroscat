@@ -36,7 +36,7 @@ vec3 SkyLutReferenceWorldDir() {
     return WorldLightDir();
 #else
     return u_world_sun_dir;
-#endif
+#endif // defined(WORLD_END)
 }
 
 vec2 SkyLutLookupUV(vec3 direction_world) {

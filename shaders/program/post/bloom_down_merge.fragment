@@ -25,7 +25,7 @@ void main() {
         out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
         return;
     }
-#endif
+#endif // BLOOM_SRC_MIP >= 2
 
     ivec2 src_origin = GetBloomMipOrigin(full_size, BLOOM_SRC_MIP);
     ivec2 src_size = GetBloomMipSize(full_size, BLOOM_SRC_MIP);

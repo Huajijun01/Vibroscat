@@ -19,7 +19,7 @@ float SkyLightFromLm(float lm_sky) {
 #else
     float k = lm_sky * lm_sky;
     return k * k;
-#endif
+#endif // defined(WORLD_NETHER)
 }
 
 // Direct-sunlight cave gate: the smoothstep band spans one light unit (1/15 of
@@ -30,7 +30,7 @@ float SunlightLeakGate(float lm_sky) {
     return smoothstep(0.0, 1.0 / 15.0, lm_sky);
 #else
     return 1.0;
-#endif
+#endif // defined(UNDERGROUND_LEAK_FIX) && defined(WORLD_OVERWORLD)
 }
 
 #endif // LIB_LIGHTING_LIGHTS_LIGHTMAP_GLSL

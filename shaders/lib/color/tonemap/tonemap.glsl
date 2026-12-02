@@ -31,7 +31,7 @@ vec3 Tonemap(vec3 linear_rgb) {
     return TonemapHejl2015(max(LINEAR_REC2020_TO_REC709 * linear_rgb, vec3(0.0)) * 0.7);
 #else
     return TonemapGT7(linear_rgb);
-#endif
+#endif // TONEMAP_MODE == 0
 }
 
 // History-space compression, not a display DRT; fitted to the GT7 gray response.

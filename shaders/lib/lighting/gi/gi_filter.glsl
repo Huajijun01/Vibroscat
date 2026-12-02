@@ -79,7 +79,7 @@ vec3 ReceiverViewFromUV(vec2 sample_uv, float depth_view, bool previous) {
     vec2 ndc_xy = sample_uv * 2.0 - 1.0;
 #ifdef TAA
     ndc_xy -= previous ? u_taa_offset_previous : u_taa_offset;
-#endif
+#endif // TAA
     mat4 projection = previous ? gbufferPreviousProjection : gbufferProjection;
     return ViewFromNDCDepth(ndc_xy, depth_view, projection);
 }
@@ -189,7 +189,7 @@ void ReprojectGIHistory(
     vec2 previous_uv = previous_clip.xy / previous_clip.w * 0.5 + 0.5;
 #ifdef TAA
     previous_uv += u_taa_offset_previous * 0.5;
-#endif
+#endif // TAA
     vec2 support_margin = 18.0 / u_render_res;
     if (any(lessThan(previous_uv, -support_margin)) || any(greaterThanEqual(previous_uv, vec2(1.0) + support_margin))) return;
 
@@ -433,7 +433,7 @@ bool ReconstructGI(ivec2 scene_texel, vec3 receiver_view, vec3 normal_world, out
     vec2 ray_bias = gbufferProjection[2].xy - 1.0;
 #ifdef TAA
     ray_bias -= u_taa_offset;
-#endif
+#endif // TAA
     vec4 receiver_plane = vec4(plane_xy * (2.0 / u_render_res), dot(plane_xy, ray_bias) - normal_view.z, dot(receiver_view, normal_view));
     float inverse_tolerance = 1.0 / (0.015 + abs(receiver_view.z) * 0.0015);
     uvec2 normal_oct = uvec2(round(saturate(EncodeOctahedralNormal(normal_world)) * 63.0));

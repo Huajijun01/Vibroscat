@@ -20,7 +20,7 @@ vec3 AtmosphereBakeLightDir() {
     return vec3(0.0, WorldLightDir().y, sqrt(max(1.0 - WorldLightDir().y * WorldLightDir().y, 0.0)));
 #else
     return u_sky_lut_sun_dir;
-#endif
+#endif // defined(WORLD_END)
 }
 
 float AtmosphereBakeCameraLightDot(vec3 camera_pos, vec3 bake_light_dir) {
@@ -28,7 +28,7 @@ float AtmosphereBakeCameraLightDot(vec3 camera_pos, vec3 bake_light_dir) {
     return dot(camera_pos, bake_light_dir);
 #else
     return u_cam_sun_dot;
-#endif
+#endif // defined(WORLD_END)
 }
 
 // Uses this frame's pinned atmosphere camera and LUT-aligned sun direction.
@@ -52,7 +52,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
         float ground_radius = ATM_PLANET_R;
 #if defined(ATM_HORIZON_DIP) && defined(WORLD_OVERWORLD)
         ground_radius = max(ATM_PLANET_R - ATM_HORIZON_DIP_SCALE, 1.0);
-#endif
+#endif // defined(ATM_HORIZON_DIP) && defined(WORLD_OVERWORLD)
         float ground_c = camera_r2 - ground_radius * ground_radius;
         float t_entry;
         if (SphereNearRootUnit(b, ground_c, t_entry)) {
@@ -70,7 +70,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
     float phase_mie   = AtmMiePhase(cos_vs);
 #if defined(WORLD_OVERWORLD)
     float phase_mie_moon = AtmMiePhase(-cos_vs);  // moon=-sun, Rayleigh is even
-#endif
+#endif // defined(WORLD_OVERWORLD)
 
     vec4  trans   = vec4(1.0);
 
@@ -80,7 +80,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
 #if defined(WORLD_OVERWORLD)
     vec4 acc_ray_moon = vec4(0.0);
     vec4 acc_mie_moon = vec4(0.0);
-#endif
+#endif // defined(WORLD_OVERWORLD)
 
     float t_prev = 0.0;
 
@@ -114,7 +114,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
         vec4 trans_mid = tslut_uv.x <= 1.0 ? textureLod(utex_tslut, tslut_uv, 0.0) : vec4(0.0);
         vec4 ms_mid = SampleMultiScatter(utex_mslut, r_mid, mu_mid);
         vec4 ts_moon_mid = tslut_uv_moon.x <= 1.0 ? textureLod(utex_tslut, tslut_uv_moon, 0.0) : vec4(0.0);
-#endif
+#endif // defined(WORLD_END)
 
         vec4 rs_mid      = trans_mid * media.sigma_s_ray;
         vec4 ms_raw_mid  = trans_mid * media.sigma_s_mie;
@@ -122,7 +122,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
 #if defined(WORLD_OVERWORLD)
         vec4 rs_moon_mid = ts_moon_mid * media.sigma_s_ray;
         vec4 ms_moon_mid = ts_moon_mid * media.sigma_s_mie;
-#endif
+#endif // defined(WORLD_OVERWORLD)
 
         vec4 optical_depth_mid = media.sigma_t * dt_seg;
         vec4 step_trans = exp(-optical_depth_mid);
@@ -135,7 +135,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
 #if defined(WORLD_OVERWORLD)
         acc_ray_moon += w * rs_moon_mid;
         acc_mie_moon += w * ms_moon_mid;
-#endif
+#endif // defined(WORLD_OVERWORLD)
 
         trans  *= step_trans;
         t_prev  = t_cur;
@@ -150,7 +150,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
 #else
     vec4 radiance = ATM_SOLAR   * (phase_rayleigh * acc_ray + phase_mie * acc_mie + acc_x)
          + ATM_MOON_IRR * (phase_rayleigh * acc_ray_moon + phase_mie_moon * acc_mie_moon);
-#endif
+#endif // defined(WORLD_END)
 #if !defined(ATM_HORIZON_DIP) || defined(WORLD_END)
     if (ground_hit) {
 #if defined(WORLD_END)
@@ -167,9 +167,9 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
         vec4 moon_trans = SampleTransmittance(utex_tslut, ATM_PLANET_R, ATM_PLANET_R2, -ground_mu);
         ground_irradiance += ATM_MOON_IRR * moon_trans * max(-ground_mu, 0.0);
         radiance += trans * ((ATM_GROUND_ALBEDO / PI) * ground_irradiance + ATM_GROUND_ALBEDO * ambient_radiance);
-#endif
+#endif // defined(WORLD_END)
     }
-#endif
+#endif // !defined(ATM_HORIZON_DIP) || defined(WORLD_END)
     return radiance;
 }
 
@@ -208,7 +208,7 @@ void main() {
     vec3 rgb = SpectralToLinearRec2020(spectral_radiance);
 #else
     vec3 rgb = SpectralToLinearRec2020WhiteBalanced(spectral_radiance) * ATM_EXPOSURE;
-#endif
+#endif // defined(WORLD_END)
 
     // Static IGN dither: no temporal component, the LUT must not flicker.
     float d_noise = InterleavedGradientNoise(vec2(id));

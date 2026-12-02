@@ -16,7 +16,7 @@ const float ATM_MS_BAKE_DIP_KM = 0.0;
 const float ATM_MS_BAKE_DIP_KM = 8.0;
 #else
 const float ATM_MS_BAKE_DIP_KM = 0.0;
-#endif
+#endif // defined(WORLD_END)
 const float ATM_MS_SPAN_KM = ATM_ATMO_MINUS_P + ATM_MS_BAKE_DIP_KM;
 const float ATM_MS_RCP_SPAN = 1.0 / ATM_MS_SPAN_KM;
 

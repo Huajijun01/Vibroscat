@@ -4,4 +4,4 @@
 #include "/program/deferred/ao.fragment"
 #else
 #include "/program/deferred/recursive_gi.fragment"
-#endif
+#endif // defined(GTAO)

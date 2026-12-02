@@ -108,7 +108,7 @@ void MarchSSRChord(
             float surface_view_depth = bracket_surface_sample;
 #if !defined(SSR_QUARTER_DEPTH_ACTIVE)
             surface_view_depth = LinearDepthFromScreenDepth(surface_view_depth);
-#endif
+#endif // !defined(SSR_QUARTER_DEPTH_ACTIVE)
             float segment_start_depth = LinearDepthFromScreenDepth(saturate(bracket_previous_pos.z));
             float segment_end_depth = LinearDepthFromScreenDepth(saturate(sample_pos.z));
             float hit_ray_depth = clamp(surface_view_depth,
@@ -138,7 +138,7 @@ float DepthResidual(float surface_sample, float ray_depth) {
     return 1.0 / surface_sample - ray_depth;
 #else
     return ray_depth - surface_sample;
-#endif
+#endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
 }
 
 void RefineOpaqueSSR(
@@ -173,7 +173,7 @@ void RefineOpaqueSSR(
     hit_pos = mix(front_pos, behind_pos, hit_fraction);
 #else
     hit_pos = behind_pos;
-#endif
+#endif // SSR_INTERPOLATION
     float hit_surface = ReadDepthSample(hit_pos.xy);
     hit_sky = DepthSampleIsSky(hit_surface);
     if (hit_sky && hit_pos.z < 1.0) {
@@ -183,7 +183,7 @@ void RefineOpaqueSSR(
     float surface_view_depth = hit_surface;
 #if !defined(SSR_QUARTER_DEPTH_ACTIVE)
     surface_view_depth = LinearDepthFromScreenDepth(hit_surface);
-#endif
+#endif // !defined(SSR_QUARTER_DEPTH_ACTIVE)
     float hit_view_depth = LinearDepthFromScreenDepth(saturate(hit_pos.z));
     float travelled = abs(hit_view_depth - ray_start_depth);
     if (abs(hit_view_depth - surface_view_depth) > SSR_TOL_SLOPE * travelled + SSR_TOL_BIAS) {
@@ -210,7 +210,7 @@ vec3 RefineSSRBisection(vec3 previous_pos, vec3 sample_pos, float previous_ray_d
         float depth_delta = mid_ray_depth * mid_surface - 1.0;
 #else
         float depth_delta = mid_surface - mid_ray_depth;
-#endif
+#endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
         hit_pos += sign(depth_delta) * refine_step;
         refine_step *= 0.5;
     }
@@ -222,7 +222,7 @@ vec3 RefineSSRBisection(vec3 previous_pos, vec3 sample_pos, float previous_ray_d
     float hit_frac = saturate((1.0 / hit_surface - previous_ray_depth) * inverse_span);
 #else
     float hit_frac = saturate((hit_surface - previous_ray_depth) * inverse_span);
-#endif
+#endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
     return mix(previous_pos, sample_pos, hit_frac);
 }
 
@@ -364,7 +364,7 @@ void TraceTranslucentSSR(vec3 view_origin, vec3 view_dir, float jitter, out vec3
     ClassifyScreenHit(hit_pos, hit_screen, hit_valid, hit_sky);
 #else
     ClassifyScreenHit(bracket_sample_pos, hit_screen, hit_valid, hit_sky);
-#endif
+#endif // SSR_INTERPOLATION
 }
 
 #endif // LIB_RAYTRACE_SSR_SSR_GLSL

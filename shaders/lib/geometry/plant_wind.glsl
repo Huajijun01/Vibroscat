@@ -37,7 +37,7 @@ vec3 PlantWindOffset(vec3 world_pos, vec3 to_block_center, int block_id) {
     float weather_gain = 1.0;
 #if defined(WORLD_OVERWORLD)
     weather_gain = u_plant_weather_gain;
-#endif
+#endif // defined(WORLD_OVERWORLD)
     float strength = PLANT_WIND_STRENGTH * weather_gain;
     if (canopy) {
         vec2 bend = response.ba * (0.055 * PLANT_WIND_LEAVES * strength);

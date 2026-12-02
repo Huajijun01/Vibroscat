@@ -12,7 +12,7 @@ const float ATM_ATMO_R = 3980.0;
 #else
 const float ATM_PLANET_R = 6360.0;
 const float ATM_ATMO_R = 6480.0;
-#endif
+#endif // defined(WORLD_END)
 const float ATM_PLANET_R2 = ATM_PLANET_R * ATM_PLANET_R;
 const float ATM_ATMO_R2 = ATM_ATMO_R * ATM_ATMO_R;
 const float ATM_H = sqrt(ATM_ATMO_R2 - ATM_PLANET_R2);
@@ -25,7 +25,7 @@ float AtmosphereCameraAltitudeKm() {
     return clamp(0.1 + cameraPosition.y * 0.001, 0.1, 100.0);
 #else
     return u_cam_altitude;
-#endif
+#endif // defined(WORLD_END)
 }
 
 float AtmosphereCameraRadiusKm() {
@@ -33,7 +33,7 @@ float AtmosphereCameraRadiusKm() {
     return ATM_PLANET_R + AtmosphereCameraAltitudeKm();
 #else
     return u_camera_radius_km;
-#endif
+#endif // defined(WORLD_END)
 }
 
 float AtmosphereCameraRadiusSquaredKm2() {
@@ -42,7 +42,7 @@ float AtmosphereCameraRadiusSquaredKm2() {
     return radius_km * radius_km;
 #else
     return u_camera_radius_sq;
-#endif
+#endif // defined(WORLD_END)
 }
 
 float AtmosphereSkyLutHorizonTheta() {
@@ -50,7 +50,7 @@ float AtmosphereSkyLutHorizonTheta() {
     return asin(ATM_PLANET_R / AtmosphereCameraRadiusKm()) - PI * 0.5;
 #else
     return u_sky_lut_horizon_theta;
-#endif
+#endif // defined(WORLD_END)
 }
 
 // Atmosphere kilometer space: planet-centered, +Y up, |pos| = ATM_PLANET_R + camera altitude.
@@ -59,7 +59,7 @@ vec3 AtmosphereCameraPosition() {
     return vec3(0.0, AtmosphereCameraRadiusKm(), 0.0);
 #else
     return u_atmosphere_camera_pos;
-#endif
+#endif // defined(WORLD_END)
 }
 
 // Unit form uses b = dot(origin, dir) and discriminant b*b - c; scaled form uses

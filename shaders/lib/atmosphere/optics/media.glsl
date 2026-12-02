@@ -124,6 +124,6 @@ AtmosphereMedia AtmosphereMediaAt(float r) {
     return media;
 }
 
-#endif
+#endif // defined(WORLD_END)
 
 #endif // LIB_ATMOSPHERE_OPTICS_MEDIA_GLSL

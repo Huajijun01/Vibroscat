@@ -31,7 +31,7 @@ vec3 SampleSceneColor(vec2 uv) {
     return textureLod(colortex0, uv, 0.0).rgb;
 #else
     return textureLod(colortex5, uv, 0.0).rgb;
-#endif
+#endif // MOTION_BLUR
 }
 
 // Takes scene-linear Rec.2020 input and returns display-linear Rec.709; shared
@@ -41,13 +41,13 @@ vec3 ApplyDisplayTonemap(vec3 hdr) {
     hdr *= exp2(TONEMAP_EXPOSURE);
 #ifdef AE
     hdr *= exposure;
-#endif
+#endif // AE
 #ifdef PURKINJE_EFFECT
 #ifdef AE
     float adapted_key_lum = AE_TARGET_LUMINANCE * exp2(-adapted_exposure_ev);
     hdr = ApplyPurkinjeEffect(hdr, adapted_key_lum);
-#endif
-#endif
+#endif // AE
+#endif // PURKINJE_EFFECT
     return Tonemap(hdr);
 }
 

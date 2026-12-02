@@ -24,7 +24,7 @@ const vec3 AIRFOG_MIE_PHASE_WEIGHT = vec3(
     0.15,  // forward peak
     0.8,  // forward mid
     0.05); // backward
-#endif
+#endif // defined(WORLD_END)
 
 const float AIR_FOG_MAX_HEIGHT_MULTIPLIER = 2.0;
 
@@ -49,7 +49,7 @@ AirFogDensityProfile AirFogProfile() {
     float clear_density = mix(dark_density, AIR_FOG_DENSITY_DAY, u_airfog_day_weight);
     // Absolute camera altitude avoids cameraPosition's feet-player offset (Iris contract).
     return AirFogDensityProfile(clear_density, AIR_FOG_DENSITY_RAIN * saturate(rainStrength * u_rain_biome), u_eye_height_m);
-#endif
+#endif // defined(WORLD_END)
 }
 
 AirFogMedium AirFogReferenceMedium() {
@@ -57,7 +57,7 @@ AirFogMedium AirFogReferenceMedium() {
     AtmosphereMedia reference = AtmosphereMediaAt(AtmosphereCameraRadiusKm());
 #else
     AtmosphereMedia reference = AtmosphereMediaAt(ATM_PLANET_R + 0.2 + AIR_FOG_REFERENCE_HEIGHT_M * 0.001);
-#endif
+#endif // defined(WORLD_END)
     // Convert coefficients to RGB before Beer-Lambert, never exp(-tau): the radiance matrix is not multiplicative.
     vec3 white = SpectralToLinearRec2020(vec4(1.0));
     // Coefficients sit far below 1, so the saturates only scrub signed-conversion artifacts.
@@ -102,7 +102,7 @@ float AirFogColumnDensity(AirFogDensityProfile profile, float direction_y, float
         column = AirFogHeightColumn(lower_height_m, upper_height_m, length_m);
     }
     return profile.clear_density * column;
-#endif
+#endif // defined(WORLD_END)
 }
 
 vec3 AirFogTau(AirFogMedium medium, float clear_column, float rain_tau) {
@@ -177,7 +177,7 @@ AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile p
         AirFogMedium medium
 #if defined(AIR_EPIPOLAR_ACTIVE)
         , vec3 visibility
-#endif
+#endif // defined(AIR_EPIPOLAR_ACTIVE)
         ) {
     AirFogIntegral integral = IntegrateAirFogScattering(profile, medium, world_dir.y, length_m);
     vec3 ray_rgb = integral.scattering_ray * AIR_FOG_INTENSITY;
@@ -188,7 +188,7 @@ AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile p
             AIRFOG_MIE_PHASE_WEIGHT)) * ground_light.rgb;
 #if defined(AIR_EPIPOLAR_ACTIVE)
     direct *= visibility;
-#endif
+#endif // defined(AIR_EPIPOLAR_ACTIVE)
     AirFogSource sky = AirFogSkySource(world_dir);
     vec3 ambient = (ray_rgb * sky.ray + mie_rgb * sky.mie) * AIR_FOG_SKY_STRENGTH;
     return AirFogResult(integral.transmittance, direct + ambient);

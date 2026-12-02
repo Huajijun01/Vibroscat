@@ -7,7 +7,7 @@
 #include "/lib/atmosphere/sky/nether_medium.glsl"
 #else
 #include "/lib/atmosphere/lut/sky_lut.glsl"
-#endif
+#endif // defined(WORLD_NETHER)
 #if defined(WORLD_END)
 #include "/lib/atmosphere/sky/end_sky.glsl"
 #elif defined(WORLD_OVERWORLD)
@@ -15,7 +15,7 @@
 #include "/lib/atmosphere/sky/celestial.glsl"
 #include "/lib/atmosphere/lut/transmittance.glsl"
 #include "/lib/color/spaces.glsl"
-#endif
+#endif // defined(WORLD_END)
 
 // Visible background sky in linear RGB before dithering; the same direction legitimately
 // yields different values for clear in-scatter, reflection and diffuse lighting reads.
@@ -40,7 +40,7 @@ vec3 SampleSkyBackground(vec3 direction_world) {
         sky_color += RenderCelestialDiscs(direction_world) * transmittance_rgb;
     }
     return sky_color;
-#endif
+#endif // defined(WORLD_NETHER)
 }
 
 vec3 SampleSkyBackgroundAtPixel(ivec2 texel) {
@@ -50,7 +50,7 @@ vec3 SampleSkyBackgroundAtPixel(ivec2 texel) {
     vec2 uv = (vec2(texel) + 0.5) * u_render_pixel_size;
     vec3 direction_world = WorldRayFromScreenUV(uv);
     return SampleSkyBackground(direction_world);
-#endif
+#endif // defined(WORLD_NETHER)
 }
 
 #endif // LIB_ATMOSPHERE_SKY_SKY_BACKGROUND_GLSL

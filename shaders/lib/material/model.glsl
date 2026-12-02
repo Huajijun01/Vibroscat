@@ -27,7 +27,7 @@ vec3 DecodeOpaqueMaterial(vec4 spec) {
     float emission = LabPBREmission(spec.a);
 #else
     float emission = spec.b;
-#endif
+#endif // MATERIAL_FORMAT == 0
     return vec3(perceptual_roughness, specular_selector, emission);
 }
 
@@ -41,7 +41,7 @@ void ResolveOpaquePBR(vec3 albedo, float roughness, float selector, out vec3 f0,
 #else
     f0 = mix(vec3(0.04), albedo, selector);
     diffuse_weight = 1.0 - selector;
-#endif
+#endif // MATERIAL_FORMAT == 0
 }
 
 // Empirical plant tissue amounts, consumed only by the SHADOW_SSS plant
@@ -70,7 +70,7 @@ vec3 DecodeMaterialNormal(vec3 packed_normal) {
     return vec3(xy, sqrt(saturate(1.0 - dot(xy, xy))));
 #else
     return normalize(packed_normal * 2.0 - 1.0);
-#endif
+#endif // MATERIAL_FORMAT == 0
 }
 
 #endif // LIB_MATERIAL_MODEL_GLSL

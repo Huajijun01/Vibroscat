@@ -33,17 +33,17 @@ const vec4 CAUSTIC_INTENSITY_MAX = vec4(3.64818215, 15.31333542, 15.07991982, 10
 const float CAUSTIC_TEXTURE_SIZE = 128.0;
 // Caps bound the upper 0.01% tail, accepting saturation of rare bright peaks.
 const vec4 CAUSTIC_INTENSITY_MAX = vec4(2.78656220, 9.67514610, 11.33050823, 8.51869678);
-#endif
+#endif // CAUSTIC_SAMPLING == 2
 #if CAUSTIC_SAMPLING == 0
 #define CAUSTIC_BSPLINE_ENABLED 0
 #else
 #define CAUSTIC_BSPLINE_ENABLED 1
-#endif
+#endif // CAUSTIC_SAMPLING == 0
 #if CAUSTIC_BSPLINE_ENABLED
 // A caustic texel at least one render pixel wide is the reconstruction limit; beyond it
 // four taps add no visible detail over one hardware sample.
 const float CAUSTIC_BSPLINE_MAX_RHO = 1.0;
-#endif
+#endif // CAUSTIC_BSPLINE_ENABLED
 
 #if CAUSTIC_BSPLINE_ENABLED
 // RGBA stores normalized linear irradiance at 1/4/9/16 m. A separable cubic B-spline
@@ -77,7 +77,7 @@ vec4 CausticSampleBspline(vec2 uv, float time) {
         + c_b.x * c_b.y * textureLod(utex_caustics, vec3(uv_b, time_z), 0.0);
     return filtered * CAUSTIC_INTENSITY_MAX;
 }
-#endif
+#endif // CAUSTIC_BSPLINE_ENABLED
 
 // Hardware-filtered fallback used while the caustic field is minified.
 vec4 SampleCaustics(vec2 uv, float time) {
@@ -125,7 +125,7 @@ vec3 CausticLightContribution(
     vec4 rel_lut = caustic_lut / CAUSTIC_REFERENCE;
 #else
     vec4 rel_lut = SampleCaustics(uv, u_caustic_time) / CAUSTIC_REFERENCE;
-#endif
+#endif // CAUSTIC_BSPLINE_ENABLED
     float blended = CausticDepthBlend(rel_lut, path_m);
     float delta = (blended - 1.0) * CAUSTIC_GAIN;
 
@@ -139,7 +139,7 @@ vec3 CausticLightContribution(
 void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
-#endif
+#endif // defined(TAAU_ACTIVE)
     vec2 texcoord = gl_FragCoord.xy * u_render_pixel_size;
     ivec2 tx = ivec2(gl_FragCoord.xy);
 #if CAUSTIC_BSPLINE_ENABLED
@@ -147,7 +147,7 @@ void main() {
     float caustic_pixel_angle = max(
         2.0 * u_render_pixel_size.x / gbufferProjection[0][0],
         2.0 * u_render_pixel_size.y / gbufferProjection[1][1]);
-#endif
+#endif // CAUSTIC_BSPLINE_ENABLED
 
     vec3 scene_color = texelFetch(colortex0, tx, 0).rgb;
 
@@ -197,7 +197,7 @@ void main() {
             vec2 refract_scene_uv = SceneTextureUV(refract_coord);
 #else
             vec2 refract_scene_uv = refract_coord;
-#endif
+#endif // defined(TAAU_ACTIVE)
             comp_color = textureLod(colortex0, refract_scene_uv, 0.0).rgb;
 
             float refract_d = textureLod(depthtex1, refract_scene_uv, 0.0).x;
@@ -217,13 +217,13 @@ void main() {
                 float caustic_rho = CAUSTIC_TEXTURE_SIZE * 0.25 * length(view_pos_refr) * caustic_pixel_angle
                     / max(abs(caustic_receiver_dir.y), 1.0e-3);
                 caustic_use_bspline = caustic_rho <= CAUSTIC_BSPLINE_MAX_RHO;
-#endif
+#endif // CAUSTIC_BSPLINE_ENABLED
                 comp_color -= caustic_brdf * ground_light.rgb;
                 comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf, vec3(1.0),
                     caustic_surface_absolute_pos.y, caustic_surface_absolute_pos.y,
                     WorldLightDir(), water_path_per_metre, caustic_use_bspline);
             }
-#endif
+#endif // defined(DIM_OVERWORLD_OR_END)
 
             view_pos1 = view_pos_refr;
         }
@@ -259,13 +259,13 @@ void main() {
                 float caustic_rho = CAUSTIC_TEXTURE_SIZE * 0.25 * caustic_sigma * view_len0 * caustic_pixel_angle
                     / max(abs(dot(caustic_normal, caustic_receiver_dir)), 1.0e-3);
                 caustic_use_bspline = caustic_rho <= CAUSTIC_BSPLINE_MAX_RHO;
-#endif
+#endif // CAUSTIC_BSPLINE_ENABLED
                 comp_color -= caustic_brdf * ground_light.rgb;
                 comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf, vec3(1.0),
                     caustic_surface_fade_y, CAUSTIC_PLANE_Y, caustic_light_dir, water_path_per_metre,
                     caustic_use_bspline);
             }
-#endif
+#endif // defined(DIM_OVERWORLD_OR_END)
             comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
             FastWaterFogRender(comp_color, view_len0, fast_fog_radiance);
         } else {
@@ -285,5 +285,5 @@ void main() {
     out_color = JitterR11G11B10F(color, gl_FragCoord.xy, COLOR_JITTER_SEED);
 #else
     out_color = color;
-#endif
+#endif // COLOR_DITHER
 }

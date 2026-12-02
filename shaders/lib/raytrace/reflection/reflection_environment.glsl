@@ -6,7 +6,7 @@
 #include "/lib/atmosphere/lut/skybox_uv.glsl"
 #if defined(WORLD_NETHER)
 #include "/lib/atmosphere/sky/nether_medium.glsl"
-#endif
+#endif // defined(WORLD_NETHER)
 #include "/lib/lighting/lights/lightmap.glsl"
 
 vec3 SampleSkyEnvironment(vec3 direction_world) {
@@ -14,7 +14,7 @@ vec3 SampleSkyEnvironment(vec3 direction_world) {
     return NetherEnvironmentBaseRadiance();
 #else
     return textureLod(usam_sky_radiance, SkyRadianceUV(direction_world), 0.0).rgb;
-#endif
+#endif // defined(WORLD_NETHER)
 }
 
 // direction_world is a unit world-space vector. Returns scene Rec.2020 radiance

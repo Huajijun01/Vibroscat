@@ -40,7 +40,7 @@ float ApplyForwardCloudShadow(float visibility, vec3 view_pos) {
     return visibility * CloudShadowTransmittance(ViewToWorldSpace(view_pos));
 #else
     return visibility;
-#endif
+#endif // defined(CLOUD_SHADOW_ACTIVE)
 }
 
 float SampleForwardShadowPCF(vec3 shadow_proj, vec3 view_pos) {

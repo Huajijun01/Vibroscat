@@ -15,12 +15,12 @@ void main() {
     vec3 hdr = SampleSceneColor(uv);
 #ifdef BLOOM
     hdr = ApplyBloom(uv, hdr);
-#endif
+#endif // BLOOM
     vec3 ldr = ApplyDisplayTonemap(hdr);
 #ifdef COLOR_DITHER
     vec3 jittered_ldr = JitterR11G11B10F(ldr, gl_FragCoord.xy, COLOR_JITTER_SEED);
 #else
     vec3 jittered_ldr = ldr;
-#endif
+#endif // COLOR_DITHER
     out_color = vec4(jittered_ldr, 1.0);
 }

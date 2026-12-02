@@ -23,7 +23,7 @@ void main() {
             sum += textureLod(colortex0, sample_uv, 0.0).rgb;
 #else
             sum += textureLod(colortex5, sample_uv, 0.0).rgb;
-#endif
+#endif // MOTION_BLUR
         }
     }
     out_color = vec4(sum * (1.0 / 9.0), 0.0);

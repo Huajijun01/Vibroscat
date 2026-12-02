@@ -114,7 +114,7 @@ vec3 GatherRSM(
         return sky_fallback;
 #else
         return sky_fallback * ambient_ao;
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     }
 
     vec3 receiver_shadow = WorldToShadowView(receiver_world + normal_world * 0.03);
@@ -195,7 +195,7 @@ vec3 GatherRSM(
     vec3 uncovered_sky = sky_fallback;
 #else
     vec3 uncovered_sky = sky_fallback * ambient_ao;
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     // First-surface RSM only approximates visibility; coverage cannot remove
     // more than all SH.
     float coverage = saturate(mean_coverage) * availability;
@@ -210,7 +210,7 @@ vec3 GatherRSM(
     irradiance *= cloud_shadow;
     moments.x *= cloud_shadow * cloud_shadow;
     moments.z *= cloud_shadow;
-#endif
+#endif // defined(CLOUD_SHADOW_ACTIVE)
     float sky_luminance = Luminance(uncovered_sky);
     float mean_transport = Luminance(irradiance) - sky_luminance * mean_coverage;
     float transport_variance = max(moments.x + sky_luminance * sky_luminance * moments.y
@@ -316,14 +316,14 @@ vec3 TraceGI(
         out float second_moment
 #if defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
         , out vec3 sky_direction_moment_view
-#endif
+#endif // defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
         ) {
     second_moment = 0.0;
 #if defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
     // Early exits keep this initializer: zero coverage must yield the
     // full-visibility hemisphere mean (2/3)*n.
     sky_direction_moment_view = (2.0 / 3.0) * origin_normal_view;
-#endif
+#endif // defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
     vec3 view_dir = -normalize(origin_view_position);
     vec4 q_to_view = QuaternionFromViewDirection(view_dir);
     vec4 q_from_view = q_to_view * vec4(vec3(-1.0), 1.0);
@@ -336,7 +336,7 @@ vec3 TraceGI(
     vec4 origin_proj = vec4(projection_diag * origin_view_position + gbufferProjection[3].xyz, -origin_view_position.z);
 #ifdef TAA
     origin_proj.xy += u_taa_offset * origin_proj.w;
-#endif
+#endif // TAA
     vec4 projected_direction = vec4(projection_diag * ray_direction, -ray_direction.z);
     projected_direction.xy += gbufferProjection[2].xy * ray_direction.z;
     // far + 32.0 bounds rays that never cross a screen edge forward.
@@ -351,7 +351,7 @@ vec3 TraceGI(
     float march_width = 1.0 / max(saturate(inv_range), 1.0e-6);
 #else
     float march_width = min(SSGI_MARCH_PIXELS, 1.0 / max(saturate(inv_range), 1.0e-6));
-#endif
+#endif // SSGI_SCREEN_EDGE_MARCH
     float step_scale = pow(march_width, 1.0 / float(SSGI_STEPS));
     float step_size = pow(march_width, stbn_noise.y / float(SSGI_STEPS));
     vec2 inverse_projection_scale = vec2(gbufferProjectionInverse[0].x, gbufferProjectionInverse[1].y);
@@ -392,7 +392,7 @@ vec3 TraceGI(
     float sample_fetch = textureLod(depthtex2, SceneTextureUV(sample_uv), 0.0).r;
 #else
     float sample_fetch = textureLod(depthtex2, sample_uv, 0.0).r;
-#endif
+#endif // defined(TAAU_ACTIVE)
     for (int i = 0; i < SSGI_STEPS; ++i) {
         if (any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)))) break;
         vec2 next_uv = origin_coord + step_dir * step_size;
@@ -401,7 +401,7 @@ vec3 TraceGI(
         float next_fetch = textureLod(depthtex2, SceneTextureUV(next_uv), 0.0).r;
 #else
         float next_fetch = textureLod(depthtex2, next_uv, 0.0).r;
-#endif
+#endif // defined(TAAU_ACTIVE)
         float sample_depth = sample_fetch;
         sample_fetch = next_fetch;
         if (sample_depth >= 1.0) {
@@ -411,7 +411,7 @@ vec3 TraceGI(
         vec3 sample_view = vec3(sample_uv * 2.0 - 1.0, 1.0);
 #ifdef TAA
         sample_view.xy -= u_taa_offset;
-#endif
+#endif // TAA
         sample_view.xy = inverse_projection_scale * sample_view.xy + inverse_projection_bias;
         sample_view.z = inverse_projection_z;
         sample_view /= inverse_projection_depth_scale * (sample_depth * 2.0 - 1.0) + inverse_projection_depth_bias;
@@ -445,21 +445,21 @@ vec3 TraceGI(
                 bool source_visible = all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThan(previous_uv, vec2(1.0)));
 #else
                 bool source_visible = true;
-#endif
+#endif // SSGI_RECURSIVE_BOUNCE
                 if (source_visible) {
                     // Radiance x PI = irradiance, matching the unit AmbientLight() consumers read in deferred5.
 #ifdef SSGI_RECURSIVE_BOUNCE
                     vec3 incident_irradiance = textureLod(colortex5, previous_uv, 0.0).rgb * PI;
 #else
                     vec3 incident_irradiance = texelFetch(colortex0, source_texel, 0).rgb * PI;
-#endif
+#endif // SSGI_RECURSIVE_BOUNCE
                     gi += incident_irradiance * visible_weight;
 #if !defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
                     // Directional-sky main overwrites sample_sigma with 0; keeping this
                     // live made the driver carry it through the whole march.
                     float sample_luminance = Luminance(incident_irradiance);
                     second_moment += sample_luminance * sample_luminance * visible_weight;
-#endif
+#endif // !defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
                 }
             }
         }
@@ -471,7 +471,7 @@ vec3 TraceGI(
 #if defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
     vec2 moment_cs = SSGISkySliceMoment(occupied, 1.0 - coverage, angle_normal);
     sky_direction_moment_view = view_dir * moment_cs.x + ray_direction * moment_cs.y;
-#endif
+#endif // defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
     return gi;
 }
 
@@ -483,16 +483,16 @@ void ApplySSGIBounceStrength(inout vec3 bounce, inout float second_moment) {
     float scale = 1.0;
 #else
     float scale = SSGI_STRENGTH;
-#endif
+#endif // SSGI_RECURSIVE_BOUNCE
     float peak = max(max(bounce.r, bounce.g), bounce.b);
     if (peak > SSGI_RADIANCE_LIMIT) scale *= SSGI_RADIANCE_LIMIT / peak;
     bounce *= scale;
 #if !defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
     second_moment *= scale * scale;
-#endif
+#endif // !defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
 }
 
-#endif
+#endif // ACTIVE_GI_MODE == 1
 
 void main() {
     ivec2 gi_texel = ivec2(gl_FragCoord.xy);
@@ -521,11 +521,11 @@ void main() {
     vec2 reconstruction_uv = uv;
 #ifdef TAA
     reconstruction_uv -= u_taa_offset * 0.5;
-#endif
+#endif // TAA
     vec3 receiver_view = NDCToView(vec3(reconstruction_uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0));
 #if ACTIVE_GI_MODE == 2
     vec3 receiver_world = ViewToWorldSpace(receiver_view);
-#endif
+#endif // ACTIVE_GI_MODE == 2
     vec3 raw_gi;
     float sample_sigma;
     vec3 gi_noise = SampleGINoise(tx, frameCounter);
@@ -546,10 +546,10 @@ void main() {
     float screen_ao = ComputeGTAOFromGeometry(uv, scene_depth, geometry_data.xy, ao_noise);
 #else
     float screen_ao = surface_data.a;
-#endif
+#endif // AO_MODE == 1
     vec3 ambient_ao = vec3(saturate(screen_ao));
     fallback = AmbientLight(sky_normal, ambient_ao, geometry_data.w);
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     // GI owns its temporal reconstruction, independently of the final TAA.
     raw_gi = GatherRSM(receiver_world, receiver_view, fallback_normal, gi_noise.xy, fallback, ambient_ao, sample_sigma);
 #else
@@ -579,11 +579,11 @@ void main() {
     float mean_luminance = Luminance(raw_gi);
     sample_sigma = sqrt(max(second_moment + fallback_luminance * fallback_luminance * miss_fraction
         - mean_luminance * mean_luminance, 0.0));
-#endif
-#endif
+#endif // defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
+#endif // ACTIVE_GI_MODE == 2
 #if ACTIVE_GI_MODE != 2
     vec3 receiver_world = ViewToWorldSpace(receiver_view);
-#endif
+#endif // ACTIVE_GI_MODE != 2
     vec3 history_irradiance;
     float history_age;
     float history_weight;

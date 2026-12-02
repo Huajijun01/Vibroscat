@@ -79,5 +79,5 @@ void main() {
         }
         exposure = exp2(adapted_exposure_ev);
     }
-#endif
+#endif // AE
 }

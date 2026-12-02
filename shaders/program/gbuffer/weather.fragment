@@ -17,7 +17,7 @@ layout(location = 0) out vec4 out_weather;
 void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
-#endif
+#endif // defined(TAAU_ACTIVE)
     vec4 tex = texture(gtexture, v_texcoord);
     DiscardBelowAlphaTest(tex.a, 0.1);
     float alpha = tex.a * v_color.a * u_rain_particle_opacity;

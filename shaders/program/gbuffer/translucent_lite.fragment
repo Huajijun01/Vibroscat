@@ -16,14 +16,14 @@
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
 flat in vec3 v_normal;
-#endif
+#endif // !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
 #if defined(PROGRAM_GBUFFERS_HAND_WATER)
 in vec3 v_view_pos;
-#endif
+#endif // defined(PROGRAM_GBUFFERS_HAND_WATER)
 in vec3 v_ambient_col;
 #if defined(DIM_OVERWORLD_OR_END)
 in vec3 v_shadow_proj_pos;
-#endif
+#endif // defined(DIM_OVERWORLD_OR_END)
 in vec4 v_color;
 in vec4 v_texcoord;
 
@@ -34,7 +34,7 @@ layout(location = 0) out vec4 out_layer_color;
 void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
-#endif
+#endif // defined(TAAU_ACTIVE)
     vec4 albedo = texture(gtexture, v_texcoord.xy);
     DiscardBelowAlphaTest(albedo.a, 0.001);
     albedo *= v_color;
@@ -44,7 +44,7 @@ void main() {
     // Same BRDF configuration as deferred5 (shared BRDF helper).
     // v_normal is flat and unit from the vertex stage; per-primitive interpolation preserves that, so no renormalize.
     vec3 surface_normal_view = v_normal;
-#endif
+#endif // !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // Translucent particles carry no PBR data: fixed dielectric defaults, never the specular atlas.
     // No _s atlas: Iris binds a 1x1 placeholder, so the fetch stays guarded and the zero default holds.
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
@@ -53,13 +53,13 @@ void main() {
     vec4 spec_tex = vec4(0.0);
     if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord.xy);
     vec2 material = MaterialDefaults(spec_tex);
-#endif
+#endif // defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     vec3 view_pos;
 #if defined(PROGRAM_GBUFFERS_HAND_WATER)
     view_pos = v_view_pos;
 #else
     view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
-#endif
+#endif // defined(PROGRAM_GBUFFERS_HAND_WATER)
 
 #if defined(WORLD_NETHER)
     // The Nether has no directional light; forward translucents keep the ambient, block and held light terms.
@@ -71,7 +71,7 @@ void main() {
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // Camera-facing billboard normal: the sprite is lit as a surface that always turns toward the eye.
     vec3 surface_normal_view = view_to_eye;
-#endif
+#endif // defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     vec3 direct_lighting;
     vec3 lambert_brdf;
     vec3 diffuse_reflectance;
@@ -94,7 +94,7 @@ void main() {
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow + lambert_brdf * v_ambient_col
              + diffuse_reflectance * VANILLA_LIGHT_COLOR * torch_light;
-#endif
+#endif // defined(WORLD_NETHER)
 
 #if defined(HELD_ITEM_LIGHT)
     if (u_held_light_active) {
@@ -102,9 +102,9 @@ void main() {
         lit += diffuse_reflectance * HeldItemLightParticles(view_pos);
 #else
         lit += diffuse_reflectance * HeldItemLight(mat3(gbufferModelViewInverse) * surface_normal_view, view_pos);
-#endif
+#endif // defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     }
-#endif
+#endif // defined(HELD_ITEM_LIGHT)
 
     out_layer_color = vec4(lit * albedo.a, albedo.a);
 }

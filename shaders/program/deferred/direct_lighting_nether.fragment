@@ -16,7 +16,7 @@ layout(location = 1) out vec3 out_caustic;
 void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
-#endif
+#endif // defined(TAAU_ACTIVE)
     ivec2 texel = ivec2(gl_FragCoord.xy);
     float scene_depth = texelFetch(depthtex0, texel, 0).r;
     if (scene_depth >= 1.0) {

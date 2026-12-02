@@ -147,14 +147,14 @@ vec2 SearchHorizons(
             sample_depth_pos = textureLod(depthtex2, SceneTextureUV(sample_uv_pos), 0.0).r;
 #else
             sample_depth_pos = textureLod(depthtex2, sample_uv_pos, 0.0).r;
-#endif
+#endif // defined(TAAU_ACTIVE)
         }
         if (active_neg) {
 #if defined(TAAU_ACTIVE)
             sample_depth_neg = textureLod(depthtex2, SceneTextureUV(sample_uv_neg), 0.0).r;
 #else
             sample_depth_neg = textureLod(depthtex2, sample_uv_neg, 0.0).r;
-#endif
+#endif // defined(TAAU_ACTIVE)
         }
         horizon_cos.x = UpdateHorizon(sample_uv_pos, sample_depth_pos, center_view, center_depth, view_axis, horizon_cos.x);
         horizon_cos.y = UpdateHorizon(sample_uv_neg, sample_depth_neg, center_view, center_depth, view_axis, horizon_cos.y);
@@ -198,13 +198,13 @@ void ComputeGTAOSkyFromGeometry(
     visible_sky = open_sky;
 #else
 float ComputeGTAOFromGeometry(vec2 uv, float center_depth, vec2 normal_oct, vec2 stbn_noise) {
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     if (center_depth >= 1.0) {
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
         return;
 #else
         return 1.0;
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     }
     vec3 center_view = NDCToViewSparse(uv * 2.0 - 1.0, center_depth * 2.0 - 1.0);
     vec3 view_axis = normalize(-center_view);
@@ -228,7 +228,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth, vec2 normal_oct, vec2
     // register allocation on this pass.
     vec3 sky_l2_blocked = EvalSkyLightL2(sky_normal_world);
     vec4 blocked_moments = vec4(0.0);
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     // The rotation must advance before any slice-level continue so every
     // iteration keeps its own angle.
     float slice_cos = cos(slice_angle_base);
@@ -245,7 +245,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth, vec2 normal_oct, vec2
         // uses this slice's angle.
         vec2 sky_slice_orbit = vec2(slice_cos, slice_sin);
         float sky_ndott = dot(sky_slice_orbit, vec2(sky_ndott_t, sky_ndott_b));
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
         float next_c = slice_cos * slice_step_c - slice_sin * slice_step_s;
         slice_sin = slice_sin * slice_step_c + slice_cos * slice_step_s;
         slice_cos = next_c;
@@ -264,7 +264,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth, vec2 normal_oct, vec2
         }
         float theta_n = atan(ndott, ndotv);
         float inv_normal_length = inversesqrt(ndott * ndott + ndotv * ndotv);
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
 
         vec2 screen_dir;
         float radius_px;
@@ -286,7 +286,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth, vec2 normal_oct, vec2
 #else
         occlusion += BlockedArc(ndotv, ndott, theta_n, inv_normal_length, horizons.x)
             + BlockedArc(ndotv, -ndott, -theta_n, inv_normal_length, horizons.y);
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     }
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     vec3 blocked_direction_view = view_axis * blocked_moments.y + slice_t * blocked_moments.z + slice_b * blocked_moments.w;
@@ -299,7 +299,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth, vec2 normal_oct, vec2
     return;
 #else
     return saturate(1.0 - occlusion / float(GTAO_SLICES));
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
 }
 
 #if !defined(RSM_DIRECTIONAL_SKY_ACTIVE)
@@ -311,6 +311,6 @@ float ComputeGTAO(vec2 uv, vec2 texel, vec2 stbn_noise) {
     vec2 normal_oct = texelFetch(colortex4, center_texel, 0).xy;
     return ComputeGTAOFromGeometry(uv, center_depth, normal_oct, stbn_noise);
 }
-#endif
+#endif // !defined(RSM_DIRECTIONAL_SKY_ACTIVE)
 
 #endif // LIB_LIGHTING_AO_GTAO_GLSL

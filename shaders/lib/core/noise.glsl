@@ -39,7 +39,7 @@ vec2 SampleSTBNPair(ivec2 texel, int frame, int slice_offset, ivec2 spatial_shif
 int STBNFrame() {
     return frameCounter;
 }
-#endif
+#endif // TAA
 
 // Interleaved gradient noise (Jimenez et al. 2016).
 float InterleavedGradientNoise(vec2 pixel) {

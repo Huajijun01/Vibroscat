@@ -70,7 +70,7 @@ const vec2 CLOUD_CURRENT_SCALE = vec2(0.5);
 const vec2 CLOUD_CURRENT_SCALE = vec2(0.333333);
 #else
 const vec2 CLOUD_CURRENT_SCALE = vec2(0.25);
-#endif
+#endif // CLOUD_TEMPORAL_UPSCALING == 1
 #define CLOUD_HISTORY_FRAMES 48 // [8 12 16 24 32 48 64 96] continuous history cap or checkerboard decay horizon
 
 // 3. FOG - Air and boundary fog
@@ -226,7 +226,7 @@ const float ambientOcclusionLevel = 1.0;
 const vec3 VANILLA_LIGHT_COLOR = vec3(VANILLA_LIGHT_COLOR_R, VANILLA_LIGHT_COLOR_G, VANILLA_LIGHT_COLOR_B) * VANILLA_LIGHT_BRIGHTNESS;
 #else
 const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
-#endif
+#endif // defined(VANILLA_LIGHT)
 
 // Held glowing items add an eye-coincident colored point light on opaque and
 // forward-lit surfaces; item.properties maps items to its color/level categories.
@@ -416,22 +416,22 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 // Canonical dimension sets; content guards use these instead of raw set tests.
 #if defined(WORLD_OVERWORLD) || defined(WORLD_END)
 #define DIM_OVERWORLD_OR_END
-#endif
+#endif // defined(WORLD_OVERWORLD) || defined(WORLD_END)
 #if defined(WORLD_NETHER) || defined(WORLD_END)
 #define DIM_NETHER_OR_END
-#endif
+#endif // defined(WORLD_NETHER) || defined(WORLD_END)
 
 #if defined(DIM_NETHER_OR_END)
 #undef VOLUMETRIC_CLOUDS
 #undef CIRRUS
 #undef CLOUD_SHADOWS
-#endif
+#endif // defined(DIM_NETHER_OR_END)
 
 #if defined(WORLD_NETHER) && GI_MODE == 2
 #define ACTIVE_GI_MODE 0
 #else
 #define ACTIVE_GI_MODE GI_MODE
-#endif
+#endif // defined(WORLD_NETHER) && GI_MODE == 2
 
 // Internal toggles; a plain `#ifdef NAME` outside the registration block below
 // would register one as a hidden user option (default on).
@@ -439,119 +439,119 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 // Shadow programs that draw terrain: the base fallback plus the solid and cutout layers.
 #if defined(PROGRAM_SHADOW) || defined(PROGRAM_SHADOW_SOLID) || defined(PROGRAM_SHADOW_CUTOUT)
 #define SHADOW_TERRAIN_ACTIVE
-#endif
+#endif // defined(PROGRAM_SHADOW) || defined(PROGRAM_SHADOW_SOLID) || defined(PROGRAM_SHADOW_CUTOUT)
 
 #if defined(PLANT_WIND) && defined(WORLD_OVERWORLD) && (defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT))
 #define PLANT_WIND_TERRAIN_ACTIVE
-#endif
+#endif // defined(PLANT_WIND) && defined(WORLD_OVERWORLD) && (defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT))
 #if defined(PLANT_WIND) && defined(WORLD_OVERWORLD) && defined(SHADOW_TERRAIN_ACTIVE)
 #define PLANT_WIND_SHADOW_ACTIVE
-#endif
+#endif // defined(PLANT_WIND) && defined(WORLD_OVERWORLD) && defined(SHADOW_TERRAIN_ACTIVE)
 
 // Opaque programs whose vertex stage carries a real per-primitive material id.
 #if defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
 #define GBUFFER_TERRAIN_ACTIVE
-#endif
+#endif // defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
 
 #if defined(GBUFFER_TERRAIN_ACTIVE) || defined(PROGRAM_GBUFFERS_BLOCK) || defined(PROGRAM_GBUFFERS_ENTITIES)
 #define GBUFFER_MATERIAL_ID_VARYING
-#endif
+#endif // defined(GBUFFER_TERRAIN_ACTIVE) || defined(PROGRAM_GBUFFERS_BLOCK) || defined(PROGRAM_GBUFFERS_ENTITIES)
 
 #if defined(TERRAIN_DERIVATIVE_TBN) && defined(GBUFFER_TERRAIN_ACTIVE)
 #define TERRAIN_DERIVATIVE_TBN_ACTIVE
-#endif
+#endif // defined(TERRAIN_DERIVATIVE_TBN) && defined(GBUFFER_TERRAIN_ACTIVE)
 
 // Internal gate, not a user option; 0 isolates the gated consumers.
 #define WATER_NORMAL_ENABLED 1
 #if defined(PROGRAM_GBUFFERS_WATER) && WATER_NORMAL_ENABLED != 0
 #define WATER_SURFACE_POSITION_ACTIVE
-#endif
+#endif // defined(PROGRAM_GBUFFERS_WATER) && WATER_NORMAL_ENABLED != 0
 #if defined(WATER_SURFACE_POSITION_ACTIVE) && defined(HAS_AT_TANGENT)
 #define WATER_SURFACE_TANGENT_ACTIVE
-#endif
+#endif // defined(WATER_SURFACE_POSITION_ACTIVE) && defined(HAS_AT_TANGENT)
 
 // RSM reads reflectance + shadow-view normals from every non-water caster;
 // without RSM only the cutout alpha test needs the atlas.
 #if ACTIVE_GI_MODE == 2 && (defined(SHADOW_TERRAIN_ACTIVE) || defined(PROGRAM_SHADOW_ENTITIES) || defined(PROGRAM_SHADOW_BLOCK))
 #define SHADOW_RSM_PAYLOAD_ACTIVE
-#endif
+#endif // ACTIVE_GI_MODE == 2 && (defined(SHADOW_TERRAIN_ACTIVE) || defined(PROGRAM_SHADOW_ENTITIES) || defined(PROGRAM_SHADOW_BLOCK))
 #if defined(SHADOW_RSM_PAYLOAD_ACTIVE) || defined(USE_DISCARD)
 #define SHADOW_TEXCOORD_ACTIVE
-#endif
+#endif // defined(SHADOW_RSM_PAYLOAD_ACTIVE) || defined(USE_DISCARD)
 
 #if defined(TAAU) && defined(TAA)
 #define TAAU_ACTIVE
-#endif
+#endif // defined(TAAU) && defined(TAA)
 
 #if defined(BLOOM) && defined(BLOOMY_FOG)
 #define BLOOMY_FOG_ACTIVE
-#endif
+#endif // defined(BLOOM) && defined(BLOOMY_FOG)
 
 // The Default look preset is identity; compile it out with the disabled toggle.
 #if defined(AGX_LOOK) && AGX_LOOK_PRESET != 0
 #define AGX_LOOK_ACTIVE
-#endif
+#endif // defined(AGX_LOOK) && AGX_LOOK_PRESET != 0
 
 #if defined(RAIN_WETNESS) && defined(WORLD_OVERWORLD) && (defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT) || defined(PROGRAM_GBUFFERS_BLOCK))
 #define RAIN_WETNESS_ACTIVE
-#endif
+#endif // defined(RAIN_WETNESS) && defined(WORLD_OVERWORLD) && (defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT) || defined(PROGRAM_GBUFFERS_BLOCK))
 
 #if defined(RAIN_WETNESS_ACTIVE) && (defined(RAIN_PUDDLES) || defined(RAIN_RIPPLES))
 #define RAIN_WETNESS_POSITION_ACTIVE
-#endif
+#endif // defined(RAIN_WETNESS_ACTIVE) && (defined(RAIN_PUDDLES) || defined(RAIN_RIPPLES))
 
 #if defined(OPAQUE_REFLECTION)
 #define OPAQUE_SSR
-#endif
+#endif // defined(OPAQUE_REFLECTION)
 
 #if defined(OPAQUE_REFLECTION) || defined(OPAQUE_SKYBOX_REFLECTION)
 #define MATERIAL_REFLECTION_ACTIVE
-#endif
+#endif // defined(OPAQUE_REFLECTION) || defined(OPAQUE_SKYBOX_REFLECTION)
 
 #if defined(SSR_QUARTER_DEPTH) && (defined(WATER_SSR) || defined(OPAQUE_SSR))
 #define SSR_QUARTER_DEPTH_ACTIVE
-#endif
+#endif // defined(SSR_QUARTER_DEPTH) && (defined(WATER_SSR) || defined(OPAQUE_SSR))
 
 #if defined(WORLD_OVERWORLD) && defined(AIR_FOG) && defined(AIR_FOG_SHADOWS)
 #define AIR_EPIPOLAR_ACTIVE
-#endif
+#endif // defined(WORLD_OVERWORLD) && defined(AIR_FOG) && defined(AIR_FOG_SHADOWS)
 
 #if defined(WORLD_OVERWORLD) && defined(WATER_GODRAYS)
 #define WATER_EPIPOLAR_ACTIVE
-#endif
+#endif // defined(WORLD_OVERWORLD) && defined(WATER_GODRAYS)
 #if defined(AIR_EPIPOLAR_ACTIVE) || defined(WATER_EPIPOLAR_ACTIVE)
 #define EPIPOLAR_ACTIVE
-#endif
+#endif // defined(AIR_EPIPOLAR_ACTIVE) || defined(WATER_EPIPOLAR_ACTIVE)
 
 // Direct-light cloud shadows exist only with a compiled volumetric layer.
 #if defined(WORLD_OVERWORLD) && defined(VOLUMETRIC_CLOUDS) && defined(CLOUD_SHADOWS)
 #define CLOUD_SHADOW_ACTIVE
-#endif
+#endif // defined(WORLD_OVERWORLD) && defined(VOLUMETRIC_CLOUDS) && defined(CLOUD_SHADOWS)
 
 // Any compiled cloud layer; the screen cloud compositor and its consumers gate on it.
 #if defined(VOLUMETRIC_CLOUDS) || defined(CIRRUS)
 #define CLOUD_LAYERS_ACTIVE
-#endif
+#endif // defined(VOLUMETRIC_CLOUDS) || defined(CIRRUS)
 
 // Standalone AO exists only without GI; guards stay numeric because
 // AO_MODE/GI_MODE are enum options.
 #if AO_MODE == 1 && ACTIVE_GI_MODE == 0
 #define GTAO
-#endif
+#endif // AO_MODE == 1 && ACTIVE_GI_MODE == 0
 
 // RSM + GTAO only; occluders tint the sky light by direction.
 #if defined(RSM_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 2 && AO_MODE == 1
 #define RSM_DIRECTIONAL_SKY_ACTIVE
-#endif
+#endif // defined(RSM_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 2 && AO_MODE == 1
 
 // Weights the sky environment by the directions that stay open.
 #if defined(SSGI_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 1
 #define SSGI_DIRECTIONAL_SKY_ACTIVE
-#endif
+#endif // defined(SSGI_DIRECTIONAL_SKY) && ACTIVE_GI_MODE == 1
 
 #if defined(AO_TEMPORAL)
 #define AO_TEMPORAL_ENABLED
-#endif
+#endif // defined(AO_TEMPORAL)
 
 // 12. IRIS OPTION REGISTRATION - canonical recognition references
 
@@ -562,116 +562,116 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 
 // Post
 #ifdef TAA
-#endif
+#endif // TAA
 #ifdef TAAU
-#endif
+#endif // TAAU
 #ifdef DOF
-#endif
+#endif // DOF
 #ifdef MOTION_BLUR
-#endif
+#endif // MOTION_BLUR
 #ifdef BLOOM
-#endif
+#endif // BLOOM
 #ifdef BLOOMY_FOG
-#endif
+#endif // BLOOMY_FOG
 #ifdef COLOR_DITHER
-#endif
+#endif // COLOR_DITHER
 #ifdef AE
-#endif
+#endif // AE
 #ifdef AGX_LOOK
-#endif
+#endif // AGX_LOOK
 #ifdef CAS
-#endif
+#endif // CAS
 #ifdef PURKINJE_EFFECT
-#endif
+#endif // PURKINJE_EFFECT
 // Sky
 #ifdef STAR_MAP_BICUBIC
-#endif
+#endif // STAR_MAP_BICUBIC
 #ifdef PLANT_WIND
-#endif
+#endif // PLANT_WIND
 // Terrain
 #ifdef TERRAIN_DERIVATIVE_TBN
-#endif
+#endif // TERRAIN_DERIVATIVE_TBN
 #ifdef ATM_HORIZON_DIP
-#endif
+#endif // ATM_HORIZON_DIP
 // Clouds
 #ifdef VOLUMETRIC_CLOUDS
-#endif
+#endif // VOLUMETRIC_CLOUDS
 #ifdef CLOUD_SHADOWS
-#endif
+#endif // CLOUD_SHADOWS
 #ifdef CIRRUS
-#endif
+#endif // CIRRUS
 // Fog
 #ifdef AIR_FOG
-#endif
+#endif // AIR_FOG
 #ifdef WATER_GODRAYS
-#endif
+#endif // WATER_GODRAYS
 #ifdef AIR_FOG_SHADOWS
-#endif
+#endif // AIR_FOG_SHADOWS
 #ifdef BOUNDARY_FOG
-#endif
+#endif // BOUNDARY_FOG
 // Shadows
 #ifdef SHADOW_PCSS
-#endif
+#endif // SHADOW_PCSS
 #ifdef SHADOW_SSS
-#endif
+#endif // SHADOW_SSS
 #ifdef SHADOW_SSS_SCREEN
-#endif
+#endif // SHADOW_SSS_SCREEN
 #ifdef CONTACT_SHADOW
-#endif
+#endif // CONTACT_SHADOW
 #ifdef UNDERGROUND_LEAK_FIX
-#endif
+#endif // UNDERGROUND_LEAK_FIX
 #ifdef END_SHADOW_CULLING_FIX
-#endif
+#endif // END_SHADOW_CULLING_FIX
 // Ambient occlusion
 #ifdef AO_TEMPORAL
-#endif
+#endif // AO_TEMPORAL
 #ifdef GTAO_MULTIBOUNCE
-#endif
+#endif // GTAO_MULTIBOUNCE
 // GI
 #ifdef SSGI_RECURSIVE_BOUNCE
-#endif
+#endif // SSGI_RECURSIVE_BOUNCE
 #ifdef SSGI_SCREEN_EDGE_MARCH
-#endif
+#endif // SSGI_SCREEN_EDGE_MARCH
 #ifdef RSM_DIRECTIONAL_SKY
-#endif
+#endif // RSM_DIRECTIONAL_SKY
 #ifdef SSGI_DIRECTIONAL_SKY
-#endif
+#endif // SSGI_DIRECTIONAL_SKY
 // Water
 #ifdef OPAQUE_REFLECTION
-#endif
+#endif // OPAQUE_REFLECTION
 #ifdef OPAQUE_SKYBOX_REFLECTION
-#endif
+#endif // OPAQUE_SKYBOX_REFLECTION
 #ifdef OPAQUE_SSR_DEMODULATION
-#endif
+#endif // OPAQUE_SSR_DEMODULATION
 #ifdef WATER_SSR
-#endif
+#endif // WATER_SSR
 #ifdef SSR_QUARTER_DEPTH
-#endif
+#endif // SSR_QUARTER_DEPTH
 #ifdef SSR_INTERPOLATION
-#endif
+#endif // SSR_INTERPOLATION
 #ifdef WATER_POM
-#endif
+#endif // WATER_POM
 #ifdef RAIN_WETNESS
-#endif
+#endif // RAIN_WETNESS
 #ifdef RAIN_PUDDLES
-#endif
+#endif // RAIN_PUDDLES
 #ifdef RAIN_RIPPLES
-#endif
+#endif // RAIN_RIPPLES
 // Particles
 #ifdef PARTICLE_FORWARD
-#endif
+#endif // PARTICLE_FORWARD
 // Nether
 #ifdef NETHER_VIRTUAL_LAVA_DIFFUSE
-#endif
+#endif // NETHER_VIRTUAL_LAVA_DIFFUSE
 // Ambient light
 #ifdef VANILLA_LIGHT
-#endif
+#endif // VANILLA_LIGHT
 #ifdef HELD_ITEM_LIGHT
-#endif
+#endif // HELD_ITEM_LIGHT
 // Material
 #ifdef ORE_SPECKLE_EMISSION
-#endif
+#endif // ORE_SPECKLE_EMISSION
 #ifdef BUILTIN_PBR_COLOR_NORMALS
-#endif
+#endif // BUILTIN_PBR_COLOR_NORMALS
 
 #endif // LIB_CONTRACT_SETTINGS_GLSL

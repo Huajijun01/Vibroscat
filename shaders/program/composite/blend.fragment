@@ -10,7 +10,6 @@
 #include "/lib/color/color_jitter.glsl"
 #include "/lib/material/surface.glsl"
 #include "/lib/water/fog.glsl"
-#include "/lib/water/surface_warp.glsl"
 
 const float COLOR_JITTER_SEED = 83.0;
 
@@ -93,6 +92,13 @@ float CausticDepthBlend(vec4 lin, float path) {
     return mix(lin.b, lin.a, saturate((path - d3) / (d4 - d3)));
 }
 
+// Caustic entry position in metres -> metres; matches the water surface's warp,
+// bounded at 4 m by one 1024 m cloud-atlas repeat.
+vec2 CausticWarpOffset(vec2 absolute_xz) {
+    float noise = textureLod(utex_cloud_distribution_tex, absolute_xz * (1.0 / 1024.0), 0.0).r;
+    return (noise - 0.5) * vec2(0.6, 0.8) * 8.0;
+}
+
 // Caller supplies the surface height (water fragment above water; sky-lightmap estimate underwater)
 // and the per-metre path; eta < 1 refraction cannot TIR, so the 1e-3 clamp never moves the value.
 vec3 CausticLightContribution(
@@ -106,7 +112,7 @@ vec3 CausticLightContribution(
         bool use_bspline) {
     float reach = (sample_y - world_pos.y) / max(light_dir.y, 1.0e-3);
     vec3 entry_pos = world_pos + light_dir * max(reach, 0.0);
-    vec2 entry_xz = entry_pos.xz + WaterSurfaceWarpOffset(entry_pos.xz);
+    vec2 entry_xz = entry_pos.xz + CausticWarpOffset(entry_pos.xz);
     vec2 uv = SURFACE_CAUSTIC_ABSOLUTE_TO_UV * (entry_xz - u_caustic_advection);
     float path_m = max(surface_y - world_pos.y, 0.0) * path_per_metre;
 #if CAUSTIC_BSPLINE_ENABLED

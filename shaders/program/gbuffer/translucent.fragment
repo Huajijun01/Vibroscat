@@ -19,7 +19,6 @@
 #include "/lib/raytrace/ssr/ssr.glsl"
 #include "/lib/cloud/volumetric/shadow.glsl"
 #include "/lib/water/fog.glsl"
-#include "/lib/water/surface_warp.glsl"
 #if WATER_SURFACE_QUALITY == 1
 // Offline Phillips fit (R8 height, RG8 slope basis), height sigma ~0.18 m at gain 1.
 // Fixed phases decorrelate sampling frames; translations approximate dispersion.
@@ -74,6 +73,13 @@ const vec2 RIVER_SLOPE_RANGE_UV = vec2(52.728907765, 29.079023962);
 const float RIVER_TEX_POM_AMPLITUDE = RIVER_TEX_AMP[0] + RIVER_TEX_AMP[1];
 const float RIVER_TEX_GAIN = WATER_RIVER_GAIN;
 #endif
+
+// Wave-field position in metres -> metres; one 1024 m cloud-atlas repeat bounds the
+// displacement at 4 m.
+vec2 WaterSurfaceWarpOffset(vec2 absolute_xz) {
+    float noise = textureLod(utex_cloud_distribution_tex, absolute_xz * (1.0 / 1024.0), 0.0).r;
+    return (noise - 0.5) * vec2(0.6, 0.8) * 8.0;
+}
 
 // One cloud-map fetch offsets all wave layers; callers evaluate it once before POM
 // so the march and the final normal share the same offset.

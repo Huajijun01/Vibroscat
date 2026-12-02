@@ -79,6 +79,7 @@ float GT7Curve(float x) {
 }
 
 vec3 TonemapGT7(vec3 linear_rgb) {
+    linear_rgb *= 2.0;
     vec3 rgb = max(linear_rgb, 0.0);
     vec3 ucs = RGBToICtCp(rgb);
 

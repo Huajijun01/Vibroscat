@@ -8,7 +8,7 @@ finish, while keeping Minecraft's block-shaped look.
 
 ## Development status
 
-Vibroscat is in early development; the current release is Alpha V0.4.11. Many
+Vibroscat is in early development; the current release is Alpha V0.4.12. Many
 effects are unfinished, settings are incomplete, and versions may break
 compatibility with each other.
 

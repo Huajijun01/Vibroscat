@@ -2,89 +2,136 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-Vibroscat is a shaderpack for Iris. It renders natural daylight, layered
-volumetric clouds, clear water, and soft shadows with a restrained filmic
-finish, while keeping Minecraft's block-shaped look.
+Vibroscat is a shaderpack for Iris. It renders a natural day and night sky,
+layered volumetric clouds, clear water, soft shadows, and physically based
+materials with a restrained filmic finish, while keeping Minecraft's
+block-shaped look.
 
 ## Development status
 
-Vibroscat is in early development; the current release is Beta V0.1.0. Many
-effects are unfinished, settings are incomplete, and versions may break
-compatibility with each other.
+Vibroscat is in beta; the current release is Beta V0.1.0. The Overworld,
+Nether, and End are supported, but individual effects and settings are still
+being tuned, and releases may change or remove options.
 
 ## Screenshots
 
 ![Savanna landscape with volumetric clouds, clear water, and soft daylight](screenshots/scene1-sky.jpg)
 
-![Underwater seabed with caustics, underwater fog, and sun shafts](screenshots/scene3-water.jpg)
+![Underwater seabed with caustics, water fog, and sunlight shafts](screenshots/scene3-water.jpg)
 
-![Layered volumetric clouds and atmospheric sky](screenshots/scene4-clouds.jpg)
+![Layered clouds and cirrus streaks in a blue sky](screenshots/scene4-clouds.jpg)
 
 All screenshots were captured in game at 2560 pixels wide with the default
 Vibroscat profile.
 
-## Effects
+## Features
 
-- Layered volumetric clouds with wind, sunlight, and optional cloud shadows
-  that track the moving cloud cover
-- Day/night sky with sunsets, moonlight, stars, and a Milky Way that shows
-  through clouds and in reflections, plus horizon haze
-- Exponential height fog with light shafts; density varies with day, twilight,
-  night, and rain
-- Camera and status fog for blindness, pulsing darkness, lava, and powder snow
-- Clear water with waves, reflections, refraction, caustics, underwater fog,
-  and underwater sun shafts
-- Rain that wets exposed ground, with optional puddles and ripples, then dries
-- Soft sun shadows with contact detail, ambient occlusion, and light passing
-  through foliage
-- Wind-swayed grass and foliage with matching shadows
-- Selectable global illumination: none, screen-space (SSGI), or reflective
-  shadow map (RSM) GI
-- Reflections on solid surfaces, with built-in PBR for vanilla terrain: a
-  per-pixel default fit for every block plus categorized metals, gems, polished
-  stone, wood, ice, obsidian, light sources and grass, plus waxy-sheen fits
-  for tree leaves; LabPBR (default) and oldPBR material maps for resource
-  packs
-- TAA antialiasing, plus optional temporal upscaling (TAAU) at a 50-85% render
-  scale
-- Automatic exposure, bloom with optional fog and underwater glow, depth of
-  field, motion blur, sharpening, and selectable tone mapping
+### Sky and clouds
 
-Vibroscat shades the Overworld, Nether and End. Nether rendering uses biome-tinted
-ambient light, a virtual lava lower hemisphere folded into the sky
-spherical-harmonic environment and shaped by ambient occlusion and
-directional SSGI sky visibility, and analytic haze with the existing material, block-light
-and post-processing pipelines. RSM GI maps to no GI in the Nether.
-The End uses a supernova panorama with spectral atmospheric scattering, spherical-harmonic ambient light and native Iris shadows.
+- Physically based atmosphere with spectral sky integration, precomputed
+  transmittance and multiple-scattering LUTs, and an optional horizon haze
+  band
+- Sun, moon, and a 4K NASA star map with adjustable brightness and contrast,
+  bright-star boost, and a Milky Way glow that also shows through clouds and
+  in the clouded reflection environment
+- Volumetric clouds with wind, erosion detail, multiple scattering, temporal
+  upscaling from full to quarter resolution, and continuous or checkerboard
+  reconstruction; optional cloud shadows follow the moving cover
+- A separate cirrus layer with its own wind speed and silver-lining lighting
+
+### Lighting and shadows
+
+- PCSS soft shadows with contact shadows, distant plant shadows, plant
+  translucency, and a cave light-leak fix
+- Global illumination: screen-space (SSGI) or reflective shadow map (RSM)
+  bounce light at half resolution, with temporal denoising, guided upsampling,
+  and optional directional sky light
+- Ambient occlusion: vanilla vertex AO or screen-space GTAO with temporal
+  history
+- Vanilla block light with adjustable brightness and tint, held-item light,
+  night-vision lift, and Nether ambient light including a virtual lava
+  contribution
+- Temporal antialiasing (TAA), with optional temporal upscaling (TAAU) at a
+  50-85% render scale
+
+### Water
+
+- Waves with parallax occlusion mapping, screen-space reflections,
+  refraction, caustics at three quality levels, underwater fog, and
+  underwater volumetric light shafts
+- Adjustable water fog scattering and extinction coefficients
+
+### Materials and reflections
+
+- Built-in PBR for vanilla terrain: roughness, specular response, and
+  selective emission synthesized from the vanilla textures, with categorized
+  fits for metals, gems, polished stone, wood, ice, obsidian, light sources,
+  and grass, plus a waxy sheen for tree leaves
+- LabPBR and oldPBR resource-pack materials
+- Screen-space reflections for solid surfaces with temporal denoising,
+  bisection refinement, roughness filtering, and an optional sky reflection
+  fallback
+
+### Weather, plants, and worlds
+
+- Rain wetness on exposed ground, with optional puddles and raindrop ripples,
+  drying after the rain
+- Exponential height fog with volumetric light and separate day, twilight,
+  night, and rain densities; world-edge fog; Nether haze; and camera and
+  status fog for blindness, darkness, lava, and powder snow
+- Wind-swayed grass, flowers, crops, and leaves whose shadows move with them
+- Overworld, Nether, and End support
+
+The Nether uses biome-tinted ambient light, a virtual lava lower hemisphere,
+and analytic haze, with sun shadows disabled and RSM GI mapped to no GI. The
+End uses a rotating supernova panorama with spectral atmospheric scattering, a
+spherical-harmonic ambient environment, altitude-matched dust haze, and native
+Iris shadows.
+
+### Image and post-processing
+
+- Auto exposure with adjustable target, adaptation, and maximum exposure,
+  plus a Purkinje low-light color fade
+- Bloom with optional fog and underwater blending, depth of field, motion
+  blur, and AMD FidelityFX CAS sharpening
+- Tone mapping curves including AgX-HSV with ASC-CDL grading, OpenDRT,
+  AMD LPM, GT7, ACES Fitted, Filmic (Hable), ACESFilmic, and Hejl2015
+- Debanding dither for smooth sky, fog, and shadow gradients
 
 ## Requirements
 
-- Minecraft Java Edition 26.2 with Fabric Loader 0.19.x, and matching Iris and
-  Sodium builds
+- Minecraft Java Edition 26.2 with Fabric Loader 0.19.x, plus matching Iris
+  and Sodium releases for that game version; Iris is required and OptiFine is
+  not supported
 - Java 21
-- A GPU with an up-to-date driver supporting OpenGL 4.3 or newer (the pack
-  uses compute shaders and SSBOs)
+- A GPU with an up-to-date driver supporting OpenGL 4.3 or newer; the pack
+  uses compute shaders, custom images, and SSBOs
 
 ## Performance
 
 Vibroscat is developed and tested on an NVIDIA GeForce RTX 5070 Ti Laptop GPU
-(Windows). Four quality profiles (Performance, Balanced, Quality, Ultra) are
-built into the settings, and the defaults equal Balanced. If the frame rate is
-too low, pick a lower profile.
+running Windows. Four quality profiles are built in: Performance, Balanced
+(Recommended), Quality, and Ultra. The default settings equal the Balanced
+profile; if the frame rate is too low, select a lower profile.
 
 ## Installation
 
-Download the release archive and place it in the `shaderpacks` directory. Keep
-the archive intact, or extract it so that `shaders` is directly inside the
-Vibroscat folder. Select Vibroscat from the Iris shader-pack menu, then choose
-a quality profile in Shader Pack Settings.
+1. Put the release archive in the `shaderpacks` folder. Iris reads the
+   archive directly; if you extract it instead, keep the `shaders` folder at
+   the top level of the extracted Vibroscat folder.
+2. Select Vibroscat in the Iris shader-pack menu.
+3. Choose a quality profile in Shader Pack Settings. The default settings
+   equal the Balanced profile.
 
-Using a resource pack with PBR textures? Set Materials → Terrain Material
-Source → Resource Pack and pick the matching Resource Pack Format. The default
-Integrated source synthesizes terrain materials from the vanilla textures;
-Basic gives neutral terrain reflectance with no synthesized emission.
+### PBR resource packs
+
+The default PBR Mode is Built-in PBR, which synthesizes terrain materials from
+the vanilla textures. To use a PBR resource pack, open
+Materials & Reflections → PBR Mode, select PBR Resource Pack, then set
+Resource Pack PBR Format to LabPBR or oldPBR to match the pack. No PBR uses a
+neutral reflectance and adds no synthesized emission.
 
 ## License
 
-Vibroscat is released under GPL-3.0. See [LICENSE](LICENSE) and
+Vibroscat is released under GPL-3.0. See [LICENSE](LICENSE) and the
 [third-party notices](licenses/THIRD_PARTY_NOTICES.en.md).

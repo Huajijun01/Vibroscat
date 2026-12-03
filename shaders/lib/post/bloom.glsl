@@ -118,6 +118,36 @@ void BloomGaussPair(float t, float sigma2, out float offset, out float weight) {
     offset = t + g1 / weight;
 }
 
+vec3 SampleBloomSymmetricPair(float center, float line, vec2 bounds, float offset, vec2 weights, bool vertical) {
+    float weight = weights.x + weights.y;
+    float distance = offset + weights.y / weight;
+    float left = clamp(center - distance, bounds.x, bounds.y);
+    float right = clamp(center + distance, bounds.x, bounds.y);
+    vec2 uv0 = (vertical ? vec2(line, left) : vec2(left, line)) * u_view_pixel_size;
+    vec2 uv1 = (vertical ? vec2(line, right) : vec2(right, line)) * u_view_pixel_size;
+    return (textureLod(colortex12, uv0, 0.0).rgb + textureLod(colortex12, uv1, 0.0).rgb) * weight;
+}
+
+vec3 SampleBloomPhaseNormalizedGaussian(float center, float line, vec2 bounds, int stride, bool vertical) {
+    float inv_stride = 1.0 / float(stride);
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < stride / 4; ++i) {
+        float offset = 2.0 * float(i) + 0.5;
+        vec2 phase = (offset + vec2(0.0, 1.0)) * inv_stride;
+        vec2 phase_squared = phase * phase;
+
+        // Fits to the normalized truncated Gaussian. The two sides sum to one minus the middle at every phase.
+        vec2 middle = 0.54876090 + phase_squared * (-0.38969472 + 0.15615466 * phase_squared);
+        vec2 side_delta = phase * (-0.40108465 + phase_squared * (0.07472081 - 0.01140816 * phase_squared));
+        vec2 side_mean = 0.5 - 0.5 * middle;
+
+        sum += SampleBloomSymmetricPair(center, line, bounds, offset, middle, vertical);
+        sum += SampleBloomSymmetricPair(center, line, bounds, offset - float(stride), side_mean - side_delta, vertical);
+        sum += SampleBloomSymmetricPair(center, line, bounds, offset + float(stride), side_mean + side_delta, vertical);
+    }
+    return sum * inv_stride;
+}
+
 // A tent convolved with a two-texel box gives non-negative quadratic weights
 // that cancel alternating texels at every subtexel phase.
 vec3 SampleBloomQuadratic(ivec2 atlas_size, vec2 screen_texel, int mip) {

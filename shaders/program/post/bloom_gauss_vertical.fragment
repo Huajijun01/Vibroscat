@@ -61,17 +61,8 @@ void main() {
         ivec2 local = pixel - origin;
         float column = float(proto_origin.x + local.x) + 0.5;
         float center_y = float(proto_origin.y + 4 * local.y) + 2.0;
-        vec3 sum = vec3(0.0);
-        float weight_sum = 0.0;
-        for (int i = 0; i < 6; ++i) {
-            float offset;
-            float weight;
-            BloomGaussPair(-5.5 + 2.0 * float(i), 9.0, offset, weight);
-            weight_sum += weight;
-            float y = clamp(center_y + offset, src_min.y, src_max.y);
-            sum += LoadBloomGaussTap(full_size, vec2(column, y)) * weight;
-        }
-        out_color = vec4(sum / weight_sum, 0.0);
+        vec3 bloom = SampleBloomPhaseNormalizedGaussian(center_y, column, vec2(src_min.y, src_max.y), 4, true);
+        out_color = vec4(bloom, 0.0);
         return;
     }
 
@@ -86,17 +77,8 @@ void main() {
         ivec2 local = pixel - origin;
         float column = float(proto_origin.x + local.x) + 0.5;
         float center_y = float(proto_origin.y + 8 * local.y) + 4.0;
-        vec3 sum = vec3(0.0);
-        float weight_sum = 0.0;
-        for (int i = 0; i < 12; ++i) {
-            float offset;
-            float weight;
-            BloomGaussPair(-11.5 + 2.0 * float(i), 36.0, offset, weight);
-            weight_sum += weight;
-            float y = clamp(center_y + offset, src_min.y, src_max.y);
-            sum += LoadBloomGaussTap(full_size, vec2(column, y)) * weight;
-        }
-        out_color = vec4(sum / weight_sum, 0.0);
+        vec3 bloom = SampleBloomPhaseNormalizedGaussian(center_y, column, vec2(src_min.y, src_max.y), 8, true);
+        out_color = vec4(bloom, 0.0);
         return;
     }
 
@@ -111,17 +93,8 @@ void main() {
         ivec2 local = pixel - origin;
         float column = float(proto_origin.x + local.x) + 0.5;
         float center_y = float(proto_origin.y + 16 * local.y) + 8.0;
-        vec3 sum = vec3(0.0);
-        float weight_sum = 0.0;
-        for (int i = 0; i < 24; ++i) {
-            float offset;
-            float weight;
-            BloomGaussPair(-23.5 + 2.0 * float(i), 144.0, offset, weight);
-            weight_sum += weight;
-            float y = clamp(center_y + offset, src_min.y, src_max.y);
-            sum += LoadBloomGaussTap(full_size, vec2(column, y)) * weight;
-        }
-        out_color = vec4(sum / weight_sum, 0.0);
+        vec3 bloom = SampleBloomPhaseNormalizedGaussian(center_y, column, vec2(src_min.y, src_max.y), 16, true);
+        out_color = vec4(bloom, 0.0);
         return;
     }
 
@@ -136,17 +109,8 @@ void main() {
         ivec2 local = pixel - origin;
         float column = float(proto_origin.x + local.x) + 0.5;
         float center_y = float(proto_origin.y + 32 * local.y) + 16.0;
-        vec3 sum = vec3(0.0);
-        float weight_sum = 0.0;
-        for (int i = 0; i < 48; ++i) {
-            float offset;
-            float weight;
-            BloomGaussPair(-47.5 + 2.0 * float(i), 576.0, offset, weight);
-            weight_sum += weight;
-            float y = clamp(center_y + offset, src_min.y, src_max.y);
-            sum += LoadBloomGaussTap(full_size, vec2(column, y)) * weight;
-        }
-        out_color = vec4(sum / weight_sum, 0.0);
+        vec3 bloom = SampleBloomPhaseNormalizedGaussian(center_y, column, vec2(src_min.y, src_max.y), 32, true);
+        out_color = vec4(bloom, 0.0);
         return;
     }
 

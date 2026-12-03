@@ -286,10 +286,8 @@ void main() {
     color = texelFetch(colortex0, tx, 0).rgb;
     diffuse_reflectance = EvaluateDiffuseReflectance(albedo, material_f0, material_diffuse_weight);
 
-    // Ambient is diffuse-only; metals receive it with their albedo so they keep
-    // indirect light without a specular environment reflection.
     float metalness = saturate(1.0 - material_diffuse_weight);
-    vec3 ambient_reflectance = mix(diffuse_reflectance, albedo, metalness);
+    vec3 ambient_reflectance = EvaluateAmbientReflectance(albedo, diffuse_reflectance, metalness);
     vec3 ambient_lambert_brdf = ambient_reflectance * (1.0 / PI);
 #if ACTIVE_GI_MODE != 0
     // Spatial filtering is local to this pass; only deferred3's unblurred temporal result persists.
@@ -307,7 +305,7 @@ void main() {
     vec3 sky_ambient = AmbientLight(normal_world, ao_effective, geometry_data.w);
     color += ambient_lambert_brdf * sky_ambient * ao_effective;
 #endif // ACTIVE_GI_MODE != 0
-    color += diffuse_reflectance * VANILLA_LIGHT_COLOR * block_light * ao_effective;
+    color += ambient_reflectance * VANILLA_LIGHT_COLOR * block_light * ao_effective;
 #if defined(HELD_ITEM_LIGHT)
     if (u_held_light_active) {
         color += diffuse_reflectance * HeldItemLight(normal_world, view_pos);

@@ -52,6 +52,12 @@ vec3 EvaluateLambertBRDF(vec3 albedo, float metalness) {
     return EvaluateDiffuseReflectance(albedo, metalness) * (1.0 / PI);
 }
 
+// Indirect light is diffuse-only; metals receive it with their albedo so they
+// keep it without a specular environment reflection.
+vec3 EvaluateAmbientReflectance(vec3 albedo, vec3 diffuse_reflectance, float metalness) {
+    return mix(diffuse_reflectance, albedo, saturate(metalness));
+}
+
 vec3 EvaluateDirectSpecularBRDF(vec3 f0, float roughness, float ndotv, float ndotl, float ndoth, float vdoth) {
     float alpha = max(roughness * roughness, 0.002);
     return FresnelSchlick(vdoth, f0) * DistributionGGX(ndoth, alpha)

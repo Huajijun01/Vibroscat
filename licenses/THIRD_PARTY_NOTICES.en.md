@@ -46,7 +46,7 @@ Source: <https://blog.selfshadow.com/publications/s2025-shading-course/pdi/suppl
 
 ## 5. UE SkyAtmosphere transmittance LUT (MIT)
 
-The transmittance LUT sampling scheme and UV parameterization (`GetTransmittanceLUTUV`) in `shaders/lib/atmosphere/transmittance.glsl` are ported from Sebastien Hillaire's UE SkyAtmosphere implementation ([github.com/sebh/UnrealEngineSkyAtmosphere](https://github.com/sebh/UnrealEngineSkyAtmosphere), Copyright (c) 2020 Epic Games, Inc.).
+The transmittance LUT sampling scheme and UV parameterization (`GetTransmittanceLUTUV`) in `shaders/lib/atmosphere/lut/transmittance.glsl` are ported from Sebastien Hillaire's UE SkyAtmosphere implementation ([github.com/sebh/UnrealEngineSkyAtmosphere](https://github.com/sebh/UnrealEngineSkyAtmosphere), Copyright (c) 2020 Epic Games, Inc.).
 
 > MIT License
 >
@@ -85,7 +85,7 @@ Copyright (c) 2016 MJP. The full MIT license is retained in that file.
 
 ## 8. GT-VBGI screen-space GI (CC0 1.0)
 
-The screen-space visibility-bitmask GI in `shaders/program/deferred/recursive_gi.fragment` is ported from Mirko Salm's GT-VBGI reference implementation (Shadertoy: <https://www.shadertoy.com/view/XcdBWf>). That source is dual-licensed under CC0 1.0 Universal and the MIT License; this pack uses it under CC0 1.0 Universal: <https://creativecommons.org/publicdomain/zero/1.0/>
+The screen-space visibility-bitmask GI in `shaders/program/deferred/gi_history.fragment` is ported from Mirko Salm's GT-VBGI reference implementation (Shadertoy: <https://www.shadertoy.com/view/XcdBWf>). That source is dual-licensed under CC0 1.0 Universal and the MIT License; this pack uses it under CC0 1.0 Universal: <https://creativecommons.org/publicdomain/zero/1.0/>
 
 ## 9. AMD FidelityFX LPM (MIT)
 

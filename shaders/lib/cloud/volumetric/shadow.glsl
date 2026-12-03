@@ -6,7 +6,7 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/cloud/volumetric/march/geometry.glsl"
-#include "/lib/cloud/volumetric/march/medium.glsl"
+#include "/lib/cloud/volumetric/march/density.glsl"
 
 #if defined(CLOUD_SHADOW_ACTIVE)
 

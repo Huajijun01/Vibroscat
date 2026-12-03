@@ -3,7 +3,7 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 
 
 // AgX-HSV (mode 0), ported from DRT Bench agx_hsv.wgsl, AgxParameters::hsv_default()

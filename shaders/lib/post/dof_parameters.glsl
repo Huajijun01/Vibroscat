@@ -1,5 +1,5 @@
-#ifndef LIB_POST_DOF_GLSL
-#define LIB_POST_DOF_GLSL
+#ifndef LIB_POST_DOF_PARAMETERS_GLSL
+#define LIB_POST_DOF_PARAMETERS_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/ssbo/dof_data.glsl"
@@ -46,4 +46,4 @@ float DofSceneInverseDepth(ivec2 texel) {
     return hand ? -1.0 : DofInverseDepth(screen_depth);
 }
 
-#endif // LIB_POST_DOF_GLSL
+#endif // LIB_POST_DOF_PARAMETERS_GLSL

@@ -22,17 +22,17 @@
 #include "/lib/atmosphere/light/sky_light.glsl"
 #if defined(WORLD_OVERWORLD)
 #include "/lib/atmosphere/sky/celestial.glsl"
-#include "/lib/atmosphere/lut/sky_lut.glsl"
+#include "/lib/atmosphere/lut/sky_view_lut.glsl"
 #include "/lib/atmosphere/lut/transmittance.glsl"
 #if defined(CLOUD_LAYERS_ACTIVE)
-#include "/lib/cloud/common/compose.glsl"
+#include "/lib/cloud/common/layer_compose.glsl"
 #endif // defined(CLOUD_LAYERS_ACTIVE)
 #if defined(VOLUMETRIC_CLOUDS)
 #include "/lib/cloud/volumetric/march/geometry.glsl"
 #include "/lib/cloud/volumetric/temporal/reconstruct.glsl"
 #endif // defined(VOLUMETRIC_CLOUDS)
 #endif // defined(WORLD_OVERWORLD)
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 #include "/lib/color/color_jitter.glsl"
 #include "/lib/lighting/lights/ambient_light.glsl"
 #include "/lib/lighting/lights/lightmap.glsl"
@@ -124,9 +124,9 @@ vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, vec2 normal_oct, vec3 albe
 #include "/lib/lighting/lights/held_item_light.glsl"
 #include "/lib/lighting/brdf/specular_material_factor.glsl"
 #include "/lib/lighting/gi/gi_filter.glsl"
-#include "/lib/material/model.glsl"
-#include "/lib/material/surface.glsl"
-#include "/lib/raytrace/reflection/opaque_reflection.glsl"
+#include "/lib/material/opaque_material.glsl"
+#include "/lib/material/surface_packing.glsl"
+#include "/lib/raytrace/reflection/opaque_reflection_sampling.glsl"
 #include "/lib/raytrace/reflection/opaque_reflection_history.glsl"
 #include "/lib/raytrace/reflection/reflection_environment.glsl"
 

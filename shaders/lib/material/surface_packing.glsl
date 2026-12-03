@@ -1,5 +1,5 @@
-#ifndef LIB_MATERIAL_SURFACE_GLSL
-#define LIB_MATERIAL_SURFACE_GLSL
+#ifndef LIB_MATERIAL_SURFACE_PACKING_GLSL
+#define LIB_MATERIAL_SURFACE_PACKING_GLSL
 
 #include "/lib/core/math_scalar.glsl"
 
@@ -42,4 +42,4 @@ vec2 UnpackTranslucentPerturb(vec4 surface) {
     return (high * 8.0 + low) * (2.0 / 2047.0) - 1.0;
 }
 
-#endif // LIB_MATERIAL_SURFACE_GLSL
+#endif // LIB_MATERIAL_SURFACE_PACKING_GLSL

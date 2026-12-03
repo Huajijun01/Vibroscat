@@ -1,5 +1,5 @@
 // Opaque GBuffer fill shared by every opaque gbuffer program.
-// colortex1: albedo (sRGB) + material id / 255 (ranges in lib/material/model.glsl); colortex4: oct8
+// colortex1: albedo (sRGB) + material id / 255 (ranges in lib/material/opaque_material.glsl); colortex4: oct8
 // geometric world normal + lightmap; colortex11: oct8 shading normal, rough/selector, emission/AO.
 // v_lmcoord maps light level L (0..15) linearly to L/15.
 
@@ -77,8 +77,8 @@ vec3 RenderEndPortal(vec3 view_direction) {
 }
 
 #endif // defined(PROGRAM_GBUFFERS_BLOCK)
-#include "/lib/material/model.glsl"
-#include "/lib/material/surface.glsl"
+#include "/lib/material/opaque_material.glsl"
+#include "/lib/material/surface_packing.glsl"
 #if defined(RAIN_WETNESS_ACTIVE)
 #include "/lib/water/rain_ripples.glsl"
 

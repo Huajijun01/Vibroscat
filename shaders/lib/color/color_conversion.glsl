@@ -1,5 +1,5 @@
-#ifndef LIB_COLOR_SPACES_GLSL
-#define LIB_COLOR_SPACES_GLSL
+#ifndef LIB_COLOR_COLOR_CONVERSION_GLSL
+#define LIB_COLOR_COLOR_CONVERSION_GLSL
 
 #include "/lib/core/math_scalar.glsl"
 
@@ -116,4 +116,4 @@ vec3 SpectralFractionToLinearRec2020(vec4 x) {
     return SpectralToLinearRec2020(saturate(x)) * vec3(0.0109292474551, 0.0105032203847, 0.0103759045106);
 }
 
-#endif // LIB_COLOR_SPACES_GLSL
+#endif // LIB_COLOR_COLOR_CONVERSION_GLSL

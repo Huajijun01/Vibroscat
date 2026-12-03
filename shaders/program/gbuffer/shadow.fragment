@@ -7,10 +7,10 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/material/alpha_test.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 #include "/lib/lighting/brdf/brdf.glsl"
-#include "/lib/lighting/gi/rsm_data.glsl"
-#include "/lib/material/model.glsl"
+#include "/lib/lighting/gi/rsm_payload.glsl"
+#include "/lib/material/opaque_material.glsl"
 
 #if defined(SHADOW_TEXCOORD_ACTIVE)
 in vec2 v_texcoord;

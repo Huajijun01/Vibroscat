@@ -5,9 +5,9 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/light/illumination.glsl"
+#include "/lib/atmosphere/light/direct_irradiance.glsl"
 #include "/lib/atmosphere/light/sky_light.glsl"
-#include "/lib/cloud/volumetric/march/medium.glsl"
+#include "/lib/cloud/volumetric/march/density.glsl"
 #include "/lib/cloud/volumetric/march/geometry.glsl"
 #include "/lib/atmosphere/optics/phase.glsl"
 

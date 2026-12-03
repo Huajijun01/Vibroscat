@@ -10,7 +10,7 @@
 
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
-#include "/lib/core/filters.glsl"
+#include "/lib/core/catmull_rom.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/color/tonemap/tonemap.glsl"
 #include "/lib/color/color_jitter.glsl"

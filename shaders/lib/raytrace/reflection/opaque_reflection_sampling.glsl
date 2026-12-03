@@ -1,5 +1,5 @@
-#ifndef LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_GLSL
-#define LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_GLSL
+#ifndef LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_SAMPLING_GLSL
+#define LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_SAMPLING_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -85,4 +85,4 @@ bool SampleOpaqueHistory(vec3 hit_screen, bool hit_valid, bool hit_sky, vec3 tra
     history = min(history, vec3(OPAQUE_SSR_RADIANCE_LIMIT));
     return true;
 }
-#endif // LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_GLSL
+#endif // LIB_RAYTRACE_REFLECTION_OPAQUE_REFLECTION_SAMPLING_GLSL

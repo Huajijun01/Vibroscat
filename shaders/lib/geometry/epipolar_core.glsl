@@ -9,7 +9,7 @@
 
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 
 #if defined(EPIPOLAR_ACTIVE)
 

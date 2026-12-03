@@ -5,7 +5,7 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/atmosphere/lut/skybox_uv.glsl"
 #if defined(WORLD_NETHER)
-#include "/lib/atmosphere/sky/nether_medium.glsl"
+#include "/lib/atmosphere/sky/nether_environment.glsl"
 #endif // defined(WORLD_NETHER)
 #include "/lib/lighting/lights/lightmap.glsl"
 

@@ -1,5 +1,5 @@
-#ifndef LIB_CORE_FILTERS_GLSL
-#define LIB_CORE_FILTERS_GLSL
+#ifndef LIB_CORE_CATMULL_ROM_GLSL
+#define LIB_CORE_CATMULL_ROM_GLSL
 
 // Fast 5-tap Catmull-Rom bicubic; sharpness 0.5 is typical. The optional bounds clamp
 // lets cropped scene inputs reuse the filter.
@@ -46,4 +46,4 @@ vec4 FastCatmullRom5Tap(sampler2D tex, vec2 uv, vec2 texel_size, float sharpness
     return FastCatmullRom5Tap(tex, uv, texel_size, sharpness, vec2(-1.0e30), vec2(1.0e30));
 }
 
-#endif // LIB_CORE_FILTERS_GLSL
+#endif // LIB_CORE_CATMULL_ROM_GLSL

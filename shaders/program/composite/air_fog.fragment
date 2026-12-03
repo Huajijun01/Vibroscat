@@ -28,13 +28,13 @@ flat in int v_epipolar_pole_in_screen;
 #if defined(DIM_NETHER_OR_END)
 #include "/lib/atmosphere/sky/sky_background.glsl"
 #else
-#include "/lib/atmosphere/lut/sky_lut.glsl"
+#include "/lib/atmosphere/lut/sky_view_lut.glsl"
 #endif // defined(DIM_NETHER_OR_END)
 #if defined(WORLD_NETHER)
-#include "/lib/atmosphere/sky/nether_medium.glsl"
+#include "/lib/atmosphere/sky/nether_environment.glsl"
 #endif // defined(WORLD_NETHER)
 #include "/lib/atmosphere/light/sky_light.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 #include "/lib/lighting/lights/lightmap.glsl"
 #include "/lib/atmosphere/optics/phase.glsl"
 #include "/lib/geometry/epipolar_core.glsl"

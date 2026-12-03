@@ -1,5 +1,5 @@
-#ifndef LIB_ATMOSPHERE_OPTICS_MEDIA_GLSL
-#define LIB_ATMOSPHERE_OPTICS_MEDIA_GLSL
+#ifndef LIB_ATMOSPHERE_OPTICS_SPECTRAL_MEDIUM_GLSL
+#define LIB_ATMOSPHERE_OPTICS_SPECTRAL_MEDIUM_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -126,4 +126,4 @@ AtmosphereMedia AtmosphereMediaAt(float r) {
 
 #endif // defined(WORLD_END)
 
-#endif // LIB_ATMOSPHERE_OPTICS_MEDIA_GLSL
+#endif // LIB_ATMOSPHERE_OPTICS_SPECTRAL_MEDIUM_GLSL

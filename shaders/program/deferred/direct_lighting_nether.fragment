@@ -6,8 +6,8 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/color/spaces.glsl"
-#include "/lib/material/surface.glsl"
+#include "/lib/color/color_conversion.glsl"
+#include "/lib/material/surface_packing.glsl"
 #include "/lib/core/render_scale.glsl"
 
 layout(location = 0) out vec3 out_direct_rgb;

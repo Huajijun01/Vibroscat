@@ -24,7 +24,7 @@
 #define LIB_COLOR_TONEMAP_TONEMAP_ACES_FITTED_GLSL
 
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 
 // Stephen Hill's ACES fit, BakingLab/ACES.hlsl (MIT).
 // Scene Rec.2020 -> XYZ -> D65 to D60 -> AP1 -> RRT saturation.

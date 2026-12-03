@@ -7,10 +7,10 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/optics/media.glsl"
+#include "/lib/atmosphere/optics/spectral_medium.glsl"
 #include "/lib/atmosphere/light/sky_light.glsl"
 #include "/lib/atmosphere/optics/phase.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 
 #if defined(WORLD_END)
 const vec3 AIRFOG_MIE_PHASE_G = END_DUST_PHASE_G;

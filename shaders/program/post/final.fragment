@@ -33,7 +33,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 #include "/lib/color/color_jitter.glsl"
 #include "/lib/post/bloom.glsl"
 #include "/lib/post/display_tonemap.glsl"
@@ -42,7 +42,7 @@ const float COLOR_JITTER_SEED = 127.0;
 
 layout(location = 0) out vec4 out_color;
 
-// The luma taps run on display-linear Rec.709 color (Rec709Luminance from color/spaces.glsl).
+// The luma taps run on display-linear Rec.709 color (Rec709Luminance from color/color_conversion.glsl).
 vec3 CASSharpen(sampler2D source, vec2 uv, vec2 pixel_size, float sharpness) {
     vec3 center = textureLod(source, uv, 0.0).rgb;
     vec3 north = textureLod(source, uv + vec2(0.0, -pixel_size.y), 0.0).rgb;

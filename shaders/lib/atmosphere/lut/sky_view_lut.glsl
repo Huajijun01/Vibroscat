@@ -1,5 +1,5 @@
-#ifndef LIB_ATMOSPHERE_LUT_SKY_LUT_GLSL
-#define LIB_ATMOSPHERE_LUT_SKY_LUT_GLSL
+#ifndef LIB_ATMOSPHERE_LUT_SKY_VIEW_LUT_GLSL
+#define LIB_ATMOSPHERE_LUT_SKY_VIEW_LUT_GLSL
 
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
@@ -48,4 +48,4 @@ vec3 SampleClearSkyInscatter(vec3 direction_world) {
     return textureLod(usam_skylut, SkyLutLookupUV(direction_world), 0.0).rgb;
 }
 
-#endif // LIB_ATMOSPHERE_LUT_SKY_LUT_GLSL
+#endif // LIB_ATMOSPHERE_LUT_SKY_VIEW_LUT_GLSL

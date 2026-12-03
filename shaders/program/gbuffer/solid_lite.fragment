@@ -6,12 +6,12 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 #include "/lib/lighting/lights/lightmap.glsl"
 #include "/lib/lighting/brdf/brdf.glsl"
 #include "/lib/lighting/lights/held_item_light.glsl"
 #include "/lib/material/alpha_test.glsl"
-#include "/lib/material/legacy.glsl"
+#include "/lib/material/material_defaults.glsl"
 #include "/lib/cloud/volumetric/shadow.glsl"
 
 in vec3 v_ambient_col;

@@ -8,7 +8,7 @@
 #include "/lib/core/render_scale.glsl"
 #include "/lib/atmosphere/light/sky_light.glsl"
 #include "/lib/color/color_jitter.glsl"
-#include "/lib/material/surface.glsl"
+#include "/lib/material/surface_packing.glsl"
 #include "/lib/water/fog.glsl"
 
 const float COLOR_JITTER_SEED = 83.0;

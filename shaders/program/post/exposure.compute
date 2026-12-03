@@ -4,7 +4,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/ssbo/exposure_data.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 
 // Only 64 blocks are dispatched, so wide groups are the way to raise in-flight warps;
 // the 64-group count is fixed by the ExposureData contract.

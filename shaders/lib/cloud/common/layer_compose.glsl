@@ -1,5 +1,5 @@
-#ifndef LIB_CLOUD_COMMON_COMPOSE_GLSL
-#define LIB_CLOUD_COMMON_COMPOSE_GLSL
+#ifndef LIB_CLOUD_COMMON_LAYER_COMPOSE_GLSL
+#define LIB_CLOUD_COMMON_LAYER_COMPOSE_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
@@ -106,4 +106,4 @@ vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_sign
     return cloud_radiance + cloud_transmittance * background_sky;
 }
 
-#endif // LIB_CLOUD_COMMON_COMPOSE_GLSL
+#endif // LIB_CLOUD_COMMON_LAYER_COMPOSE_GLSL

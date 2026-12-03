@@ -4,9 +4,9 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #if defined(WORLD_NETHER)
-#include "/lib/atmosphere/sky/nether_medium.glsl"
+#include "/lib/atmosphere/sky/nether_environment.glsl"
 #else
-#include "/lib/atmosphere/lut/sky_lut.glsl"
+#include "/lib/atmosphere/lut/sky_view_lut.glsl"
 #endif // defined(WORLD_NETHER)
 #if defined(WORLD_END)
 #include "/lib/atmosphere/sky/end_sky.glsl"
@@ -14,7 +14,7 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/sky/celestial.glsl"
 #include "/lib/atmosphere/lut/transmittance.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 #endif // defined(WORLD_END)
 
 // Visible background sky in linear RGB before dithering; the same direction legitimately

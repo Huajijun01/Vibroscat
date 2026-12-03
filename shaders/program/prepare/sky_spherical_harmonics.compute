@@ -4,11 +4,11 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
-#include "/lib/atmosphere/light/illumination.glsl"
+#include "/lib/atmosphere/light/direct_irradiance.glsl"
 #include "/lib/atmosphere/light/sky_light.glsl"
 #include "/lib/atmosphere/lut/skybox_uv.glsl"
 #include "/lib/atmosphere/lut/transmittance.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 
 // Coefficients integrate in the environment LUT's world axes in every dimension.
 // The Overworld lower hemisphere closes with a Lambertian ground.

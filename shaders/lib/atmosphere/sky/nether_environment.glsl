@@ -1,10 +1,10 @@
-#ifndef LIB_ATMOSPHERE_SKY_NETHER_MEDIUM_GLSL
-#define LIB_ATMOSPHERE_SKY_NETHER_MEDIUM_GLSL
+#ifndef LIB_ATMOSPHERE_SKY_NETHER_ENVIRONMENT_GLSL
+#define LIB_ATMOSPHERE_SKY_NETHER_ENVIRONMENT_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 
 vec3 NetherEnvironmentTint() {
     vec4 weights = u_nether_biome_weights;
@@ -39,4 +39,4 @@ vec3 ApplyNetherFog(vec3 radiance, vec3 fog_radiance, vec3 view_pos, out float t
     return radiance * transmittance + fog_radiance * (1.0 - transmittance);
 }
 
-#endif // LIB_ATMOSPHERE_SKY_NETHER_MEDIUM_GLSL
+#endif // LIB_ATMOSPHERE_SKY_NETHER_ENVIRONMENT_GLSL

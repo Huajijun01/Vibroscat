@@ -5,7 +5,7 @@
 #include "/lib/contract/ssbo/exposure_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 #include "/lib/color/tonemap/tonemap.glsl"
 
 vec3 ApplyPurkinjeEffect(vec3 color, float adaptation_luma) {

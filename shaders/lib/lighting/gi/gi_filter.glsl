@@ -6,7 +6,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/core/packing.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 #include "/lib/geometry/coordinates.glsl"
 
 const float GI_HISTORY_LIMIT = ACTIVE_GI_MODE == 2 ? 128.0 : 64.0;

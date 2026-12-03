@@ -1,9 +1,9 @@
-#ifndef LIB_LIGHTING_GI_RSM_DATA_GLSL
-#define LIB_LIGHTING_GI_RSM_DATA_GLSL
+#ifndef LIB_LIGHTING_GI_RSM_PAYLOAD_GLSL
+#define LIB_LIGHTING_GI_RSM_PAYLOAD_GLSL
 
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/packing.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 
 // RGBA8, nearest-only: Rec.2020 diffuse reflectance in RGB565 (sRGB-curve
 // companding) + oct8 normal bytes; companding preserves dark colors without
@@ -24,4 +24,4 @@ vec3 DecodeRSMSource(vec4 source_data) {
     return ToLinear(vec3(packed_rgb >> 11u, (packed_rgb >> 5u) & 63u, packed_rgb & 31u) / vec3(31.0, 63.0, 31.0));
 }
 
-#endif // LIB_LIGHTING_GI_RSM_DATA_GLSL
+#endif // LIB_LIGHTING_GI_RSM_PAYLOAD_GLSL

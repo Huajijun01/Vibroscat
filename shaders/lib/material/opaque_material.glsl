@@ -1,5 +1,5 @@
-#ifndef LIB_MATERIAL_MODEL_GLSL
-#define LIB_MATERIAL_MODEL_GLSL
+#ifndef LIB_MATERIAL_OPAQUE_MATERIAL_GLSL
+#define LIB_MATERIAL_OPAQUE_MATERIAL_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -73,4 +73,4 @@ vec3 DecodeMaterialNormal(vec3 packed_normal) {
 #endif // MATERIAL_FORMAT == 0
 }
 
-#endif // LIB_MATERIAL_MODEL_GLSL
+#endif // LIB_MATERIAL_OPAQUE_MATERIAL_GLSL

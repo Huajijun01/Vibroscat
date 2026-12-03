@@ -2,7 +2,7 @@
 #define LIB_COLOR_TONEMAP_TONEMAP_GLSL
 
 #include "/lib/contract/settings.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 #include "/lib/color/tonemap/tonemap_aces_filmic.glsl"
 #include "/lib/color/tonemap/tonemap_aces_fitted.glsl"
 #include "/lib/color/tonemap/tonemap_agx.glsl"

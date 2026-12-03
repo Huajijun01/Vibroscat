@@ -7,7 +7,7 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/sky/celestial.glsl"
 #include "/lib/atmosphere/lut/transmittance.glsl"
-#include "/lib/color/spaces.glsl"
+#include "/lib/color/color_conversion.glsl"
 
 vec3 EndHorizontalLightDirection() {
     vec2 horizontal_light = WorldLightDir().xz;

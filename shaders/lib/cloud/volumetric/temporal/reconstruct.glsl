@@ -7,7 +7,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/cloud/volumetric/temporal/grid.glsl"
-#include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/coordinate_transforms.glsl"
 
 layout(r8) writeonly uniform image2D uimg_clouds_age;
 

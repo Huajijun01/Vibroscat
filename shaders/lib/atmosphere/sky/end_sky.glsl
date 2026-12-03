@@ -3,7 +3,7 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/light_direction.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/sky/celestial.glsl"
 #include "/lib/atmosphere/lut/transmittance.glsl"

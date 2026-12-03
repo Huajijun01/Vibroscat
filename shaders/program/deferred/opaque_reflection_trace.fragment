@@ -5,7 +5,7 @@
 /* RENDERTARGETS: 3 */
 #endif // OPAQUE_SSR_FILTER > 0
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/coordinate_transforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/packing.glsl"
 #include "/lib/core/render_scale.glsl"

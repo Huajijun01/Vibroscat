@@ -7,7 +7,7 @@
 // Air stores normalized E in the shared images, underwater additive radiance; only the
 // active medium owns them. composite1 -> composite2 compute -> composite2 fragment.
 
-#include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/light_direction.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/color/color_conversion.glsl"
 

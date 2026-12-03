@@ -6,7 +6,7 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/color/color_conversion.glsl"
-#include "/lib/color/tonemap/tonemap.glsl"
+#include "/lib/color/tonemap/tonemap_dispatch.glsl"
 
 vec3 ApplyPurkinjeEffect(vec3 color, float adaptation_luma) {
     float key = max(adaptation_luma, 1.0e-6);

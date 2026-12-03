@@ -2,7 +2,7 @@
 #define LIB_ATMOSPHERE_LUT_SKY_VIEW_LUT_GLSL
 
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/light_direction.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 

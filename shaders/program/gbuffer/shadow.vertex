@@ -1,6 +1,6 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/shadow_coordinates.glsl"
 #include "/lib/geometry/plant_wind.glsl"
 
 // During the shadow pass Iris sets gl_ModelViewMatrix = model->shadow-view and gl_ProjectionMatrix

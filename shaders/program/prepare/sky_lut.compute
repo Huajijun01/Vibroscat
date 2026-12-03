@@ -1,6 +1,6 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/light_direction.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
@@ -8,6 +8,7 @@
 #include "/lib/atmosphere/optics/spectral_medium.glsl"
 #include "/lib/atmosphere/lut/sky_view_lut.glsl"
 #include "/lib/atmosphere/lut/transmittance.glsl"
+#include "/lib/atmosphere/lut/multiscatter_lut.glsl"
 #include "/lib/atmosphere/optics/phase.glsl"
 #include "/lib/color/color_conversion.glsl"
 

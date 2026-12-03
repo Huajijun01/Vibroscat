@@ -18,7 +18,8 @@ flat in int v_epipolar_pole_in_screen;
 
 #include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/coordinate_transforms.glsl"
+#include "/lib/geometry/light_direction.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #if defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)

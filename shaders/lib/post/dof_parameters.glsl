@@ -4,7 +4,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/ssbo/dof_data.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/coordinate_transforms.glsl"
 
 // Radius scale and cap in display pixels, specified at 1080p; sources order by an
 // uncapped affine inverse-depth coordinate, independent of the blur cap.

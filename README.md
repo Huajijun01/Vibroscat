@@ -126,8 +126,8 @@ profile; if the frame rate is too low, select a lower profile.
 ### PBR resource packs
 
 The default PBR Mode is Built-in PBR, which synthesizes terrain materials from
-the vanilla textures. To use a PBR resource pack, open
-Materials & Reflections → PBR Mode, select PBR Resource Pack, then set
+the vanilla textures. To use a PBR resource pack, select PBR Resource Pack in
+PBR Mode on the main settings screen, then open Materials & Reflections and set
 Resource Pack PBR Format to LabPBR or oldPBR to match the pack. No PBR uses a
 neutral reflectance and adds no synthesized emission.
 

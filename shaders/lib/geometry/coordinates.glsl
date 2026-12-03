@@ -1,8 +1,22 @@
-#ifndef LIB_GEOMETRY_COORDINATE_TRANSFORMS_GLSL
-#define LIB_GEOMETRY_COORDINATE_TRANSFORMS_GLSL
+#ifndef LIB_GEOMETRY_COORDINATES_GLSL
+#define LIB_GEOMETRY_COORDINATES_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/core/math_scalar.glsl"
+
+#if defined(WORLD_END)
+// Fixed End light basis; row 2 of END_SHADOW_ROT is the toward-light direction.
+const vec3 END_LIGHT_DIR = normalize(vec3(0.25, 0.41, -0.88));
+const vec3 END_SHADOW_RIGHT = normalize(cross(vec3(0.0, 1.0, 0.0), END_LIGHT_DIR));
+const vec3 END_SHADOW_UP = cross(END_LIGHT_DIR, END_SHADOW_RIGHT);
+// mat3(a, b, c) takes columns, so the rows END_SHADOW_RIGHT / END_SHADOW_UP /
+// END_LIGHT_DIR are assembled through their components.
+const mat3 END_SHADOW_ROT = mat3(
+    vec3(END_SHADOW_RIGHT.x, END_SHADOW_UP.x, END_LIGHT_DIR.x),
+    vec3(END_SHADOW_RIGHT.y, END_SHADOW_UP.y, END_LIGHT_DIR.y),
+    vec3(END_SHADOW_RIGHT.z, END_SHADOW_UP.z, END_LIGHT_DIR.z));
+#endif // defined(WORLD_END)
 
 vec3 ViewToWorldSpace(vec3 view_pos) {
     return (gbufferModelViewInverse * vec4(view_pos, 1.0)).xyz;
@@ -163,4 +177,122 @@ vec2 ClipRayScreenCoordT(vec4 origin_clip, vec4 direction_clip, float target_coo
     return mix(t, vec2(fallback_t), step(t, vec2(0.0)));
 }
 
-#endif // LIB_GEOMETRY_COORDINATE_TRANSFORMS_GLSL
+#define DISTORT_FACTOR 0.9
+
+vec2 GetDistortFactor(vec2 clip_pos) {
+    return mix(vec2(1.0), abs(clip_pos), DISTORT_FACTOR);
+}
+
+// Inverse: ndc = 0.5 + (protected - 0.5) / SHADOW_DEPTH_SCALE.
+float ProtectShadowDepth(float ndc_depth) {
+    return 0.5 + SHADOW_DEPTH_SCALE * (ndc_depth - 0.5);
+}
+
+// Protected-depth gap (e.g. PCSS blocker gap or SSS thickness) -> world meters along the light direction.
+float ShadowDepthGapToWorld(float protected_gap) {
+    return 2.0 * protected_gap / (SHADOW_DEPTH_SCALE * max(abs(shadowProjection[2].z), 1e-6));
+}
+
+float ShadowDepthGapFromWorld(float world_gap) {
+    return 0.5 * SHADOW_DEPTH_SCALE * abs(shadowProjection[2].z) * world_gap;
+}
+
+#if defined(WORLD_END)
+// End shadow-view translation: the fixed basis keeps the host world-axis snap
+// offset (shadowIntervalSize) as its origin; the host attitude rotation cancels.
+vec3 EndShadowTranslation() {
+    return END_SHADOW_ROT * (mat3(shadowModelViewInverse) * shadowModelView[3].xyz);
+}
+#endif // defined(WORLD_END)
+
+vec3 WorldToShadowView(vec3 world_pos) {
+#if defined(WORLD_END)
+    return END_SHADOW_ROT * world_pos + EndShadowTranslation();
+#else
+    return mat3(shadowModelView) * world_pos + shadowModelView[3].xyz;
+#endif // defined(WORLD_END)
+}
+
+vec3 WorldNormalToShadowView(vec3 normal_world) {
+#if defined(WORLD_END)
+    return END_SHADOW_ROT * normal_world;
+#else
+    return mat3(shadowModelView) * normal_world;
+#endif // defined(WORLD_END)
+}
+
+// Returns undistorted clip space; PCSS offset math re-applies distortion per sample via DistortShadowClip().
+vec3 ProjectToShadowClip(vec3 world_pos) {
+    vec3 view_pos = WorldToShadowView(world_pos);
+
+    vec3 clip_pos;
+    clip_pos.x = shadowProjection[0].x * view_pos.x + shadowProjection[3].x;
+    clip_pos.y = shadowProjection[1].y * view_pos.y + shadowProjection[3].y;
+    clip_pos.z = shadowProjection[2].z * view_pos.z + shadowProjection[3].z;
+    return clip_pos;
+}
+
+// Clip output is bit-identical to ProjectToShadowClip.
+void ProjectToShadowPair(vec3 world_pos, out vec3 shadow_proj, out vec3 shadow_clip) {
+    vec3 clip_pos = ProjectToShadowClip(world_pos);
+    shadow_clip = clip_pos;
+
+    vec2 distort_factor = GetDistortFactor(clip_pos.xy);
+    clip_pos.xy /= distort_factor;
+    // The shadow filter owns receiver bias for its actual sampling footprint.
+    float ndc_z = clip_pos.z * 0.5 + 0.5;
+    shadow_proj = vec3(clip_pos.xy * 0.5 + 0.5, ProtectShadowDepth(ndc_z));
+}
+
+vec2 DistortShadowClip(vec2 clip_pos) {
+    return clip_pos / GetDistortFactor(clip_pos) * 0.5 + 0.5;
+}
+
+// Only dimensions with a shadow pass compile this; the Nether has none.
+#if defined(DIM_OVERWORLD_OR_END)
+vec3 ProjectForwardShadowPosition(vec3 world_pos, vec3 normal) {
+    vec3 shadow_clip = ProjectToShadowClip(world_pos + normal * 0.025);
+    vec2 shadow_ndc_xy = DistortShadowClip(shadow_clip.xy);
+    float shadow_ndc_z = shadow_clip.z * 0.5 + 0.5 - 0.0001;
+    return vec3(shadow_ndc_xy, ProtectShadowDepth(shadow_ndc_z));
+}
+#endif // defined(DIM_OVERWORLD_OR_END)
+
+// The End replaces the host-driven light direction with the fixed pack basis;
+// every other dimension reads the shader.properties uniforms.
+vec3 WorldLightDir() {
+#if defined(WORLD_END)
+    return END_LIGHT_DIR;
+#else
+    return u_world_light_dir;
+#endif // defined(WORLD_END)
+}
+
+vec3 ViewLightDir() {
+#if defined(WORLD_END)
+    return mat3(gbufferModelView) * END_LIGHT_DIR;
+#else
+    return u_view_light_dir;
+#endif // defined(WORLD_END)
+}
+
+// Toward-light direction in shadow-view space; the End shadow basis is rebuilt on the
+// fixed light, so its key is the basis +Z axis rather than the host-driven uniform.
+vec3 ShadowLightDir() {
+#if defined(WORLD_END)
+    return vec3(0.0, 0.0, 1.0);
+#else
+    return u_shadow_light_dir;
+#endif // defined(WORLD_END)
+}
+
+// Apparent angular radius in radians of the shadow-casting disc.
+float LightDiscRadius() {
+#if defined(WORLD_END)
+    return SHADOW_SUN_ANGULAR_RADIUS;
+#else
+    return u_light_disc_radius;
+#endif // defined(WORLD_END)
+}
+
+#endif // LIB_GEOMETRY_COORDINATES_GLSL

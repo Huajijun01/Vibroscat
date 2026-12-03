@@ -2,7 +2,7 @@
 #define LIB_LIGHTING_AO_GTAO_GLSL
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinate_transforms.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/packing.glsl"
 #include "/lib/core/render_scale.glsl"

@@ -9,12 +9,12 @@
 #endif // MOTION_BLUR
 
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinate_transforms.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/catmull_rom.glsl"
 #include "/lib/core/math_scalar.glsl"
+#include "/lib/color/color_conversion.glsl"
 #include "/lib/color/tonemap/tonemap_dispatch.glsl"
 #include "/lib/color/color_jitter.glsl"
-#include "/lib/post/history_compression.glsl"
 
 const float COLOR_JITTER_SEED = 47.0;
 

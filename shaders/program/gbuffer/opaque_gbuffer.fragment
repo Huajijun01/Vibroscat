@@ -11,7 +11,7 @@
 #include "/lib/core/noise.glsl"
 #include "/lib/core/packing.glsl"
 #include "/lib/core/render_scale.glsl"
-#include "/lib/geometry/coordinate_transforms.glsl"
+#include "/lib/geometry/coordinates.glsl"
 // C1 quadratic knee (slope 1 at the knee, 0 at the floor): ndotv never drops below
 // SHADING_NORMAL_MIN_NDOTV, identity outside the knee interval. Inputs are unit vectors, one space.
 const float SHADING_NORMAL_CLAMP_KNEE = 0.375;

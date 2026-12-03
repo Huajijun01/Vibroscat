@@ -7,6 +7,22 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/color/color_conversion.glsl"
 
+// MS LUT bake geometry: V spans the asset's signed bake altitude linearly; ATM_HORIZON_DIP selects
+// the asset pair. Bake depth is a property of the asset, not of ATM_HORIZON_DIP_SCALE.
+// The End pair is dip-free (sky-baker manifest horizon_dip_km = 0).
+#if defined(WORLD_END)
+const float ATM_MS_BAKE_DIP_KM = 0.0;
+#elif defined(ATM_HORIZON_DIP)
+const float ATM_MS_BAKE_DIP_KM = 8.0;
+#else
+const float ATM_MS_BAKE_DIP_KM = 0.0;
+#endif // defined(WORLD_END)
+const float ATM_MS_SPAN_KM = ATM_ATMO_MINUS_P + ATM_MS_BAKE_DIP_KM;
+const float ATM_MS_RCP_SPAN = 1.0 / ATM_MS_SPAN_KM;
+
+// MS LUT: raw 4-wave radiance in RGBA16F (32x32), no per-channel normalization; sampled values are
+// absolute spectral radiance. The u axis is horizon-concentrated (see GetMultiScatterLUTUV).
+
 // Parameterization ported from UE SkyAtmosphere (github.com/sebh/UnrealEngineSkyAtmosphere, MIT;
 // licenses/THIRD_PARTY_NOTICES.md section 5).
 
@@ -43,12 +59,26 @@ void GetTransmittanceLUTUVPair(float r, float r2, float mu, out vec2 uv_pos, out
     uv_neg = vec2(x_mu_neg * x_mu_neg, x_r);
 }
 
+// Bake contract: u = 0.5 + (31/64) * mu * (0.5 + 4 / (1 + 7*abs(mu))), knots at edge texel centers,
+// no half-texel remap. V takes the real signed radius (see ATM_MS_BAKE_DIP_KM).
+vec2 GetMultiScatterLUTUV(float r, float mu) {
+    float den = saturate(0.875 * abs(mu) + 0.125);
+    float inv_den = 1.0 / den;
+    float gain = 0.2421875 * inv_den + 0.2421875;
+    float u = mu * gain + 0.5;
+    return vec2(u, saturate((r - ATM_PLANET_R + ATM_MS_BAKE_DIP_KM) * ATM_MS_RCP_SPAN));
+}
+
 vec4 SampleTransmittance(sampler2D lut_tex, float r, float r2, float mu) {
     vec2 uv = GetTransmittanceLUTUV(r, r2, mu);
     if(uv.x > 1.0) {
         return vec4(0.0);
     }
     return textureLod(lut_tex, uv, 0.0);
+}
+
+vec4 SampleMultiScatter(sampler2D lut_tex, float r, float mu) {
+    return textureLod(lut_tex, GetMultiScatterLUTUV(r, mu), 0.0);
 }
 
 // UE GetTransmittance scheme: miss T(r, mu)/T(r_d, mu_d), hit T(r_d, -mu_d)/T(r, -mu). The LUT

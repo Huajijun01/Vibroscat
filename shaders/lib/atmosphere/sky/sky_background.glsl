@@ -2,7 +2,7 @@
 #define LIB_ATMOSPHERE_SKY_SKY_BACKGROUND_GLSL
 
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinate_transforms.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #if defined(WORLD_NETHER)
 #include "/lib/atmosphere/sky/nether_environment.glsl"
 #else

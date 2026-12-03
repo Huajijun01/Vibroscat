@@ -94,14 +94,14 @@ const float eyeBrightnessHalflife = 3.0;
 #define EPIPOLAR_EDGE_EXTEND 16 // [0 4 8 16 32 64]
 
 #define WATER_GODRAYS
-#define WATER_GODRAYS_STRENGTH 3.0 // [0.0 0.5 1.0 1.5 2.0 3.0 4.0 6.0 8.0]
+#define WATER_GODRAYS_STRENGTH 3.0 // [0.5 1.0 1.5 2.0 3.0 4.0 6.0 8.0]
 #define WATER_GODRAYS_STEPS 32 // [8 12 16 24 32 40 48]
 #define WATER_GODRAYS_DISTANCE_M 16.0 // [2.0 4.0 6.0 8.0 12.0 16.0 24.0 32.0]
 
 // All dimensions; independent of the analytic water fog.
 #define BOUNDARY_FOG
 #define BOUNDARY_FOG_START 0.7 // [0.25 0.4 0.5 0.6 0.7 0.8 0.9] render-distance fraction where the fade begins
-#define BOUNDARY_FOG_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
+#define BOUNDARY_FOG_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define BOUNDARY_FOG_HEIGHT_FADE 0.8 // [0.0 0.25 0.5 0.75 0.8 1.0] sky-facing dampening in the Overworld and End
 
 // 4. SHADOWS - Shadows / PCSS / SSS
@@ -218,7 +218,7 @@ const float ambientOcclusionLevel = 1.0;
 // Vanilla block light radiance in scene-linear Rec.2020: a 0..1 per-channel
 // tint times the brightness, shared by deferred5 and the forward translucent passes.
 #define VANILLA_LIGHT
-#define VANILLA_LIGHT_BRIGHTNESS 3.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 1.75 2.0 2.25 2.5 2.75 3.0 3.25 3.5 3.75 4.0 4.25 4.5 4.75 5.0 5.25 5.5 5.75 6.0] vanilla block light brightness
+#define VANILLA_LIGHT_BRIGHTNESS 3.0 // [0.25 0.5 0.75 1.0 1.25 1.5 1.75 2.0 2.25 2.5 2.75 3.0 3.25 3.5 3.75 4.0 4.25 4.5 4.75 5.0 5.25 5.5 5.75 6.0] vanilla block light brightness
 #define VANILLA_LIGHT_COLOR_R 0.80 // [0.00 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10 0.11 0.12 0.13 0.14 0.15 0.16 0.17 0.18 0.19 0.20 0.21 0.22 0.23 0.24 0.25 0.26 0.27 0.28 0.29 0.30 0.31 0.32 0.33 0.34 0.35 0.36 0.37 0.38 0.39 0.40 0.41 0.42 0.43 0.44 0.45 0.46 0.47 0.48 0.49 0.50 0.51 0.52 0.53 0.54 0.55 0.56 0.57 0.58 0.59 0.60 0.61 0.62 0.63 0.64 0.65 0.66 0.67 0.68 0.69 0.70 0.71 0.72 0.73 0.74 0.75 0.76 0.77 0.78 0.79 0.80 0.81 0.82 0.83 0.84 0.85 0.86 0.87 0.88 0.89 0.90 0.91 0.92 0.93 0.94 0.95 0.96 0.97 0.98 0.99 1.00] red channel
 #define VANILLA_LIGHT_COLOR_G 0.53 // [0.00 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10 0.11 0.12 0.13 0.14 0.15 0.16 0.17 0.18 0.19 0.20 0.21 0.22 0.23 0.24 0.25 0.26 0.27 0.28 0.29 0.30 0.31 0.32 0.33 0.34 0.35 0.36 0.37 0.38 0.39 0.40 0.41 0.42 0.43 0.44 0.45 0.46 0.47 0.48 0.49 0.50 0.51 0.52 0.53 0.54 0.55 0.56 0.57 0.58 0.59 0.60 0.61 0.62 0.63 0.64 0.65 0.66 0.67 0.68 0.69 0.70 0.71 0.72 0.73 0.74 0.75 0.76 0.77 0.78 0.79 0.80 0.81 0.82 0.83 0.84 0.85 0.86 0.87 0.88 0.89 0.90 0.91 0.92 0.93 0.94 0.95 0.96 0.97 0.98 0.99 1.00] green channel
 #define VANILLA_LIGHT_COLOR_B 0.24 // [0.00 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10 0.11 0.12 0.13 0.14 0.15 0.16 0.17 0.18 0.19 0.20 0.21 0.22 0.23 0.24 0.25 0.26 0.27 0.28 0.29 0.30 0.31 0.32 0.33 0.34 0.35 0.36 0.37 0.38 0.39 0.40 0.41 0.42 0.43 0.44 0.45 0.46 0.47 0.48 0.49 0.50 0.51 0.52 0.53 0.54 0.55 0.56 0.57 0.58 0.59 0.60 0.61 0.62 0.63 0.64 0.65 0.66 0.67 0.68 0.69 0.70 0.71 0.72 0.73 0.74 0.75 0.76 0.77 0.78 0.79 0.80 0.81 0.82 0.83 0.84 0.85 0.86 0.87 0.88 0.89 0.90 0.91 0.92 0.93 0.94 0.95 0.96 0.97 0.98 0.99 1.00] blue channel
@@ -260,7 +260,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define RAIN_RIPPLES
 #define RAIN_PUDDLE_COVERAGE 0.5 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8] puddle coverage threshold on the cloud distribution atlas
 #define RAIN_PUDDLE_SCALE_M 64 // [16 32 64 128 256] world-space wrap of the puddle pattern (m)
-#define RAIN_RIPPLE_STRENGTH 4.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0 3.5 4.0 5.0 6.0] slope strength on wet ground and water
+#define RAIN_RIPPLE_STRENGTH 4.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0 3.5 4.0 5.0 6.0] slope strength on wet ground and water
 
 // #define OPAQUE_REFLECTION // opaque screen-space reflection toggle; off = diffuse ambient only (see OPAQUE_SKYBOX_REFLECTION)
 // Low-performance Overworld/End opaque reflection samples the baked clouded environment instead of diffuse ambient.
@@ -350,7 +350,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define AGX_LOOK_SATURATION 1.1 // [0.0 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2 1.25 1.3 1.35 1.4 1.45 1.5] look saturation
 
 // #define PURKINJE_EFFECT // Requires AE: rod-vision night grading driven by the exposure state.
-#define PURKINJE_STRENGTH 0.8 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0] Night vision strength
+#define PURKINJE_STRENGTH 0.8 // [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0] Night vision strength
 // Exposure-derived keys: the 16x full-adaptation threshold exceeds the default AE_MAX_EXPOSURE ceiling.
 const float PURKINJE_SCOTOPIC_KEY = AE_TARGET_LUMINANCE / 16.0;
 const float PURKINJE_PHOTOPIC_KEY = AE_TARGET_LUMINANCE / 2.0;
@@ -359,16 +359,16 @@ const float PURKINJE_CONE_LUMINANCE = 0.35;
 const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 
 #define BLOOM
-#define BLOOM_STRENGTH 0.1 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
+#define BLOOM_STRENGTH 0.1 // [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
 // Blends fogged or underwater scene color toward the normalized bloom atlas; requires BLOOM.
 #define BLOOMY_FOG
-#define BLOOMY_FOG_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0]
+#define BLOOMY_FOG_STRENGTH 1.0 // [0.25 0.5 0.75 1.0]
 // IGN grain hides R11G11B10F/8-bit banding; screen-fixed, so a still camera accumulates it.
 #define COLOR_DITHER
-#define COLOR_DITHER_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] Color dither strength: 0.5=conservative, 1.0=default, 2.0=aggressive
+#define COLOR_DITHER_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0] Color dither strength: 0.5=conservative, 1.0=default, 2.0=aggressive
 
 #define CAS
-#define CAS_SHARPNESS 0.75 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0]
+#define CAS_SHARPNESS 0.75 // [0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0]
 
 //#define DOF
 #define DOF_STRENGTH 1.0 // [0.5 1.0 1.5 2.0 3.0 4.0] Lens scale; radius capped at 8 pixels at 1080p
@@ -396,7 +396,7 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 
 // Plant wind - precomputed turbulent drag and damped elastic response.
 #define PLANT_WIND
-#define PLANT_WIND_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] Wind load multiplier.
+#define PLANT_WIND_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0] Wind load multiplier.
 #define PLANT_WIND_GRASS 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] Rooted-plant compliance.
 #define PLANT_WIND_LEAVES 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] Canopy compliance.
 

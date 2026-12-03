@@ -125,7 +125,7 @@ value.TAAU_RENDER_SCALE.0.85 = 85%
 option.CAS = 画面锐化（CAS）
 option.CAS.comment = 最后的轻量锐化（AMD FidelityFX CAS），找回被抗锯齿和低分辨率渲染柔化的清晰度。
 option.CAS_SHARPNESS = 锐化强度
-option.CAS_SHARPNESS.comment = 锐化力度：0 为关闭；过高会在边缘出现亮边。需要开启画面锐化（CAS）。
+option.CAS_SHARPNESS.comment = 锐化力度：越高锐化越强；过高会在边缘出现亮边。需要开启画面锐化（CAS）。
 
 #Display: color and exposure
 option.TONEMAP_MODE = 色调映射曲线
@@ -200,7 +200,7 @@ option.AE_MAX_EXPOSURE.comment = 自动曝光在暗处可施加的最大曝光�
 option.PURKINJE_EFFECT = 暗光褪色（浦肯野效应）
 option.PURKINJE_EFFECT.comment = 浦肯野效应：模拟人眼暗适应，黑暗中色彩变淡、画面偏蓝灰。需要开启自动曝光。
 option.PURKINJE_STRENGTH = 暗光褪色强度
-option.PURKINJE_STRENGTH.comment = 0 为关闭，1 为最暗场景下效果全开。需要开启暗光褪色。
+option.PURKINJE_STRENGTH.comment = 最暗场景下的效果强度：1 为全开，越低越弱。需要开启暗光褪色。
 
 #Display: lens
 option.BLOOM = 泛光（Bloom）
@@ -660,7 +660,7 @@ option.RAIN_PUDDLE_SCALE_M = 水坑尺寸
 suffix.RAIN_PUDDLE_SCALE_M = \ 格
 option.RAIN_PUDDLE_SCALE_M.comment = 水坑图案的平铺尺寸（格）：越大单个水坑越大。需要开启雨天水坑。
 option.RAIN_RIPPLE_STRENGTH = 涟漪强度
-option.RAIN_RIPPLE_STRENGTH.comment = 涟漪的强度：0 为关闭。需要开启雨滴涟漪。
+option.RAIN_RIPPLE_STRENGTH.comment = 涟漪的强度。需要开启雨滴涟漪。
 
 #Weather: air fog
 option.AIR_FOG_INTENSITY = 雾中散射亮度
@@ -712,7 +712,7 @@ option.EPIPOLAR_EDGE_EXTEND.comment = 物体轮廓附近搜索匹配气柱的范
 option.PLANT_WIND = 植物随风摆动
 option.PLANT_WIND.comment = 风吹动草、花、作物和树叶，阴影也跟着动。甘蔗、竹子和水生植物保持静止；附着的瓜藤和南瓜藤会动。
 option.PLANT_WIND_STRENGTH = 植物风力强度
-option.PLANT_WIND_STRENGTH.comment = 整体风力，雨天自动增强。0 停止所有植物运动。需要开启植物随风摆动。
+option.PLANT_WIND_STRENGTH.comment = 整体风力，雨天自动增强。需要开启植物随风摆动。
 option.PLANT_WIND_GRASS = 草花柔软度
 option.PLANT_WIND_GRASS.comment = 草、花、作物和树苗的柔软程度：越高整株弯曲越明显。需要开启植物随风摆动。
 option.PLANT_WIND_LEAVES = 树叶柔软度

@@ -125,7 +125,7 @@ value.TAAU_RENDER_SCALE.0.85 = 85%
 option.CAS = Image Sharpening (CAS)
 option.CAS.comment = Light sharpening at the end (AMD FidelityFX CAS) that restores crispness lost to antialiasing and low-resolution rendering.
 option.CAS_SHARPNESS = Sharpening Strength
-option.CAS_SHARPNESS.comment = Sharpening strength: 0 = off; too high shows bright halos on edges. Requires CAS.
+option.CAS_SHARPNESS.comment = Sharpening strength: higher values sharpen more; too high shows bright halos on edges. Requires CAS.
 
 #Display: color and exposure
 option.TONEMAP_MODE = Tone Mapping Curve
@@ -200,7 +200,7 @@ option.AE_MAX_EXPOSURE.comment = Maximum exposure multiplier auto exposure may a
 option.PURKINJE_EFFECT = Low-Light Color Fade (Purkinje)
 option.PURKINJE_EFFECT.comment = Purkinje effect: mimics human low-light vision, where colors fade toward blue-grey in darkness. Requires Auto Exposure.
 option.PURKINJE_STRENGTH = Low-Light Color Fade Strength
-option.PURKINJE_STRENGTH.comment = 0 = off, 1 = full effect in the darkest scenes. Requires Low-Light Color Fade.
+option.PURKINJE_STRENGTH.comment = Effect strength in the darkest scenes: 1 = full. Requires Low-Light Color Fade.
 
 #Display: lens
 option.BLOOM = Bloom
@@ -660,7 +660,7 @@ option.RAIN_PUDDLE_SCALE_M = Puddle Size
 suffix.RAIN_PUDDLE_SCALE_M = \ blocks
 option.RAIN_PUDDLE_SCALE_M.comment = Tiling size of the puddle pattern (blocks): larger = bigger puddles. Requires Rain Puddles.
 option.RAIN_RIPPLE_STRENGTH = Ripple Strength
-option.RAIN_RIPPLE_STRENGTH.comment = Ripple strength: 0 = off. Requires Rain Ripples.
+option.RAIN_RIPPLE_STRENGTH.comment = Strength of the rain ripples. Requires Rain Ripples.
 
 #Weather: air fog
 option.AIR_FOG_INTENSITY = Fog Scattering Brightness
@@ -712,7 +712,7 @@ option.EPIPOLAR_EDGE_EXTEND.comment = How far to search for matching air columns
 option.PLANT_WIND = Wind-Swayed Plants
 option.PLANT_WIND.comment = Wind moves grass, flowers, crops and leaves, and their shadows follow. Sugar cane, bamboo and aquatic plants stay still; attached melon and pumpkin stems move.
 option.PLANT_WIND_STRENGTH = Plant Wind Strength
-option.PLANT_WIND_STRENGTH.comment = Overall wind force, stronger in rain. 0 stops all plant motion. Requires Wind-Swayed Plants.
+option.PLANT_WIND_STRENGTH.comment = Overall wind force, stronger in rain. Requires Wind-Swayed Plants.
 option.PLANT_WIND_GRASS = Grass Flexibility
 option.PLANT_WIND_GRASS.comment = How soft grass, flowers, crops and saplings are: higher = more visible bending. Requires Wind-Swayed Plants.
 option.PLANT_WIND_LEAVES = Leaf Flexibility

@@ -545,8 +545,6 @@ option.CLOUD_AMBIENT_STRENGTH = Cloud Sky Light Strength
 option.CLOUD_AMBIENT_STRENGTH.comment = Average sky light received by volumetric clouds: higher = brighter shaded sides and bases.
 option.CLOUD_LIGHT_STEPS = Volumetric Cloud Light Steps
 option.CLOUD_LIGHT_STEPS.comment = Steps used to trace sunlight through clouds: higher = finer inner light and shadow, slower.
-option.CLOUD_SKY_LIGHT_STRENGTH = Cirrus Sky Light Strength
-option.CLOUD_SKY_LIGHT_STRENGTH.comment = Sky fill received by cirrus: higher = brighter shaded areas. Requires Cirrus Clouds.
 option.CIRRUS_MS_ISOTROPIC = Cirrus Inner Brightening
 option.CIRRUS_MS_ISOTROPIC.comment = Multiple-scattering fill inside cirrus: higher = brighter, fuller clouds. Requires Cirrus Clouds.
 option.CLOUD_LIGHT_START_OFFSET_KM = Cloud Self-Shadow Start

@@ -23,7 +23,7 @@ const float CIRRUS_OPTICAL_DEPTH_SCALE = 1.0;
 // The multiple-scatter reference spans half of the layer's thickness.
 const float CIRRUS_MS_REFERENCE_LENGTH_KM = 0.5;
 const float CIRRUS_MS_SAT_ALBEDO = 0.999;
-// View-dependent clear-sky fill: the shared default 8.0 gives 0.56 of the input sky before opacity integration.
+// View-dependent clear-sky fill: 0.6 of the input sky before opacity integration.
 const float CIRRUS_SKY_LIGHT_WEIGHT = 0.6;
 const vec3 CIRRUS_MIE_PHASE_G = vec3(0.92, 0.3, 0.2);
 const vec3 CIRRUS_MIE_PHASE_WEIGHT = vec3(0.1, 0.7, 0.2);

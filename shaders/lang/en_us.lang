@@ -451,6 +451,16 @@ option.OPAQUE_SSR_RADIANCE_LIMIT.comment = Maximum reflection brightness: lower 
 #Materials: reflection sampling
 option.OPAQUE_SSR_STEPS = SSR Trace Steps
 option.OPAQUE_SSR_STEPS.comment = Depth samples along the reflection ray: higher = reflections reach farther, slower. Requires PBR Material Reflections.
+option.OPAQUE_SSR_BISECT = SSR Bisection
+option.OPAQUE_SSR_BISECT.comment = Narrows the hit bracket by bisection: off uses the raw crossing sample. Requires PBR Material Reflections.
+option.OPAQUE_SSR_BISECT_STEPS = SSR Bisection Steps
+option.OPAQUE_SSR_BISECT_STEPS.comment = Bisection iterations per hit: each halves the bracket; higher = more precise hits, slower. Requires SSR Bisection and PBR Material Reflections.
+option.WATER_SSR_STEPS = Water SSR Steps
+option.WATER_SSR_STEPS.comment = Depth samples along the water reflection ray: higher = farther reflections with fewer breaks, slower. Requires Water Reflections.
+option.WATER_SSR_BISECT = Water SSR Bisection
+option.WATER_SSR_BISECT.comment = Narrows the hit bracket by bisection: off uses the raw crossing sample. Requires Water Reflections.
+option.WATER_SSR_BISECT_STEPS = Water SSR Bisection Steps
+option.WATER_SSR_BISECT_STEPS.comment = Bisection iterations per hit: each halves the bracket; higher = more precise hits, slower. Requires Water SSR Bisection and Water Reflections.
 option.OPAQUE_SSR_COLOR_MIPS = SSR Frame Filtering
 option.OPAQUE_SSR_COLOR_MIPS.comment = Filters reflection history by roughness and hit distance: Off, Full Filter (Exp.). Filtering reduces sparkle but bright silhouettes may bleed color. Requires PBR Material Reflections.
 value.OPAQUE_SSR_COLOR_MIPS.0 = Off
@@ -463,8 +473,8 @@ value.OPAQUE_SSR_COLOR_MIP_MAX.2 = 2
 value.OPAQUE_SSR_COLOR_MIP_MAX.3 = 3
 value.OPAQUE_SSR_COLOR_MIP_MAX.4 = 4
 value.OPAQUE_SSR_COLOR_MIP_MAX.5 = 5
-option.SSR_INTERPOLATION = SSR Hit Correction
-option.SSR_INTERPOLATION.comment = Refines where the reflection ray hits so it matches the real surface; off uses the raw march sample. Requires Water or PBR Material SSR.
+option.SSR_INTERPOLATION = SSR Hit Interpolation
+option.SSR_INTERPOLATION.comment = Projects the sampled surface depth onto the reflection chord to place the hit; off uses the bisection endpoint or the raw march sample. Requires Water or PBR Material SSR.
 option.SSR_QUARTER_DEPTH = SSR Low-Res Depth
 option.SSR_QUARTER_DEPTH.comment = Reflections use a quarter-resolution depth buffer: faster, but small silhouettes lose accuracy. Off = full depth. Requires Water or PBR Material SSR.
 
@@ -595,8 +605,6 @@ suffix.WATER_LARGE_POM_HEIGHT = x
 option.WATER_LARGE_POM_HEIGHT.comment = Large-wave gain at high surface quality: 1.0 = original wave height, 0 = flat; height and normals scale together.
 
 #Water: surface detail
-option.WATER_SSR_STEPS = Water SSR Steps
-option.WATER_SSR_STEPS.comment = Depth samples along the water reflection ray: higher = farther reflections with fewer breaks, slower. Requires Water Reflections.
 option.WATER_POM_COARSE_STEPS = POM Step Count
 option.WATER_POM_COARSE_STEPS.comment = Wave-depth search steps: higher = more accurate wave shapes, slower. Requires Water Parallax.
 option.WATER_POM_BISECT_STEPS = POM Bisection Iterations

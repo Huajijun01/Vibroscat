@@ -157,7 +157,7 @@ void RefineOpaqueSSR(
     float front_delta = DepthResidual(bracket_previous_surface_sample, bracket_previous_ray_depth);
     float behind_delta = DepthResidual(bracket_surface_sample, bracket_ray_depth);
     vec3 hit_pos;
-#ifdef SSR_INTERPOLATION
+#ifdef OPAQUE_SSR_BISECT
     for (int j = 0; j < OPAQUE_SSR_BISECT_STEPS; ++j) {
         vec3 mid_pos = 0.5 * (front_pos + behind_pos);
         float mid_delta = DepthResidual(ReadDepthSample(mid_pos.xy), RayDepthFromScreen(mid_pos.z));
@@ -169,6 +169,8 @@ void RefineOpaqueSSR(
             front_delta = mid_delta;
         }
     }
+#endif // OPAQUE_SSR_BISECT
+#ifdef SSR_INTERPOLATION
     float hit_fraction = saturate(-front_delta / max(behind_delta - front_delta, 1e-20));
     hit_pos = mix(front_pos, behind_pos, hit_fraction);
 #else
@@ -195,15 +197,15 @@ void RefineOpaqueSSR(
     hit_valid = true;
 }
 
-// Unconditional bisection localizes the depth flip inside the march bracket
-// (planar faces and silhouette steps alike); the final chord-domain correction
-// lands exactly on planar surfaces without clamping the jittered endpoint.
-vec3 RefineSSRBisection(vec3 previous_pos, vec3 sample_pos, float previous_ray_depth, float ray_depth, bool toward_eye, int refine_steps) {
+// Bisection localizes the depth flip inside the march bracket (planar faces and
+// silhouette steps alike); off returns the raw crossing sample.
+vec3 BisectSSRHit(vec3 previous_pos, vec3 sample_pos, bool toward_eye) {
+#ifdef WATER_SSR_BISECT
     vec3 hit_pos = 0.5 * (previous_pos + sample_pos);
     // The initial step sign encodes the ray-depth direction, which reverses
     // for toward-eye rays.
     vec3 refine_step = (sample_pos - previous_pos) * (0.25 - 0.5 * float(toward_eye));
-    for (int j = 0; j < refine_steps; ++j) {
+    for (int j = 0; j < WATER_SSR_BISECT_STEPS; ++j) {
         float mid_surface = ReadDepthSample(hit_pos.xy);
         float mid_ray_depth = RayDepthFromScreen(hit_pos.z);
 #if defined(SSR_QUARTER_DEPTH_ACTIVE)
@@ -214,6 +216,15 @@ vec3 RefineSSRBisection(vec3 previous_pos, vec3 sample_pos, float previous_ray_d
         hit_pos += sign(depth_delta) * refine_step;
         refine_step *= 0.5;
     }
+    return hit_pos;
+#else
+    return sample_pos;
+#endif // WATER_SSR_BISECT
+}
+
+// The final chord-domain correction lands exactly on planar surfaces without
+// clamping the jittered endpoint.
+vec3 InterpolateSSRHit(vec3 previous_pos, vec3 sample_pos, vec3 hit_pos, float previous_ray_depth, float ray_depth) {
     float ray_depth_span = ray_depth - previous_ray_depth;
     float inverse_span = sign(ray_depth_span) / max(abs(ray_depth_span), 1e-20);
     // A zero span collapses hit_frac to the bracket's front sample; nonzero spans retain their sign.
@@ -274,7 +285,8 @@ bool ResolveSSRMissOrSky(
 
 // Opaque SSR (deferred3): reflected rays may point back toward the eye, so the
 // chord can leave through the near plane; crossings use their actual depth bracket.
-// March budget: OPAQUE_SSR_STEPS; first-crossing refinement: the shared SSR_INTERPOLATION toggle.
+// March budget: OPAQUE_SSR_STEPS; bracket bisection: OPAQUE_SSR_BISECT with
+// OPAQUE_SSR_BISECT_STEPS; final interpolation: the shared SSR_INTERPOLATION toggle.
 void TraceOpaqueSSR(vec3 view_origin, vec3 view_dir, float jitter, out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
     bool toward_eye = view_dir.z > 0.0;
     vec3 chord_start_pos;
@@ -327,7 +339,8 @@ void TraceOpaqueSSR(vec3 view_origin, vec3 view_dir, float jitter, out vec3 hit_
 // Translucent SSR (water and glass gbuffers): reflections always travel away
 // from the eye, so the chord exits through the far plane and only surfaces in
 // front of the ray count as crossings.
-// March budget: WATER_SSR_STEPS; first-crossing refinement: the shared SSR_INTERPOLATION toggle.
+// March budget: WATER_SSR_STEPS; bracket bisection: WATER_SSR_BISECT with
+// WATER_SSR_BISECT_STEPS; final interpolation: the shared SSR_INTERPOLATION toggle.
 void TraceTranslucentSSR(vec3 view_origin, vec3 view_dir, float jitter, out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
     vec3 chord_start_pos;
     vec3 chord_span;
@@ -359,12 +372,11 @@ void TraceTranslucentSSR(vec3 view_origin, vec3 view_dir, float jitter, out vec3
         return;
     }
 
+    vec3 hit_pos = BisectSSRHit(bracket_previous_pos, bracket_sample_pos, false);
 #ifdef SSR_INTERPOLATION
-    vec3 hit_pos = RefineSSRBisection(bracket_previous_pos, bracket_sample_pos, bracket_previous_ray_depth, bracket_ray_depth, false, WATER_SSR_BISECT_STEPS);
-    ClassifyScreenHit(hit_pos, hit_screen, hit_valid, hit_sky);
-#else
-    ClassifyScreenHit(bracket_sample_pos, hit_screen, hit_valid, hit_sky);
+    hit_pos = InterpolateSSRHit(bracket_previous_pos, bracket_sample_pos, hit_pos, bracket_previous_ray_depth, bracket_ray_depth);
 #endif // SSR_INTERPOLATION
+    ClassifyScreenHit(hit_pos, hit_screen, hit_valid, hit_sky);
 }
 
 #endif // LIB_RAYTRACE_SSR_SSR_GLSL

@@ -19,7 +19,7 @@ layout(location = 0) out vec3 out_color;
 // analytic normals) that does not reproduce the runtime crest phases or position warp.
 #define CAUSTIC_GAIN 1.0
 #define CAUSTIC_FADE_DEPTH 1.0 // m of in-water light path for full caustics
-// Same caustic carrier and Y=64 projection plane as the godray field in epipolar_integrate_air.compute.
+// Same caustic carrier and Y=64 projection plane as the godray field in epipolar_term.compute.
 const mat2 SURFACE_CAUSTIC_ABSOLUTE_TO_UV = mat2(0.25, 0.0, 0.0, 0.25);
 const float CAUSTIC_PLANE_Y = 64.0;
 const float CAUSTIC_FRAME_COUNT = 128.0;

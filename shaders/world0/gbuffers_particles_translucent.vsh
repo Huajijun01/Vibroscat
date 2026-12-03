@@ -1,4 +1,4 @@
 #version 430 compatibility
 #define WORLD_OVERWORLD
 #define PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT
-#include "/program/gbuffer/translucent_lite.vertex"
+#include "/program/gbuffer/translucent_overlay.vertex"

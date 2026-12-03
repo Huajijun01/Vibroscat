@@ -52,7 +52,7 @@ void main() {
 
 #if defined(PROGRAM_GBUFFERS_WATER)
     // Chunk geometry sits behind a translation-only model-view, so mat3(gbufferModelViewInverse) * gl_NormalMatrix
-    // is the identity (see the terrain branch in solid.vertex): the world basis is the attributes themselves.
+    // is the identity (see the terrain branch in opaque_gbuffer.vertex): the world basis is the attributes themselves.
     vec3 normal_world = normalize(gl_Normal);
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
     v_world_tangent = normalize(at_tangent.xyz);
@@ -60,7 +60,7 @@ void main() {
 #else
     vec3 normal_world = mat3(gbufferModelViewInverse) * v_normal;
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
-    // Same construction as solid.vertex; the handedness bit rides the flags, the bitangent is rebuilt in the fragment stage.
+    // Same construction as opaque_gbuffer.vertex; the handedness bit rides the flags, the bitangent is rebuilt in the fragment stage.
     v_world_tangent = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * at_tangent.xyz));
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
 #endif // defined(PROGRAM_GBUFFERS_WATER)

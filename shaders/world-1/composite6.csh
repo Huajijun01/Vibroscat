@@ -1,3 +1,3 @@
 #version 430 compatibility
 #define WORLD_NETHER
-#include "/program/post/exposure.compute"
+#include "/program/post/exposure_measure.compute"

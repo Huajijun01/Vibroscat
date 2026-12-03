@@ -3,8 +3,8 @@
 #define PROGRAM_GBUFFERS_PARTICLES
 #include "/lib/contract/settings.glsl"
 #ifdef PARTICLE_FORWARD
-#include "/program/gbuffer/solid_lite.fragment"
+#include "/program/gbuffer/particles_forward.fragment"
 #else
 #define USE_DISCARD
-#include "/program/gbuffer/solid.fragment"
+#include "/program/gbuffer/opaque_gbuffer.fragment"
 #endif // PARTICLE_FORWARD

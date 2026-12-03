@@ -2,4 +2,4 @@
 #define WORLD_OVERWORLD
 #define PROGRAM_GBUFFERS_BEACONBEAM
 #define USE_DISCARD
-#include "/program/gbuffer/solid.vertex"
+#include "/program/gbuffer/opaque_gbuffer.vertex"

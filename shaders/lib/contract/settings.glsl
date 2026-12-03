@@ -166,7 +166,7 @@ const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion gu
 
 // Both SSGI and RSM supply SH for uncovered directions.
 #define GI_MODE 0 // [0 1 2] 0=None 1=SSGI 2=ReflectiveShadowMap
-// Trace implementation (GI_MODE 1): recursive_gi.fragment.
+// Trace implementation (GI_MODE 1): gi_history.fragment.
 #define SSGI_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 3.0 4.0] Bounce gain after the bounce-only radiance limit; does not scale sky ambient. Ignored with SSGI_RECURSIVE_BOUNCE.
 // Traces the previous frame's resolved scene color instead of current direct light; SSGI_STRENGTH is bypassed for energy conservation.
 //#define SSGI_RECURSIVE_BOUNCE

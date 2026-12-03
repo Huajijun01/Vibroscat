@@ -1,3 +1,3 @@
 #version 430 compatibility
 #define WORLD_NETHER
-#include "/program/composite/air_fog.vertex"
+#include "/program/composite/scene_fog.vertex"

@@ -4,4 +4,4 @@
 #define HAS_MC_ENTITY
 #define HAS_AT_TANGENT
 #define USE_DISCARD
-#include "/program/gbuffer/solid.fragment"
+#include "/program/gbuffer/opaque_gbuffer.fragment"

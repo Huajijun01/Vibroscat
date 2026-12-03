@@ -2,4 +2,4 @@
 #define WORLD_OVERWORLD
 #define PROGRAM_GBUFFERS_TEXTURED_LIT
 #define USE_DISCARD
-#include "/program/gbuffer/solid.fragment"
+#include "/program/gbuffer/opaque_gbuffer.fragment"

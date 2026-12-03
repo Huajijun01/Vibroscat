@@ -1,4 +1,4 @@
 #version 430 compatibility
 #define WORLD_END
 #define PROGRAM_GBUFFERS_HAND_WATER
-#include "/program/gbuffer/translucent_lite.vertex"
+#include "/program/gbuffer/translucent_overlay.vertex"

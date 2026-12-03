@@ -3,4 +3,4 @@
 #define PROGRAM_GBUFFERS_TERRAIN_SOLID
 #define HAS_MC_ENTITY
 #define HAS_AT_TANGENT
-#include "/program/gbuffer/solid.vertex"
+#include "/program/gbuffer/opaque_gbuffer.vertex"

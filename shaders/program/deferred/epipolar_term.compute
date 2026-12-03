@@ -50,7 +50,7 @@ vec3 AirShadowRatio(vec3 start_world, vec3 end_world, AirFogDensityProfile profi
     return mix(vec3(1.0), numerator / max(denominator, vec3(1e-20)), greaterThan(denominator, vec3(1e-20)));
 }
 
-// Same caustic carrier and Y=64 projection plane as the surface field in blend.fragment.
+// Same caustic carrier and Y=64 projection plane as the surface field in translucent_composite.fragment.
 const float CAUSTIC_PLANE_Y = 64.0;
 const mat2 GODRAY_CAUSTIC_ABSOLUTE_TO_UV = mat2(0.125, 0.0, 0.0, 0.125);
 

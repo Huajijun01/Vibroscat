@@ -4,4 +4,4 @@
 #define HAS_AT_TANGENT
 #define HAS_ENTITY_ID
 #define USE_DISCARD
-#include "/program/gbuffer/solid.vertex"
+#include "/program/gbuffer/opaque_gbuffer.vertex"

@@ -29,7 +29,7 @@ vec2 SkyLUTUV(vec3 view_dir, vec3 sun_dir, float horizon_theta) {
     return vec2(u * SKY_LUT_RCP_W, v * SKY_LUT_RCP_H);
 }
 
-// Reference direction the LUT is baked against; the bake (sky.compute) and every
+// Reference direction the LUT is baked against; the bake (sky_lut.compute) and every
 // reader must address it through this same contract and horizon.
 vec3 SkyLutReferenceWorldDir() {
 #if defined(WORLD_END)

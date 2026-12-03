@@ -3,7 +3,7 @@
 #define PROGRAM_GBUFFERS_PARTICLES
 #include "/lib/contract/settings.glsl"
 #ifdef PARTICLE_FORWARD
-#include "/program/gbuffer/solid_lite.vertex"
+#include "/program/gbuffer/particles_forward.vertex"
 #else
-#include "/program/gbuffer/solid.vertex"
+#include "/program/gbuffer/opaque_gbuffer.vertex"
 #endif // PARTICLE_FORWARD

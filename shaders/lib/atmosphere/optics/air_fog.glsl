@@ -135,7 +135,7 @@ struct AirFogSource {
     vec3 mie;
 };
 
-// The epipolar air-shadow ratio (program/deferred/epipolar_integrate_air.compute) must reuse this whole-ray source.
+// The epipolar air-shadow ratio (program/deferred/epipolar_term.compute) must reuse this whole-ray source.
 AirFogSource AirFogSourceFunction(AirFogMedium medium, float clear_column, float rain_tau) {
     vec3 tau = AirFogTau(medium, clear_column, rain_tau);
     vec3 inv_tau = 1.0 / max(tau, vec3(1e-20));

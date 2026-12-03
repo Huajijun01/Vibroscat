@@ -1,3 +1,3 @@
 #version 430 compatibility
 #define WORLD_END
-#include "/program/composite/blend.fragment"
+#include "/program/composite/translucent_composite.fragment"

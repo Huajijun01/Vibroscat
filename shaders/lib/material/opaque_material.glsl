@@ -11,7 +11,7 @@
 // Material classes (assigned in block.properties) are gbuffer-local: 0 no property,
 // 1 end portal, 16-23 translucent, 32-63 plants (one fused built-in SSS-prior/wind enum),
 // >= 256 built-in PBR. The deferred colortex1.a slot carries the LabPBR aux byte: _s.b
-// in LabPBR resource-pack mode, or PlantSSSPriorByte() in Built-in PBR and the oldPBR fallback.
+// in LabPBR resource-pack mode, or PlantSSSPriorByte() in Built-in PBR, No PBR and the oldPBR fallback.
 
 const int MATERIAL_END_PORTAL = 1;
 

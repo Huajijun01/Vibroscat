@@ -1,6 +1,6 @@
 // Opaque GBuffer fill shared by every opaque gbuffer program.
 // colortex1: albedo (sRGB) + aux byte / 255 (LabPBR B: porosity/SSS;
-// built-in/oldPBR: plant SSS prior); colortex4: oct8 geometric world normal +
+// built-in/No PBR/oldPBR: plant SSS prior); colortex4: oct8 geometric world normal +
 // lightmap; colortex11: oct8 shading normal, rough/selector, emission/AO.
 // v_lmcoord maps light level L (0..15) linearly to L/15.
 
@@ -619,14 +619,12 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
 #endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
 
 // Material aux byte written to colortex1.a: LabPBR B (porosity/SSS) in resource-pack
-// mode, or the built-in plant SSS prior in Built-in PBR and the oldPBR fallback.
+// mode, or the built-in plant SSS prior in Built-in PBR, No PBR and the oldPBR fallback.
 float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_texture) {
 #if MATERIAL_FORMAT == 1
     return PlantSSSPriorByte(material_class);
-#elif defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
+#elif defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
     return PlantSSSPriorByte(material_class);
-#elif defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 2
-    return 0.0;
 #else
     return has_specular_texture ? floor(spec_tex.b * 255.0 + 0.5) : 0.0;
 #endif // MATERIAL_FORMAT == 1
@@ -791,7 +789,7 @@ void main() {
 #if !defined(PROGRAM_GBUFFERS_PARTICLES)
     has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));
 #if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
-    // Built-in PBR and No PBR modes synthesize the material; no specular atlas read.
+    // Built-in PBR and No PBR modes skip the specular atlas read.
 #else
     if (has_specular_texture) spec_tex = texture(specular, v_texcoord);
 #endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0

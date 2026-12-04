@@ -209,8 +209,8 @@ const float ambientOcclusionLevel = 1.0;
 #define MATERIAL_FORMAT 0 // [0 1] 0=LabPBR 1=oldPBR
 #define TERRAIN_PBR_SOURCE 1 // [0 1 2] 0=PBR Resource Pack 1=Built-in PBR 2=No PBR
 // Terrain aux byte: 0 = LabPBR resource pack (_s.b; oldPBR falls back to the
-// plant prior); 1 = built-in plant prior; 2 = 0 in LabPBR (No PBR; oldPBR still
-// falls back). Block/entity use the pack or the oldPBR fallback; hand writes 0.
+// plant prior); 1 = built-in plant prior; 2 = built-in plant prior (No PBR).
+// Block/entity use the pack or the oldPBR fallback; hand writes 0.
 // Artistic glint on the chromatic mineral speckles of stone and deepslate
 // ores (Built-in PBR terrain mode only).
 #define ORE_SPECKLE_EMISSION

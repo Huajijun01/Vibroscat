@@ -283,7 +283,7 @@ option.SHADOW_BLOCKER_SEARCH_RADIUS.comment = 测量遮挡物高度的搜索范�
 option.SHADOW_PENUMBRA_CAP_BOOST = PCSS 最大宽度
 option.SHADOW_PENUMBRA_CAP_BOOST.comment = 软影宽度的上限倍率，不随太阳高度变化：数值越大，最宽软影的上限越大，越慢。仅非植被表面。仅软阴影（PCSS）开启时生效。
 option.SHADOW_SSS = 次表面散射（SSS）
-option.SHADOW_SSS.comment = SSS（次表面散射）：阳光透过薄的介电材质，逆光边缘发亮。内置 PBR 使用植物组织先验；LabPBR 资源包使用高光贴图蓝色通道（65-255）；oldPBR 回退到内置先验。关闭后这些表面按普通不透明接收者着色。
+option.SHADOW_SSS.comment = SSS（次表面散射）：阳光透过薄的介电材质，逆光边缘发亮。内置 PBR 与无 PBR 使用植物组织先验；LabPBR 资源包使用高光贴图蓝色通道（65-255）；oldPBR 回退到内置先验。关闭后这些表面按普通不透明接收者着色。
 option.SHADOW_SSS_TRANSMISSION = SSS 强度
 option.SHADOW_SSS_TRANSMISSION.comment = 透射光与逆光光泽的强度：0 时保留普通明暗，但没有 SSS。需要开启次表面散射（SSS）。
 option.SHADOW_SSS_SCREEN = 远处 SSS 阴影
@@ -415,7 +415,7 @@ option.NETHER_VIRTUAL_LAVA_STRENGTH.comment = 虚拟熔岩环境光的亮度倍�
 
 #Materials
 option.TERRAIN_PBR_SOURCE = PBR 模式
-option.TERRAIN_PBR_SOURCE.comment = 地形 PBR（基于物理的渲染）来源：确定粗糙度、反射和自发光从哪里取。内置 PBR：由光影为原版方块合成；无 PBR：所有地形统一的中性反射率，不合成自发光；PBR 资源包：使用你的 PBR 资源包。
+option.TERRAIN_PBR_SOURCE.comment = 地形 PBR（基于物理的渲染）来源：确定粗糙度、反射和自发光从哪里取。内置 PBR：由光影为原版方块合成；无 PBR：所有地形统一的中性反射率，不合成自发光（仍使用内置植物 SSS 先验驱动次表面散射）；PBR 资源包：使用你的 PBR 资源包。
 value.TERRAIN_PBR_SOURCE.0 = PBR 资源包
 value.TERRAIN_PBR_SOURCE.1 = 内置 PBR
 value.TERRAIN_PBR_SOURCE.2 = 无 PBR

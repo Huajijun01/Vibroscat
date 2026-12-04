@@ -283,7 +283,7 @@ option.SHADOW_BLOCKER_SEARCH_RADIUS.comment = Search range for blocker height (b
 option.SHADOW_PENUMBRA_CAP_BOOST = PCSS Max Width
 option.SHADOW_PENUMBRA_CAP_BOOST.comment = Upper limit multiplier for soft shadow width, the same at every sun height: higher lets the widest shadows grow wider, slower. Ordinary surfaces only. Requires PCSS.
 option.SHADOW_SSS = Subsurface Scattering (SSS)
-option.SHADOW_SSS.comment = SSS (subsurface scattering): sunlight passes through thin dielectric surfaces, brightening backlit edges. Built-in PBR uses the plant tissue priors; LabPBR resource packs use the specular blue channel (65-255); oldPBR falls back to the built-in priors. Off shades SSS surfaces as ordinary opaque receivers.
+option.SHADOW_SSS.comment = SSS (subsurface scattering): sunlight passes through thin dielectric surfaces, brightening backlit edges. Built-in PBR and No PBR use the plant tissue priors; LabPBR resource packs use the specular blue channel (65-255); oldPBR falls back to the built-in priors. Off shades SSS surfaces as ordinary opaque receivers.
 option.SHADOW_SSS_TRANSMISSION = SSS Strength
 option.SHADOW_SSS_TRANSMISSION.comment = Brightness of the transmitted light and backlit sheen: 0 keeps ordinary shading but no SSS. Requires Subsurface Scattering (SSS).
 option.SHADOW_SSS_SCREEN = Distant SSS Shadows
@@ -415,7 +415,7 @@ option.NETHER_VIRTUAL_LAVA_STRENGTH.comment = Brightness multiplier of the virtu
 
 #Materials
 option.TERRAIN_PBR_SOURCE = PBR Mode
-option.TERRAIN_PBR_SOURCE.comment = Terrain PBR (physically based rendering) source: where roughness, reflection and emission come from. Built-in PBR: the shader synthesizes materials for vanilla blocks; No PBR: uniform neutral reflectance, no synthesized emission; PBR Resource Pack: use your PBR pack.
+option.TERRAIN_PBR_SOURCE.comment = Terrain PBR (physically based rendering) source: where roughness, reflection and emission come from. Built-in PBR: the shader synthesizes materials for vanilla blocks; No PBR: uniform neutral reflectance, no synthesized emission (the built-in plant SSS prior still drives subsurface scattering); PBR Resource Pack: use your PBR pack.
 value.TERRAIN_PBR_SOURCE.0 = PBR Resource Pack
 value.TERRAIN_PBR_SOURCE.1 = Built-in PBR
 value.TERRAIN_PBR_SOURCE.2 = No PBR

@@ -50,9 +50,9 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
     bool ground_hit = false;
     {
         float ground_radius = ATM_PLANET_R;
-#if defined(ATM_HORIZON_DIP) && defined(WORLD_OVERWORLD)
+#if defined(WORLD_OVERWORLD)
         ground_radius = max(ATM_PLANET_R - ATM_HORIZON_DIP_SCALE, 1.0);
-#endif // defined(ATM_HORIZON_DIP) && defined(WORLD_OVERWORLD)
+#endif // defined(WORLD_OVERWORLD)
         float ground_c = camera_r2 - ground_radius * ground_radius;
         float t_entry;
         if (SphereNearRootUnit(b, ground_c, t_entry)) {
@@ -151,7 +151,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
     vec4 radiance = ATM_SOLAR   * (phase_rayleigh * acc_ray + phase_mie * acc_mie + acc_x)
          + ATM_MOON_IRR * (phase_rayleigh * acc_ray_moon + phase_mie_moon * acc_mie_moon);
 #endif // defined(WORLD_END)
-#if !defined(ATM_HORIZON_DIP) || defined(WORLD_END)
+#if defined(WORLD_END)
     if (ground_hit) {
 #if defined(WORLD_END)
         float ground_mu = (cam_sun_dot + max_dist * cos_vs) / ATM_PLANET_R;
@@ -169,7 +169,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
         radiance += trans * ((ATM_GROUND_ALBEDO / PI) * ground_irradiance + ATM_GROUND_ALBEDO * ambient_radiance);
 #endif // defined(WORLD_END)
     }
-#endif // !defined(ATM_HORIZON_DIP) || defined(WORLD_END)
+#endif // defined(WORLD_END)
     return radiance;
 }
 

@@ -104,8 +104,8 @@ uniform sampler2D utex_end_sky;
 uniform sampler2D utex_end_sky_lowres;
 uniform sampler2D utex_end_transmittance;      // End transmittance LUT (four-band 450/510/580/650 nm)
 uniform sampler2D utex_end_mslut;               // End environment-illuminated multiscatter LUT (32x32 RGBA16F, four-band 450/510/580/650 nm)
-uniform sampler2D utex_tslut;                 // atmosphere transmittance LUT (dip/no-dip pair per ATM_HORIZON_DIP, four-band 450/510/580/650 nm)
-uniform sampler2D utex_mslut;                 // atmosphere multiscatter LUT (dip/no-dip pair per ATM_HORIZON_DIP, four-band 450/510/580/650 nm)
+uniform sampler2D utex_tslut;                 // atmosphere transmittance LUT (four-band 450/510/580/650 nm)
+uniform sampler2D utex_mslut;                 // atmosphere multiscatter LUT (four-band 450/510/580/650 nm)
 uniform sampler2D utex_mother_river;         // selected periodic 128x128 R8 wave height basis
 uniform sampler2D utex_mother_river_slope;   // selected periodic 128x128 RG8 mother UV slopes
 uniform sampler2D utex_cloud_distribution_tex; // cloud coverage atlas (R8, 1024x1024)

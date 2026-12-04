@@ -497,8 +497,6 @@ option.CLOUD_RECONSTRUCTION_MODE = Cloud Reconstruction Method
 option.CLOUD_RECONSTRUCTION_MODE.comment = Continuous refreshes the whole cloud image every frame; checkerboard updates half the pixels and reuses history for the rest, at lower cost. Both support every resolution. Requires Volumetric Clouds.
 value.CLOUD_RECONSTRUCTION_MODE.0 = Continuous
 value.CLOUD_RECONSTRUCTION_MODE.1 = Checkerboard
-option.ATM_HORIZON_DIP = Horizon Haze Band
-option.ATM_HORIZON_DIP.comment = Extends the atmosphere below the ground line, thickening haze near the horizon so distant terrain blends into the sky.
 
 #Sky: stars
 option.STAR_MAP_INTENSITY = Star Brightness

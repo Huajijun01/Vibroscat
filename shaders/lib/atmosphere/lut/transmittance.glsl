@@ -7,16 +7,14 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/color/color_conversion.glsl"
 
-// MS LUT bake geometry: V spans the asset's signed bake altitude linearly; ATM_HORIZON_DIP selects
-// the asset pair. Bake depth is a property of the asset, not of ATM_HORIZON_DIP_SCALE.
-// The End pair is dip-free (sky-baker manifest horizon_dip_km = 0).
-#if defined(WORLD_END)
-const float ATM_MS_BAKE_DIP_KM = 0.0;
-#elif defined(ATM_HORIZON_DIP)
+// MS LUT bake geometry: V spans the asset's signed bake altitude linearly.
+// Bake depth is a property of the asset, not ATM_HORIZON_DIP_SCALE; the End
+// asset is dip-free (sky-baker manifest horizon_dip_km = 0).
+#if defined(WORLD_OVERWORLD)
 const float ATM_MS_BAKE_DIP_KM = 8.0;
-#else
+#elif defined(DIM_NETHER_OR_END)
 const float ATM_MS_BAKE_DIP_KM = 0.0;
-#endif // defined(WORLD_END)
+#endif // defined(WORLD_OVERWORLD)
 const float ATM_MS_SPAN_KM = ATM_ATMO_MINUS_P + ATM_MS_BAKE_DIP_KM;
 const float ATM_MS_RCP_SPAN = 1.0 / ATM_MS_SPAN_KM;
 

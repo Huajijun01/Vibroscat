@@ -29,8 +29,7 @@ Vibroscat profile.
 ### Sky and clouds
 
 - Physically based atmosphere with spectral sky integration, precomputed
-  transmittance and multiple-scattering LUTs, and an optional horizon haze
-  band
+  transmittance and multiple-scattering LUTs, and a horizon haze band
 - Sun, moon, and a 4K NASA star map with adjustable brightness and contrast,
   bright-star boost, and a Milky Way glow that also shows through clouds and
   in the clouded reflection environment

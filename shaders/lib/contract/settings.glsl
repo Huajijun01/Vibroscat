@@ -6,7 +6,6 @@
 
 // 1. SKY - atmosphere and celestial
 
-#define ATM_HORIZON_DIP // Horizon below-dip; off keeps the ellipsoid ground line.
 // Below-surface dip depth (km); internal constant, not exposed as an option.
 #define ATM_HORIZON_DIP_SCALE 8.0
 
@@ -599,8 +598,6 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 // Terrain
 #ifdef TERRAIN_DERIVATIVE_TBN
 #endif // TERRAIN_DERIVATIVE_TBN
-#ifdef ATM_HORIZON_DIP
-#endif // ATM_HORIZON_DIP
 // Clouds
 #ifdef VOLUMETRIC_CLOUDS
 #endif // VOLUMETRIC_CLOUDS

@@ -497,8 +497,6 @@ option.CLOUD_RECONSTRUCTION_MODE = 云重建方式
 option.CLOUD_RECONSTRUCTION_MODE.comment = 连续重建每帧刷新整幅云图；棋盘格只更新一半像素、其余复用历史，开销更低。两种模式都支持所有分辨率。需要开启体积云。
 value.CLOUD_RECONSTRUCTION_MODE.0 = 连续重建
 value.CLOUD_RECONSTRUCTION_MODE.1 = 棋盘格重建
-option.ATM_HORIZON_DIP = 地平线雾带
-option.ATM_HORIZON_DIP.comment = 把大气延伸到地面以下，加浓地平线附近的雾，让远处地形融入天空。
 
 #Sky: stars
 option.STAR_MAP_INTENSITY = 星空亮度

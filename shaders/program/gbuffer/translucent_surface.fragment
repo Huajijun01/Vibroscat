@@ -197,7 +197,9 @@ void OceanFlatNormal(vec2 xz, float time, out vec3 normal) {
 #if defined(PROGRAM_GBUFFERS_WATER)
 flat in int v_surface_flags;
 #endif // defined(PROGRAM_GBUFFERS_WATER)
+#if !defined(WATER_DERIVATIVE_TBN_ACTIVE)
 flat in vec3 v_normal;
+#endif // !defined(WATER_DERIVATIVE_TBN_ACTIVE)
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
 flat in vec3 v_world_tangent;
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
@@ -219,6 +221,9 @@ vec3 WaterFogCol(vec3 view_pos) {
 #endif // defined(PROGRAM_GBUFFERS_WATER)
 
 void main() {
+#if defined(WATER_DERIVATIVE_TBN_ACTIVE)
+    vec3 translucent_normal_view = ComputeDerivativeSurfaceNormal(gl_FragCoord.xy, gl_FragCoord.w);
+#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
@@ -245,7 +250,11 @@ void main() {
                  + diffuse.rgb * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
     // Same BRDF configuration as deferred5 (shared BRDF helper).
+#if defined(WATER_DERIVATIVE_TBN_ACTIVE)
+    vec3 surface_normal_view = translucent_normal_view;
+#else
     vec3 surface_normal_view = normalize(v_normal);
+#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
     vec3 view_to_eye = -normalize(view_pos);
     vec3 direct_lighting;
     vec3 lambert_brdf;
@@ -277,11 +286,19 @@ void main() {
     }
 
     vec2 perturb_view = vec2(0.0);
+#if defined(WATER_DERIVATIVE_TBN_ACTIVE)
+    vec3 current_normal = translucent_normal_view;
+#else
     vec3 current_normal = v_normal;
+#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
     vec3 geo_n_world = vec3(0.0);
     vec3 view_dir = normalize(view_pos);
     if (is_water) {
+#if defined(WATER_DERIVATIVE_TBN_ACTIVE)
+        geo_n_world = normalize(mat3(gbufferModelViewInverse) * translucent_normal_view);
+#else
         geo_n_world = normalize(mat3(gbufferModelViewInverse) * v_normal);
+#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
 #if WATER_NORMAL_ENABLED
         // One wave field shared by lighting, reflections, and refraction; horizontal faces take POM
         // over absolute XZ, vertical faces re-parameterize it on the face plane (POM's march is world-vertical only).
@@ -294,7 +311,18 @@ void main() {
             OceanFlatNormal((world_pos + cameraPosition).xz, frameTimeCounter, world_n);
 #endif // WATER_POM
         } else {
-#if defined(WATER_SURFACE_TANGENT_ACTIVE)
+#if defined(WATER_DERIVATIVE_TBN_ACTIVE)
+            vec3 face_basis_view_pos;
+            mat3 face_basis = ComputeDerivativeTangentBasis(gl_FragCoord.xy, gl_FragCoord.w, v_texcoord.xy, face_basis_view_pos);
+            vec3 face_tangent_world = mat3(gbufferModelViewInverse) * face_basis[0];
+            vec3 face_bitangent_world = mat3(gbufferModelViewInverse) * face_basis[1];
+            vec3 face_normal_world = mat3(gbufferModelViewInverse) * face_basis[2];
+            vec3 face_absolute_pos = world_pos + cameraPosition;
+            vec3 ts_n;
+            vec2 face_wave_pos = vec2(dot(face_absolute_pos, face_tangent_world), dot(face_absolute_pos, face_bitangent_world));
+            RiverTextureNormal(RiverTextureWarpPosition(face_wave_pos), frameTimeCounter, ts_n);
+            world_n = normalize(mat3(face_tangent_world, face_normal_world, face_bitangent_world) * ts_n);
+#elif defined(WATER_SURFACE_TANGENT_ACTIVE)
             float tangent_handedness = (v_surface_flags & 4) != 0 ? -1.0 : 1.0;
             vec3 normal_world = mat3(gbufferModelViewInverse) * v_normal;
             vec3 world_bitangent = cross(v_world_tangent, normal_world) * tangent_handedness;
@@ -305,7 +333,7 @@ void main() {
             world_n = normalize(mat3(v_world_tangent, geo_n_world, world_bitangent) * ts_n);
 #else
             world_n = geo_n_world; // no tangent attribute: flat side face
-#endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
+#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
         }
 #if defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
         // Slopes are added before the underwater inversion, grazing clamp, SSR, glint, and refraction consume the normal.
@@ -324,21 +352,25 @@ void main() {
             current_normal = -current_normal;
         }
         // Grazing wave normals fall back toward the flat normal; glass never enters this block.
+#if defined(WATER_DERIVATIVE_TBN_ACTIVE)
+        current_normal = normalize(mix(current_normal, translucent_normal_view, (1.0 - Pow4(dot(-view_dir, translucent_normal_view))) * 0.7));
+#else
         current_normal = normalize(mix(current_normal, v_normal, (1.0 - Pow4(dot(-view_dir, v_normal))) * 0.7));
+#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
     }
 
     float glass_material_ao = 1.0;
 #if TERRAIN_PBR_SOURCE == 0
-#if defined(GLASS_DERIVATIVE_TBN_ACTIVE) || defined(GLASS_ATTRIBUTE_TBN_ACTIVE)
+#if defined(WATER_DERIVATIVE_TBN_ACTIVE) || defined(WATER_SURFACE_TANGENT_ACTIVE)
     if (is_glass && any(notEqual(textureSize(normals, 0), ivec2(1)))) {
         vec4 glass_normal_tex = texture(normals, v_texcoord.xy);
         vec3 glass_ts_normal = DecodeMaterialNormal(glass_normal_tex.rgb);
-#if defined(GLASS_DERIVATIVE_TBN_ACTIVE)
+#if defined(WATER_DERIVATIVE_TBN_ACTIVE)
         vec3 glass_basis_view_pos;
         mat3 glass_derivative_basis = ComputeDerivativeTangentBasis(gl_FragCoord.xy, gl_FragCoord.w, v_texcoord.xy, glass_basis_view_pos);
         vec3 glass_shading_normal_view = normalize(glass_derivative_basis * glass_ts_normal);
         current_normal = SoftClampShadingNormalToView(glass_shading_normal_view, -view_dir);
-#else
+#elif defined(WATER_SURFACE_TANGENT_ACTIVE)
         vec3 glass_geo_normal_world = normalize(mat3(gbufferModelViewInverse) * v_normal);
         float glass_tangent_handedness = (v_surface_flags & 4) != 0 ? -1.0 : 1.0;
         vec3 glass_bitangent_world = cross(v_world_tangent, glass_geo_normal_world) * glass_tangent_handedness;
@@ -347,12 +379,12 @@ void main() {
         vec3 glass_view_to_eye_world = normalize(mat3(gbufferModelViewInverse) * -view_dir);
         glass_shading_normal_world = SoftClampShadingNormalToView(glass_shading_normal_world, glass_view_to_eye_world);
         current_normal = normalize(mat3(gbufferModelView) * glass_shading_normal_world);
-#endif // defined(GLASS_DERIVATIVE_TBN_ACTIVE)
+#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
 #if MATERIAL_FORMAT == 0
         glass_material_ao = glass_normal_tex.b;
 #endif // MATERIAL_FORMAT == 0
     }
-#endif // defined(GLASS_DERIVATIVE_TBN_ACTIVE) || defined(GLASS_ATTRIBUTE_TBN_ACTIVE)
+#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE) || defined(WATER_SURFACE_TANGENT_ACTIVE)
 #endif // TERRAIN_PBR_SOURCE == 0
 
     if (is_water) {

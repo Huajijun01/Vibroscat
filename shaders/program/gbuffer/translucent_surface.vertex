@@ -14,13 +14,16 @@ in vec4 at_tangent;
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
 
 #if defined(PROGRAM_GBUFFERS_WATER)
-// bit 0 = water block, bit 1 = glass/ice, bit 2 = negative tangent handedness; non-water translucent programs carry no flags.
+// bit 0 = water block, bit 1 = glass/ice, bit 2 = negative tangent handedness (attribute path only);
+// non-water translucent programs carry no flags.
 flat out int v_surface_flags;
 #endif // defined(PROGRAM_GBUFFERS_WATER)
+#if !defined(WATER_DERIVATIVE_TBN_ACTIVE)
 flat out vec3 v_normal;
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
 flat out vec3 v_world_tangent;
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
+#endif // !defined(WATER_DERIVATIVE_TBN_ACTIVE)
 out vec3 v_ambient_col;
 #if defined(DIM_OVERWORLD_OR_END)
 out vec3 v_shadow_proj_pos;
@@ -48,21 +51,16 @@ void main() {
     v_texcoord.zw = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
     v_texcoord.zw = v_texcoord.zw * 1.0666667 - 0.033333334;
 
+#if !defined(WATER_DERIVATIVE_TBN_ACTIVE)
     v_normal = normalize(gl_NormalMatrix * gl_Normal);
+#endif // !defined(WATER_DERIVATIVE_TBN_ACTIVE)
 
 #if defined(PROGRAM_GBUFFERS_WATER)
     // Chunk geometry sits behind a translation-only model-view, so mat3(gbufferModelViewInverse) * gl_NormalMatrix
     // is the identity (see the terrain branch in opaque_gbuffer.vertex): the world basis is the attributes themselves.
     vec3 normal_world = normalize(gl_Normal);
-#if defined(WATER_SURFACE_TANGENT_ACTIVE)
-    v_world_tangent = normalize(at_tangent.xyz);
-#endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
 #else
-    vec3 normal_world = mat3(gbufferModelViewInverse) * v_normal;
-#if defined(WATER_SURFACE_TANGENT_ACTIVE)
-    // Same construction as opaque_gbuffer.vertex; the handedness bit rides the flags, the bitangent is rebuilt in the fragment stage.
-    v_world_tangent = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * at_tangent.xyz));
-#endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
+    vec3 normal_world = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal));
 #endif // defined(PROGRAM_GBUFFERS_WATER)
 
 #if defined(PROGRAM_GBUFFERS_WATER)

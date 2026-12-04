@@ -232,15 +232,7 @@ vec3 AccumulateOpaqueHistory(
                     float history_limit = 1.0 / mix(1.0 / OPAQUE_HISTORY_MAX, 1.0 / moving_frames, motion_response);
                     // Random VNDF hit/miss changes at reflection silhouettes are
                     // estimator noise; geometry, camera motion and sustained radiance
-                    // changes govern validity and temporal response. Generic entities
-                    // share class zero with unclassified terrain: keep that class
-                    // conservative, no exact entity motion is available.
-                    if (material_id == 0) {
-                        history_limit = min(history_limit, 16.0);
-                    }
-                    if ((material_id >= 32 && material_id < 64) || (wetness > 0.01 && geo_normal_world.y > 0.9)) {
-                        history_limit = min(history_limit, 4.0);
-                    }
+                    // changes govern validity and temporal response.
                     uint state = dominant_data >> 13;
                     int old_change = state <= 3u ? int(state) : state <= 6u ? 3 - int(state) : 0;
                     float residual = sample_y - old_y;

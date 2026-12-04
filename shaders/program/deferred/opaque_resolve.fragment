@@ -241,10 +241,6 @@ void main() {
     vec4 surface = texelFetch(colortex11, tx, 0);
     vec4 g2 = UnpackOpaqueMaterial(surface);
     int material_id = int(g1.a * 255.0 + 0.5);
-    if (material_id == MATERIAL_END_PORTAL) {
-        out_color = texelFetch(colortex0, tx, 0).rgb;
-        return;
-    }
     bool is_opaque_hand = material_id == 64;
     vec4 geometry_data = texelFetch(colortex4, tx, 0);
 

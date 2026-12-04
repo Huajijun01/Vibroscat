@@ -1,7 +1,5 @@
 /* RENDERTARGETS: 12,2 */
 
-#define WATER_SSR_SKY_SKIP 1
-
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
@@ -353,18 +351,14 @@ void main() {
     vec3 reflect_dir = reflect(view_dir, current_normal);
 
 #ifdef WATER_SSR
-    bool ssr_allowed = is_water || is_glass;
-#if WATER_SSR_SKY_SKIP
-    if (ssr_allowed && reflect_dir.z < 0.0)
-#endif // WATER_SSR_SKY_SKIP
-    {
-    // STBN dither for the ray trace; the time slice stays 0 without TAA (nothing accumulates temporally).
+    if (is_water || is_glass) {
+        // STBN dither for the ray trace; the time slice stays 0 without TAA (nothing accumulates temporally).
 #ifdef TAA
-    float dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBNFrame());
+        float dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBNFrame());
 #else
-    float dither = SampleSTBN(ivec2(gl_FragCoord.xy), 0);
+        float dither = SampleSTBN(ivec2(gl_FragCoord.xy), 0);
 #endif // TAA
-    TraceSSR(view_pos, reflect_dir, dither, WATER_SSR_STEPS, false, trace_pos, trace_hit, trace_hit_sky);
+        TraceSSR(view_pos, reflect_dir, dither, WATER_SSR_STEPS, false, trace_pos, trace_hit, trace_hit_sky);
     }
 #endif // WATER_SSR
     vec3 prev_coord = vec3(0.0);

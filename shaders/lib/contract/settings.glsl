@@ -137,11 +137,12 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 #define SHADOW_PENUMBRA_MIN_RADIUS_TEXELS 2.0
 #define SHADOW_BLOCKER_DEPTH_TOLERANCE_M 0.0 // [0.0 0.05 0.1 0.15 0.2 0.3 0.5]
 
-// Plant tissue transmittance drives direct light and SSS; no AO/GI or external
-// layer absorption. With SSS off, plants shade as ordinary receivers; the
-// thickness search runs with or without PCSS.
+// SSS transmittance drives direct light; no AO/GI or external layer absorption.
+// The amount comes from colortex1.a (LabPBR B, the built-in plant prior, or the
+// oldPBR fallback). With SSS off, receivers shade as ordinary opaque surfaces;
+// the thickness search runs with or without PCSS.
 #define SHADOW_SSS
-#define SHADOW_SSS_TRANSMISSION 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] SSS transmission and sheen gain; the tissue transmittance stays thickness-based.
+#define SHADOW_SSS_TRANSMISSION 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] SSS transmission and sheen gain; the transmittance stays thickness-based.
 #define SHADOW_SSS_SCREEN
 #define SHADOW_SSS_SCREEN_DISTANCE 48.0 // [16.0 32.0 48.0 64.0 96.0] Meters; at most 12 depth-only reads.
 #define SHADOW_SSS_FADE_START 0.75 // [0.5 0.6 0.7 0.75 0.8 0.9 0.95]
@@ -202,10 +203,14 @@ const float ambientOcclusionLevel = 1.0;
 
 // User-picked because MC_TEXTURE_FORMAT_LAB_PBR only exists when the resource
 // pack declares format=lab-pbr; host mipmapping still follows the pack.
-// 0 = LabPBR: specular B=aux, A=emission, G>=230 metal; normal XY+Z, B=AO.
-// 1 = oldPBR: specular G=metalness, B=emission; RGB tangent normals.
+// 0 = LabPBR: specular B=aux (porosity/SSS), A=emission, G>=230 metal; normal XY+Z, B=AO.
+// 1 = oldPBR: specular G=metalness, B=emission; RGB tangent normals. Deferred SSS
+//     falls back to the built-in plant prior instead of B.
 #define MATERIAL_FORMAT 0 // [0 1] 0=LabPBR 1=oldPBR
 #define TERRAIN_PBR_SOURCE 1 // [0 1 2] 0=PBR Resource Pack 1=Built-in PBR 2=No PBR
+// Terrain aux byte: 0 = LabPBR resource pack (_s.b; oldPBR falls back to the
+// plant prior); 1 = built-in plant prior; 2 = 0 in LabPBR (No PBR; oldPBR still
+// falls back). Block/entity use the pack or the oldPBR fallback; hand writes 0.
 // Artistic glint on the chromatic mineral speckles of stone and deepslate
 // ores (Built-in PBR terrain mode only).
 #define ORE_SPECKLE_EMISSION
@@ -451,7 +456,7 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #define PLANT_WIND_SHADOW_ACTIVE
 #endif // defined(PLANT_WIND) && defined(WORLD_OVERWORLD) && defined(SHADOW_TERRAIN_ACTIVE)
 
-// Opaque programs whose vertex stage carries a real per-primitive material id.
+// Opaque programs whose vertex stage carries a real per-primitive material class.
 #if defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
 #define GBUFFER_TERRAIN_ACTIVE
 #endif // defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)

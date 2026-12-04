@@ -67,7 +67,7 @@ uniform ivec2 atlasSize;          // bound atlas dimensions in base-level texels
 uniform sampler2D normals;        // LabPBR normal atlas (1x1 fallback = none)
 uniform sampler2D specular;       // LabPBR specular atlas (1x1 fallback = none)
 uniform sampler2D colortex0;      // deferred1 direct RGB + emission, then scene color
-uniform sampler2D colortex1;      // GBuffer albedo sRGB / materialID
+uniform sampler2D colortex1;      // GBuffer albedo sRGB / aux byte (LabPBR B or built-in/oldPBR plant SSS prior)
 uniform sampler2D colortex2;      // translucent perturbation/lightmap/flag main
 uniform sampler2D colortex3;      // direct demodulated temporal RGB mean
 uniform sampler2D colortex4;      // geometric normal/lightmap main; weather alt

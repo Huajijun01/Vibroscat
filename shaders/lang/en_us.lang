@@ -25,11 +25,11 @@ screen.DISPLAY_TEMPORAL.comment = Sampling and history for antialiasing and temp
 screen.LIGHTING = Lighting
 screen.LIGHTING.comment = Shadows, bounced light, ambient occlusion, particle shading and light brightness.
 screen.LIGHTING_SHADOW = Shadows
-screen.LIGHTING_SHADOW.comment = Soft shadow shape, plant translucency and leak fixes.
+screen.LIGHTING_SHADOW.comment = Soft shadow shape, subsurface scattering and leak fixes.
 screen.LIGHTING_PCSS_QUALITY = Soft Shadow Quality
-screen.LIGHTING_PCSS_QUALITY.comment = Sampling settings for soft shadows and plant blockers.
-screen.LIGHTING_PLANT_QUALITY = Plant Shadows
-screen.LIGHTING_PLANT_QUALITY.comment = Blocker thickness, transition and distant tracing for plant shadows.
+screen.LIGHTING_PCSS_QUALITY.comment = Sampling settings for soft shadows and SSS blockers.
+screen.LIGHTING_PLANT_QUALITY = SSS Shadows
+screen.LIGHTING_PLANT_QUALITY.comment = Blocker thickness, transition and distant tracing for SSS shadows.
 screen.LIGHTING_CONTACT_QUALITY = Contact Shadows
 screen.LIGHTING_CONTACT_QUALITY.comment = Contact shadow switch, distance limit, steps and thickness.
 screen.LIGHTING_GI = Global Illumination
@@ -282,12 +282,12 @@ suffix.SHADOW_BLOCKER_SEARCH_RADIUS = \ blocks
 option.SHADOW_BLOCKER_SEARCH_RADIUS.comment = Search range for blocker height (blocks): larger = wider soft shadows, slower. Ordinary surfaces only. Requires PCSS.
 option.SHADOW_PENUMBRA_CAP_BOOST = PCSS Max Width
 option.SHADOW_PENUMBRA_CAP_BOOST.comment = Upper limit multiplier for soft shadow width, the same at every sun height: higher lets the widest shadows grow wider, slower. Ordinary surfaces only. Requires PCSS.
-option.SHADOW_SSS = Plant Translucency (SSS)
-option.SHADOW_SSS.comment = SSS (subsurface scattering): sunlight passes through thin leaves and grass, brightening tips and adding a pale backlit glow. Off shades plants as ordinary shadow receivers.
-option.SHADOW_SSS_TRANSMISSION = Plant Translucency Strength
-option.SHADOW_SSS_TRANSMISSION.comment = Brightness of the translucency and backlit glow: 0 keeps ordinary shading but no translucency. Requires Plant Translucency.
-option.SHADOW_SSS_SCREEN = Distant Plant Shadows
-option.SHADOW_SSS_SCREEN.comment = Adds screen-space plant occlusion beyond the shadow map. Independent of contact shadows. Requires Plant Translucency.
+option.SHADOW_SSS = Subsurface Scattering (SSS)
+option.SHADOW_SSS.comment = SSS (subsurface scattering): sunlight passes through thin dielectric surfaces, brightening backlit edges. Built-in PBR uses the plant tissue priors; LabPBR resource packs use the specular blue channel (65-255); oldPBR falls back to the built-in priors. Off shades SSS surfaces as ordinary opaque receivers.
+option.SHADOW_SSS_TRANSMISSION = SSS Strength
+option.SHADOW_SSS_TRANSMISSION.comment = Brightness of the transmitted light and backlit sheen: 0 keeps ordinary shading but no SSS. Requires Subsurface Scattering (SSS).
+option.SHADOW_SSS_SCREEN = Distant SSS Shadows
+option.SHADOW_SSS_SCREEN.comment = Adds screen-space occlusion for SSS surfaces beyond the shadow map. Independent of contact shadows. Requires Subsurface Scattering (SSS).
 option.UNDERGROUND_LEAK_FIX = Cave Light Leak Fix
 option.UNDERGROUND_LEAK_FIX.comment = Skips direct sunlight where sky light is zero, preventing leaks underground. Overworld only.
 option.END_SHADOW_CULLING_FIX = End Shadow Disappearance Fix
@@ -298,7 +298,7 @@ option.SHADOW_BLOCKER_SAMPLES = PCSS Blocker Samples
 option.SHADOW_BLOCKER_SAMPLES.comment = Samples used to measure blocker height: higher = smoother soft shadows, slower. Ordinary surfaces only. Requires PCSS.
 option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M = PCSS Occlusion Error
 suffix.SHADOW_BLOCKER_DEPTH_TOLERANCE_M = \ blocks
-option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M.comment = Treats nearly equal heights as the same ground (blocks): reduces shadow speckle on stairs and fences; too high leaks shadows. 0 = strictest. Requires PCSS or Plant Translucency.
+option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M.comment = Treats nearly equal heights as the same ground (blocks): reduces shadow speckle on stairs and fences; too high leaks shadows. 0 = strictest. Requires PCSS or Subsurface Scattering (SSS).
 option.SHADOW_PCF_MIN_SAMPLES = PCSS Sample Min
 option.SHADOW_PCF_MIN_SAMPLES.comment = Smoothness of narrow, sharp shadow edges (small penumbra): higher = less grain, slower. Ordinary surfaces only. Requires PCSS.
 option.SHADOW_PCF_MAX_SAMPLES = PCSS Sample Max
@@ -307,16 +307,16 @@ option.SHADOW_PCF_GAIN = PCSS Sample Growth
 option.SHADOW_PCF_GAIN.comment = How fast sample count grows as shadows soften: higher = better soft shadows, higher cost. Ordinary surfaces only. Requires PCSS.
 
 #Lighting: plant shadow quality
-option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS = Plant Blocker Radius
+option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS = SSS Blocker Radius
 suffix.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS = \ texels
-option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS.comment = Search radius on the shadow map in texels; the disk covers the same texels at every distance and resolution: larger = thicker tissue estimate and darker, wider plant shadows. Requires Plant Translucency.
-option.SHADOW_PLANT_BLOCKER_SAMPLES = Plant Blocker Samples
-option.SHADOW_PLANT_BLOCKER_SAMPLES.comment = Samples used to estimate plant tissue thickness: higher = smoother plant shadows, slower. Requires Plant Translucency.
-option.SHADOW_SSS_SCREEN_DISTANCE = Plant Shadow Trace Limit
+option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS.comment = Search radius on the shadow map in texels; the disk covers the same texels at every distance and resolution: larger = thicker SSS estimate and darker, wider SSS shadows. Requires Subsurface Scattering (SSS).
+option.SHADOW_PLANT_BLOCKER_SAMPLES = SSS Blocker Samples
+option.SHADOW_PLANT_BLOCKER_SAMPLES.comment = Samples used to estimate SSS thickness: higher = smoother SSS shadows, slower. Requires Subsurface Scattering (SSS).
+option.SHADOW_SSS_SCREEN_DISTANCE = SSS Shadow Trace Limit
 suffix.SHADOW_SSS_SCREEN_DISTANCE = \ blocks
-option.SHADOW_SSS_SCREEN_DISTANCE.comment = Maximum distance distant plant shadows are traced toward the light (blocks). Requires Distant Plant Shadows.
-option.SHADOW_SSS_FADE_START = Plant Shadow Transition Position
-option.SHADOW_SSS_FADE_START.comment = Fraction of the shadow-map range where the switch to distant tracing begins: lower = switches earlier. Requires Distant Plant Shadows.
+option.SHADOW_SSS_SCREEN_DISTANCE.comment = Maximum distance distant SSS shadows are traced toward the light (blocks). Requires Distant SSS Shadows.
+option.SHADOW_SSS_FADE_START = SSS Shadow Transition Position
+option.SHADOW_SSS_FADE_START.comment = Fraction of the shadow-map range where the switch to distant tracing begins: lower = switches earlier. Requires Distant SSS Shadows.
 
 #Lighting: contact shadow quality
 option.CONTACT_SHADOW = Contact Shadows

@@ -182,13 +182,13 @@ float ShadowFilterHardwarePCF(vec3 sp, vec3 clip_pos, vec2 depth_gradient) {
 
 #endif // defined(SHADOW_PCSS)
 
-// -- Plant screen occlusion ---------------------------------------------------
+// -- SSS screen occlusion -----------------------------------------------------
 
 #if defined(SHADOW_SSS) && defined(SHADOW_SSS_SCREEN)
 
-// Depth-only projected ray: one initial tissue segment, then external shelter.
+// Depth-only projected ray: one initial SSS segment, then external shelter.
 // Occupancy tolerance 0..20 m view depth; exit distance scales by 0.2 (transport units).
-void TracePlantShadowProjected(
+void TraceSubsurfaceShadowProjected(
         vec3 receiver_view,
         vec3 light_view,
         vec2 jitter_uv,
@@ -245,33 +245,33 @@ void TracePlantShadowProjected(
 
 #endif // defined(SHADOW_SSS) && defined(SHADOW_SSS_SCREEN)
 
-// -- Plant transmittance ------------------------------------------------------
+// -- SSS transmittance --------------------------------------------------------
 
 #if defined(SHADOW_SSS)
 
-float PlantMapConfidence(vec3 shadow_clip, vec3 view_pos) {
+float SubsurfaceMapConfidence(vec3 shadow_clip, vec3 view_pos) {
     float extent = max(max(abs(shadow_clip.x), abs(shadow_clip.y)), length(view_pos) / min(shadowDistance, far));
     return 1.0 - smoothstep(SHADOW_SSS_FADE_START, 1.0, extent);
 }
 
 // Reference distance in empirical transport-depth units.
-const float PLANT_TRANSPORT_DISTANCE = 0.25;
+const float SUBSURFACE_TRANSPORT_DISTANCE = 0.25;
 
 // color must be linear; it sets scattering, its complement the absorption.
-void PlantScatteringCoefficients(vec3 color, float amount, out vec3 sigma_a, out vec3 sigma_s) {
-    sigma_a = (vec3(1.0) - color) / PLANT_TRANSPORT_DISTANCE;
-    sigma_s = color * (amount / PLANT_TRANSPORT_DISTANCE);
+void SubsurfaceScatteringCoefficients(vec3 color, float amount, out vec3 sigma_a, out vec3 sigma_s) {
+    sigma_a = (vec3(1.0) - color) / SUBSURFACE_TRANSPORT_DISTANCE;
+    sigma_s = color * (amount / SUBSURFACE_TRANSPORT_DISTANCE);
 }
 
 // Backlit sheen tuning: strength scales the highlight; white mix is 0 for pure
 // white and 1 for the albedo-tinted endpoint.
-const float PLANT_BACKLIGHT_SHEEN_STRENGTH = 0.45;
-const float PLANT_SHEEN_WHITE_MIX = 0.95;
+const float SUBSURFACE_BACKLIGHT_SHEEN_STRENGTH = 0.45;
+const float SUBSURFACE_SHEEN_WHITE_MIX = 0.95;
 
-// Mean per-tap transported blocker gap as tissue thickness. Plants need no
+// Mean per-tap transported blocker gap as SSS thickness. SSS surfaces need no
 // coverage or found-gate: no blocker means zero thickness and full
 // transmittance.
-float PlantBlockerThickness(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 dir, float texel_radius) {
+float SubsurfaceBlockerThickness(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 dir, float texel_radius) {
     // Convex corners project small false depth deltas; require a world-space
     // gap before counting a blocker (no corner darkening).
     float blocker_bias = ShadowDepthGapFromWorld(SHADOW_BLOCKER_DEPTH_TOLERANCE_M);
@@ -291,7 +291,7 @@ float PlantBlockerThickness(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 di
         ivec2 sample_texel = clamp(ivec2(uv * shadow_size_f), ivec2(0), shadow_size - 1);
         float shadow_depth = texelFetch(shadowtex0, sample_texel, 0).x;
         // Transport each blocker to the receiver plane first; slopes must not
-        // become tissue thickness.
+        // become SSS thickness.
         shadow_depth -= dot(depth_gradient, offset);
         float w = step(shadow_depth, sp.z - blocker_bias);
         delta_sum += w * (sp.z - shadow_depth);
@@ -436,7 +436,6 @@ void main() {
     vec4 surface = texelFetch(colortex11, texel, 0);
     vec3 albedo = DecodeSRGBToScene(g1.rgb);
     vec4 material_data = UnpackOpaqueMaterial(surface);
-    int material_id = int(g1.a * 255.0 + 0.5);
     vec3 normal_world = DecodeOctahedralNormal(surface.rg);
 
     vec4 geometry_data = texelFetch(colortex4, texel, 0);
@@ -476,11 +475,12 @@ void main() {
     // With SHADOW_SSS off the preprocessor strips the branch tokens below and
     // the opaque block runs unconditionally.
 #if defined(SHADOW_SSS)
-    // Plant receivers turn the blocker gap into tissue thickness, so their
+    // SSS receivers turn the blocker gap into a thickness estimate, so their
     // shadow term is a spectral transmittance; ordinary receivers keep the
     // scalar shadow-mask path.
-    float transmission_prior = PlantTransmissionPrior(material_id);
-    if (transmission_prior <= 0.0)
+    float sss_amount = DecodeSSSAmount(g1.a);
+    if (material_diffuse_weight <= 0.0) sss_amount = 0.0;
+    if (sss_amount <= 0.0)
 #endif // defined(SHADOW_SSS)
     {
         float shadow_mask = 1.0;
@@ -530,21 +530,21 @@ void main() {
             vec3 shadow_proj;
             vec3 shadow_clip;
             ProjectToShadowPair(world_pos, shadow_proj, shadow_clip);
-            float coverage = abs(shadow_clip.z) < 1.0 ? PlantMapConfidence(shadow_clip, view_pos) : 0.0;
+            float coverage = abs(shadow_clip.z) < 1.0 ? SubsurfaceMapConfidence(shadow_clip, view_pos) : 0.0;
 
             vec3 sigma_a;
             vec3 sigma_s;
-            PlantScatteringCoefficients(albedo, transmission_prior, sigma_a, sigma_s);
+            SubsurfaceScatteringCoefficients(albedo, sss_amount, sigma_a, sigma_s);
             vec3 sigma_t = sigma_a + sigma_s;
 
             vec3 sss_transmittance = vec3(1.0);
             if (coverage > 0.99) {
                 vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
-                float thickness = PlantBlockerThickness(shadow_proj, shadow_clip, ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
+                float thickness = SubsurfaceBlockerThickness(shadow_proj, shadow_clip, ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
                 sss_transmittance = exp(-sigma_t * thickness);
             } else if (coverage > 0.01) {
                 vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
-                float thickness = PlantBlockerThickness(shadow_proj, shadow_clip, ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
+                float thickness = SubsurfaceBlockerThickness(shadow_proj, shadow_clip, ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
                 vec3 map_transmittance = exp(-sigma_t * thickness);
                 vec3 screen_transmittance = vec3(1.0);
 #ifdef SHADOW_SSS_SCREEN
@@ -555,7 +555,7 @@ void main() {
                 float screen_visibility;
                 float screen_transport_m;
                 bool screen_blocked;
-                TracePlantShadowProjected(
+                TraceSubsurfaceShadowProjected(
                     view_pos,
                     ViewLightDir(),
                     jitter_uv,
@@ -579,7 +579,7 @@ void main() {
                 float screen_visibility;
                 float screen_transport_m;
                 bool screen_blocked;
-                TracePlantShadowProjected(
+                TraceSubsurfaceShadowProjected(
                     view_pos,
                     ViewLightDir(),
                     jitter_uv,
@@ -603,16 +603,16 @@ void main() {
                     ndotv, ndotl, ndoth, vdoth, vdoth, unused_diffuse) * ndotl;
             }
 
-            // Reflection, tissue transmission, and the backlit sheen share
+            // Reflection, SSS transmission, and the backlit sheen share
             // the thickness transmittance; the sun color applies once.
             float sky_prior = SkyLightFromLm(lm_sky);
             out_caustic = direct_brdf * sss_transmittance * sky_prior * shadow_mask;
             vec3 reflection = direct_brdf * sss_transmittance;
             vec3 transmission = SHADOW_SSS_TRANSMISSION * material_diffuse_weight * (2.0 * sigma_s * PHASE_ISOTROPIC * sss_transmittance);
             float sun_alignment = saturate(-dot(light_world, view_to_eye));
-            vec3 sheen_tint = mix(vec3(1.0), albedo / max(max(albedo.r, albedo.g), albedo.b), PLANT_SHEEN_WHITE_MIX);
+            vec3 sheen_tint = mix(vec3(1.0), albedo / max(max(albedo.r, albedo.g), albedo.b), SUBSURFACE_SHEEN_WHITE_MIX);
             vec3 sheen = SHADOW_SSS_TRANSMISSION * material_diffuse_weight
-                * (PLANT_BACKLIGHT_SHEEN_STRENGTH * transmission_prior
+                * (SUBSURFACE_BACKLIGHT_SHEEN_STRENGTH * sss_amount
                     * Pow4(sun_alignment * sun_alignment) * sss_transmittance
                     * sheen_tint);
             total = ground_light.rgb * sky_prior * (reflection + transmission + sheen) * shadow_mask;

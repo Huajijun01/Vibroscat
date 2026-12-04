@@ -5,11 +5,13 @@
 #include "/lib/core/math_scalar.glsl"
 
 // Specular channels follow MATERIAL_FORMAT (contract/settings.glsl): both store smoothness
-// in R and the F0/metalness byte in G. LabPBR: R perceptual (roughness = 1 - R), B auxiliary,
-// A emission (255 = none). oldPBR: R smoothness, G continuous metalness, B emission, A reserved.
-// materialID (assigned in block.properties): 0 no property, 1 end portal, 16-23
-// translucent, 32-63 plants (one fused SSS/wind enum), >= 256 built-in PBR
-// only (rewritten to 0 before the deferred ID write).
+// in R and the F0/metalness byte in G. LabPBR: R perceptual (roughness = 1 - R), B aux
+// (porosity/SSS), A emission (255 = none). oldPBR: R smoothness, G continuous metalness,
+// B emission, A reserved.
+// Material classes (assigned in block.properties) are gbuffer-local: 0 no property,
+// 1 end portal, 16-23 translucent, 32-63 plants (one fused built-in SSS-prior/wind enum),
+// >= 256 built-in PBR. The deferred colortex1.a slot carries the LabPBR aux byte: _s.b
+// in LabPBR resource-pack mode, or PlantSSSPriorByte() in Built-in PBR and the oldPBR fallback.
 
 const int MATERIAL_END_PORTAL = 1;
 
@@ -19,7 +21,8 @@ float LabPBREmission(float encoded) {
 }
 
 // Returns vec3(perceptual_roughness, specular_selector, emission); the channel
-// order matches the packed surface material of the deferred gbuffer.
+// order matches the packed surface material of the deferred gbuffer. B is decoded
+// separately as the aux byte (DecodeSSSAmount).
 vec3 DecodeOpaqueMaterial(vec4 spec) {
     float perceptual_roughness = 1.0 - spec.r;
     float specular_selector = spec.g;
@@ -44,8 +47,8 @@ void ResolveOpaquePBR(vec3 albedo, float roughness, float selector, out vec3 f0,
 #endif // MATERIAL_FORMAT == 0
 }
 
-// Empirical plant tissue amounts, consumed only by the SHADOW_SSS plant
-// path. Classes are 32-63 in block.properties.
+// Empirical plant tissue amounts for the Built-in PBR and oldPBR SSS byte.
+// Classes are 32-63 in block.properties; consumers call PlantSSSPriorByte.
 float PlantTransmissionPrior(int id) {
     if (id == 32 || id == 33 || id == 34 || id == 35) return 0.35;
     if (id == 38 || (id >= 41 && id <= 44) || id == 53 || id == 54) return 0.30;
@@ -56,6 +59,18 @@ float PlantTransmissionPrior(int id) {
     if (id == 36 || id == 37) return 0.03;
     if (id == 50) return 0.02;
     return 0.0;
+}
+
+// LabPBR B byte for the built-in plant prior: 65 = 0%, 255 = 100%.
+float PlantSSSPriorByte(int id) {
+    float amount = PlantTransmissionPrior(id);
+    return amount <= 0.0 ? 0.0 : 65.0 + floor(amount * 190.0 + 0.5);
+}
+
+// LabPBR B -> SSS amount: 0..64 is porosity, 65..255 is SSS.
+float DecodeSSSAmount(float aux) {
+    float value = floor(aux * 255.0 + 0.5);
+    return value < 65.0 ? 0.0 : (value - 65.0) / 190.0;
 }
 
 bool PlantUsesTiltedSheets(int id) {

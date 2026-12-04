@@ -12,7 +12,7 @@
 //                                completed scene Rec.2020 color; with CAS,
 //                                composite22 writes the tonemapped display-linear
 //                                Rec.709 color
-//   colortex1   RGBA8            GBuffer: albedo sRGB / materialID
+//   colortex1   RGBA8            GBuffer: albedo sRGB / aux byte
 //   colortex2   RGBA8            Translucent water perturbation XY as
 //                                11-bit codes (RG high 8 bits, A low 3+3 bits
 //                                behind the bit-7 water flag) + B sky lightmap
@@ -61,7 +61,7 @@
 // comment (the format names are not GLSL identifiers), so every line stays at
 // column zero.
 const int colortex0Format  = R11F_G11F_B10F;
-const int colortex1Format  = RGBA8;
+const int colortex1Format  = RGBA8;             // albedo sRGB / aux byte (LabPBR B or built-in/oldPBR plant SSS prior)
 const int colortex2Format  = RGBA8;
 const int colortex3Format  = R11F_G11F_B10F;
 const int colortex4Format  = RGBA8;            // geometric world normal (octahedral RG) + lightmap

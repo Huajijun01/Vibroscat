@@ -1,6 +1,7 @@
 // Opaque GBuffer fill shared by every opaque gbuffer program.
-// colortex1: albedo (sRGB) + material id / 255 (ranges in lib/material/opaque_material.glsl); colortex4: oct8
-// geometric world normal + lightmap; colortex11: oct8 shading normal, rough/selector, emission/AO.
+// colortex1: albedo (sRGB) + aux byte / 255 (LabPBR B: porosity/SSS;
+// built-in/oldPBR: plant SSS prior); colortex4: oct8 geometric world normal +
+// lightmap; colortex11: oct8 shading normal, rough/selector, emission/AO.
 // v_lmcoord maps light level L (0..15) linearly to L/15.
 
 /* RENDERTARGETS: 1,4,11 */
@@ -617,6 +618,20 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
 
 #endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
 
+// Material aux byte written to colortex1.a: LabPBR B (porosity/SSS) in resource-pack
+// mode, or the built-in plant SSS prior in Built-in PBR and the oldPBR fallback.
+float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_texture) {
+#if MATERIAL_FORMAT == 1
+    return PlantSSSPriorByte(material_class);
+#elif defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
+    return PlantSSSPriorByte(material_class);
+#elif defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 2
+    return 0.0;
+#else
+    return has_specular_texture ? floor(spec_tex.b * 255.0 + 0.5) : 0.0;
+#endif // MATERIAL_FORMAT == 1
+}
+
 in vec2 v_texcoord;
 in vec2 v_lmcoord;
 #if defined(PROGRAM_GBUFFERS_PARTICLES)
@@ -676,7 +691,7 @@ void main() {
     if (blockEntityId == MATERIAL_END_PORTAL) {
         vec3 portal_color = RenderEndPortal(normalize(ReconstructGbufferViewPosition(gl_FragCoord)));
         vec2 normal_oct = EncodeOctahedralNormal(normalize(v_world_normal));
-        out_albedo_material = vec4(portal_color, float(MATERIAL_END_PORTAL) / 255.0);
+        out_albedo_material = vec4(portal_color, 0.0);
         out_geometry = vec4(normal_oct, v_lmcoord);
         out_surface = PackOpaqueSurface(normal_oct, vec4(1.0, 0.0, 1.0, 1.0));
         return;
@@ -698,9 +713,8 @@ void main() {
 #else
     int mat_id = 0;
 #endif // defined(GBUFFER_MATERIAL_ID_VARYING)
-    // Built-in PBR family IDs (>= 256) are gbuffer-only: they rewrite to 0
-    // before the deferred ID write, so post passes see semantic-or-zero.
-    int deferred_mat_id = mat_id < 256 ? mat_id : 0;
+    // Material classes stay gbuffer-local for wetness, built-in material
+    // resolution and SSS prior synthesis; colortex1.a carries the aux byte.
 
 #if defined(PROGRAM_GBUFFERS_ENTITIES)
     // entityColor is a host tint overlay (e.g. sheep wool, dyed leather armor).
@@ -773,11 +787,13 @@ void main() {
 
     // The explicit zero default is rough, non-metallic and non-emissive.
     vec4 spec_tex = vec4(0.0);
+    bool has_specular_texture = false;
 #if !defined(PROGRAM_GBUFFERS_PARTICLES)
+    has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));
 #if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
     // Built-in PBR and No PBR modes synthesize the material; no specular atlas read.
 #else
-    if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord);
+    if (has_specular_texture) spec_tex = texture(specular, v_texcoord);
 #endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
 #endif // !defined(PROGRAM_GBUFFERS_PARTICLES)
     vec3 mat = DecodeOpaqueMaterial(spec_tex);
@@ -788,6 +804,11 @@ void main() {
 #if defined(PROGRAM_GBUFFERS_BEACONBEAM)
     mat.z = 1.0;
 #endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
+
+    float aux_byte = 0.0;
+#if defined(GBUFFER_MATERIAL_ID_VARYING)
+    aux_byte = ResolveOpaqueAuxByte(mat_id, spec_tex, has_specular_texture);
+#endif // defined(GBUFFER_MATERIAL_ID_VARYING)
 
 #if defined(RAIN_WETNESS_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
     bool wetness_applied = ApplyRainWetness(
@@ -819,7 +840,7 @@ void main() {
 #endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(PROGRAM_GBUFFERS_HAND)
 
     out_albedo_material.rgb = albedo;
-    out_albedo_material.a   = float(deferred_mat_id) / 255.0;
+    out_albedo_material.a   = aux_byte / 255.0;
 #if defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
     // Half-LSB dither defeats the RGBA8 quantization that deferred blocklight falloff amplifies into bands; the
     // STBN slice advances per frame under TAA, else stays 0 for a static hatch.

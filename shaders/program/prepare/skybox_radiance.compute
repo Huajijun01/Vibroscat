@@ -10,6 +10,9 @@
 #if defined(WORLD_END)
 #include "/lib/atmosphere/sky/end_sky.glsl"
 #endif // defined(WORLD_END)
+#if defined(WORLD_OVERWORLD) && defined(AIR_FOG)
+#include "/lib/atmosphere/optics/air_fog.glsl"
+#endif // defined(WORLD_OVERWORLD) && defined(AIR_FOG)
 // Reduced march budget: the skybox only feeds the SH probe and reflection fallbacks.
 #define CLOUD_SKYBOX_VIEW_STEPS 14
 #define CLOUD_SKYBOX_MIN_STEPS 8
@@ -114,6 +117,16 @@ void main() {
             sky_color += RenderMilkyWayGlow(view_dir) * transmittance_rgb * u_star_night_fade * cloud_transmittance;
 #endif // defined(VOLUMETRIC_CLOUDS)
         }
+        // The bake feeds the SH probe; fog here keeps ambient and reflections on the same field.
+#if defined(WORLD_OVERWORLD) && defined(AIR_FOG)
+        AirFogResult fog = AirFogRender(view_dir, far, AirFogProfile(), AirFogReferenceMedium()
+#if defined(AIR_EPIPOLAR_ACTIVE)
+            , vec3(1.0)
+#endif // defined(AIR_EPIPOLAR_ACTIVE)
+            );
+        vec3 fog_transmittance = mix(vec3(1.0), fog.transmittance, u_eye_sky_access);
+        sky_color = sky_color * fog_transmittance + fog.in_scattering * u_eye_sky_access;
+#endif // defined(WORLD_OVERWORLD) && defined(AIR_FOG)
         vec3 fresh = sky_color;
         if (texel.x == SKY_RADIANCE_LUT_SIZE - 1 && !full_init) {
             // Seam wrap: the rightmost column copies column 0; safe because

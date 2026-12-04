@@ -365,14 +365,18 @@ void main() {
     bool history_hit = false;
     if (frameCounter > 0 && trace_hit && ScreenUVInside(trace_pos.xy)) {
         trace_coord = trace_pos.xy;
-        // Sky hits reproject at their reported far-plane depth: nearer current-frame water over that pixel must not become the history sample.
+        // Hand over the hit pixel must not contribute its color; sky hits keep
+        // the far-plane reprojection depth so nearer current-frame water is skipped.
 #if defined(TAAU_ACTIVE)
-        float trace_scene_depth = trace_hit_sky ? trace_pos.z : textureLod(depthtex0, SceneTextureUV(trace_coord), 0.0).x;
+        float hit_scene_depth = textureLod(depthtex0, SceneTextureUV(trace_coord), 0.0).x;
 #else
-        float trace_scene_depth = trace_hit_sky ? trace_pos.z : textureLod(depthtex0, trace_coord, 0.0).x;
+        float hit_scene_depth = textureLod(depthtex0, trace_coord, 0.0).x;
 #endif // defined(TAAU_ACTIVE)
-        prev_coord = ToPrevious(vec3(trace_coord, trace_scene_depth));
-        history_hit = ScreenUVInside(prev_coord.xy);
+        float trace_scene_depth = trace_hit_sky ? trace_pos.z : hit_scene_depth;
+        if (hit_scene_depth >= HAND_SCREEN_DEPTH_THRESHOLD) {
+            prev_coord = ToPrevious(vec3(trace_coord, trace_scene_depth));
+            history_hit = ScreenUVInside(prev_coord.xy);
+        }
     }
 
     vec3 reflect_color = vec3(0.0);

@@ -389,18 +389,18 @@ vec3 TraceGI(
     vec2 sample_uv = origin_coord + step_dir * step_size;
     step_size *= step_scale;
 #if defined(TAAU_ACTIVE)
-    float sample_fetch = textureLod(depthtex2, SceneTextureUV(sample_uv), 0.0).r;
+    float sample_fetch = textureLod(depthtex0, SceneTextureUV(sample_uv), 0.0).r;
 #else
-    float sample_fetch = textureLod(depthtex2, sample_uv, 0.0).r;
+    float sample_fetch = textureLod(depthtex0, sample_uv, 0.0).r;
 #endif // defined(TAAU_ACTIVE)
     for (int i = 0; i < SSGI_STEPS; ++i) {
         if (any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)))) break;
         vec2 next_uv = origin_coord + step_dir * step_size;
         step_size *= step_scale;
 #if defined(TAAU_ACTIVE)
-        float next_fetch = textureLod(depthtex2, SceneTextureUV(next_uv), 0.0).r;
+        float next_fetch = textureLod(depthtex0, SceneTextureUV(next_uv), 0.0).r;
 #else
-        float next_fetch = textureLod(depthtex2, next_uv, 0.0).r;
+        float next_fetch = textureLod(depthtex0, next_uv, 0.0).r;
 #endif // defined(TAAU_ACTIVE)
         float sample_depth = sample_fetch;
         sample_fetch = next_fetch;
@@ -436,7 +436,7 @@ vec3 TraceGI(
             hit_coverage += visible_weight;
             ivec2 source_texel = min(ivec2(sample_uv * u_render_res), ivec2(u_render_res) - 1);
             int source_id = int(texelFetch(colortex1, source_texel, 0).a * 255.0 + 0.5);
-            // depthtex2 renders behind the hand, so its RGB is unavailable here.
+            // Hand texels hold hand shading, not world radiance.
             if (source_id != 64) {
 #ifdef SSGI_RECURSIVE_BOUNCE
                 // The resolved previous frame shares this display grid; a hit
@@ -505,7 +505,7 @@ void main() {
     // One real receiver per block; hand pixels stay on deferred5's full-res SH path.
     for (int i = 0; i < 4; ++i) {
         ivec2 sample_texel = ivec2(RepresentativePixelUV(gi_texel, i) * u_render_res);
-        float sample_depth = texelFetch(depthtex2, sample_texel, 0).r;
+        float sample_depth = texelFetch(depthtex0, sample_texel, 0).r;
         int sample_material = int(texelFetch(colortex1, sample_texel, 0).a * 255.0 + 0.5);
         if (sample_material == 64 || sample_depth >= scene_depth) continue;
         scene_depth = sample_depth;

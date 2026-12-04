@@ -287,8 +287,7 @@ void main() {
     diffuse_reflectance = EvaluateDiffuseReflectance(albedo, material_f0, material_diffuse_weight);
 
     float metalness = saturate(1.0 - material_diffuse_weight);
-    vec3 ambient_reflectance = EvaluateAmbientReflectance(albedo, diffuse_reflectance, metalness);
-    vec3 ambient_lambert_brdf = ambient_reflectance * (1.0 / PI);
+    vec3 ambient_lambert_brdf = albedo * (1.0 / PI);
 #if ACTIVE_GI_MODE != 0
     // Spatial filtering is local to this pass; only deferred3's unblurred temporal result persists.
 #if ACTIVE_GI_MODE == 1
@@ -305,7 +304,7 @@ void main() {
     vec3 sky_ambient = AmbientLight(normal_world, ao_effective, geometry_data.w);
     color += ambient_lambert_brdf * sky_ambient * ao_effective;
 #endif // ACTIVE_GI_MODE != 0
-    color += ambient_reflectance * VANILLA_LIGHT_COLOR * block_light * ao_effective;
+    color += albedo * VANILLA_LIGHT_COLOR * block_light * ao_effective;
 #if defined(HELD_ITEM_LIGHT)
     if (u_held_light_active) {
         color += diffuse_reflectance * HeldItemLight(normal_world, view_pos);

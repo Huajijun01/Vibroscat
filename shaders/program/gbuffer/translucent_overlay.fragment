@@ -64,9 +64,9 @@ void main() {
 #if defined(WORLD_NETHER)
     // The Nether has no directional light; forward translucents keep the ambient, block and held light terms.
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material.y);
-    vec3 ambient_reflectance = EvaluateAmbientReflectance(base_color, diffuse_reflectance, material.y);
-    vec3 lit = ambient_reflectance * (1.0 / PI) * v_ambient_col
-             + ambient_reflectance * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
+    vec3 lambert_brdf = base_color * (1.0 / PI);
+    vec3 lit = lambert_brdf * v_ambient_col
+             + base_color * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
     vec3 view_to_eye = -normalize(view_pos);
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
@@ -86,8 +86,6 @@ void main() {
         direct_lighting,
         lambert_brdf,
         diffuse_reflectance);
-    vec3 ambient_reflectance = EvaluateAmbientReflectance(base_color, diffuse_reflectance, material.y);
-
     float sunlight_gate = SunlightLeakGate(v_texcoord.w);
     float shadow = 0.0;
     if (sunlight_gate > 0.0) {
@@ -95,8 +93,8 @@ void main() {
     }
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow
-             + ambient_reflectance * (1.0 / PI) * v_ambient_col
-             + ambient_reflectance * VANILLA_LIGHT_COLOR * torch_light;
+             + lambert_brdf * v_ambient_col
+             + base_color * VANILLA_LIGHT_COLOR * torch_light;
 #endif // defined(WORLD_NETHER)
 
 #if defined(HELD_ITEM_LIGHT)

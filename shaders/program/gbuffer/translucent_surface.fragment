@@ -240,10 +240,9 @@ void main() {
     vec2 material = MaterialDefaults(spec_tex);
 #if defined(WORLD_NETHER)
     // The Nether has no directional light; forward translucents keep the ambient and torch terms only.
-    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(diffuse.rgb, material.y);
-    vec3 ambient_reflectance = EvaluateAmbientReflectance(diffuse.rgb, diffuse_reflectance, material.y);
-        vec3 lit = ambient_reflectance * (1.0 / PI) * v_ambient_col
-                 + ambient_reflectance * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
+    vec3 lambert_brdf = diffuse.rgb * (1.0 / PI);
+        vec3 lit = lambert_brdf * v_ambient_col
+                 + diffuse.rgb * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
     // Same BRDF configuration as deferred5 (shared BRDF helper).
     vec3 surface_normal_view = normalize(v_normal);
@@ -261,7 +260,6 @@ void main() {
         direct_lighting,
         lambert_brdf,
         diffuse_reflectance);
-        vec3 ambient_reflectance = EvaluateAmbientReflectance(diffuse.rgb, diffuse_reflectance, material.y);
         float sunlight_gate = SunlightLeakGate(v_texcoord.w);
         float shadow = 0.0;
         if (sunlight_gate > 0.0) {
@@ -269,8 +267,8 @@ void main() {
         }
         float torch_light = BlockLightFromLm(v_texcoord.z);
         vec3 lit = direct_lighting * ground_light.rgb * shadow
-                 + ambient_reflectance * (1.0 / PI) * v_ambient_col
-                 + ambient_reflectance * VANILLA_LIGHT_COLOR * torch_light;
+                 + lambert_brdf * v_ambient_col
+                 + diffuse.rgb * VANILLA_LIGHT_COLOR * torch_light;
 #endif // defined(WORLD_NETHER)
         out_layer_color = vec4(lit * diffuse.a, diffuse.a);
         out_surface_data = PackTranslucentSurface(vec2(0.0), v_texcoord.w, 0.0);

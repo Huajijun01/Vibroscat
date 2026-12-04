@@ -463,6 +463,9 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #if defined(TERRAIN_DERIVATIVE_TBN) && defined(GBUFFER_TERRAIN_ACTIVE)
 #define TERRAIN_DERIVATIVE_TBN_ACTIVE
 #endif // defined(TERRAIN_DERIVATIVE_TBN) && defined(GBUFFER_TERRAIN_ACTIVE)
+#if defined(TERRAIN_DERIVATIVE_TBN) && defined(PROGRAM_GBUFFERS_WATER)
+#define GLASS_DERIVATIVE_TBN_ACTIVE
+#endif // defined(TERRAIN_DERIVATIVE_TBN) && defined(PROGRAM_GBUFFERS_WATER)
 
 // Internal gate, not a user option; 0 isolates the gated consumers.
 #define WATER_NORMAL_ENABLED 1
@@ -472,6 +475,9 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #if defined(WATER_SURFACE_POSITION_ACTIVE) && defined(HAS_AT_TANGENT)
 #define WATER_SURFACE_TANGENT_ACTIVE
 #endif // defined(WATER_SURFACE_POSITION_ACTIVE) && defined(HAS_AT_TANGENT)
+#if defined(PROGRAM_GBUFFERS_WATER) && defined(WATER_SURFACE_TANGENT_ACTIVE) && !defined(GLASS_DERIVATIVE_TBN_ACTIVE)
+#define GLASS_ATTRIBUTE_TBN_ACTIVE
+#endif // defined(PROGRAM_GBUFFERS_WATER) && defined(WATER_SURFACE_TANGENT_ACTIVE) && !defined(GLASS_DERIVATIVE_TBN_ACTIVE)
 
 // RSM reads reflectance + shadow-view normals from every non-water caster;
 // without RSM only the cutout alpha test needs the atlas.

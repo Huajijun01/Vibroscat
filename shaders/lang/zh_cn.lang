@@ -415,7 +415,7 @@ option.NETHER_VIRTUAL_LAVA_STRENGTH.comment = 虚拟熔岩环境光的亮度倍�
 
 #Materials
 option.TERRAIN_PBR_SOURCE = PBR 模式
-option.TERRAIN_PBR_SOURCE.comment = 地形 PBR（基于物理的渲染）来源：确定粗糙度、反射和自发光从哪里取。内置 PBR：由光影为原版方块合成；无 PBR：所有地形统一的中性反射率，不合成自发光（仍使用内置植物 SSS 先验驱动次表面散射）；PBR 资源包：使用你的 PBR 资源包。
+option.TERRAIN_PBR_SOURCE.comment = 地形 PBR（基于物理的渲染）来源：确定粗糙度、反射和自发光从哪里取。内置 PBR：由光影为原版方块合成；无 PBR：所有地形统一的中性反射率，不合成自发光（仍使用内置植物 SSS 先验驱动次表面散射）；PBR 资源包：使用你的 PBR 资源包。玻璃仅在“PBR 资源包”模式下读取资源包法线与高光贴图。
 value.TERRAIN_PBR_SOURCE.0 = PBR 资源包
 value.TERRAIN_PBR_SOURCE.1 = 内置 PBR
 value.TERRAIN_PBR_SOURCE.2 = 无 PBR
@@ -432,7 +432,7 @@ option.OPAQUE_REFLECTION.comment = SSR（屏幕空间反射）：有光泽的 PB
 option.OPAQUE_SKYBOX_REFLECTION = 材质反射天空回退
 option.OPAQUE_SKYBOX_REFLECTION.comment = 关闭 PBR 材质反射时，用带云的天空贴图代替漫反射环境光。下界使用其解析环境。
 option.TERRAIN_DERIVATIVE_TBN = 偏导数重建法线
-option.TERRAIN_DERIVATIVE_TBN.comment = 通过偏导数（dFdx/dFdy）逐像素重建表面法线，减少顶点着色器压力，但可能带来一定的精度问题。关闭后保留每个面的平面法线。
+option.TERRAIN_DERIVATIVE_TBN.comment = 通过偏导数（dFdx/dFdy）逐像素重建表面法线，减少顶点着色器压力，但可能带来一定的精度问题。关闭后保留每个面的平面法线。同时决定玻璃资源包法线贴图所用的切线基。
 option.OPAQUE_SSR_FILTER = 材质反射时域降噪
 option.OPAQUE_SSR_FILTER.comment = 独立于抗锯齿的时域降噪：移动的表面使用更短的历史，减少闪烁。需要开启 PBR 材质反射（SSR）。
 value.OPAQUE_SSR_FILTER.0 = 关闭

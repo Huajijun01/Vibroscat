@@ -13,6 +13,8 @@
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/material_defaults.glsl"
 #include "/lib/material/surface_packing.glsl"
+#include "/lib/material/opaque_material.glsl"
+#include "/lib/material/shading_normal.glsl"
 #include "/lib/raytrace/reflection/reflection_environment.glsl"
 #include "/lib/raytrace/ssr/ssr.glsl"
 #include "/lib/cloud/volumetric/shadow.glsl"
@@ -325,6 +327,34 @@ void main() {
         current_normal = normalize(mix(current_normal, v_normal, (1.0 - Pow4(dot(-view_dir, v_normal))) * 0.7));
     }
 
+    float glass_material_ao = 1.0;
+#if TERRAIN_PBR_SOURCE == 0
+#if defined(GLASS_DERIVATIVE_TBN_ACTIVE) || defined(GLASS_ATTRIBUTE_TBN_ACTIVE)
+    if (is_glass && any(notEqual(textureSize(normals, 0), ivec2(1)))) {
+        vec4 glass_normal_tex = texture(normals, v_texcoord.xy);
+        vec3 glass_ts_normal = DecodeMaterialNormal(glass_normal_tex.rgb);
+#if defined(GLASS_DERIVATIVE_TBN_ACTIVE)
+        vec3 glass_basis_view_pos;
+        mat3 glass_derivative_basis = ComputeDerivativeTangentBasis(gl_FragCoord.xy, gl_FragCoord.w, v_texcoord.xy, glass_basis_view_pos);
+        vec3 glass_shading_normal_view = normalize(glass_derivative_basis * glass_ts_normal);
+        current_normal = SoftClampShadingNormalToView(glass_shading_normal_view, -view_dir);
+#else
+        vec3 glass_geo_normal_world = normalize(mat3(gbufferModelViewInverse) * v_normal);
+        float glass_tangent_handedness = (v_surface_flags & 4) != 0 ? -1.0 : 1.0;
+        vec3 glass_bitangent_world = cross(v_world_tangent, glass_geo_normal_world) * glass_tangent_handedness;
+        mat3 glass_tbn = mat3(v_world_tangent, glass_bitangent_world, glass_geo_normal_world);
+        vec3 glass_shading_normal_world = normalize(glass_tbn * glass_ts_normal);
+        vec3 glass_view_to_eye_world = normalize(mat3(gbufferModelViewInverse) * -view_dir);
+        glass_shading_normal_world = SoftClampShadingNormalToView(glass_shading_normal_world, glass_view_to_eye_world);
+        current_normal = normalize(mat3(gbufferModelView) * glass_shading_normal_world);
+#endif // defined(GLASS_DERIVATIVE_TBN_ACTIVE)
+#if MATERIAL_FORMAT == 0
+        glass_material_ao = glass_normal_tex.b;
+#endif // MATERIAL_FORMAT == 0
+    }
+#endif // defined(GLASS_DERIVATIVE_TBN_ACTIVE) || defined(GLASS_ATTRIBUTE_TBN_ACTIVE)
+#endif // TERRAIN_PBR_SOURCE == 0
+
     if (is_water) {
         // Back-facing normals are kept just above the view horizon: finite projection, roundoff must not cross it.
         float water_ndotv = dot(current_normal, -view_dir);
@@ -396,14 +426,29 @@ void main() {
     float ndotv = saturate(dot(current_normal, view_to_eye));
     vec3 base_color = is_water ? vec3(0.0) : DecodeSRGBToScene(diffuse.rgb * v_color.rgb);
 
+    vec3 glass_glint_f0 = vec3(0.1);
+    float glass_glint_alpha = 0.02;
+    vec3 glass_surface_f0 = vec3(0.0);
+    float glass_diffuse_weight = 1.0;
+#if TERRAIN_PBR_SOURCE == 0
+    if (is_glass && any(notEqual(textureSize(specular, 0), ivec2(1)))) {
+        vec4 glass_spec_tex = texture(specular, v_texcoord.xy);
+        vec3 glass_pbr_material = DecodeOpaqueMaterial(glass_spec_tex);
+        ResolveOpaquePBR(base_color, glass_pbr_material.x, glass_pbr_material.y,
+            glass_glint_f0, glass_glint_alpha, glass_diffuse_weight);
+        glass_surface_f0 = glass_glint_f0;
+    }
+#endif // TERRAIN_PBR_SOURCE == 0
+
     vec3 sun_reflect = vec3(0.0);
 #if defined(DIM_OVERWORLD_OR_END)
     // Glint is masked exactly when the history hit already reflects geometry (no double ground term);
     // the shadow fetch and the GGX chain feed only this term, so they ride the same mask.
     float sun_spec_mask = (history_hit && !trace_hit_sky) ? 0.0 : 1.0;
-    const float f0 = 0.1;
     const float water_f0 = 0.02;
     const float sun_roughness = 0.02;
+    vec3 sun_f0 = is_water ? vec3(water_f0) : glass_glint_f0;
+    float sun_alpha = is_water ? sun_roughness : glass_glint_alpha;
     if (sun_spec_mask > 0.0) {
         float sunlight_gate = SunlightLeakGate(v_texcoord.w);
         float shadow = 0.0;
@@ -419,11 +464,10 @@ void main() {
             // relative above cos 0.93); disc radii reuse the rendered sky-disc constants from contract/settings.glsl.
             float ldotv = dot(ViewLightDir(), view_to_eye);
             float ldoth = sqrt(max(1.0 + ldotv, 0.0) * 0.5);
-            float sun_f0 = is_water ? water_f0 : f0;
-            vec3 sun_fresnel = FresnelSchlick(ldoth, vec3(sun_f0));
+            vec3 sun_fresnel = FresnelSchlick(ldoth, sun_f0);
             float ndoth2 = GetNdotHSquared(ndotl, ndotv, ldotv, LightDiscRadius());
-            sun_specular = DistributionGGXNdotH2(ndoth2, sun_roughness)
-                   * VisibilitySmithGGXCorrelated(ndotv, ndotl, sun_roughness)
+            sun_specular = DistributionGGXNdotH2(ndoth2, sun_alpha)
+                   * VisibilitySmithGGXCorrelated(ndotv, ndotl, sun_alpha)
                    * sun_fresnel;
         }
         sun_reflect = sun_light * (sun_specular) * ndotl;
@@ -441,7 +485,7 @@ void main() {
             out_alpha = Pow5(1.0 - new_ndotv);
         }
     } else {
-        out_alpha = Pow5(1.0 - ndotv) * (1.0 - diffuse.a) + diffuse.a;
+        out_alpha = Luminance(FresnelSchlick(ndotv, glass_surface_f0)) * (1.0 - diffuse.a) + diffuse.a;
     }
 
 #if defined(WORLD_NETHER)
@@ -450,7 +494,7 @@ void main() {
     vec3 sky_reflect = reflect_color * out_alpha * v_texcoord.w;
 #endif // defined(WORLD_NETHER)
     // v_ambient_col is cosine-convolved sky irradiance: the 1/PI is its Lambert E/pi conversion, else it reads pi times too bright.
-    vec3 env_reflect = is_water ? vec3(0.0) : v_ambient_col * base_color * (1.0 / PI);
+    vec3 env_reflect = is_water ? vec3(0.0) : v_ambient_col * EvaluateDiffuseReflectance(base_color, glass_surface_f0, glass_diffuse_weight) * (1.0 / PI) * glass_material_ao;
 
     vec3 comp_light = sun_reflect + sky_reflect + env_reflect * saturate(out_alpha);
     out_layer_color = vec4(comp_light, saturate(out_alpha));

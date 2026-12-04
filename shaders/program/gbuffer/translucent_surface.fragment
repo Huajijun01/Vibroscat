@@ -364,7 +364,7 @@ void main() {
 #else
     float dither = SampleSTBN(ivec2(gl_FragCoord.xy), 0);
 #endif // TAA
-    TraceTranslucentSSR(view_pos, reflect_dir, dither, trace_pos, trace_hit, trace_hit_sky);
+    TraceSSR(view_pos, reflect_dir, dither, WATER_SSR_STEPS, false, trace_pos, trace_hit, trace_hit_sky);
     }
 #endif // WATER_SSR
     vec3 prev_coord = vec3(0.0);

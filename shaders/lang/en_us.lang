@@ -451,16 +451,12 @@ option.OPAQUE_SSR_RADIANCE_LIMIT.comment = Maximum reflection brightness: lower 
 #Materials: reflection sampling
 option.OPAQUE_SSR_STEPS = SSR Trace Steps
 option.OPAQUE_SSR_STEPS.comment = Depth samples along the reflection ray: higher = reflections reach farther, slower. Requires PBR Material Reflections.
-option.OPAQUE_SSR_BISECT = SSR Bisection
-option.OPAQUE_SSR_BISECT.comment = Narrows the hit bracket by bisection: off uses the raw crossing sample. Requires PBR Material Reflections.
-option.OPAQUE_SSR_BISECT_STEPS = SSR Bisection Steps
-option.OPAQUE_SSR_BISECT_STEPS.comment = Bisection iterations per hit: each halves the bracket; higher = more precise hits, slower. Requires SSR Bisection and PBR Material Reflections.
 option.WATER_SSR_STEPS = Water SSR Steps
 option.WATER_SSR_STEPS.comment = Depth samples along the water reflection ray: higher = farther reflections with fewer breaks, slower. Requires Water Reflections.
-option.WATER_SSR_BISECT = Water SSR Bisection
-option.WATER_SSR_BISECT.comment = Narrows the hit bracket by bisection: off uses the raw crossing sample. Requires Water Reflections.
-option.WATER_SSR_BISECT_STEPS = Water SSR Bisection Steps
-option.WATER_SSR_BISECT_STEPS.comment = Bisection iterations per hit: each halves the bracket; higher = more precise hits, slower. Requires Water SSR Bisection and Water Reflections.
+option.SSR_BISECT = SSR Bisection
+option.SSR_BISECT.comment = Narrows the hit bracket by bisection: off uses the raw crossing sample. Shared by water and PBR material SSR.
+option.SSR_BISECT_STEPS = SSR Bisection Steps
+option.SSR_BISECT_STEPS.comment = Bisection iterations per hit: each halves the bracket; higher = more precise hits, slower. Shared by water and PBR material SSR.
 option.OPAQUE_SSR_COLOR_MIPS = SSR Frame Filtering
 option.OPAQUE_SSR_COLOR_MIPS.comment = Filters reflection history by roughness and hit distance: Off, Full Filter (Exp.). Filtering reduces sparkle but bright silhouettes may bleed color. Requires PBR Material Reflections.
 value.OPAQUE_SSR_COLOR_MIPS.0 = Off

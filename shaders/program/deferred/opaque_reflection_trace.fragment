@@ -76,7 +76,7 @@ void main() {
     vec3 shared_hit_screen = vec3(0.0);
     bool shared_hit_valid = false;
     bool shared_hit_sky = false;
-    if (valid_direction) TraceOpaqueSSR(trace_origin, view_dir, stbn_random.y, shared_hit_screen, shared_hit_valid, shared_hit_sky);
+    if (valid_direction) TraceSSR(trace_origin, view_dir, stbn_random.y, OPAQUE_SSR_STEPS, true, shared_hit_screen, shared_hit_valid, shared_hit_sky);
     vec3 reflection_radiance;
     vec3 history;
     bool history_accepted = shared_hit_valid && SampleOpaqueHistory(

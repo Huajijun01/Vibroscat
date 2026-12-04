@@ -284,10 +284,6 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 
 // Opaque SSR march budget (McGuire & Mara 2014); more steps extend reach, not hit accuracy.
 #define OPAQUE_SSR_STEPS 12 // [8 12 16 20 24 32 40 48 64] opaque SSR march samples
-// Bisection inside the accepted bracket, independent of SSR_INTERPOLATION.
-#define OPAQUE_SSR_BISECT
-// Each iteration halves the march bracket; 4 keeps the hit within step/16 of the flip.
-#define OPAQUE_SSR_BISECT_STEPS 4 // [1 2 3 4 5 6] opaque SSR bracket-bisection iterations
 #define OPAQUE_SSR_RECURSION_DECAY 1.0
 #define OPAQUE_PBR_EMISSION_SCALE 3.0
 
@@ -297,13 +293,13 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 
 // Correct the hit once against the sampled surface depth inside its accepted bracket.
 #define SSR_INTERPOLATION
+// Bisection inside the accepted bracket for both SSR consumers, independent of SSR_INTERPOLATION.
+#define SSR_BISECT
+// Each iteration halves the march bracket; 4 keeps the hit within step/16 of the flip.
+#define SSR_BISECT_STEPS 4 // [1 2 3 4 5 6] shared SSR bracket-bisection iterations
 
 // Water SSR march budget (McGuire & Mara 2014).
 #define WATER_SSR_STEPS 10 // [8 10 12 16 20 24 32] water SSR march samples
-// Bisection inside the accepted bracket, independent of SSR_INTERPOLATION.
-#define WATER_SSR_BISECT
-// Same step/16 bound as the opaque path.
-#define WATER_SSR_BISECT_STEPS 4 // [1 2 3 4 5 6] water SSR bracket-bisection iterations
 
 // LOW profile disables POM (normal evaluated at the plane position).
 #define WATER_POM
@@ -648,12 +644,10 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #endif // OPAQUE_SKYBOX_REFLECTION
 #ifdef OPAQUE_SSR_DEMODULATION
 #endif // OPAQUE_SSR_DEMODULATION
-#ifdef OPAQUE_SSR_BISECT
-#endif // OPAQUE_SSR_BISECT
 #ifdef WATER_SSR
 #endif // WATER_SSR
-#ifdef WATER_SSR_BISECT
-#endif // WATER_SSR_BISECT
+#ifdef SSR_BISECT
+#endif // SSR_BISECT
 #ifdef SSR_QUARTER_DEPTH
 #endif // SSR_QUARTER_DEPTH
 #ifdef SSR_INTERPOLATION

@@ -41,8 +41,8 @@ Vibroscat profile.
 
 ### Lighting and shadows
 
-- PCSS soft shadows with contact shadows, distant plant shadows, plant
-  translucency, and a cave light-leak fix
+- PCSS soft shadows with contact shadows, thickness-based subsurface
+  scattering with distant screen-space SSS shadows, and a cave light-leak fix
 - Global illumination: screen-space (SSGI) or reflective shadow map (RSM)
   bounce light at half resolution, with temporal denoising, guided upsampling,
   and optional directional sky light

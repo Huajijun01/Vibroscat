@@ -309,7 +309,7 @@ option.SHADOW_PCF_GAIN.comment = 阴影变软时采样数增加的速度：越�
 #Lighting: plant shadow quality
 option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS = SSS 遮挡搜索半径
 suffix.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS = \ 纹素
-option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS.comment = 在阴影贴图上搜索 SSS 遮挡物的半径（纹素），覆盖的纹素数量不随距离与分辨率变化：越大，SSS 厚度估计越厚，SSS 阴影越暗、越宽。需要开启次表面散射（SSS）。
+option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS.comment = 阴影贴图上的 SSS 遮挡搜索半径，以纹素计。数值越大，采样范围越宽。需要开启次表面散射（SSS）。
 option.SHADOW_PLANT_BLOCKER_SAMPLES = SSS 遮挡采样数
 option.SHADOW_PLANT_BLOCKER_SAMPLES.comment = SSS 厚度估计的采样次数：越高 SSS 阴影越平滑，越慢。需要开启次表面散射（SSS）。
 option.SHADOW_SSS_SCREEN_DISTANCE = SSS 阴影追踪上限

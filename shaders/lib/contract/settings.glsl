@@ -125,7 +125,7 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 #define SHADOW_BLOCKER_SAMPLES 4 // [2 3 4 5 6 8 10 12] Blocker taps; non-plant receivers.
 #define SHADOW_BLOCKER_SEARCH_RADIUS 0.15 // [0.05 0.075 0.1 0.125 0.15 0.2 0.25 0.3] World-space search radius (m); non-plant receivers.
 // Plant receivers only; the blocker gap is the tissue thickness estimate.
-#define SHADOW_PLANT_BLOCKER_RADIUS_TEXELS 3.0 // [1.0 2.0 3.0 4.0 6.0 8.0] Search radius in shadow-map texels; the disk covers the same texels at every distance and resolution.
+#define SHADOW_PLANT_BLOCKER_RADIUS_TEXELS 3.0 // [1.0 2.0 3.0 4.0 6.0 8.0] Search radius in shadow-map texels.
 #define SHADOW_PLANT_BLOCKER_SAMPLES 4 // [2 3 4 5 6 8 10 12] Plant tissue thickness taps; independent of PCSS.
 #define SHADOW_SUN_ANGULAR_RADIUS 0.02 // [0.01 0.02 0.03 0.04 0.05 0.06 0.08 0.10 0.12 0.15]
 #define SHADOW_PCF_MIN_SAMPLES 2 // [1 2 3 4 5 6 8]
@@ -145,7 +145,7 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 #define SHADOW_SSS_TRANSMISSION 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] SSS transmission and sheen gain; the transmittance stays thickness-based.
 #define SHADOW_SSS_SCREEN
 #define SHADOW_SSS_SCREEN_DISTANCE 48.0 // [16.0 32.0 48.0 64.0 96.0] Meters; at most 12 depth-only reads.
-#define SHADOW_SSS_FADE_START 0.75 // [0.5 0.6 0.7 0.75 0.8 0.9 0.95]
+#define SHADOW_SSS_FADE_START 0.5 // [0.5 0.6 0.7 0.75]
 
 // Screen-projected ray toward the light; applied as a min() upper bound on the
 // shadow-map result (Overworld and End).

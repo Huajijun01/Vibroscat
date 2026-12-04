@@ -186,8 +186,11 @@ float ShadowFilterHardwarePCF(vec3 sp, vec3 clip_pos, vec2 depth_gradient) {
 
 #if defined(SHADOW_SSS) && defined(SHADOW_SSS_SCREEN)
 
+const float SUBSURFACE_SCREEN_INITIAL_MAX_GAP_M = 20.0;
+// A large view-depth gap can come from unrelated foreground geometry.
+const float SUBSURFACE_SCREEN_BLOCKER_MAX_GAP_M = 2.0;
+
 // Depth-only projected ray: one initial SSS segment, then external shelter.
-// Occupancy tolerance 0..20 m view depth; exit distance scales by 0.2 (transport units).
 void TraceSubsurfaceShadowProjected(
         vec3 receiver_view,
         vec3 light_view,
@@ -227,15 +230,15 @@ void TraceSubsurfaceShadowProjected(
                 || any(greaterThanEqual(vec3(sample_uv, sample_screen.z), vec3(1.0)))) break;
         float screen_depth = texelFetch(depthtex2, ivec2(sample_uv * u_render_res), 0).r;
         float gap_m = LinearDepthFromScreenDepth(sample_screen.z) - LinearDepthFromScreenDepth(screen_depth);
-        bool inside = gap_m > 0.0 && gap_m < 20.0;
-        if (inside) sample_visibility = 0.0;
         if (initial_segment) {
-            if (!inside) {
+            if (gap_m > 0.0 && gap_m < SUBSURFACE_SCREEN_INITIAL_MAX_GAP_M) {
+                sample_visibility = 0.0;
+            } else {
                 vec3 exit_view = NDCToView(sample_screen * 2.0 - 1.0);
                 sample_transport_m = 0.2 * distance(receiver_view, exit_view);
                 initial_segment = false;
             }
-        } else if (inside) {
+        } else if (gap_m > 0.0 && gap_m < SUBSURFACE_SCREEN_BLOCKER_MAX_GAP_M) {
             sample_transport_m = 0.0;
             sample_blocked = true;
             break;
@@ -251,7 +254,7 @@ void TraceSubsurfaceShadowProjected(
 
 float SubsurfaceMapConfidence(vec3 shadow_clip, vec3 view_pos) {
     float extent = max(max(abs(shadow_clip.x), abs(shadow_clip.y)), length(view_pos) / min(shadowDistance, far));
-    return 1.0 - smoothstep(SHADOW_SSS_FADE_START, 1.0, extent);
+    return 1.0 - smoothstep(SHADOW_SSS_FADE_START, 0.8, extent);
 }
 
 // Reference distance in empirical transport-depth units.
@@ -268,19 +271,16 @@ void SubsurfaceScatteringCoefficients(vec3 color, float amount, out vec3 sigma_a
 const float SUBSURFACE_BACKLIGHT_SHEEN_STRENGTH = 0.45;
 const float SUBSURFACE_SHEEN_WHITE_MIX = 0.95;
 
-// Mean per-tap transported blocker gap as SSS thickness. SSS surfaces need no
-// coverage or found-gate: no blocker means zero thickness and full
-// transmittance.
-float SubsurfaceBlockerThickness(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 dir, float texel_radius) {
+vec3 SubsurfaceMapTransmittance(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 dir,
+        float texel_radius, vec3 sigma_t) {
     // Convex corners project small false depth deltas; require a world-space
     // gap before counting a blocker (no corner darkening).
     float blocker_bias = ShadowDepthGapFromWorld(SHADOW_BLOCKER_DEPTH_TOLERANCE_M);
-    // The disk spans a fixed texel radius: the local distortion inverse turns
-    // texels into clip units, so far receivers keep full map coverage.
     vec2 blocker_offset_scale = texel_radius * ShadowFilterTexelScale(clip_pos);
     // Nearest depth fetches leave at most half a texel unresolved per axis.
     blocker_bias += ShadowReceiverBias(abs(clip_pos.xy) + blocker_offset_scale, depth_gradient, 0.5);
     float delta_sum = 0.0;
+    float weight_sum = 0.0;
     ivec2 shadow_size = ivec2(shadowMapResolution);
     vec2 shadow_size_f = vec2(shadow_size);
     float inv_steps = 1.0 / float(SHADOW_PLANT_BLOCKER_SAMPLES);
@@ -295,8 +295,12 @@ float SubsurfaceBlockerThickness(vec3 sp, vec3 clip_pos, vec2 depth_gradient, ve
         shadow_depth -= dot(depth_gradient, offset);
         float w = step(shadow_depth, sp.z - blocker_bias);
         delta_sum += w * (sp.z - shadow_depth);
+        weight_sum += w;
     }
-    return 0.5 * ShadowDepthGapToWorld(saturate(delta_sum * inv_steps));
+    if (weight_sum <= 0.0) return vec3(1.0);
+    float thickness = 0.5 * ShadowDepthGapToWorld(saturate(delta_sum / weight_sum));
+    // Unblocked taps carry full light in the disk average.
+    return mix(vec3(1.0), exp(-sigma_t * thickness), weight_sum * inv_steps);
 }
 
 #endif // defined(SHADOW_SSS)
@@ -537,15 +541,15 @@ void main() {
             SubsurfaceScatteringCoefficients(albedo, sss_amount, sigma_a, sigma_s);
             vec3 sigma_t = sigma_a + sigma_s;
 
-            vec3 sss_transmittance = vec3(1.0);
-            if (coverage > 0.99) {
+            vec3 map_transmittance = vec3(1.0);
+            if (coverage > 0.01) {
                 vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
-                float thickness = SubsurfaceBlockerThickness(shadow_proj, shadow_clip, ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
-                sss_transmittance = exp(-sigma_t * thickness);
-            } else if (coverage > 0.01) {
-                vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
-                float thickness = SubsurfaceBlockerThickness(shadow_proj, shadow_clip, ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS);
-                vec3 map_transmittance = exp(-sigma_t * thickness);
+                map_transmittance = SubsurfaceMapTransmittance(shadow_proj, shadow_clip,
+                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS, sigma_t);
+            }
+
+            vec3 sss_transmittance = map_transmittance;
+            if (coverage <= 0.99) {
                 vec3 screen_transmittance = vec3(1.0);
 #ifdef SHADOW_SSS_SCREEN
                 vec2 jitter_uv = vec2(0.0);
@@ -568,31 +572,8 @@ void main() {
                     : (screen_transport_m > 0.0
                         ? exp(-sigma_t * screen_transport_m) : vec3(screen_visibility));
 #endif // SHADOW_SSS_SCREEN
-                sss_transmittance = mix(screen_transmittance, map_transmittance, coverage);
-            } else {
-                vec3 screen_transmittance = vec3(1.0);
-#ifdef SHADOW_SSS_SCREEN
-                vec2 jitter_uv = vec2(0.0);
-#ifdef TAA
-                jitter_uv = u_taa_offset * 0.5;
-#endif // TAA
-                float screen_visibility;
-                float screen_transport_m;
-                bool screen_blocked;
-                TraceSubsurfaceShadowProjected(
-                    view_pos,
-                    ViewLightDir(),
-                    jitter_uv,
-                    dither,
-                    SHADOW_SSS_SCREEN_DISTANCE,
-                    screen_visibility,
-                    screen_transport_m,
-                    screen_blocked);
-                screen_transmittance = screen_blocked ? vec3(0.0)
-                    : (screen_transport_m > 0.0
-                        ? exp(-sigma_t * screen_transport_m) : vec3(screen_visibility));
-#endif // SHADOW_SSS_SCREEN
-                sss_transmittance = screen_transmittance;
+                sss_transmittance = coverage > 0.01
+                    ? mix(screen_transmittance, map_transmittance, coverage) : screen_transmittance;
             }
 
             vec3 direct_brdf = vec3(0.0);
@@ -603,8 +584,7 @@ void main() {
                     ndotv, ndotl, ndoth, vdoth, vdoth, unused_diffuse) * ndotl;
             }
 
-            // Reflection, SSS transmission, and the backlit sheen share
-            // the thickness transmittance; the sun color applies once.
+            // Reflection, transmission, and backlit sheen share the same SSS transmittance.
             float sky_prior = SkyLightFromLm(lm_sky);
             out_caustic = direct_brdf * sss_transmittance * sky_prior * shadow_mask;
             vec3 reflection = direct_brdf * sss_transmittance;

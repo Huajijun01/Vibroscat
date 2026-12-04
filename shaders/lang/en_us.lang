@@ -309,7 +309,7 @@ option.SHADOW_PCF_GAIN.comment = How fast sample count grows as shadows soften: 
 #Lighting: plant shadow quality
 option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS = SSS Blocker Radius
 suffix.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS = \ texels
-option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS.comment = Search radius on the shadow map in texels; the disk covers the same texels at every distance and resolution: larger = thicker SSS estimate and darker, wider SSS shadows. Requires Subsurface Scattering (SSS).
+option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS.comment = Search radius in shadow-map texels. Larger values sample a wider area. Requires Subsurface Scattering (SSS).
 option.SHADOW_PLANT_BLOCKER_SAMPLES = SSS Blocker Samples
 option.SHADOW_PLANT_BLOCKER_SAMPLES.comment = Samples used to estimate SSS thickness: higher = smoother SSS shadows, slower. Requires Subsurface Scattering (SSS).
 option.SHADOW_SSS_SCREEN_DISTANCE = SSS Shadow Trace Limit

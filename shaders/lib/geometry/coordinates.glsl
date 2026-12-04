@@ -5,6 +5,13 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
 
+// Iris scales first-person hand clip depth by MC_HAND_DEPTH; its screen depth stays below this value.
+const float HAND_SCREEN_DEPTH_THRESHOLD = 0.56;
+
+bool IsHandDepth(float screen_depth) {
+    return screen_depth < HAND_SCREEN_DEPTH_THRESHOLD;
+}
+
 #if defined(WORLD_END)
 // Fixed End light basis; row 2 of END_SHADOW_ROT is the toward-light direction.
 const vec3 END_LIGHT_DIR = normalize(vec3(0.25, 0.41, -0.88));
@@ -101,9 +108,9 @@ vec4 PreviousClipFromWorld(vec3 world_pos, out vec3 previous_view) {
     return gbufferPreviousProjection * vec4(previous_view, 1.0);
 }
 
-// Legacy overload without material classification; hand-aware callers must use the explicit overload.
+// Legacy overload derives the view-model flag from screen depth; callers with a known classification use the explicit overload.
 vec3 ToPrevious(vec3 closest_to_camera) {
-    return ToPrevious(closest_to_camera, closest_to_camera.z >= 0.56);
+    return ToPrevious(closest_to_camera, !IsHandDepth(closest_to_camera.z));
 }
 
 vec3 ViewFromNDCDepth(vec2 ndc_xy, float depth_view, mat4 projection) {

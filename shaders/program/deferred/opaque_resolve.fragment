@@ -240,8 +240,7 @@ void main() {
     vec4 g1 = texelFetch(colortex1, tx, 0);
     vec4 surface = texelFetch(colortex11, tx, 0);
     vec4 g2 = UnpackOpaqueMaterial(surface);
-    int material_id = int(g1.a * 255.0 + 0.5);
-    bool is_opaque_hand = material_id == 64;
+    bool is_hand = IsHandDepth(scene_depth);
     vec4 geometry_data = texelFetch(colortex4, tx, 0);
 
     vec3 albedo   = DecodeSRGBToScene(g1.rgb);
@@ -254,7 +253,7 @@ void main() {
     vec3 normal_world = DecodeOctahedralNormal(surface.rg);
     // g2.a: vanilla/material vertex AO; fallback ambient and torch occlusion
     // whenever GTAO does not supply them.
-    vec3 ao_effective = ResolveSurfaceAO(tx, scene_depth, geometry_data.xy, albedo, g2.a, is_opaque_hand);
+    vec3 ao_effective = ResolveSurfaceAO(tx, scene_depth, geometry_data.xy, albedo, g2.a, is_hand);
     // colortex4 carries the world-space geometric normal (octahedral RG).
     vec3 geo_normal = DecodeOctahedralNormal(geometry_data.xy);
     // geometry_data.zw: (blockLight, skyLight).
@@ -264,11 +263,11 @@ void main() {
 #endif // TAA
     // Iris scales hand clip Z by MC_HAND_DEPTH; undo it in NDC before reconstructing the receiver.
     float ndc_depth = scene_depth * 2.0 - 1.0;
-    if (is_opaque_hand) ndc_depth /= MC_HAND_DEPTH;
+    if (is_hand) ndc_depth /= MC_HAND_DEPTH;
     vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, ndc_depth));
 #if ACTIVE_GI_MODE == 2
     vec3 gi_ambient;
-    if (is_opaque_hand) {
+    if (is_hand) {
         gi_ambient = AmbientLight(geo_normal, vec3(1.0), geometry_data.w);
     } else if (!ReconstructGI(tx, view_pos, geo_normal, gi_ambient)) {
         gi_ambient = AmbientLight(normal_world, ao_effective, geometry_data.w);
@@ -288,7 +287,7 @@ void main() {
     // Spatial filtering is local to this pass; only deferred3's unblurred temporal result persists.
 #if ACTIVE_GI_MODE == 1
     vec3 gi_ambient;
-    if (is_opaque_hand) {
+    if (is_hand) {
         gi_ambient = AmbientLight(geo_normal, vec3(1.0), geometry_data.w);
     } else if (!ReconstructGI(tx, view_pos, geo_normal, gi_ambient)) {
         gi_ambient = AmbientLight(geo_normal, ao_effective, geometry_data.w);

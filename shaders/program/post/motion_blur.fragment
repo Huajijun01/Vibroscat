@@ -11,11 +11,10 @@ const float COLOR_JITTER_SEED = 71.0;
 
 layout(location = 0) out vec3 out_color;
 
-bool IsOpaqueHand(ivec2 texel) {
+bool IsHand(ivec2 texel) {
     ivec2 sample_texel = clamp(ivec2((vec2(texel) + 0.5) * u_render_scale), ivec2(0), ivec2(u_render_res) - 1);
     float scene_depth = texelFetch(depthtex0, sample_texel, 0).r;
-    int material_id = int(texelFetch(colortex1, sample_texel, 0).a * 255.0 + 0.5);
-    return scene_depth < 1.0 && material_id == 64;
+    return IsHandDepth(scene_depth);
 }
 
 void main() {
@@ -38,8 +37,8 @@ void main() {
 #endif // TAA
     vec3 scene = texelFetch(colortex5, tx, 0).rgb;
 
-    bool is_opaque_hand = IsOpaqueHand(tx);
-    if (is_opaque_hand) {
+    bool is_hand = IsHand(tx);
+    if (is_hand) {
         // The view-model has no world-space motion vector; keep it sharp.
 #ifdef COLOR_DITHER
         out_color = JitterR11G11B10F(scene, gl_FragCoord.xy, COLOR_JITTER_SEED);

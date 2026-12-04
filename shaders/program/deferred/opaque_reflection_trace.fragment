@@ -45,8 +45,7 @@ void main() {
     vec4 surface = texelFetch(colortex11, tx, 0);
     vec2 material_data = UnpackOpaqueReflectance(surface);
     vec4 albedo_data = texelFetch(colortex1, tx, 0);
-    int material_id = int(albedo_data.a * 255.0 + 0.5);
-    bool is_hand = material_id == 64;
+    bool is_hand = IsHandDepth(scene_depth);
     if (material_data.r >= OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD) return;
     vec3 normal_world = DecodeOctahedralNormal(surface.rg);
 
@@ -107,7 +106,7 @@ void main() {
     sample_z /= SpecularMaterialFactor(material_f0, ndotv, material_data.r);
 #endif // defined(OPAQUE_SSR_DEMODULATION) && OPAQUE_SSR_FILTER > 0
 #if OPAQUE_SSR_FILTER > 0
-    out_reflection_radiance = AccumulateOpaqueHistory(tx, sample_z, world_pos, view_pos, view_to_eye, normal_world, geo_normal_world, geo_view_normal, material_data.rg, material_id, out_history_metadata);
+    out_reflection_radiance = AccumulateOpaqueHistory(tx, sample_z, world_pos, view_pos, view_to_eye, normal_world, geo_normal_world, geo_view_normal, material_data.rg, is_hand, out_history_metadata);
 #else
     out_reflection_radiance = sample_z;
 #endif // OPAQUE_SSR_FILTER > 0

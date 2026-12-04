@@ -435,9 +435,8 @@ vec3 TraceGI(
             // Covered sectors occlude even when their radiance cannot be read back.
             hit_coverage += visible_weight;
             ivec2 source_texel = min(ivec2(sample_uv * u_render_res), ivec2(u_render_res) - 1);
-            int source_id = int(texelFetch(colortex1, source_texel, 0).a * 255.0 + 0.5);
-            // Hand texels hold hand shading, not world radiance.
-            if (source_id != 64) {
+            // Hand samples hold hand shading, not world radiance.
+            if (!IsHandDepth(sample_depth)) {
 #ifdef SSGI_RECURSIVE_BOUNCE
                 // The resolved previous frame shares this display grid; a hit
                 // reprojected outside it still occludes, but yields no radiance.
@@ -506,8 +505,7 @@ void main() {
     for (int i = 0; i < 4; ++i) {
         ivec2 sample_texel = ivec2(RepresentativePixelUV(gi_texel, i) * u_render_res);
         float sample_depth = texelFetch(depthtex0, sample_texel, 0).r;
-        int sample_material = int(texelFetch(colortex1, sample_texel, 0).a * 255.0 + 0.5);
-        if (sample_material == 64 || sample_depth >= scene_depth) continue;
+        if (IsHandDepth(sample_depth) || sample_depth >= scene_depth) continue;
         scene_depth = sample_depth;
         tx = sample_texel;
         offset_code = i;

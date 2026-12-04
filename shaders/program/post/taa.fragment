@@ -84,9 +84,9 @@ void main() {
     float closest_depth = GetClosestToCamera(depthtex0, tx, depth_size, closest_texel);
     // Current depth is jittered on the scene grid; history UVs live on the display grid.
     vec3 closest_to_camera = vec3((vec2(closest_texel) + 0.5) * (1.0 / vec2(depth_size)), closest_depth);
-    bool hand = int(texelFetch(colortex1, closest_texel, 0).a * 255.0 + 0.5) == 64 && closest_to_camera.z < 1.0;
+    bool hand = IsHandDepth(closest_depth);
     closest_to_camera.xy -= 0.5 * u_taa_offset;
-    // Reprojection runs unconditionally so the hand path need not wait on the material-ID fetch; sky still suppresses the camera delta.
+    // Reprojection runs unconditionally; the depth-based ToPrevious path suppresses the camera delta for hand and sky.
     vec3 position = ToPrevious(closest_to_camera, closest_to_camera.z < 1.0);
 
     vec2 velocity = position.xy - closest_to_camera.xy;

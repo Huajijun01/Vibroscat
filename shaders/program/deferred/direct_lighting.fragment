@@ -22,8 +22,6 @@
 layout(location = 0) out vec3 out_direct_rgb;
 layout(location = 1) out vec3 out_caustic;
 
-const int MATERIAL_OPAQUE_HAND = 64;
-
 // -- Shadow map ---------------------------------------------------------------
 
 // Non-plant receivers: Percentage-Closer Soft Shadows, R. Fernando,
@@ -457,7 +455,7 @@ void main() {
     uv -= u_taa_offset * 0.5;
 #endif // TAA
     float ndc_depth = scene_depth * 2.0 - 1.0;
-    if (material_id == MATERIAL_OPAQUE_HAND) ndc_depth /= MC_HAND_DEPTH;
+    if (IsHandDepth(scene_depth)) ndc_depth /= MC_HAND_DEPTH;
     vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, ndc_depth));
     vec3 world_pos = ViewToWorldSpace(view_pos);
     vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);

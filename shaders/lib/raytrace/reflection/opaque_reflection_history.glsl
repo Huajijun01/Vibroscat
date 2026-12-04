@@ -105,7 +105,7 @@ float OpaqueHistoryTapWeight(
     vec4 proxy = texelFetch(colortex11, current_texel, 0);
     vec2 current_material = UnpackOpaqueReflectance(proxy);
     if (abs(current_material.x - material.x) > 0.025 || abs(current_material.y - material.y) > 1.5 / 255.0) return 0.0;
-    if (int(texelFetch(colortex1, current_texel, 0).a * 255.0 + 0.5) == 64) return 0.0;
+    if (IsHandDepth(current_depth)) return 0.0;
     vec2 center_uv = (vec2(current_texel) + 0.5) * u_render_pixel_size;
     float visible_z = -LinearDepthFromScreenDepth(current_depth);
     vec2 ray_xy = (center_uv * 2.0 - 1.0) * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
@@ -129,11 +129,11 @@ vec3 AccumulateOpaqueHistory(
         vec3 geo_normal_world,
         vec3 geo_view,
         vec2 material,
-        int material_id,
+        bool receiver_is_hand,
         out uvec4 metadata) {
     vec3 result;
     // View-model samples cannot become history for newly uncovered world surfaces.
-    if (material_id == 64) {
+    if (receiver_is_hand) {
         metadata = uvec4(0u);
         result = sample_z;
     } else {

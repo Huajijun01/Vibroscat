@@ -8,8 +8,8 @@
 // in R and the F0/metalness byte in G. LabPBR: R perceptual (roughness = 1 - R), B auxiliary,
 // A emission (255 = none). oldPBR: R smoothness, G continuous metalness, B emission, A reserved.
 // materialID (assigned in block.properties): 0 no property, 1 end portal, 16-23
-// translucent, 32-63 plants (one fused SSS/wind enum), 64 opaque hand via entityId,
-// >= 256 built-in PBR only (rewritten to 0 before the deferred ID write).
+// translucent, 32-63 plants (one fused SSS/wind enum), >= 256 built-in PBR
+// only (rewritten to 0 before the deferred ID write).
 
 const int MATERIAL_END_PORTAL = 1;
 

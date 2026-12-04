@@ -693,8 +693,6 @@ void main() {
 
 #if defined(GBUFFER_MATERIAL_ID_VARYING)
     int mat_id = v_material_id;
-#elif defined(PROGRAM_GBUFFERS_HAND)
-    int mat_id = 64;  // player hand / held item
 #elif defined(PROGRAM_GBUFFERS_BEACONBEAM)
     int mat_id = 0;   // beam has no deferred material consumer
 #else
@@ -791,7 +789,7 @@ void main() {
     mat.z = 1.0;
 #endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
 
-#if defined(RAIN_WETNESS_ACTIVE)
+#if defined(RAIN_WETNESS_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
     bool wetness_applied = ApplyRainWetness(
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         surface_view_pos,
@@ -802,7 +800,7 @@ void main() {
         mat.x,
         w_normal,
         albedo);
-#endif // defined(RAIN_WETNESS_ACTIVE)
+#endif // defined(RAIN_WETNESS_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(PROGRAM_GBUFFERS_HAND)
     // The view reconstruction is valid for the world gbuffer projection only; the hand keeps its unclamped normal.

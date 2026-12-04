@@ -767,7 +767,7 @@ void main() {
 #if MATERIAL_FORMAT == 0
     material_ao = normal_tex.b;
 #endif // MATERIAL_FORMAT == 0
-    float combined_ao = min(v_color.a, material_ao);
+    float combined_ao = (v_color.a * material_ao);
 #else
     // Particles shade as rough, non-metallic, non-emissive: no atlas data at the sprite UV.
     float combined_ao = 1.0;

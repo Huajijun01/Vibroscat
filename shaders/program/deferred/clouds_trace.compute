@@ -50,7 +50,7 @@ void main() {
     ivec2 sample_pos_i = clamp(ivec2(floor(sample_pos)), ivec2(0), ivec2(u_render_res) - ivec2(1));
 #endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
     // Vanilla terrain stays below the cloud shell; ground texels carry no cloud.
-    if (texelFetch(depthtex0, sample_pos_i, 0).r < 1.0) {
+    if (texelFetch(depthtex1, sample_pos_i, 0).r < 1.0) {
         imageStore(colorimg12, id, vec4(0.0, 0.0, 1.0, 0.0));
         return;
     }

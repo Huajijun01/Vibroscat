@@ -123,7 +123,7 @@ void main() {
     ivec2 half_texel = ivec2(gl_FragCoord.xy);
     if (any(greaterThanEqual(half_texel, ivec2(u_ao_half_res)))) discard;
     ivec2 sample_pixel = half_texel * 2;
-    float scene_depth = texelFetch(depthtex2, sample_pixel, 0).r;
+    float scene_depth = texelFetch(depthtex1, sample_pixel, 0).r;
     if (scene_depth >= 1.0) discard;
 
     vec2 normal_oct = texelFetch(colortex4, sample_pixel, 0).xy;

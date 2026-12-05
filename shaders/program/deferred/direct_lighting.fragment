@@ -229,7 +229,7 @@ void TraceSubsurfaceShadowProjected(
         vec2 sample_uv = sample_screen.xy + jitter_uv;
         if (any(lessThan(vec3(sample_uv, sample_screen.z), vec3(0.0)))
                 || any(greaterThanEqual(vec3(sample_uv, sample_screen.z), vec3(1.0)))) break;
-        float screen_depth = texelFetch(depthtex2, ivec2(sample_uv * u_render_res), 0).r;
+        float screen_depth = texelFetch(depthtex1, ivec2(sample_uv * u_render_res), 0).r;
         float gap_m = LinearDepthFromScreenDepth(sample_screen.z) - LinearDepthFromScreenDepth(screen_depth);
         if (initial_segment) {
             if (gap_m > 0.0 && gap_m < SUBSURFACE_SCREEN_INITIAL_MAX_GAP_M) {
@@ -378,8 +378,8 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
         valid.z = valid.y && valid.z;
         valid.w = valid.z && valid.w;
         if (!valid.x) break;
-        // deferred1 precedes translucency: depthtex0 == depthtex1 for opaque/hand
-        // depth here, so reuse depthtex0 instead of a second depth texture.
+        // depthtex1 is the pre-translucent snapshot Iris copies immediately before
+        // deferred; it includes the held hand and serves every deferred1 depth read.
         vec2 sample_uv_0 = vec2(sample_u.x, sample_v.x);
         vec2 sample_uv_1 = vec2(sample_u.y, sample_v.y);
         vec2 sample_uv_2 = vec2(sample_u.z, sample_v.z);
@@ -392,16 +392,16 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
 #endif // defined(TAAU_ACTIVE)
 #if CONTACT_SHADOW_STEPS % 4 == 0
         vec4 sample_z = vec4(
-            textureLod(depthtex0, sample_uv_0, 0.0).r,
-            textureLod(depthtex0, sample_uv_1, 0.0).r,
-            textureLod(depthtex0, sample_uv_2, 0.0).r,
-            textureLod(depthtex0, sample_uv_3, 0.0).r);
+            textureLod(depthtex1, sample_uv_0, 0.0).r,
+            textureLod(depthtex1, sample_uv_1, 0.0).r,
+            textureLod(depthtex1, sample_uv_2, 0.0).r,
+            textureLod(depthtex1, sample_uv_3, 0.0).r);
 #else
         // The six-step option has only two samples in its final batch.
-        vec4 sample_z = vec4(textureLod(depthtex0, sample_uv_0, 0.0).r, textureLod(depthtex0, sample_uv_1, 0.0).r, 1.0, 1.0);
+        vec4 sample_z = vec4(textureLod(depthtex1, sample_uv_0, 0.0).r, textureLod(depthtex1, sample_uv_1, 0.0).r, 1.0, 1.0);
         if (i + 2 < CONTACT_SHADOW_STEPS) {
-            sample_z.z = textureLod(depthtex0, sample_uv_2, 0.0).r;
-            sample_z.w = textureLod(depthtex0, sample_uv_3, 0.0).r;
+            sample_z.z = textureLod(depthtex1, sample_uv_2, 0.0).r;
+            sample_z.w = textureLod(depthtex1, sample_uv_3, 0.0).r;
         }
 #endif // CONTACT_SHADOW_STEPS % 4 == 0
         // The slab comparison is precision-sensitive; do not reassociate.
@@ -432,7 +432,7 @@ void main() {
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
     ivec2 texel = ivec2(gl_FragCoord.xy);
-    float scene_depth = texelFetch(depthtex0, texel, 0).r;
+    float scene_depth = texelFetch(depthtex1, texel, 0).r;
     if (scene_depth >= 1.0) {
         discard;
     }

@@ -146,7 +146,7 @@ void main() {
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
     ivec2 tx = ivec2(gl_FragCoord.xy);
-    float scene_depth = texelFetch(depthtex0, tx, 0).r;
+    float scene_depth = texelFetch(depthtex1, tx, 0).r;
     // Last opaque-gbuffer consumer: clear colortex2/12 for the translucent side;
     // opaque inputs stay in colortex11.
     out_gbuf_clear = vec4(0.0);

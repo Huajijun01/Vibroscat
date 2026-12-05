@@ -144,16 +144,16 @@ vec2 SearchHorizons(
         float sample_depth_neg = 1.0;
         if (active_pos) {
 #if defined(TAAU_ACTIVE)
-            sample_depth_pos = textureLod(depthtex2, SceneTextureUV(sample_uv_pos), 0.0).r;
+            sample_depth_pos = textureLod(depthtex1, SceneTextureUV(sample_uv_pos), 0.0).r;
 #else
-            sample_depth_pos = textureLod(depthtex2, sample_uv_pos, 0.0).r;
+            sample_depth_pos = textureLod(depthtex1, sample_uv_pos, 0.0).r;
 #endif // defined(TAAU_ACTIVE)
         }
         if (active_neg) {
 #if defined(TAAU_ACTIVE)
-            sample_depth_neg = textureLod(depthtex2, SceneTextureUV(sample_uv_neg), 0.0).r;
+            sample_depth_neg = textureLod(depthtex1, SceneTextureUV(sample_uv_neg), 0.0).r;
 #else
-            sample_depth_neg = textureLod(depthtex2, sample_uv_neg, 0.0).r;
+            sample_depth_neg = textureLod(depthtex1, sample_uv_neg, 0.0).r;
 #endif // defined(TAAU_ACTIVE)
         }
         horizon_cos.x = UpdateHorizon(sample_uv_pos, sample_depth_pos, center_view, center_depth, view_axis, horizon_cos.x);
@@ -306,7 +306,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth, vec2 normal_oct, vec2
 // Entry point used by the recursive-GI pass.
 float ComputeGTAO(vec2 uv, vec2 texel, vec2 stbn_noise) {
     ivec2 center_texel = ivec2(texel);
-    float center_depth = texelFetch(depthtex2, center_texel, 0).r;
+    float center_depth = texelFetch(depthtex1, center_texel, 0).r;
     if (center_depth >= 1.0) return 1.0;
     vec2 normal_oct = texelFetch(colortex4, center_texel, 0).xy;
     return ComputeGTAOFromGeometry(uv, center_depth, normal_oct, stbn_noise);

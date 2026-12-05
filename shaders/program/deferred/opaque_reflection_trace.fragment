@@ -39,7 +39,7 @@ void main() {
 #endif // OPAQUE_SSR_FILTER > 0
 
     ivec2 tx = ivec2(gl_FragCoord.xy);
-    float scene_depth = texelFetch(depthtex0, tx, 0).r;
+    float scene_depth = texelFetch(depthtex1, tx, 0).r;
     if (scene_depth >= 1.0) return;
 
     vec4 surface = texelFetch(colortex11, tx, 0);

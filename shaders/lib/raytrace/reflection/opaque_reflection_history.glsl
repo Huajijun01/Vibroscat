@@ -99,7 +99,7 @@ float OpaqueHistoryTapWeight(
     // Tap == receiver: the caller already decoded this texel's depth, material
     // and normal; reuse the same proxy with no additional GBuffer reads.
     if (all(equal(current_texel, receiver_texel))) return plane_weight;
-    float current_depth = texelFetch(depthtex0, current_texel, 0).r;
+    float current_depth = texelFetch(depthtex1, current_texel, 0).r;
     if (current_depth >= 1.0) return 0.0;
     // Depth first: sky does not write the opaque surface packet.
     vec4 proxy = texelFetch(colortex11, current_texel, 0);

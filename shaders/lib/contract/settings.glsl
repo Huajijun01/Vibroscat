@@ -202,7 +202,7 @@ const float ambientOcclusionLevel = 1.0;
 
 // User-picked because MC_TEXTURE_FORMAT_LAB_PBR only exists when the resource
 // pack declares format=lab-pbr; host mipmapping still follows the pack.
-// 0 = LabPBR: specular B=aux (porosity/SSS), A=emission, G>=230 metal; normal XY+Z, B=AO.
+// 0 = LabPBR: specular G 0-229 F0, 230-237 predefined metals, 238-255 albedo-metal F0; B=aux (porosity/SSS), A=emission; normal XY plus reconstructed Z, B=AO.
 // 1 = oldPBR: specular G=metalness, B=emission; RGB tangent normals. Deferred SSS
 //     falls back to the built-in plant prior instead of B.
 #define MATERIAL_FORMAT 0 // [0 1] 0=LabPBR 1=oldPBR

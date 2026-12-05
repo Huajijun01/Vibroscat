@@ -22,20 +22,9 @@ vec3 SoftClampShadingNormalToView(vec3 shading_normal, vec3 view_to_eye) {
 // snaps the geometric normal and the tangent basis to exact axis directions.
 const float GBUFFER_DERIVATIVE_ZERO_EPSILON = 1.0 / 255.0;
 
-// View-space geometric normal from the reciprocal-W plane alone; no atlas UV is
-// needed, so translucent surfaces can drop the flat normal varying.
-vec3 ComputeDerivativeSurfaceNormal(vec2 pixel_position, float reciprocal_w) {
-    vec3 view_ray = ReconstructGbufferViewRay(pixel_position);
-    vec2 ray_pixel_step = 2.0 * u_render_pixel_size * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
-    float plane_x = dFdx(reciprocal_w) / ray_pixel_step.x;
-    float plane_y = dFdy(reciprocal_w) / ray_pixel_step.y;
-    float plane_z = view_ray.x * plane_x + view_ray.y * plane_y - reciprocal_w;
-    return -normalize(vec3(plane_x, plane_y, plane_z));
-}
-
-// View-space derivative TBN from the homogeneous surface (1/w, u/w, v/w); columns are
-// tangent, bitangent and the reconstructed geometric normal.
-mat3 ComputeDerivativeTangentBasis(vec2 pixel_position, float reciprocal_w, vec2 atlas_uv, out vec3 surface_view_pos) {
+// Homogeneous-surface planes in view space: columns are the screen x/y derivatives
+// and the reconstructed tangent plane of (1/w, u/w, v/w).
+mat3 ComputeDerivativeSurfacePlanes(vec2 pixel_position, float reciprocal_w, vec2 atlas_uv, out vec3 surface_view_pos) {
     vec3 view_ray = ReconstructGbufferViewRay(pixel_position);
     surface_view_pos = view_ray / reciprocal_w;
     vec3 homogeneous_surface = vec3(reciprocal_w, atlas_uv * reciprocal_w);
@@ -43,10 +32,20 @@ mat3 ComputeDerivativeTangentBasis(vec2 pixel_position, float reciprocal_w, vec2
     vec3 plane_x = dFdx(homogeneous_surface) / ray_pixel_step.x;
     vec3 plane_y = dFdy(homogeneous_surface) / ray_pixel_step.y;
     vec3 plane_z = view_ray.x * plane_x + view_ray.y * plane_y - homogeneous_surface;
+    return mat3(plane_x, plane_y, plane_z);
+}
 
-    vec3 normal_view = -normalize(vec3(plane_x.x, plane_y.x, plane_z.x));
-    vec3 u_plane = vec3(plane_x.y, plane_y.y, plane_z.y);
-    vec3 v_plane = vec3(plane_x.z, plane_y.z, plane_z.z);
+// View-space geometric normal of the reciprocal-W plane; no atlas UV is needed,
+// so translucent surfaces can drop the flat normal varying.
+vec3 ComputeDerivativeSurfaceNormal(mat3 surface_planes) {
+    return -normalize(vec3(surface_planes[0].x, surface_planes[1].x, surface_planes[2].x));
+}
+
+// View-space derivative TBN from the surface planes; normal_view must be the unit
+// normal derived from the same planes.
+mat3 ComputeDerivativeTangentBasis(mat3 surface_planes, vec3 normal_view) {
+    vec3 u_plane = vec3(surface_planes[0].y, surface_planes[1].y, surface_planes[2].y);
+    vec3 v_plane = vec3(surface_planes[0].z, surface_planes[1].z, surface_planes[2].z);
     vec3 tangent_view = normalize(cross(v_plane, normal_view));
     tangent_view *= step(vec3(GBUFFER_DERIVATIVE_ZERO_EPSILON), abs(tangent_view));
     float uv_sign = sign(dot(u_plane, tangent_view));

@@ -399,7 +399,7 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #define PLANT_WIND_GRASS 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] Rooted-plant compliance.
 #define PLANT_WIND_LEAVES 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] Canopy compliance.
 
-// Rebuild the terrain TBN from derivatives; off keeps the flat per-face basis.
+// Rebuild opaque terrain and translucent water/glass shading bases from derivatives; off keeps their vertex attributes.
 #define TERRAIN_DERIVATIVE_TBN
 
 // Nether environment: irradiance, fog radiance, and ten-percent visibility distance.

@@ -221,14 +221,17 @@ vec3 WaterFogCol(vec3 view_pos) {
 #endif // defined(PROGRAM_GBUFFERS_WATER)
 
 void main() {
+    // View position crosses no varying: reconstructed per fragment from window coords.
+    vec3 view_pos;
 #if defined(WATER_DERIVATIVE_TBN_ACTIVE)
-    vec3 translucent_normal_view = ComputeDerivativeSurfaceNormal(gl_FragCoord.xy, gl_FragCoord.w);
+    mat3 derivative_planes = ComputeDerivativeSurfacePlanes(gl_FragCoord.xy, gl_FragCoord.w, v_texcoord.xy, view_pos);
+    vec3 translucent_normal_view = ComputeDerivativeSurfaceNormal(derivative_planes);
+#else
+    view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
 #endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
-    // View position crosses no varying: reconstructed per fragment from window coords.
-    vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
     vec4 diffuse = texture(gtexture, v_texcoord.xy);
 
 #if defined(PROGRAM_GBUFFERS_WATER)
@@ -312,16 +315,14 @@ void main() {
 #endif // WATER_POM
         } else {
 #if defined(WATER_DERIVATIVE_TBN_ACTIVE)
-            vec3 face_basis_view_pos;
-            mat3 face_basis = ComputeDerivativeTangentBasis(gl_FragCoord.xy, gl_FragCoord.w, v_texcoord.xy, face_basis_view_pos);
+            mat3 face_basis = ComputeDerivativeTangentBasis(derivative_planes, translucent_normal_view);
             vec3 face_tangent_world = mat3(gbufferModelViewInverse) * face_basis[0];
             vec3 face_bitangent_world = mat3(gbufferModelViewInverse) * face_basis[1];
-            vec3 face_normal_world = mat3(gbufferModelViewInverse) * face_basis[2];
             vec3 face_absolute_pos = world_pos + cameraPosition;
             vec3 ts_n;
             vec2 face_wave_pos = vec2(dot(face_absolute_pos, face_tangent_world), dot(face_absolute_pos, face_bitangent_world));
             RiverTextureNormal(RiverTextureWarpPosition(face_wave_pos), frameTimeCounter, ts_n);
-            world_n = normalize(mat3(face_tangent_world, face_normal_world, face_bitangent_world) * ts_n);
+            world_n = normalize(mat3(face_tangent_world, geo_n_world, face_bitangent_world) * ts_n);
 #elif defined(WATER_SURFACE_TANGENT_ACTIVE)
             float tangent_handedness = (v_surface_flags & 4) != 0 ? -1.0 : 1.0;
             vec3 normal_world = mat3(gbufferModelViewInverse) * v_normal;
@@ -361,13 +362,11 @@ void main() {
 
     float glass_material_ao = 1.0;
 #if TERRAIN_PBR_SOURCE == 0
-#if defined(WATER_DERIVATIVE_TBN_ACTIVE) || defined(WATER_SURFACE_TANGENT_ACTIVE)
     if (is_glass && any(notEqual(textureSize(normals, 0), ivec2(1)))) {
         vec4 glass_normal_tex = texture(normals, v_texcoord.xy);
         vec3 glass_ts_normal = DecodeMaterialNormal(glass_normal_tex.rgb);
 #if defined(WATER_DERIVATIVE_TBN_ACTIVE)
-        vec3 glass_basis_view_pos;
-        mat3 glass_derivative_basis = ComputeDerivativeTangentBasis(gl_FragCoord.xy, gl_FragCoord.w, v_texcoord.xy, glass_basis_view_pos);
+        mat3 glass_derivative_basis = ComputeDerivativeTangentBasis(derivative_planes, translucent_normal_view);
         vec3 glass_shading_normal_view = normalize(glass_derivative_basis * glass_ts_normal);
         current_normal = SoftClampShadingNormalToView(glass_shading_normal_view, -view_dir);
 #elif defined(WATER_SURFACE_TANGENT_ACTIVE)
@@ -384,7 +383,6 @@ void main() {
         glass_material_ao = glass_normal_tex.b;
 #endif // MATERIAL_FORMAT == 0
     }
-#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE) || defined(WATER_SURFACE_TANGENT_ACTIVE)
 #endif // TERRAIN_PBR_SOURCE == 0
 
     if (is_water) {

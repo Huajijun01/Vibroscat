@@ -658,7 +658,8 @@ void main() {
     // Derivatives are gathered before any discard or divergent return: a 2x2 quad can straddle primitives.
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     vec3 surface_view_pos;
-    mat3 derivative_basis = ComputeDerivativeTangentBasis(gl_FragCoord.xy, gl_FragCoord.w, v_texcoord, surface_view_pos);
+    mat3 derivative_planes = ComputeDerivativeSurfacePlanes(gl_FragCoord.xy, gl_FragCoord.w, v_texcoord, surface_view_pos);
+    vec3 derivative_normal_view = ComputeDerivativeSurfaceNormal(derivative_planes);
 #endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
@@ -702,7 +703,7 @@ void main() {
 #endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
 
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-    vec3 geo_normal_world = mat3(gbufferModelViewInverse) * derivative_basis[2];
+    vec3 geo_normal_world = mat3(gbufferModelViewInverse) * derivative_normal_view;
 #elif defined(PROGRAM_GBUFFERS_PARTICLES)
     // Sprites billboard toward the eye: the lighting normal is the per-fragment direction to the camera, so
     // deferred direct light and ambient follow the view instead of a fixed world axis.
@@ -733,6 +734,7 @@ void main() {
 #endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1 && defined(BUILTIN_PBR_COLOR_NORMALS)
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     if (has_shading_normal) {
+        mat3 derivative_basis = ComputeDerivativeTangentBasis(derivative_planes, derivative_normal_view);
         w_normal = normalize(mat3(gbufferModelViewInverse) * (derivative_basis * ts_normal));
     }
 #elif defined(HAS_AT_TANGENT)

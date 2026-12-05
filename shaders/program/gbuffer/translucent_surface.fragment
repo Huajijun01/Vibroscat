@@ -246,7 +246,10 @@ void main() {
     vec4 spec_tex = vec4(0.0);
     if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord.xy);
     vec3 spec_data = DecodeSpecularTexel(spec_tex);
-    SurfaceMaterial material = ResolveSurfaceMaterial(diffuse.rgb, spec_data.r, spec_data.g);
+    vec3 material_f0;
+    float material_roughness = spec_data.r;
+    float material_metalness;
+    ResolveSurfaceMaterial(diffuse.rgb, spec_data.g, material_f0, material_metalness);
 #if defined(WATER_DERIVATIVE_TBN_ACTIVE)
     vec3 surface_normal_view = translucent_normal_view;
 #else
@@ -254,8 +257,8 @@ void main() {
 #endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
     vec3 view_to_eye = -normalize(view_pos);
     float ndotv = saturate(dot(surface_normal_view, view_to_eye));
-    vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(material);
-    vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material, ndotv);
+    vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(diffuse.rgb, material_metalness);
+    vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material_f0, material_roughness, material_metalness, ndotv);
     vec3 ambient_brdf = (ambient_diffuse_color + metal_environment_fresnel) * (1.0 / PI);
 #if defined(WORLD_NETHER)
     // The Nether has no directional light; forward translucents keep the ambient and torch terms only.
@@ -263,7 +266,8 @@ void main() {
              + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
     // Same BRDF configuration as deferred5 (shared BRDF helper).
-    vec3 direct_lighting = EvaluateDirectBRDF(material, surface_normal_view, view_to_eye, ViewLightDir());
+    vec3 direct_lighting = EvaluateDirectBRDF(diffuse.rgb, material_f0, material_roughness, material_metalness,
+        surface_normal_view, view_to_eye, ViewLightDir());
         float sunlight_gate = SunlightLeakGate(v_texcoord.w);
         float shadow = 0.0;
         if (sunlight_gate > 0.0) {
@@ -450,15 +454,19 @@ void main() {
 
     vec3 glass_glint_f0 = vec3(0.1);
     float glass_glint_alpha = 0.02;
-    SurfaceMaterial glass_surface_material = SurfaceMaterial(base_color, vec3(0.0), 1.0, 0.0);
+    vec3 glass_surface_f0 = vec3(0.0);
+    float glass_surface_metalness = 0.0;
 #if TERRAIN_PBR_SOURCE == 0
     if (is_glass && any(notEqual(textureSize(specular, 0), ivec2(1)))) {
         vec4 glass_spec_tex = texture(specular, v_texcoord.xy);
         vec3 glass_spec_data = DecodeSpecularTexel(glass_spec_tex);
-        SurfaceMaterial glass_material = ResolveSurfaceMaterial(base_color, glass_spec_data.r, glass_spec_data.g);
-        glass_glint_f0 = glass_material.f0;
-        glass_glint_alpha = GgxAlpha(glass_material.roughness);
-        glass_surface_material = glass_material;
+        vec3 glass_material_f0;
+        float glass_material_metalness;
+        ResolveSurfaceMaterial(base_color, glass_spec_data.g, glass_material_f0, glass_material_metalness);
+        glass_glint_f0 = glass_material_f0;
+        glass_glint_alpha = GgxAlpha(glass_spec_data.r);
+        glass_surface_f0 = glass_material_f0;
+        glass_surface_metalness = glass_material_metalness;
     }
 #endif // TERRAIN_PBR_SOURCE == 0
 
@@ -507,7 +515,7 @@ void main() {
             out_alpha = Pow5(1.0 - new_ndotv);
         }
     } else {
-        out_alpha = Luminance(FresnelSchlick(ndotv, glass_surface_material.f0)) * (1.0 - diffuse.a) + diffuse.a;
+        out_alpha = Luminance(FresnelSchlick(ndotv, glass_surface_f0)) * (1.0 - diffuse.a) + diffuse.a;
     }
 
 #if defined(WORLD_NETHER)
@@ -516,7 +524,7 @@ void main() {
     vec3 sky_reflect = reflect_color * out_alpha * v_texcoord.w;
 #endif // defined(WORLD_NETHER)
     // v_ambient_col is cosine-convolved sky irradiance: the 1/PI is its Lambert E/pi conversion, else it reads pi times too bright.
-    vec3 env_reflect = is_water ? vec3(0.0) : v_ambient_col * EvaluateDiffuseReflectance(glass_surface_material) * (1.0 / PI) * glass_material_ao;
+    vec3 env_reflect = is_water ? vec3(0.0) : v_ambient_col * EvaluateDiffuseReflectance(base_color, glass_surface_f0, glass_surface_metalness) * (1.0 / PI) * glass_material_ao;
 
     vec3 comp_light = sun_reflect + sky_reflect + env_reflect * saturate(out_alpha);
     out_layer_color = vec4(comp_light, saturate(out_alpha));

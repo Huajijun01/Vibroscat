@@ -34,23 +34,27 @@ void main() {
 
     vec3 base_color = DecodeSRGBToScene(albedo.rgb);
     // Particles carry no PBR data and resolve an empty specular texel.
-    SurfaceMaterial material = ResolveSurfaceMaterial(base_color, 1.0, 0.0);
+    vec3 material_f0;
+    float material_roughness = 1.0;
+    float material_metalness;
+    ResolveSurfaceMaterial(base_color, 0.0, material_f0, material_metalness);
     vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
     // Camera-facing billboard normal: the sprite is lit as a surface that always turns toward the eye.
     vec3 view_to_eye = -normalize(view_pos);
     vec3 surface_normal_view = view_to_eye;
     float ndotv = saturate(dot(surface_normal_view, view_to_eye));
-    vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(material);
-    vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material, ndotv);
+    vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(base_color, material_metalness);
+    vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material_f0, material_roughness, material_metalness, ndotv);
     vec3 ambient_brdf = (ambient_diffuse_color + metal_environment_fresnel) * (1.0 / PI);
 #if defined(WORLD_NETHER)
     // The Nether has no directional light; particles keep the ambient, block and held light terms.
-    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(material);
+    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material_f0, material_metalness);
     vec3 lit = ambient_brdf * v_ambient_col
              + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
-    vec3 direct_lighting = EvaluateDirectBRDF(material, surface_normal_view, view_to_eye, ViewLightDir());
-    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(material);
+    vec3 direct_lighting = EvaluateDirectBRDF(base_color, material_f0, material_roughness, material_metalness,
+        surface_normal_view, view_to_eye, ViewLightDir());
+    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material_f0, material_metalness);
 
     float sunlight_gate = SunlightLeakGate(v_texcoord.w);
     float shadow = 0.0;

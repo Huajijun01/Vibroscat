@@ -3,17 +3,6 @@
 
 #include "/lib/contract/settings.glsl"
 
-struct SurfaceMaterial {
-    // Scene-linear base color in the pack's working color space.
-    vec3 albedo;
-    // Scene-linear reflectance at normal incidence.
-    vec3 f0;
-    // Perceptual roughness; the GGX alpha is its square with a 0.002 floor, taken through GgxAlpha.
-    float roughness;
-    // 0 or 1 under LabPBR, the G value under oldPBR; scales every diffuse term.
-    float metalness;
-};
-
 // LabPBR v1.3 predefined metals, G bytes 230-237: normal-incidence F0 from the standard's (n, k) table.
 const vec3 LABPBR_IRON_F0 = vec3(0.5312288, 0.5123572, 0.4958285);
 const vec3 LABPBR_GOLD_F0 = vec3(0.9442300, 0.7761021, 0.3734020);
@@ -44,27 +33,24 @@ vec3 LabpbrPredefinedMetalF0(float selector_byte) {
 }
 
 // selector is the specular texel's G channel; MATERIAL_FORMAT sets its encoding.
-SurfaceMaterial ResolveSurfaceMaterial(vec3 albedo, float roughness, float selector) {
+// f0 is scene-linear reflectance at normal incidence; metalness is 0 or 1 under LabPBR, the G value under oldPBR.
+void ResolveSurfaceMaterial(vec3 albedo, float selector, out vec3 f0, out float metalness) {
     float selector_byte = floor(selector * 255.0 + 0.5);
-    SurfaceMaterial material;
-    material.albedo = albedo;
-    material.roughness = roughness;
 #if MATERIAL_FORMAT == 0
     if (selector_byte < 230.0) {
-        material.metalness = 0.0;
-        material.f0 = vec3(selector_byte / 255.0);
+        metalness = 0.0;
+        f0 = vec3(selector_byte / 255.0);
     } else if (selector_byte <= 237.0) {
-        material.metalness = 1.0;
-        material.f0 = LabpbrPredefinedMetalF0(selector_byte) * albedo;
+        metalness = 1.0;
+        f0 = LabpbrPredefinedMetalF0(selector_byte) * albedo;
     } else {
-        material.metalness = 1.0;
-        material.f0 = albedo;
+        metalness = 1.0;
+        f0 = albedo;
     }
 #else
-    material.f0 = mix(vec3(0.04), albedo, selector);
-    material.metalness = selector;
+    f0 = mix(vec3(0.04), albedo, selector);
+    metalness = selector;
 #endif // MATERIAL_FORMAT == 0
-    return material;
 }
 
 #endif // LIB_MATERIAL_SURFACE_MATERIAL_GLSL

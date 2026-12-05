@@ -48,14 +48,17 @@ void main() {
 #endif // !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // Translucent particles carry no PBR data and resolve an empty specular texel.
     // No _s atlas: Iris binds a 1x1 placeholder, so the fetch stays guarded and the zero default holds.
-    SurfaceMaterial material;
+    vec3 material_f0;
+    float material_roughness = 1.0;
+    float material_metalness;
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-    material = ResolveSurfaceMaterial(base_color, 1.0, 0.0);
+    ResolveSurfaceMaterial(base_color, 0.0, material_f0, material_metalness);
 #else
     vec4 spec_tex = vec4(0.0);
     if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord.xy);
     vec3 spec_data = DecodeSpecularTexel(spec_tex);
-    material = ResolveSurfaceMaterial(base_color, spec_data.r, spec_data.g);
+    material_roughness = spec_data.r;
+    ResolveSurfaceMaterial(base_color, spec_data.g, material_f0, material_metalness);
 #endif // defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     vec3 view_pos;
 #if defined(PROGRAM_GBUFFERS_HAND_WATER)
@@ -69,18 +72,19 @@ void main() {
     vec3 surface_normal_view = view_to_eye;
 #endif // defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     float ndotv = saturate(dot(surface_normal_view, view_to_eye));
-    vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(material);
-    vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material, ndotv);
+    vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(base_color, material_metalness);
+    vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material_f0, material_roughness, material_metalness, ndotv);
     vec3 ambient_brdf = (ambient_diffuse_color + metal_environment_fresnel) * (1.0 / PI);
 
 #if defined(WORLD_NETHER)
     // The Nether has no directional light; forward translucents keep the ambient, block and held light terms.
-    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(material);
+    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material_f0, material_metalness);
     vec3 lit = ambient_brdf * v_ambient_col
              + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
-    vec3 direct_lighting = EvaluateDirectBRDF(material, surface_normal_view, view_to_eye, ViewLightDir());
-    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(material);
+    vec3 direct_lighting = EvaluateDirectBRDF(base_color, material_f0, material_roughness, material_metalness,
+        surface_normal_view, view_to_eye, ViewLightDir());
+    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material_f0, material_metalness);
     float sunlight_gate = SunlightLeakGate(v_texcoord.w);
     float shadow = 0.0;
     if (sunlight_gate > 0.0) {

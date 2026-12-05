@@ -3,7 +3,6 @@
 
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/material/surface_material.glsl"
 
 vec3 FresnelSchlick(float vdoth, vec3 f0) {
     return f0 + (vec3(1.0) - f0) * Pow5(1.0 - vdoth);
@@ -35,8 +34,8 @@ float DiffuseBurley(float ndotv, float ndotl, float ldoth, float roughness) {
     return light_scatter * view_scatter * (1.0 / PI);
 }
 
-vec3 EvaluateDiffuseReflectance(SurfaceMaterial material) {
-    return material.albedo * (vec3(1.0) - material.f0) * (1.0 - material.metalness);
+vec3 EvaluateDiffuseReflectance(vec3 albedo, vec3 f0, float metalness) {
+    return albedo * (vec3(1.0) - f0) * (1.0 - metalness);
 }
 
 // Schlick form for an environment: the grazing target F90 drops with roughness, because a
@@ -47,12 +46,12 @@ vec3 FresnelSchlickRoughness(float ndotv, vec3 f0, float roughness) {
     return f0 + (f90 - f0) * Pow5(1.0 - ndotv);
 }
 
-vec3 EvaluateAmbientDiffuseColor(SurfaceMaterial material) {
-    return material.albedo * (1.0 - material.metalness);
+vec3 EvaluateAmbientDiffuseColor(vec3 albedo, float metalness) {
+    return albedo * (1.0 - metalness);
 }
 
-vec3 EvaluateEnvironmentFresnel(SurfaceMaterial material, float ndotv) {
-    return material.metalness * FresnelSchlickRoughness(ndotv, material.f0, material.roughness);
+vec3 EvaluateEnvironmentFresnel(vec3 f0, float roughness, float metalness, float ndotv) {
+    return metalness * FresnelSchlickRoughness(ndotv, f0, roughness);
 }
 
 vec3 EvaluateDirectSpecularBRDF(vec3 f0, float roughness, float ndotv, float ndotl, float ndoth, float vdoth) {
@@ -62,21 +61,37 @@ vec3 EvaluateDirectSpecularBRDF(vec3 f0, float roughness, float ndotv, float ndo
         * step(1e-5, ndotv);
 }
 
-vec3 EvaluateDirectBRDF(SurfaceMaterial material, float ndotv, float ndotl, float ndoth, float vdoth, float ldoth) {
-    vec3 fresnel = FresnelSchlick(vdoth, material.f0);
-    vec3 diffuse = material.albedo * (vec3(1.0) - fresnel) * (1.0 - material.metalness) * DiffuseBurley(ndotv, ndotl, ldoth, material.roughness);
-    return diffuse + EvaluateDirectSpecularBRDF(material.f0, material.roughness, ndotv, ndotl, ndoth, vdoth);
+vec3 EvaluateDirectBRDF(
+        vec3 albedo,
+        vec3 f0,
+        float roughness,
+        float metalness,
+        float ndotv,
+        float ndotl,
+        float ndoth,
+        float vdoth,
+        float ldoth) {
+    vec3 fresnel = FresnelSchlick(vdoth, f0);
+    vec3 diffuse = albedo * (vec3(1.0) - fresnel) * (1.0 - metalness) * DiffuseBurley(ndotv, ndotl, ldoth, roughness);
+    return diffuse + EvaluateDirectSpecularBRDF(f0, roughness, ndotv, ndotl, ndoth, vdoth);
 }
 
 // N, V, L must be unit, same space.
-vec3 EvaluateDirectBRDF(SurfaceMaterial material, vec3 normal_view, vec3 view_dir, vec3 light_dir) {
+vec3 EvaluateDirectBRDF(
+        vec3 albedo,
+        vec3 f0,
+        float roughness,
+        float metalness,
+        vec3 normal_view,
+        vec3 view_dir,
+        vec3 light_dir) {
     vec3 half_dir = normalize(view_dir + light_dir);
     float ndotv = saturate(dot(normal_view, view_dir));
     float ndotl = saturate(dot(normal_view, light_dir));
     float ndoth = saturate(dot(normal_view, half_dir));
     float vdoth = saturate(dot(view_dir, half_dir));
     // H is the normalized V+L sum, so V.H == L.H and ldoth reuses vdoth.
-    return EvaluateDirectBRDF(material, ndotv, ndotl, ndoth, vdoth, vdoth) * ndotl;
+    return EvaluateDirectBRDF(albedo, f0, roughness, metalness, ndotv, ndotl, ndoth, vdoth, vdoth) * ndotl;
 }
 
 float SmithGGXLambda(float ndotx, float alpha) {

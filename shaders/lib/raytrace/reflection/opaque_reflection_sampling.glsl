@@ -7,6 +7,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/raytrace/ssr/ssr.glsl"
+#include "/lib/lighting/brdf/brdf.glsl"
 
 // This pass's registered STBN stream: the pair keeps the GGX lobe sample and
 // the trace jitter decorrelated. The clamp keeps the GGX inverse-CDF finite
@@ -35,7 +36,7 @@ vec3 SampleVisibleGGX(vec3 local_v, float alpha, vec2 u) {
 
 // stbn_random is the OpaqueSSRSTBNPair pair from the pass main, seeding the GGX sample.
 vec3 OpaqueReflectionDirection(vec3 normal_world, vec3 view_dir, float perceptual_roughness, vec2 stbn_random, out vec3 half_dir) {
-    float alpha = max(perceptual_roughness * perceptual_roughness, 0.002);
+    float alpha = GgxAlpha(perceptual_roughness);
     mat3 frame = BuildOrthonormalBasis(normal_world);
     vec3 local_v = transpose(frame) * view_dir;
     vec3 local_h = SampleVisibleGGX(local_v, alpha, stbn_random);

@@ -1,5 +1,5 @@
-#ifndef LIB_MATERIAL_OPAQUE_MATERIAL_GLSL
-#define LIB_MATERIAL_OPAQUE_MATERIAL_GLSL
+#ifndef LIB_MATERIAL_MATERIAL_DECODE_GLSL
+#define LIB_MATERIAL_MATERIAL_DECODE_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -23,7 +23,7 @@ float LabPBREmission(float encoded) {
 // Returns vec3(perceptual_roughness, specular_selector, emission); the channel
 // order matches the packed surface material of the deferred gbuffer. B is decoded
 // separately as the aux byte (DecodeSSSAmount).
-vec3 DecodeOpaqueMaterial(vec4 spec) {
+vec3 DecodeSpecularTexel(vec4 spec) {
     float perceptual_roughness = 1.0 - spec.r;
     float specular_selector = spec.g;
 #if MATERIAL_FORMAT == 0
@@ -32,19 +32,6 @@ vec3 DecodeOpaqueMaterial(vec4 spec) {
     float emission = spec.b;
 #endif // MATERIAL_FORMAT == 0
     return vec3(perceptual_roughness, specular_selector, emission);
-}
-
-void ResolveOpaquePBR(vec3 albedo, float roughness, float selector, out vec3 f0, out float alpha, out float diffuse_weight) {
-    float selector_byte = floor(selector * 255.0 + 0.5);
-    alpha = max(roughness * roughness, 0.002);
-#if MATERIAL_FORMAT == 0
-    bool metal = selector_byte >= 230.0;
-    f0 = metal ? albedo : vec3(selector_byte / 255.0);
-    diffuse_weight = metal ? 0.0 : 1.0;
-#else
-    f0 = mix(vec3(0.04), albedo, selector);
-    diffuse_weight = 1.0 - selector;
-#endif // MATERIAL_FORMAT == 0
 }
 
 // Empirical plant tissue amounts for the Built-in PBR and oldPBR SSS byte.
@@ -102,4 +89,4 @@ vec3 DecodeMaterialNormal(vec3 packed_normal) {
 #endif // MATERIAL_FORMAT == 0
 }
 
-#endif // LIB_MATERIAL_OPAQUE_MATERIAL_GLSL
+#endif // LIB_MATERIAL_MATERIAL_DECODE_GLSL

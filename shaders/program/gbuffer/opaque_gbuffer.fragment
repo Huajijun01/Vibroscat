@@ -65,7 +65,7 @@ vec3 RenderEndPortal(vec3 view_direction) {
 }
 
 #endif // defined(PROGRAM_GBUFFERS_BLOCK)
-#include "/lib/material/opaque_material.glsl"
+#include "/lib/material/material_decode.glsl"
 #include "/lib/material/surface_packing.glsl"
 #include "/lib/material/shading_normal.glsl"
 #if defined(RAIN_WETNESS_ACTIVE)
@@ -765,7 +765,7 @@ void main() {
     if (has_specular_texture) spec_tex = texture(specular, v_texcoord);
 #endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
 #endif // !defined(PROGRAM_GBUFFERS_PARTICLES)
-    vec3 mat = DecodeOpaqueMaterial(spec_tex);
+    vec3 mat = DecodeSpecularTexel(spec_tex);
 #if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
     ResolveBuiltinTerrainMaterial(v_material_id, albedo_tex.rgb, mat);
 #endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1

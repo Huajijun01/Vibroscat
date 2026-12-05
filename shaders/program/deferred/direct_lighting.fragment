@@ -15,7 +15,8 @@
 #include "/lib/cloud/volumetric/shadow.glsl"
 #include "/lib/lighting/brdf/brdf.glsl"
 #include "/lib/lighting/lights/lightmap.glsl"
-#include "/lib/material/opaque_material.glsl"
+#include "/lib/material/material_decode.glsl"
+#include "/lib/material/surface_material.glsl"
 #include "/lib/material/surface_packing.glsl"
 #include "/lib/atmosphere/optics/phase.glsl"
 
@@ -446,11 +447,7 @@ void main() {
     vec3 geo_normal = DecodeOctahedralNormal(geometry_data.xy);
     float lm_sky = geometry_data.w;
 
-    float perceptual_roughness = material_data.r;
-    vec3 material_f0;
-    float material_alpha;
-    float material_diffuse_weight;
-    ResolveOpaquePBR(albedo, perceptual_roughness, material_data.g, material_f0, material_alpha, material_diffuse_weight);
+    SurfaceMaterial material = ResolveSurfaceMaterial(albedo, material_data.r, material_data.g);
     vec3 emission = albedo * material_data.b * OPAQUE_PBR_EMISSION_SCALE;
 
     vec2 uv = (vec2(texel) + 0.5) * u_render_pixel_size;
@@ -483,7 +480,7 @@ void main() {
     // shadow term is a spectral transmittance; ordinary receivers keep the
     // scalar shadow-mask path.
     float sss_amount = DecodeSSSAmount(g1.a);
-    if (material_diffuse_weight <= 0.0) sss_amount = 0.0;
+    if (1.0 - material.metalness <= 0.0) sss_amount = 0.0;
     if (sss_amount <= 0.0)
 #endif // defined(SHADOW_SSS)
     {
@@ -513,10 +510,7 @@ void main() {
 #endif // defined(CONTACT_SHADOW)
         vec3 direct_brdf = vec3(0.0);
         if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0) {
-            vec3 unused_diffuse;
-            direct_brdf = EvaluateDirectBRDF(albedo, material_f0,
-                material_diffuse_weight, perceptual_roughness,
-                ndotv, ndotl, ndoth, vdoth, vdoth, unused_diffuse) * ndotl;
+            direct_brdf = EvaluateDirectBRDF(material, ndotv, ndotl, ndoth, vdoth, vdoth) * ndotl;
         }
         out_caustic = shadow_mask * direct_brdf;
         total = ground_light.rgb * out_caustic;
@@ -578,20 +572,17 @@ void main() {
 
             vec3 direct_brdf = vec3(0.0);
             if (ndotl > 1.0 / 255.0) {
-                vec3 unused_diffuse;
-                direct_brdf = EvaluateDirectBRDF(albedo, material_f0,
-                    material_diffuse_weight, perceptual_roughness,
-                    ndotv, ndotl, ndoth, vdoth, vdoth, unused_diffuse) * ndotl;
+                direct_brdf = EvaluateDirectBRDF(material, ndotv, ndotl, ndoth, vdoth, vdoth) * ndotl;
             }
 
             // Reflection, transmission, and backlit sheen share the same SSS transmittance.
             float sky_prior = SkyLightFromLm(lm_sky);
             out_caustic = direct_brdf * sss_transmittance * sky_prior * shadow_mask;
             vec3 reflection = direct_brdf * sss_transmittance;
-            vec3 transmission = SHADOW_SSS_TRANSMISSION * material_diffuse_weight * (2.0 * sigma_s * PHASE_ISOTROPIC * sss_transmittance);
+            vec3 transmission = SHADOW_SSS_TRANSMISSION * (1.0 - material.metalness) * (2.0 * sigma_s * PHASE_ISOTROPIC * sss_transmittance);
             float sun_alignment = saturate(-dot(light_world, view_to_eye));
             vec3 sheen_tint = mix(vec3(1.0), albedo / max(max(albedo.r, albedo.g), albedo.b), SUBSURFACE_SHEEN_WHITE_MIX);
-            vec3 sheen = SHADOW_SSS_TRANSMISSION * material_diffuse_weight
+            vec3 sheen = SHADOW_SSS_TRANSMISSION * (1.0 - material.metalness)
                 * (SUBSURFACE_BACKLIGHT_SHEEN_STRENGTH * sss_amount
                     * Pow4(sun_alignment * sun_alignment) * sss_transmittance
                     * sheen_tint);

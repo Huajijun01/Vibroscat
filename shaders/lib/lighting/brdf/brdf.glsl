@@ -35,17 +35,8 @@ float DiffuseBurley(float ndotv, float ndotl, float ldoth, float roughness) {
     return light_scatter * view_scatter * (1.0 / PI);
 }
 
-vec3 BRDFF0(vec3 albedo, float metalness) {
-    return mix(vec3(0.04), albedo, metalness);
-}
-
 vec3 EvaluateDiffuseReflectance(SurfaceMaterial material) {
     return material.albedo * (vec3(1.0) - material.f0) * (1.0 - material.metalness);
-}
-
-vec3 EvaluateDiffuseReflectance(vec3 albedo, float metalness) {
-    vec3 f0 = BRDFF0(albedo, metalness);
-    return albedo * (vec3(1.0) - f0) * (1.0 - metalness);
 }
 
 vec3 EvaluateDirectSpecularBRDF(vec3 f0, float roughness, float ndotv, float ndotl, float ndoth, float vdoth) {
@@ -61,11 +52,15 @@ vec3 EvaluateDirectBRDF(SurfaceMaterial material, float ndotv, float ndotl, floa
     return diffuse + EvaluateDirectSpecularBRDF(material.f0, material.roughness, ndotv, ndotl, ndoth, vdoth);
 }
 
-vec3 EvaluateDirectBRDF(vec3 albedo, float roughness, float metalness, float ndotv, float ndotl, float ndoth, float vdoth, float ldoth) {
-    vec3 f0 = BRDFF0(albedo, metalness);
-    vec3 fresnel = FresnelSchlick(vdoth, f0);
-    vec3 diffuse = albedo * (vec3(1.0) - fresnel) * (1.0 - metalness) * DiffuseBurley(ndotv, ndotl, ldoth, roughness);
-    return diffuse + EvaluateDirectSpecularBRDF(f0, roughness, ndotv, ndotl, ndoth, vdoth);
+// N, V, L must be unit, same space.
+vec3 EvaluateDirectBRDF(SurfaceMaterial material, vec3 normal_view, vec3 view_dir, vec3 light_dir) {
+    vec3 half_dir = normalize(view_dir + light_dir);
+    float ndotv = saturate(dot(normal_view, view_dir));
+    float ndotl = saturate(dot(normal_view, light_dir));
+    float ndoth = saturate(dot(normal_view, half_dir));
+    float vdoth = saturate(dot(view_dir, half_dir));
+    // H is the normalized V+L sum, so V.H == L.H and ldoth reuses vdoth.
+    return EvaluateDirectBRDF(material, ndotv, ndotl, ndoth, vdoth, vdoth) * ndotl;
 }
 
 float SmithGGXLambda(float ndotx, float alpha) {
@@ -109,30 +104,6 @@ float DistributionGGXNdotH2(float ndoth2, float alpha) {
     float alpha2 = alpha * alpha;
     float denominator = max(ndoth2 * (alpha2 - 1.0) + 1.0, alpha2);
     return alpha2 / (PI * denominator * denominator);
-}
-
-// Caller owns the material read: fetch the spec texel (or zero default) and
-// decode with MaterialDefaults (vec2 roughness, metalness) before calling.
-// N, V, L must be unit, same space.
-void EvaluateBRDF(
-        vec3 albedo,
-        float roughness,
-        float metalness,
-        vec3 normal_view,
-        vec3 view_dir,
-        vec3 light_dir,
-        out vec3 direct_lighting,
-        out vec3 lambert_brdf,
-        out vec3 diffuse_reflectance) {
-    vec3 half_dir = normalize(view_dir + light_dir);
-    float ndotv = saturate(dot(normal_view, view_dir));
-    float ndotl = saturate(dot(normal_view, light_dir));
-    float ndoth = saturate(dot(normal_view, half_dir));
-    float vdoth = saturate(dot(view_dir, half_dir));
-    // H is the normalized V+L sum, so V.H == L.H and ldoth reuses vdoth.
-    direct_lighting = EvaluateDirectBRDF(albedo, roughness, metalness, ndotv, ndotl, ndoth, vdoth, vdoth) * ndotl;
-    diffuse_reflectance = EvaluateDiffuseReflectance(albedo, metalness);
-    lambert_brdf = albedo * (1.0 / PI);
 }
 
 #endif // LIB_LIGHTING_BRDF_BRDF_GLSL

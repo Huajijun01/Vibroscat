@@ -3,6 +3,7 @@
 // built-in/No PBR/oldPBR: plant SSS prior); colortex4: oct8 geometric world normal +
 // lightmap; colortex11: oct8 shading normal, rough/selector, emission/AO.
 // v_lmcoord maps light level L (0..15) linearly to L/15.
+// The hand program reads neither PBR atlas and writes the geometric normal with the neutral material.
 
 /* RENDERTARGETS: 1,4,11 */
 
@@ -287,7 +288,7 @@ void main() {
     vec3 ts_normal = vec3(0.0, 0.0, 1.0);
     bool has_shading_normal = false;
     float material_ao = 1.0;
-#if defined(PBR_TEXTURES_ACTIVE)
+#if defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
     // Iris binds a 1x1 fallback without a normal atlas.
     vec3 normal_tex = vec3(0.5, 0.5, 1.0);
     bool has_normal_texture = any(notEqual(textureSize(normals, 0), ivec2(1)));
@@ -302,7 +303,7 @@ void main() {
 #elif defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
     ts_normal = BuiltinPBRColorNormal(v_texcoord);
     has_shading_normal = true;
-#endif // defined(PBR_TEXTURES_ACTIVE)
+#endif // defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     if (has_shading_normal) {
         mat3 derivative_basis = ComputeDerivativeTangentBasis(derivative_planes, derivative_normal_view);
@@ -324,10 +325,10 @@ void main() {
     vec4 spec_tex = vec4(0.0);
     bool has_specular_texture = false;
     vec3 mat;
-    // PBR_TEXTURES_ACTIVE gates the atlas read; modes 1 and 2 use the neutral default.
+    // PBR_TEXTURES_ACTIVE gates the atlas read; modes 1 and 2, and the hand, use the neutral default.
 #if defined(PROGRAM_GBUFFERS_PARTICLES)
     mat = vec3(1.0, 0.0, 0.0);
-#elif defined(PBR_TEXTURES_ACTIVE)
+#elif defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
     has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));
     if (has_specular_texture) spec_tex = texture(specular, v_texcoord);
     mat = has_specular_texture

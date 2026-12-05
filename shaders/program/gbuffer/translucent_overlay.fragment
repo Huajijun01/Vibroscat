@@ -46,13 +46,13 @@ void main() {
     // v_normal is flat and unit from the vertex stage; per-primitive interpolation preserves that, so no renormalize.
     vec3 surface_normal_view = v_normal;
 #endif // !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-    // Translucent particles carry no PBR data and resolve an empty specular texel.
+    // Translucent particles and the held-water layer resolve the neutral material without an atlas read.
     vec3 material_f0;
     float material_roughness = 1.0;
     float material_metalness;
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     ResolveSurfaceMaterial(base_color, 0.0, material_f0, material_metalness);
-#elif defined(PBR_TEXTURES_ACTIVE)
+#elif defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND_WATER)
     // A bound atlas keeps its authored values; a missing atlas resolves the neutral material.
     vec4 spec_tex = vec4(0.0);
     bool has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));

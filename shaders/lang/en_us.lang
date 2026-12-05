@@ -415,12 +415,12 @@ option.NETHER_VIRTUAL_LAVA_STRENGTH.comment = Brightness multiplier of the virtu
 
 #Materials
 option.PBR_MODE = PBR Mode
-option.PBR_MODE.comment = PBR mode: selects where color, normal and PBR data come from. PBR Resource Pack: every surface reads the pack's color, normal and PBR data maps. Built-in PBR: the shader synthesizes terrain materials from vanilla textures and generates the terrain normal from color. No PBR: neutral material and the plant SSS prior, with the same optional color-generated terrain normal. Resource-pack normal and specular maps are read only in PBR Resource Pack mode.
+option.PBR_MODE.comment = PBR mode: selects how the pack's normal and specular maps are used. PBR Resource Pack: opaque surfaces and glass read the pack's normal and specular maps; translucent surfaces other than water and particles read only the specular map; water surfaces keep their procedural normals; particles carry no PBR data. Built-in PBR: the shader synthesizes terrain materials from vanilla textures, deriving the terrain normal from color only while Auto-Generated Material Normals is on. No PBR: neutral material and the plant SSS prior, with the same optional color-generated terrain normal. Resource-pack normal and specular maps are read only in PBR Resource Pack mode.
 value.PBR_MODE.0 = PBR Resource Pack
 value.PBR_MODE.1 = Built-in PBR
 value.PBR_MODE.2 = No PBR
 option.MATERIAL_FORMAT = Resource Pack PBR Format
-option.MATERIAL_FORMAT.comment = Standard used to read the pack's specular and normal maps in PBR Resource Pack mode: LabPBR is current, oldPBR (seusPBR) is the pre-1.14 standard. Pick what your pack uses. Outside PBR Resource Pack mode it selects only the neutral dielectric band used when no specular atlas is read.
+option.MATERIAL_FORMAT.comment = Standard used to read the pack's specular and normal maps in PBR Resource Pack mode: LabPBR is current, oldPBR (seusPBR) is the pre-1.14 standard. Pick what your pack uses. Outside PBR Resource Pack mode no atlas is read; the format only sets the dielectric F0 encoding of synthesized and neutral materials: LabPBR uses selector bytes (IOR-derived in the built-in fit, neutral byte 10 elsewhere), oldPBR the uniform 4% floor.
 value.MATERIAL_FORMAT.0 = LabPBR
 value.MATERIAL_FORMAT.1 = oldPBR
 option.BUILTIN_PBR_COLOR_NORMALS = Auto-Generated Material Normals

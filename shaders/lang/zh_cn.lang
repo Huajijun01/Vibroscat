@@ -415,12 +415,12 @@ option.NETHER_VIRTUAL_LAVA_STRENGTH.comment = 虚拟熔岩环境光的亮度倍�
 
 #Materials
 option.PBR_MODE = PBR 模式
-option.PBR_MODE.comment = PBR 模式：决定颜色、法线与 PBR 数据的来源。PBR 资源包：所有表面读取资源包的颜色、法线与 PBR 数据贴图。内置 PBR：光影根据原版贴图为地形合成材质，并由颜色生成地形法线。无 PBR：中性材质与植物 SSS 先验，并可选由颜色生成的地形法线。资源包法线与高光贴图仅在“PBR 资源包”模式下读取。
+option.PBR_MODE.comment = PBR 模式：决定资源包法线与高光贴图的读取方式。“PBR 资源包”：不透明表面与玻璃读取资源包的法线与高光贴图；除水面和粒子外的半透明表面只读取高光贴图；水面保持程序化法线；粒子不读取 PBR 数据。“内置 PBR”：光影根据原版贴图为地形合成材质，仅在开启“基于材质自动生成法线”时由颜色生成地形法线。“无 PBR”：中性材质与植物 SSS 先验，并可选由颜色生成的地形法线。资源包法线与高光贴图仅在“PBR 资源包”模式下读取。
 value.PBR_MODE.0 = PBR 资源包
 value.PBR_MODE.1 = 内置 PBR
 value.PBR_MODE.2 = 无 PBR
 option.MATERIAL_FORMAT = 资源包 PBR 格式
-option.MATERIAL_FORMAT.comment = 在“PBR 资源包”模式下读取资源包高光和法线贴图的规范：LabPBR 是现行标准，oldPBR（seusPBR）是 1.14 之前的旧规范。按资源包实际使用的格式选择。非“PBR 资源包”模式下，它只决定缺失高光数据时使用的中性介质带。
+option.MATERIAL_FORMAT.comment = 在“PBR 资源包”模式下读取资源包高光和法线贴图的规范：LabPBR 是现行标准，oldPBR（seusPBR）是 1.14 之前的旧规范。按资源包实际使用的格式选择。非“PBR 资源包”模式下不读取任何贴图；它只决定合成材质与中性材质的电介质 F0 编码：LabPBR 使用选择字节（内置拟合为 IOR 推导值，其余为中性字节 10），oldPBR 使用统一的 4% 下限。
 value.MATERIAL_FORMAT.0 = LabPBR
 value.MATERIAL_FORMAT.1 = oldPBR
 option.BUILTIN_PBR_COLOR_NORMALS = 基于材质自动生成法线

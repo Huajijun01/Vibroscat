@@ -17,11 +17,11 @@ void main() {
 
     // Iris truncates relative image dimensions (odd viewports); cell-center
     // sampling with matching sizes covers the whole source. No min reduction:
-    // it would expand foreground silhouettes. depthtex1 excludes translucents
-    // but includes the held hand, which can reach opaque SSR.
+    // it would expand foreground silhouettes. In deferred, depthtex0 holds the
+    // pre-translucent scene depth including the held hand, which can reach opaque SSR.
     ivec2 source_size = ivec2(u_render_res);
     ivec2 source_texel = ivec2((vec2(depth_texel) + 0.5) * vec2(source_size) / vec2(depth_size));
-    float screen_depth = texelFetch(depthtex1, source_texel, 0).r;
+    float screen_depth = texelFetch(depthtex0, source_texel, 0).r;
     imageStore(uimg_ssr_depth, depth_texel, vec4(EncodeSquaredDepth(screen_depth), 0.0, 0.0, 1.0));
 #endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
 }

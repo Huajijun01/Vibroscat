@@ -389,18 +389,18 @@ vec3 TraceGI(
     vec2 sample_uv = origin_coord + step_dir * step_size;
     step_size *= step_scale;
 #if defined(TAAU_ACTIVE)
-    float sample_fetch = textureLod(depthtex1, SceneTextureUV(sample_uv), 0.0).r;
+    float sample_fetch = textureLod(depthtex0, SceneTextureUV(sample_uv), 0.0).r;
 #else
-    float sample_fetch = textureLod(depthtex1, sample_uv, 0.0).r;
+    float sample_fetch = textureLod(depthtex0, sample_uv, 0.0).r;
 #endif // defined(TAAU_ACTIVE)
     for (int i = 0; i < SSGI_STEPS; ++i) {
         if (any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)))) break;
         vec2 next_uv = origin_coord + step_dir * step_size;
         step_size *= step_scale;
 #if defined(TAAU_ACTIVE)
-        float next_fetch = textureLod(depthtex1, SceneTextureUV(next_uv), 0.0).r;
+        float next_fetch = textureLod(depthtex0, SceneTextureUV(next_uv), 0.0).r;
 #else
-        float next_fetch = textureLod(depthtex1, next_uv, 0.0).r;
+        float next_fetch = textureLod(depthtex0, next_uv, 0.0).r;
 #endif // defined(TAAU_ACTIVE)
         float sample_depth = sample_fetch;
         sample_fetch = next_fetch;
@@ -504,7 +504,7 @@ void main() {
     // One real receiver per block; hand pixels stay on deferred5's full-res SH path.
     for (int i = 0; i < 4; ++i) {
         ivec2 sample_texel = ivec2(RepresentativePixelUV(gi_texel, i) * u_render_res);
-        float sample_depth = texelFetch(depthtex1, sample_texel, 0).r;
+        float sample_depth = texelFetch(depthtex0, sample_texel, 0).r;
         if (IsHandDepth(sample_depth) || sample_depth >= scene_depth) continue;
         scene_depth = sample_depth;
         tx = sample_texel;

@@ -74,10 +74,6 @@ float DecodeSSSAmount(float aux) {
     return value < 65.0 ? 0.0 : (value - 65.0) / 190.0;
 }
 
-bool PlantUsesTiltedSheets(int id) {
-    return (id >= 32 && id <= 38) || id == 40 || (id >= 42 && id <= 45) || id == 47 || (id >= 53 && id <= 57);
-}
-
 // LabPBR normals: XY remapped [0,1] -> [-1,1], Z reconstructed positive. oldPBR: full RGB,
 // which bilinear filtering can shorten below unit length, hence the renormalize.
 vec3 DecodeMaterialNormal(vec3 packed_normal) {

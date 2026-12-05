@@ -11,7 +11,6 @@
 #include "/lib/lighting/brdf/brdf.glsl"
 #include "/lib/lighting/lights/held_item_light.glsl"
 #include "/lib/material/alpha_test.glsl"
-#include "/lib/material/material_decode.glsl"
 #include "/lib/material/surface_material.glsl"
 #include "/lib/cloud/volumetric/shadow.glsl"
 

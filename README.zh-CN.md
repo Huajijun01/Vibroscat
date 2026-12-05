@@ -80,7 +80,7 @@ Vibroscat 在 NVIDIA GeForce RTX 5070 Ti Laptop（Windows）上开发和测试�
 
 ### PBR 资源包
 
-默认的 PBR 模式是“内置 PBR”，它根据原版材质贴图为地形生成 PBR 材质。使用 PBR 资源包时，在主界面的“PBR 模式”中选择“PBR 资源包”，再在“材质与反射”里把“资源包 PBR 格式”设为该资源包使用的 LabPBR 或 oldPBR。“无 PBR”使用统一的中性反射率，也不合成自发光。
+默认的 PBR 模式是“内置 PBR”，它根据原版材质贴图为地形生成 PBR 材质。使用 PBR 资源包时，在主界面的“PBR 模式”中选择“PBR 资源包”，再在“材质与反射”里把“资源包 PBR 格式”设为该资源包使用的 LabPBR 或 oldPBR。“无 PBR”使用统一的中性反射率，也不合成自发光。资源包的法线与高光贴图仅在“PBR 资源包”模式下读取；“内置 PBR”和“无 PBR”都不读取。
 
 ## 许可证
 

@@ -128,7 +128,9 @@ The default PBR Mode is Built-in PBR, which synthesizes terrain materials from
 the vanilla textures. To use a PBR resource pack, select PBR Resource Pack in
 PBR Mode on the main settings screen, then open Materials & Reflections and set
 Resource Pack PBR Format to LabPBR or oldPBR to match the pack. No PBR uses a
-neutral reflectance and adds no synthesized emission.
+neutral reflectance and adds no synthesized emission. Resource-pack normal and
+specular maps are read only in PBR Resource Pack mode; Built-in PBR and No PBR
+sample neither.
 
 ## License
 

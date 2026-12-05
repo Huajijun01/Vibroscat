@@ -53,4 +53,14 @@ void ResolveSurfaceMaterial(vec3 albedo, float selector, out vec3 f0, out float 
 #endif // MATERIAL_FORMAT == 0
 }
 
+// Neutral selector for absent specular data: LabPBR byte 10 is a 3.92% dielectric F0;
+// oldPBR reaches the same 4% dielectric floor through its metalness selector.
+float DefaultSpecularSelector() {
+#if MATERIAL_FORMAT == 0
+    return 10.0 / 255.0;
+#else
+    return 0.0;
+#endif // MATERIAL_FORMAT == 0
+}
+
 #endif // LIB_MATERIAL_SURFACE_MATERIAL_GLSL

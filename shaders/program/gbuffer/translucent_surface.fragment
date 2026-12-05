@@ -242,14 +242,22 @@ void main() {
     diffuse.rgb *= v_color.rgb;
     diffuse.rgb = DecodeSRGBToScene(diffuse.rgb);
     DiscardBelowAlphaTest(diffuse.a, 0.001);
-    // No _s atlas: Iris binds a 1x1 placeholder, so the fetch is guarded and the zero defaults hold.
-    vec4 spec_tex = vec4(0.0);
-    if (any(notEqual(textureSize(specular, 0), ivec2(1)))) spec_tex = texture(specular, v_texcoord.xy);
-    vec3 spec_data = DecodeSpecularTexel(spec_tex);
+    // PBR_TEXTURES_ACTIVE gates the atlas read; a missing atlas resolves the neutral material.
     vec3 material_f0;
-    float material_roughness = spec_data.r;
+    float material_roughness = 1.0;
     float material_metalness;
-    ResolveSurfaceMaterial(diffuse.rgb, spec_data.g, material_f0, material_metalness);
+#if defined(PBR_TEXTURES_ACTIVE)
+    vec4 spec_tex = vec4(0.0);
+    bool has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));
+    if (has_specular_texture) spec_tex = texture(specular, v_texcoord.xy);
+    vec3 spec_data = DecodeSpecularTexel(spec_tex);
+    material_roughness = spec_data.r;
+    ResolveSurfaceMaterial(diffuse.rgb,
+        has_specular_texture ? spec_data.g : DefaultSpecularSelector(),
+        material_f0, material_metalness);
+#else
+    ResolveSurfaceMaterial(diffuse.rgb, DefaultSpecularSelector(), material_f0, material_metalness);
+#endif // defined(PBR_TEXTURES_ACTIVE)
 #if defined(WATER_DERIVATIVE_TBN_ACTIVE)
     vec3 surface_normal_view = translucent_normal_view;
 #else
@@ -357,7 +365,7 @@ void main() {
     }
 
     float glass_material_ao = 1.0;
-#if TERRAIN_PBR_SOURCE == 0
+#if defined(PBR_TEXTURES_ACTIVE)
     if (is_glass && any(notEqual(textureSize(normals, 0), ivec2(1)))) {
         vec4 glass_normal_tex = texture(normals, v_texcoord.xy);
         vec3 glass_ts_normal = DecodeMaterialNormal(glass_normal_tex.rgb);
@@ -379,7 +387,7 @@ void main() {
         glass_material_ao = glass_normal_tex.b;
 #endif // MATERIAL_FORMAT == 0
     }
-#endif // TERRAIN_PBR_SOURCE == 0
+#endif // defined(PBR_TEXTURES_ACTIVE)
 
     if (is_water) {
         // Back-facing normals are kept just above the view horizon: finite projection, roundoff must not cross it.
@@ -456,7 +464,7 @@ void main() {
     float glass_glint_alpha = 0.02;
     vec3 glass_surface_f0 = vec3(0.0);
     float glass_surface_metalness = 0.0;
-#if TERRAIN_PBR_SOURCE == 0
+#if defined(PBR_TEXTURES_ACTIVE)
     if (is_glass && any(notEqual(textureSize(specular, 0), ivec2(1)))) {
         vec4 glass_spec_tex = texture(specular, v_texcoord.xy);
         vec3 glass_spec_data = DecodeSpecularTexel(glass_spec_tex);
@@ -468,7 +476,7 @@ void main() {
         glass_surface_f0 = glass_material_f0;
         glass_surface_metalness = glass_material_metalness;
     }
-#endif // TERRAIN_PBR_SOURCE == 0
+#endif // defined(PBR_TEXTURES_ACTIVE)
 
     vec3 sun_reflect = vec3(0.0);
 #if defined(DIM_OVERWORLD_OR_END)

@@ -206,16 +206,17 @@ const float ambientOcclusionLevel = 1.0;
 // 1 = oldPBR: specular G=metalness, B=emission; RGB tangent normals. Deferred SSS
 //     falls back to the built-in plant prior instead of B.
 #define MATERIAL_FORMAT 0 // [0 1] 0=LabPBR 1=oldPBR
-#define TERRAIN_PBR_SOURCE 1 // [0 1 2] 0=PBR Resource Pack 1=Built-in PBR 2=No PBR
-// Terrain aux byte: 0 = LabPBR resource pack (_s.b; oldPBR falls back to the
-// plant prior); 1 = built-in plant prior; 2 = built-in plant prior (No PBR).
-// Block/entity use the pack or the oldPBR fallback; hand writes 0.
+#define PBR_MODE 1 // [0 1 2] 0=PBR Resource Pack 1=Built-in PBR 2=No PBR
+// Material aux byte (colortex1.a): LabPBR resource-pack terrain, block and
+// entity programs use _s.b when the atlas is bound (oldPBR falls back to the
+// plant prior); Built-in PBR and No PBR use the plant prior for terrain and 0
+// elsewhere; hand, particles, textured programs and the beacon beam write 0.
 // Artistic glint on the chromatic mineral speckles of stone and deepslate
 // ores (Built-in PBR terrain mode only).
 #define ORE_SPECKLE_EMISSION
 // Tangent-space terrain normals from gamma-space Rec. 709 luminance, using
-// one-atlas-texel central differences (Built-in PBR terrain mode only; a
-// resource-pack normal atlas keeps priority).
+// one-atlas-texel central differences (Built-in PBR and No PBR; resource-pack
+// normal maps are read only in PBR Resource Pack mode).
 //#define BUILTIN_PBR_COLOR_NORMALS
 
 // Vanilla block light radiance in scene-linear Rec.2020: a 0..1 per-channel
@@ -437,12 +438,12 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #endif // defined(WORLD_NETHER) && GI_MODE == 2
 
 // PBR_TEXTURES_ACTIVE is the only gate for the resource-pack normals and specular samples.
-#if TERRAIN_PBR_SOURCE == 0
+#if PBR_MODE == 0
 #define PBR_TEXTURES_ACTIVE
-#endif // TERRAIN_PBR_SOURCE == 0
-#if TERRAIN_PBR_SOURCE == 1
+#endif // PBR_MODE == 0
+#if PBR_MODE == 1
 #define BUILTIN_PBR_ACTIVE
-#endif // TERRAIN_PBR_SOURCE == 1
+#endif // PBR_MODE == 1
 
 // Internal toggles; a plain `#ifdef NAME` outside the registration block below
 // would register one as a hidden user option (default on).

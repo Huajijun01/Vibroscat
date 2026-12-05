@@ -69,6 +69,7 @@ vec3 RenderEndPortal(vec3 view_direction) {
 #include "/lib/material/surface_packing.glsl"
 #include "/lib/material/shading_normal.glsl"
 #include "/lib/material/builtin_pbr.glsl"
+#include "/lib/material/surface_material.glsl"
 #if defined(RAIN_WETNESS_ACTIVE)
 #include "/lib/water/rain_ripples.glsl"
 
@@ -150,7 +151,7 @@ bool ApplyRainWetness(
 }
 
 #endif // defined(RAIN_WETNESS_ACTIVE)
-#if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1 && defined(BUILTIN_PBR_COLOR_NORMALS)
+#if defined(GBUFFER_TERRAIN_ACTIVE) && !defined(PBR_TEXTURES_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
 // Tangent-space normal from one-atlas-texel central differences of the
 // gamma-encoded albedo luminance; the tangent basis +Z axis is the geometric
 // normal.
@@ -164,18 +165,24 @@ vec3 BuiltinPBRColorNormal(vec2 uv) {
     float slope_v = 0.5 * (luminance_v_plus - luminance_v_minus);
     return normalize(vec3(-slope_u, -slope_v, 1.0));
 }
-#endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1 && defined(BUILTIN_PBR_COLOR_NORMALS)
+#endif // defined(GBUFFER_TERRAIN_ACTIVE) && !defined(PBR_TEXTURES_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
 
 // Material aux byte written to colortex1.a: LabPBR B (porosity/SSS) in resource-pack
 // mode, or the built-in plant SSS prior in Built-in PBR, No PBR and the oldPBR fallback.
 float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_texture) {
+#if defined(PBR_TEXTURES_ACTIVE)
 #if MATERIAL_FORMAT == 1
-    return PlantSSSPriorByte(material_class);
-#elif defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
     return PlantSSSPriorByte(material_class);
 #else
     return has_specular_texture ? floor(spec_tex.b * 255.0 + 0.5) : 0.0;
 #endif // MATERIAL_FORMAT == 1
+#else
+#if defined(GBUFFER_TERRAIN_ACTIVE)
+    return PlantSSSPriorByte(material_class);
+#else
+    return 0.0;
+#endif // defined(GBUFFER_TERRAIN_ACTIVE)
+#endif // defined(PBR_TEXTURES_ACTIVE)
 }
 
 in vec2 v_texcoord;
@@ -277,21 +284,25 @@ void main() {
     vec3 w_normal = geo_normal_world;
     // albedo = w_normal;
 #if !defined(PROGRAM_GBUFFERS_PARTICLES)
+    vec3 ts_normal = vec3(0.0, 0.0, 1.0);
+    bool has_shading_normal = false;
+    float material_ao = 1.0;
+#if defined(PBR_TEXTURES_ACTIVE)
     // Iris binds a 1x1 fallback without a normal atlas.
     vec3 normal_tex = vec3(0.5, 0.5, 1.0);
     bool has_normal_texture = any(notEqual(textureSize(normals, 0), ivec2(1)));
     if (has_normal_texture) normal_tex = texture(normals, v_texcoord).rgb;
-    vec3 ts_normal = vec3(0.0, 0.0, 1.0);
-    bool has_shading_normal = has_normal_texture;
     if (has_normal_texture) {
         ts_normal = DecodeMaterialNormal(normal_tex);
-    }
-#if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1 && defined(BUILTIN_PBR_COLOR_NORMALS)
-    else {
-        ts_normal = BuiltinPBRColorNormal(v_texcoord);
         has_shading_normal = true;
     }
-#endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1 && defined(BUILTIN_PBR_COLOR_NORMALS)
+#if MATERIAL_FORMAT == 0
+    material_ao = normal_tex.b;
+#endif // MATERIAL_FORMAT == 0
+#elif defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
+    ts_normal = BuiltinPBRColorNormal(v_texcoord);
+    has_shading_normal = true;
+#endif // defined(PBR_TEXTURES_ACTIVE)
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     if (has_shading_normal) {
         mat3 derivative_basis = ComputeDerivativeTangentBasis(derivative_planes, derivative_normal_view);
@@ -303,32 +314,31 @@ void main() {
         w_normal = normalize(tbn * ts_normal);
     }
 #endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-
-    float material_ao = 1.0;
-#if MATERIAL_FORMAT == 0
-    material_ao = normal_tex.b;
-#endif // MATERIAL_FORMAT == 0
     float combined_ao = (v_color.a * material_ao);
 #else
     // Particles shade as rough, non-metallic, non-emissive: no atlas data at the sprite UV.
     float combined_ao = 1.0;
 #endif // !defined(PROGRAM_GBUFFERS_PARTICLES)
 
-    // The explicit zero default is rough, non-metallic and non-emissive.
+    // The neutral default is rough, dielectric and non-emissive.
     vec4 spec_tex = vec4(0.0);
     bool has_specular_texture = false;
-#if !defined(PROGRAM_GBUFFERS_PARTICLES)
+    vec3 mat;
+    // PBR_TEXTURES_ACTIVE gates the atlas read; modes 1 and 2 use the neutral default.
+#if defined(PROGRAM_GBUFFERS_PARTICLES)
+    mat = vec3(1.0, 0.0, 0.0);
+#elif defined(PBR_TEXTURES_ACTIVE)
     has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));
-#if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
-    // Built-in PBR and No PBR modes skip the specular atlas read.
-#else
     if (has_specular_texture) spec_tex = texture(specular, v_texcoord);
-#endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE != 0
-#endif // !defined(PROGRAM_GBUFFERS_PARTICLES)
-    vec3 mat = DecodeSpecularTexel(spec_tex);
-#if defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
+    mat = has_specular_texture
+        ? DecodeSpecularTexel(spec_tex)
+        : vec3(1.0, DefaultSpecularSelector(), 0.0);
+#else
+    mat = vec3(1.0, DefaultSpecularSelector(), 0.0);
+#if defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE)
     ResolveBuiltinTerrainMaterial(v_material_id, albedo_tex.rgb, mat);
-#endif // defined(GBUFFER_TERRAIN_ACTIVE) && TERRAIN_PBR_SOURCE == 1
+#endif // defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE)
+#endif // defined(PROGRAM_GBUFFERS_PARTICLES)
 
 #if defined(PROGRAM_GBUFFERS_BEACONBEAM)
     mat.z = 1.0;

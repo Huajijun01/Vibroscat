@@ -8,10 +8,7 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/color/color_conversion.glsl"
-#include "/lib/lighting/brdf/brdf.glsl"
 #include "/lib/lighting/gi/rsm_payload.glsl"
-#include "/lib/material/material_decode.glsl"
-#include "/lib/material/surface_material.glsl"
 
 #if defined(SHADOW_TEXCOORD_ACTIVE)
 in vec2 v_texcoord;
@@ -45,12 +42,8 @@ void main() {
     tinted_albedo = mix(tinted_albedo, entityColor.rgb, entityColor.a);
 #endif // defined(PROGRAM_SHADOW_ENTITIES)
     vec3 linear_albedo = DecodeSRGBToScene(tinted_albedo);
-    vec3 encoded_material = DecodeSpecularTexel(texture(specular, v_texcoord));
-    vec3 material_f0;
-    float material_metalness;
-    ResolveSurfaceMaterial(linear_albedo, encoded_material.y, material_f0, material_metalness);
     vec3 normal_shadow = normalize(v_normal_shadow);
-    vec3 reflectance = EvaluateDiffuseReflectance(linear_albedo, material_f0, material_metalness);
+    vec3 reflectance = linear_albedo;
     // Back-facing surfaces do not reflect the directional source toward a VPL.
     reflectance *= float(dot(normal_shadow, ShadowLightDir()) > 0.0);
     out_color = EncodeRSMSource(reflectance, normal_shadow);

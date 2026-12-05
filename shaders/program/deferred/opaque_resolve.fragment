@@ -261,6 +261,9 @@ void main() {
     float ndc_depth = scene_depth * 2.0 - 1.0;
     if (is_hand) ndc_depth /= MC_HAND_DEPTH;
     vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, ndc_depth));
+    vec3 world_pos = ViewToWorldSpace(view_pos);
+    vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
+    float ndotv = saturate(dot(normal_world, view_to_eye));
 #if ACTIVE_GI_MODE == 2
     vec3 gi_ambient;
     if (is_hand) {
@@ -272,13 +275,25 @@ void main() {
 
     float block_light = BlockLightFromLm(geometry_data.z);
 
-    vec3 diffuse_reflectance;
+    vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(material);
+    vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material, ndotv);
+#if defined(OPAQUE_SSR)
+    float ssr_weight = 1.0 - smoothstep(
+        OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD
+            - OPAQUE_REFLECTION_ROUGHNESS_TRANSITION,
+        OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD,
+        material.roughness);
+    float metal_environment_weight = 1.0 - ssr_weight;
+#elif defined(MATERIAL_REFLECTION_ACTIVE)
+    float metal_environment_weight = 0.0;
+#else
+    float metal_environment_weight = 1.0;
+#endif // defined(OPAQUE_SSR)
+
     vec3 color;
     color = texelFetch(colortex0, tx, 0).rgb;
-    diffuse_reflectance = EvaluateDiffuseReflectance(material);
-
     float metalness = saturate(material.metalness);
-    vec3 ambient_lambert_brdf = albedo * (1.0 / PI);
+    vec3 ambient_brdf = (ambient_diffuse_color + metal_environment_fresnel * metal_environment_weight) * (1.0 / PI);
 #if ACTIVE_GI_MODE != 0
     // Spatial filtering is local to this pass; only deferred3's unblurred temporal result persists.
 #if ACTIVE_GI_MODE == 1
@@ -290,15 +305,23 @@ void main() {
     }
 #endif // ACTIVE_GI_MODE == 1
     // GI supplies its own visibility; its ambient term is not darkened again here.
-    color += ambient_lambert_brdf * gi_ambient;
+    color += ambient_brdf * gi_ambient;
 #else
-    vec3 sky_ambient = AmbientLight(normal_world, ao_effective, geometry_data.w);
-    color += ambient_lambert_brdf * sky_ambient * ao_effective;
+    vec3 ambient_dir = normal_world;
+    if (material.metalness > 0.0) {
+        // A metal's sky response follows its GGX lobe, so the sky SH is queried along the
+        // normal bent toward the mirror direction by the GGX alpha.
+        vec3 reflection_direction = reflect(-view_to_eye, normal_world);
+        vec3 lobe_direction = normalize(mix(reflection_direction, normal_world, GgxAlpha(material.roughness)));
+        ambient_dir = normalize(mix(normal_world, lobe_direction, material.metalness));
+    }
+    vec3 sky_ambient = AmbientLight(ambient_dir, ao_effective, geometry_data.w);
+    color += ambient_brdf * sky_ambient * ao_effective;
 #endif // ACTIVE_GI_MODE != 0
-    color += albedo * VANILLA_LIGHT_COLOR * block_light * ao_effective;
+    color += (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * block_light * ao_effective;
 #if defined(HELD_ITEM_LIGHT)
     if (u_held_light_active) {
-        color += diffuse_reflectance * HeldItemLight(normal_world, view_pos);
+        color += (EvaluateDiffuseReflectance(material) + metal_environment_fresnel) * HeldItemLight(normal_world, view_pos);
     }
 #endif // defined(HELD_ITEM_LIGHT)
 
@@ -315,17 +338,9 @@ void main() {
 
     vec3 indirect_specular = vec3(0.0);
     if (surface_reflection_strength > 0.0) {
-        vec3 world_pos = ViewToWorldSpace(view_pos);
-        vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
-        float ndotv = saturate(dot(normal_world, view_to_eye));
         float mean_ao = dot(ao_effective, vec3(1.0 / 3.0));
         float specular_occlusion = SpecularOcclusion(ndotv, mean_ao, material.roughness);
 #if defined(OPAQUE_SSR)
-        float ssr_weight = 1.0 - smoothstep(
-            OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD
-                - OPAQUE_REFLECTION_ROUGHNESS_TRANSITION,
-            OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD,
-            material.roughness);
         if (ssr_weight > 0.0) {
             vec3 ssr_z = texelFetch(colortex3, tx, 0).rgb;
 #if defined(OPAQUE_SSR_DEMODULATION) && OPAQUE_SSR_FILTER > 0

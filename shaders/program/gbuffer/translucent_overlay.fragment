@@ -63,19 +63,22 @@ void main() {
 #else
     view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
 #endif // defined(PROGRAM_GBUFFERS_HAND_WATER)
-
-#if defined(WORLD_NETHER)
-    // The Nether has no directional light; forward translucents keep the ambient, block and held light terms.
-    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(material);
-    vec3 lambert_brdf = base_color * (1.0 / PI);
-    vec3 lit = lambert_brdf * v_ambient_col
-             + base_color * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
-#else
     vec3 view_to_eye = -normalize(view_pos);
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // Camera-facing billboard normal: the sprite is lit as a surface that always turns toward the eye.
     vec3 surface_normal_view = view_to_eye;
 #endif // defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
+    float ndotv = saturate(dot(surface_normal_view, view_to_eye));
+    vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(material);
+    vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material, ndotv);
+    vec3 ambient_brdf = (ambient_diffuse_color + metal_environment_fresnel) * (1.0 / PI);
+
+#if defined(WORLD_NETHER)
+    // The Nether has no directional light; forward translucents keep the ambient, block and held light terms.
+    vec3 diffuse_reflectance = EvaluateDiffuseReflectance(material);
+    vec3 lit = ambient_brdf * v_ambient_col
+             + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
+#else
     vec3 direct_lighting = EvaluateDirectBRDF(material, surface_normal_view, view_to_eye, ViewLightDir());
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(material);
     float sunlight_gate = SunlightLeakGate(v_texcoord.w);
@@ -85,16 +88,16 @@ void main() {
     }
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow
-             + base_color * (1.0 / PI) * v_ambient_col
-             + base_color * VANILLA_LIGHT_COLOR * torch_light;
+             + ambient_brdf * v_ambient_col
+             + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * torch_light;
 #endif // defined(WORLD_NETHER)
 
 #if defined(HELD_ITEM_LIGHT)
     if (u_held_light_active) {
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-        lit += diffuse_reflectance * HeldItemLightParticles(view_pos);
+        lit += (diffuse_reflectance + metal_environment_fresnel) * HeldItemLightParticles(view_pos);
 #else
-        lit += diffuse_reflectance * HeldItemLight(mat3(gbufferModelViewInverse) * surface_normal_view, view_pos);
+        lit += (diffuse_reflectance + metal_environment_fresnel) * HeldItemLight(mat3(gbufferModelViewInverse) * surface_normal_view, view_pos);
 #endif // defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     }
 #endif // defined(HELD_ITEM_LIGHT)

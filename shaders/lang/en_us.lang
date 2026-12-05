@@ -428,7 +428,7 @@ option.BUILTIN_PBR_COLOR_NORMALS.comment = Generates normals from color differen
 option.ORE_SPECKLE_EMISSION = Ore Glow
 option.ORE_SPECKLE_EMISSION.comment = Makes the colored mineral speckles in stone and deepslate ores glow slightly. Built-in PBR only.
 option.OPAQUE_REFLECTION = PBR Material Reflections (SSR)
-option.OPAQUE_REFLECTION.comment = SSR (screen-space reflections): shiny PBR materials reflect the real scene around them. Off uses diffuse ambient only; Sky Reflection Fallback adds the clouded sky reflection. Noticeable cost.
+option.OPAQUE_REFLECTION.comment = SSR (screen-space reflections): shiny PBR materials reflect the real scene around them. Off keeps the ambient term only: diffuse for dielectrics and an analytic sky response for metals; Sky Reflection Fallback adds the clouded sky reflection. Noticeable cost.
 option.OPAQUE_SKYBOX_REFLECTION = Sky Reflection Fallback
 option.OPAQUE_SKYBOX_REFLECTION.comment = When PBR material reflections are off, reflect the clouded sky texture instead of diffuse ambient. The Nether uses its analytic environment.
 option.TERRAIN_DERIVATIVE_TBN = Derivative-Reconstructed Normals
@@ -440,7 +440,7 @@ value.OPAQUE_SSR_FILTER.1 = Temporal
 
 #Materials: reflection appearance
 option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD = Reflection Roughness Limit
-option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = Roughness at which the dielectric sheen fades and SSR hands over to diffuse ambient: higher = more surfaces reflect (more cost); lower = only near-mirrors. Metals keep their reflection response at every roughness. Requires PBR Material Reflections.
+option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = Roughness at which the dielectric sheen fades and SSR hands over to the ambient term, diffuse for dielectrics and an analytic sky response for metals: higher = more surfaces reflect (more cost); lower = only near-mirrors. Metals keep their reflection response at every roughness. Requires PBR Material Reflections.
 option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION = Reflection-to-Sky Blend Width
 option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION.comment = Blend width over which SSR fades out, avoiding a hard switch. Requires PBR Material Reflections.
 option.OPAQUE_SSR_DEMODULATION = SSR Keep Material Detail

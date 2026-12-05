@@ -428,7 +428,7 @@ option.BUILTIN_PBR_COLOR_NORMALS.comment = 从材质贴图的颜色差自动生�
 option.ORE_SPECKLE_EMISSION = 矿石发光
 option.ORE_SPECKLE_EMISSION.comment = 让石头和深板岩矿石里的彩色矿物斑点微微发亮。仅内置 PBR。
 option.OPAQUE_REFLECTION = PBR 材质反射（SSR）
-option.OPAQUE_REFLECTION.comment = SSR（屏幕空间反射）：有光泽的 PBR 材质反射眼前的真实场景。关闭后仅使用漫反射环境光；开启“天空反射回退”可加入带云天空反射。开销明显。
+option.OPAQUE_REFLECTION.comment = SSR（屏幕空间反射）：有光泽的 PBR 材质反射眼前的真实场景。关闭后仅保留环境光项：电介质为漫反射，金属为解析天空响应；开启“天空反射回退”可加入带云天空反射。开销明显。
 option.OPAQUE_SKYBOX_REFLECTION = 材质反射天空回退
 option.OPAQUE_SKYBOX_REFLECTION.comment = 关闭 PBR 材质反射时，用带云的天空贴图代替漫反射环境光。下界使用其解析环境。
 option.TERRAIN_DERIVATIVE_TBN = 偏导数重建法线
@@ -440,7 +440,7 @@ value.OPAQUE_SSR_FILTER.1 = 时域降噪
 
 #Materials: reflection appearance
 option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD = 材质反射粗糙度上限
-option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = 电介质光泽淡出、SSR 交还给漫反射环境光的粗糙度：越高越多表面有反射（更耗性能），越低只有接近镜面的表面。金属在任何粗糙度下都保留反射响应。需要开启 PBR 材质反射（SSR）。
+option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = 电介质光泽淡出、SSR 交还给环境光项（电介质为漫反射，金属为解析天空响应）的粗糙度：越高越多表面有反射（更耗性能），越低只有接近镜面的表面。金属在任何粗糙度下都保留反射响应。需要开启 PBR 材质反射（SSR）。
 option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION = 材质反射天空过渡宽度
 option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION.comment = 屏幕空间反射淡出的渐变宽度，避免生硬切换。需要开启 PBR 材质反射（SSR）。
 option.OPAQUE_SSR_DEMODULATION = 材质反射细节保留

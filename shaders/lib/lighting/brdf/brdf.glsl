@@ -39,6 +39,22 @@ vec3 EvaluateDiffuseReflectance(SurfaceMaterial material) {
     return material.albedo * (vec3(1.0) - material.f0) * (1.0 - material.metalness);
 }
 
+// Schlick form for an environment: the grazing target F90 drops with roughness, because a
+// rough surface averages the grazing boost over its microfacet lobes; max() keeps a
+// reflectance above 1 - roughness unattenuated. Equals FresnelSchlick at roughness 0.
+vec3 FresnelSchlickRoughness(float ndotv, vec3 f0, float roughness) {
+    vec3 f90 = max(vec3(1.0 - roughness), f0);
+    return f0 + (f90 - f0) * Pow5(1.0 - ndotv);
+}
+
+vec3 EvaluateAmbientDiffuseColor(SurfaceMaterial material) {
+    return material.albedo * (1.0 - material.metalness);
+}
+
+vec3 EvaluateEnvironmentFresnel(SurfaceMaterial material, float ndotv) {
+    return material.metalness * FresnelSchlickRoughness(ndotv, material.f0, material.roughness);
+}
+
 vec3 EvaluateDirectSpecularBRDF(vec3 f0, float roughness, float ndotv, float ndotl, float ndoth, float vdoth) {
     float alpha = GgxAlpha(roughness);
     return FresnelSchlick(vdoth, f0) * DistributionGGX(ndoth, alpha)

@@ -436,6 +436,14 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #define ACTIVE_GI_MODE GI_MODE
 #endif // defined(WORLD_NETHER) && GI_MODE == 2
 
+// PBR_TEXTURES_ACTIVE is the only gate for the resource-pack normals and specular samples.
+#if TERRAIN_PBR_SOURCE == 0
+#define PBR_TEXTURES_ACTIVE
+#endif // TERRAIN_PBR_SOURCE == 0
+#if TERRAIN_PBR_SOURCE == 1
+#define BUILTIN_PBR_ACTIVE
+#endif // TERRAIN_PBR_SOURCE == 1
+
 // Internal toggles; a plain `#ifdef NAME` outside the registration block below
 // would register one as a hidden user option (default on).
 

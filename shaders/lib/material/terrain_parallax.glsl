@@ -123,12 +123,16 @@ vec2 ResolveTerrainParallaxUv(
 #endif // TERRAIN_PARALLAX_BISECT
 #ifdef TERRAIN_PARALLAX_INTERPOLATION
     float hit_fraction = -front_delta / (ray_delta - front_delta);
-#else
-    float hit_fraction = 1.0;
-#endif // TERRAIN_PARALLAX_INTERPOLATION
     vec2 hit_uv = mix(front_ray.xy, ray.xy, hit_fraction);
+#else
+    vec2 hit_uv = ray.xy;
+#endif // TERRAIN_PARALLAX_INTERPOLATION
 #if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+#ifdef TERRAIN_PARALLAX_INTERPOLATION
     has_height_normal = mix(front_ray.z, ray.z, hit_fraction) < 1.0;
+#else
+    has_height_normal = ray.z < 1.0;
+#endif // TERRAIN_PARALLAX_INTERPOLATION
     if (has_height_normal) {
         vec4 height = SampleTerrainParallaxHeights(hit_uv, atlas_range, atlas_size, half_texel, weight);
         vec2 negative_slope = vec2(

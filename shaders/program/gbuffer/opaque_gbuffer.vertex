@@ -8,6 +8,9 @@
 // GBuffer vertex interface and shared setup. Terrain N/T/B are per-face constants from the chunk
 // vertex writer (travel flat); particles carry no normal and no alpha, shaded camera-facing with AO 1.
 out vec2 v_texcoord;
+#if defined(TERRAIN_PARALLAX_ACTIVE)
+noperspective out vec4 v_terrain_parallax_range;
+#endif // defined(TERRAIN_PARALLAX_ACTIVE)
 out vec2 v_lmcoord;
 #if defined(PROGRAM_GBUFFERS_PARTICLES)
 out vec3 v_color;
@@ -37,6 +40,9 @@ out vec3 v_world_bitangent;
 #if defined(HAS_MC_ENTITY)
 in vec4 mc_Entity;
 #endif // defined(HAS_MC_ENTITY)
+#if defined(TERRAIN_PARALLAX_ACTIVE)
+in vec2 mc_midTexCoord;
+#endif // defined(TERRAIN_PARALLAX_ACTIVE)
 #if defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 in vec4 at_tangent;
 #endif // defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
@@ -101,6 +107,21 @@ void SetupGbufferVertex() {
 #endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 
     v_texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
+#if defined(TERRAIN_PARALLAX_ACTIVE)
+    vec2 atlas_size = vec2(textureSize(gtexture, 0));
+    vec2 atlas_texel_size = 1.0 / atlas_size;
+    vec2 midpoint_uv = (gl_TextureMatrix[0] * vec4(mc_midTexCoord, 0.0, 1.0)).xy;
+    vec2 corner_uv = v_texcoord;
+    vec2 midpoint_delta = midpoint_uv - v_texcoord;
+    if (min(abs(midpoint_delta.x), abs(midpoint_delta.y)) < 1e-6) {
+        corner_uv += midpoint_delta.yx;
+    }
+    vec2 midpoint_texel = midpoint_uv * atlas_size;
+    vec2 half_extent_texel = abs(corner_uv - midpoint_uv) * atlas_size;
+    vec2 range_origin = floor(midpoint_texel - half_extent_texel) * atlas_texel_size;
+    vec2 range_size = ceil(midpoint_texel + half_extent_texel) * atlas_texel_size - range_origin;
+    v_terrain_parallax_range = vec4(range_origin, range_size);
+#endif // defined(TERRAIN_PARALLAX_ACTIVE)
     v_lmcoord = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
     v_lmcoord = v_lmcoord * 1.0666667 - 0.033333334;
 }

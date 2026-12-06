@@ -138,3 +138,10 @@ The Golden and Punchy look parameters in `shaders/lib/color/tonemap/tonemap_agx.
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
+
+## 11. Sundial-Lite terrain parallax (GPL-3.0)
+
+The terrain parallax code in `shaders/lib/material/terrain_parallax.glsl` and
+the UV range calculation in `shaders/program/gbuffer/opaque_gbuffer.vertex`
+are adapted from [Sundial-Lite](https://github.com/GeForceLegend/Sundial-Lite),
+Copyright (C) 2026 GeForceLegend, under GNU GPL v3.0.

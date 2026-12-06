@@ -71,6 +71,9 @@ vec3 RenderEndPortal(vec3 view_direction) {
 #include "/lib/material/shading_normal.glsl"
 #include "/lib/material/builtin_pbr.glsl"
 #include "/lib/material/surface_material.glsl"
+#if defined(TERRAIN_PARALLAX_ACTIVE)
+#include "/lib/material/terrain_parallax.glsl"
+#endif // defined(TERRAIN_PARALLAX_ACTIVE)
 #if defined(RAIN_WETNESS_ACTIVE)
 #include "/lib/water/rain_ripples.glsl"
 
@@ -187,6 +190,9 @@ float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_
 }
 
 in vec2 v_texcoord;
+#if defined(TERRAIN_PARALLAX_ACTIVE)
+noperspective in vec4 v_terrain_parallax_range;
+#endif // defined(TERRAIN_PARALLAX_ACTIVE)
 in vec2 v_lmcoord;
 #if defined(PROGRAM_GBUFFERS_PARTICLES)
 in vec3 v_color;
@@ -224,11 +230,18 @@ layout(early_fragment_tests) in;
 
 void main() {
     // Derivatives are gathered before any discard or divergent return: a 2x2 quad can straddle primitives.
-#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
     vec3 surface_view_pos;
     mat3 derivative_planes = ComputeDerivativeSurfacePlanes(gl_FragCoord.xy, gl_FragCoord.w, v_texcoord, surface_view_pos);
+#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
+#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     vec3 derivative_normal_view = ComputeDerivativeSurfaceNormal(derivative_planes);
 #endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+#if defined(TERRAIN_PARALLAX_ACTIVE)
+    vec2 parallax_uv_dx = dFdx(v_texcoord);
+    vec2 parallax_uv_dy = dFdy(v_texcoord);
+    vec2 parallax_range_width = fwidth(v_terrain_parallax_range.xy);
+#endif // defined(TERRAIN_PARALLAX_ACTIVE)
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
@@ -242,7 +255,45 @@ void main() {
         return;
     }
 #endif // defined(PROGRAM_GBUFFERS_BLOCK)
+#if defined(TERRAIN_PARALLAX_ACTIVE)
+    ivec2 albedo_atlas_size = textureSize(gtexture, 0);
+    ivec2 normal_atlas_size = textureSize(normals, 0);
+    bool has_normal_texture = any(notEqual(normal_atlas_size, ivec2(1)));
+    vec2 material_uv = v_texcoord;
+    vec4 parallax_range = v_terrain_parallax_range;
+    if (parallax_range_width.x + parallax_range_width.y > 1e-7) {
+        parallax_range = vec4(0.0, 0.0, 1.0, 1.0);
+    }
+    bool has_height_atlas = has_normal_texture && all(equal(normal_atlas_size, albedo_atlas_size));
+#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+    bool has_height_normal = false;
+    vec3 height_normal_view;
+#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+    if (has_height_atlas) {
+#if !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+        vec3 derivative_normal_view = ComputeDerivativeSurfaceNormal(derivative_planes);
+#endif // !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+        material_uv = ResolveTerrainParallaxUv(v_texcoord, parallax_range, vec2(albedo_atlas_size),
+            surface_view_pos, derivative_planes, derivative_normal_view
+#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+            , has_height_normal, height_normal_view
+#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+        );
+    }
+#if defined(TAAU_ACTIVE)
+    parallax_uv_dx *= u_render_scale.x;
+    parallax_uv_dy *= u_render_scale.y;
+#endif // defined(TAAU_ACTIVE)
+    vec3 parallax_footprint = TerrainParallaxFilterFootprint(parallax_uv_dx, parallax_uv_dy, vec2(albedo_atlas_size));
+    vec4 albedo_tex = textureGrad(gtexture, material_uv, parallax_uv_dx, parallax_uv_dy);
+#if !defined(MC_ANISOTROPIC_FILTERING)
+    if (has_height_atlas) {
+        albedo_tex = SampleTerrainParallaxAlbedo(material_uv, parallax_range, parallax_footprint, albedo_tex.a);
+    }
+#endif // !defined(MC_ANISOTROPIC_FILTERING)
+#else
     vec4 albedo_tex = texture(gtexture, v_texcoord);
+#endif // defined(TERRAIN_PARALLAX_ACTIVE)
 
     // USE_DISCARD is set by the gbuffer wrapper.
 #if defined(USE_DISCARD)
@@ -291,9 +342,19 @@ void main() {
 #if defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
     // Iris binds a 1x1 fallback without a normal atlas.
     vec3 normal_tex = vec3(0.5, 0.5, 1.0);
+#if defined(TERRAIN_PARALLAX_ACTIVE)
+    if (has_normal_texture) {
+        normal_tex = textureLod(normals, material_uv, parallax_footprint.z - 1.0).rgb;
+    }
+#else
     bool has_normal_texture = any(notEqual(textureSize(normals, 0), ivec2(1)));
     if (has_normal_texture) normal_tex = texture(normals, v_texcoord).rgb;
-    if (has_normal_texture) {
+#endif // defined(TERRAIN_PARALLAX_ACTIVE)
+    if (has_normal_texture
+#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+            && !has_height_normal
+#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+        ) {
         ts_normal = DecodeMaterialNormal(normal_tex);
         has_shading_normal = true;
     }
@@ -315,6 +376,15 @@ void main() {
         w_normal = normalize(tbn * ts_normal);
     }
 #endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+    if (has_height_normal) {
+        vec4 footprint_texels = vec4(parallax_uv_dx, parallax_uv_dy) * vec2(albedo_atlas_size).xyxy;
+        float normal_weight = min(1.0, inversesqrt(dot(footprint_texels, footprint_texels)));
+        vec3 height_normal_world = mat3(gbufferModelViewInverse) * height_normal_view;
+        w_normal = normalize(mix(geo_normal_world, height_normal_world, normal_weight));
+        has_shading_normal = true;
+    }
+#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
     float combined_ao = (v_color.a * material_ao);
 #else
     // Particles shade as rough, non-metallic, non-emissive: no atlas data at the sprite UV.
@@ -330,7 +400,13 @@ void main() {
     mat = vec3(1.0, 0.0, 0.0);
 #elif defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
     has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));
+#if defined(TERRAIN_PARALLAX_ACTIVE)
+    if (has_specular_texture) {
+        spec_tex = textureLod(specular, material_uv, 0.0);
+    }
+#else
     if (has_specular_texture) spec_tex = texture(specular, v_texcoord);
+#endif // defined(TERRAIN_PARALLAX_ACTIVE)
     mat = has_specular_texture
         ? DecodeSpecularTexel(spec_tex)
         : vec3(1.0, DefaultSpecularSelector(), 0.0);
@@ -370,11 +446,11 @@ void main() {
             || wetness_applied
 #endif // defined(RAIN_WETNESS_ACTIVE)
         ) {
-#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
         vec3 view_to_eye_world = mat3(gbufferModelViewInverse) * -normalize(surface_view_pos);
 #else
         vec3 view_to_eye_world = mat3(gbufferModelViewInverse) * -normalize(ReconstructGbufferViewPosition(gl_FragCoord));
-#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
         w_normal = SoftClampShadingNormalToView(w_normal, view_to_eye_world);
     }
 #endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(PROGRAM_GBUFFERS_HAND)

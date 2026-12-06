@@ -132,6 +132,14 @@ neutral reflectance and adds no synthesized emission. Resource-pack normal and
 specular maps are read only in PBR Resource Pack mode; Built-in PBR and No PBR
 sample neither.
 
+For terrain texture parallax, select PBR Resource Pack in PBR Mode. In
+Materials & Reflections, set Resource Pack PBR Format to LabPBR and enable
+Terrain Texture Parallax. The option applies to solid and cutout terrain
+with resource-pack height maps. In Terrain Relief, a Height Scale of 1.0
+gives a maximum recess of 0.2 blocks. Generate Normals from Height Map
+is on by default and derives shading normals at recessed parallax hits.
+Turn it off to use the resource pack's normal directions for those hits.
+
 ## License
 
 Vibroscat is released under GPL-3.0. See [LICENSE](LICENSE) and the

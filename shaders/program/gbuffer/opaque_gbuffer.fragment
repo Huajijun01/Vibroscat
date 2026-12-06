@@ -13,6 +13,7 @@
 #include "/lib/core/noise.glsl"
 #include "/lib/core/packing.glsl"
 #include "/lib/core/render_scale.glsl"
+#include "/lib/color/color_conversion.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/material/alpha_test.glsl"
 #if defined(PROGRAM_GBUFFERS_BLOCK)
@@ -161,10 +162,10 @@ bool ApplyRainWetness(
 // normal.
 vec3 BuiltinPBRColorNormal(vec2 uv) {
     vec2 texel_uv = 1.0 / vec2(atlasSize);
-    float luminance_u_minus = BuiltinPBRLuminance(texture(gtexture, uv - vec2(texel_uv.x, 0.0)).rgb);
-    float luminance_u_plus = BuiltinPBRLuminance(texture(gtexture, uv + vec2(texel_uv.x, 0.0)).rgb);
-    float luminance_v_minus = BuiltinPBRLuminance(texture(gtexture, uv - vec2(0.0, texel_uv.y)).rgb);
-    float luminance_v_plus = BuiltinPBRLuminance(texture(gtexture, uv + vec2(0.0, texel_uv.y)).rgb);
+    float luminance_u_minus = Rec709Luminance(texture(gtexture, uv - vec2(texel_uv.x, 0.0)).rgb);
+    float luminance_u_plus = Rec709Luminance(texture(gtexture, uv + vec2(texel_uv.x, 0.0)).rgb);
+    float luminance_v_minus = Rec709Luminance(texture(gtexture, uv - vec2(0.0, texel_uv.y)).rgb);
+    float luminance_v_plus = Rec709Luminance(texture(gtexture, uv + vec2(0.0, texel_uv.y)).rgb);
     float slope_u = 0.5 * (luminance_u_plus - luminance_u_minus);
     float slope_v = 0.5 * (luminance_v_plus - luminance_v_minus);
     return normalize(vec3(-slope_u, -slope_v, 1.0));

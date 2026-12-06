@@ -14,6 +14,8 @@ vec2 saturate(vec2 x) { return clamp(x, 0.0, 1.0); }
 vec3 saturate(vec3 x) { return clamp(x, 0.0, 1.0); }
 vec4 saturate(vec4 x) { return clamp(x, 0.0, 1.0); }
 
+float LinearRemap(float x, float lo, float hi) { return saturate((x - lo) / (hi - lo)); }
+
 float Max0(float x) { return max(x, 0.0); }
 vec2 Max0(vec2 x) { return max(x, 0.0); }
 vec3 Max0(vec3 x) { return max(x, 0.0); }

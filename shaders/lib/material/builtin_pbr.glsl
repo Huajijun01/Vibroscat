@@ -45,7 +45,7 @@ const int MATERIAL_EMERALD = 70;
 const int MATERIAL_END_STONE = 71;
 const int MATERIAL_EXPOSED_COPPER = 72;
 const int MATERIAL_GLAZED_TERRACOTTA = 73;
-const int MATERIAL_GOLD = 74;
+const int MATERIAL_SMOOTH_METAL = 74;
 const int MATERIAL_IRON = 75;
 const int MATERIAL_LIGHTNING_ROD_POWERED = 76;
 const int MATERIAL_NETHERITE = 77;
@@ -359,7 +359,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, sampler2D 
                     }
                 } else {
                     if (material_id < MATERIAL_LIGHTNING_ROD_POWERED) {
-                        if (material_id < MATERIAL_GOLD) {
+                        if (material_id < MATERIAL_SMOOTH_METAL) {
                             return vec4(0.23, BuiltinDielectricSelector(11.0), 0.0, 0.0);
                         } else {
                             if (material_id < MATERIAL_IRON) {

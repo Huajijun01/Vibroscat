@@ -19,7 +19,7 @@ in vec4 at_tangent;
 flat out int v_surface_flags;
 #endif // defined(PROGRAM_GBUFFERS_WATER)
 #if !defined(WATER_DERIVATIVE_TBN_ACTIVE)
-flat out vec3 v_normal;
+flat out vec3 v_world_normal;
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
 flat out vec3 v_world_tangent;
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
@@ -51,17 +51,20 @@ void main() {
     v_texcoord.zw = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
     v_texcoord.zw = v_texcoord.zw * 1.0666667 - 0.033333334;
 
-#if !defined(WATER_DERIVATIVE_TBN_ACTIVE)
-    v_normal = normalize(gl_NormalMatrix * gl_Normal);
-#endif // !defined(WATER_DERIVATIVE_TBN_ACTIVE)
-
 #if defined(PROGRAM_GBUFFERS_WATER)
     // Chunk geometry sits behind a translation-only model-view, so mat3(gbufferModelViewInverse) * gl_NormalMatrix
     // is the identity (see the terrain branch in opaque_gbuffer.vertex): the world basis is the attributes themselves.
     vec3 normal_world = normalize(gl_Normal);
 #else
-    vec3 normal_world = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal));
+    vec3 normal_view = gl_NormalMatrix * gl_Normal;
+    float normal_view_sq = dot(normal_view, normal_view);
+    vec3 normal_world = normal_view_sq < 1.0e-8
+        ? mat3(gbufferModelViewInverse) * vec3(0.0, 0.0, 1.0)
+        : mat3(gbufferModelViewInverse) * (normal_view * inversesqrt(normal_view_sq));
 #endif // defined(PROGRAM_GBUFFERS_WATER)
+#if !defined(WATER_DERIVATIVE_TBN_ACTIVE)
+    v_world_normal = normal_world;
+#endif // !defined(WATER_DERIVATIVE_TBN_ACTIVE)
 
 #if defined(PROGRAM_GBUFFERS_WATER)
     // gbuffers_water also receives glass/ice: the water flag comes from block.properties (block.16), not the program.

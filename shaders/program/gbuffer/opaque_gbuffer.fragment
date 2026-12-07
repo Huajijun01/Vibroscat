@@ -46,8 +46,7 @@ vec2 EndPortalLayerCoord(vec2 face_coord, float layer) {
     return (4.5 - layer / 4.0) * (rotation * face_coord) + offset;
 }
 
-vec3 RenderEndPortal(vec3 view_direction) {
-    vec3 world_direction = mat3(gbufferModelViewInverse) * view_direction;
+vec3 RenderEndPortal(vec3 world_direction) {
     vec3 cube = world_direction / max(abs(world_direction.x), max(abs(world_direction.y), abs(world_direction.z)));
     vec2 face_offset;
     if (abs(world_direction.x) >= max(abs(world_direction.y), abs(world_direction.z))) {
@@ -78,13 +77,13 @@ vec3 RenderEndPortal(vec3 view_direction) {
 #if defined(RAIN_WETNESS_ACTIVE)
 #include "/lib/water/rain_ripples.glsl"
 
-// surface_view_pos: reuse the caller's derivative-basis position when available; otherwise
-// this library reconstructs it after the cheap rejections, so dry surfaces never pay for it.
+// surface_world_pos: reuse the caller's world position when available; otherwise this library
+// reconstructs it after the cheap rejections, so dry surfaces never pay for it.
 // Returns whether the wet layer was applied.
 bool ApplyRainWetness(
-#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && defined(RAIN_WETNESS_POSITION_ACTIVE)
-        vec3 surface_view_pos,
-#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && defined(RAIN_WETNESS_POSITION_ACTIVE)
+#if (defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
+        vec3 surface_world_pos,
+#endif // (defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         float geo_normal_y,
         float sky_light,
         int material_id,
@@ -107,10 +106,10 @@ bool ApplyRainWetness(
     if (wet_surface <= 0.001) return false;
 
 #if defined(RAIN_WETNESS_POSITION_ACTIVE)
-#if !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-    vec3 surface_view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
-#endif // !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-    vec2 world_xz = ViewToWorldSpace(surface_view_pos).xz;
+#if !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && !defined(TERRAIN_PARALLAX_ACTIVE)
+    vec3 surface_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
+#endif // !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && !defined(TERRAIN_PARALLAX_ACTIVE)
+    vec2 world_xz = surface_world_pos.xz;
 #endif // defined(RAIN_WETNESS_POSITION_ACTIVE)
 
     float puddle;
@@ -218,15 +217,19 @@ layout(early_fragment_tests) in;
 void main() {
     // Derivatives are gathered before any discard or divergent return: a 2x2 quad can straddle primitives.
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
-    vec3 surface_view_pos;
-    mat3 derivative_planes = ComputeDerivativeSurfacePlanes(gl_FragCoord.xy, gl_FragCoord.w, v_texcoord, surface_view_pos);
+    vec3 surface_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
+    vec3 surface_world_dx = dFdx(surface_world_pos);
+    vec3 surface_world_dy = dFdy(surface_world_pos);
+    vec2 surface_uv_dx = dFdx(v_texcoord);
+    vec2 surface_uv_dy = dFdy(v_texcoord);
+    vec3 derivative_normal_world = ComputeDerivativeSurfaceNormalWorld(surface_world_dx, surface_world_dy);
 #endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
-#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-    vec3 derivative_normal_view = ComputeDerivativeSurfaceNormal(derivative_planes);
-#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(TERRAIN_PARALLAX_ACTIVE)
-    vec2 parallax_uv_dx = dFdx(v_texcoord);
-    vec2 parallax_uv_dy = dFdy(v_texcoord);
+    vec3 surface_ray_world = surface_world_pos - EyePositionWorldSpace();
+    mat2x3 parallax_uv_gradients = ComputeTerrainParallaxUvGradientsWorld(
+        surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, derivative_normal_world);
+    vec3 u_gradient_world = parallax_uv_gradients[0];
+    vec3 v_gradient_world = parallax_uv_gradients[1];
     vec2 parallax_range_width = fwidth(v_terrain_parallax_range.xy);
 #endif // defined(TERRAIN_PARALLAX_ACTIVE)
 #if defined(TAAU_ACTIVE)
@@ -234,7 +237,8 @@ void main() {
 #endif // defined(TAAU_ACTIVE)
 #if defined(PROGRAM_GBUFFERS_BLOCK)
     if (blockEntityId == MATERIAL_END_PORTAL) {
-        vec3 portal_color = RenderEndPortal(normalize(ReconstructGbufferViewPosition(gl_FragCoord)));
+        vec3 portal_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
+        vec3 portal_color = RenderEndPortal(normalize(portal_world_pos - EyePositionWorldSpace()));
         vec2 normal_oct = EncodeOctahedralNormal(normalize(v_world_normal));
         out_albedo_material = vec4(portal_color, 0.0);
         out_geometry = vec4(normal_oct, v_lmcoord);
@@ -253,27 +257,27 @@ void main() {
         parallax_range = vec4(0.0, 0.0, 1.0, 1.0);
     }
     bool has_height_atlas = has_normal_texture && all(equal(normal_atlas_size, albedo_atlas_size));
+    // The TBN consumes the raw derivatives; only this texture footprint may take the TAAU scale.
+    vec2 parallax_uv_dx = surface_uv_dx;
+    vec2 parallax_uv_dy = surface_uv_dy;
 #if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
     bool has_height_normal = false;
-    vec3 height_normal_view;
+    vec3 height_normal_world;
 #endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
     if (has_height_atlas
 #if defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
             && parallax_range_is_stable
 #endif // defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
         ) {
-#if !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-        vec3 derivative_normal_view = ComputeDerivativeSurfaceNormal(derivative_planes);
-#endif // !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
         material_uv = ResolveTerrainVoxelParallaxUv(
 #else
         material_uv = ResolveTerrainParallaxUv(
 #endif // defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
             v_texcoord, parallax_range, vec2(albedo_atlas_size),
-            surface_view_pos, derivative_planes, derivative_normal_view
+            surface_ray_world, u_gradient_world, v_gradient_world, derivative_normal_world
 #if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
-            , has_height_normal, height_normal_view
+            , has_height_normal, height_normal_world
 #endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
         );
     }
@@ -319,11 +323,12 @@ void main() {
 #endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
 
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-    vec3 geo_normal_world = mat3(gbufferModelViewInverse) * derivative_normal_view;
+    vec3 geo_normal_world = derivative_normal_world;
 #elif defined(PROGRAM_GBUFFERS_PARTICLES)
-    // Sprites billboard toward the eye: the lighting normal is the per-fragment direction to the camera, so
-    // deferred direct light and ambient follow the view instead of a fixed world axis.
-    vec3 geo_normal_world = mat3(gbufferModelViewInverse) * -normalize(ReconstructGbufferViewPosition(gl_FragCoord));
+    // Sprites billboard toward the eye: the lighting normal is the per-fragment world direction to the
+    // camera, so deferred direct light and ambient follow the view instead of a fixed world axis.
+    vec3 particle_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
+    vec3 geo_normal_world = normalize(EyePositionWorldSpace() - particle_world_pos);
 #else
     vec3 geo_normal_world = normalize(v_world_normal);
 #endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
@@ -364,8 +369,9 @@ void main() {
 #endif // defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     if (has_shading_normal) {
-        mat3 derivative_basis = ComputeDerivativeTangentBasis(derivative_planes, derivative_normal_view);
-        w_normal = normalize(mat3(gbufferModelViewInverse) * (derivative_basis * ts_normal));
+        mat3 derivative_basis = ComputeDerivativeTangentBasisWorld(
+            surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, derivative_normal_world);
+        w_normal = normalize(derivative_basis * ts_normal);
     }
 #elif defined(HAS_AT_TANGENT)
     if (has_shading_normal) {
@@ -377,7 +383,6 @@ void main() {
     if (has_height_normal) {
         vec4 footprint_texels = vec4(parallax_uv_dx, parallax_uv_dy) * vec2(albedo_atlas_size).xyxy;
         float normal_weight = min(1.0, inversesqrt(dot(footprint_texels, footprint_texels)));
-        vec3 height_normal_world = mat3(gbufferModelViewInverse) * height_normal_view;
         w_normal = normalize(mix(geo_normal_world, height_normal_world, normal_weight));
         has_shading_normal = true;
     }
@@ -425,9 +430,9 @@ void main() {
 
 #if defined(RAIN_WETNESS_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
     bool wetness_applied = ApplyRainWetness(
-#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && defined(RAIN_WETNESS_POSITION_ACTIVE)
-        surface_view_pos,
-#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) && defined(RAIN_WETNESS_POSITION_ACTIVE)
+#if (defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
+        surface_world_pos,
+#endif // (defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         geo_normal_world.y,
         v_lmcoord.y,
         mat_id,
@@ -444,9 +449,9 @@ void main() {
 #endif // defined(RAIN_WETNESS_ACTIVE)
         ) {
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
-        vec3 view_to_eye_world = mat3(gbufferModelViewInverse) * -normalize(surface_view_pos);
+        vec3 view_to_eye_world = normalize(EyePositionWorldSpace() - surface_world_pos);
 #else
-        vec3 view_to_eye_world = mat3(gbufferModelViewInverse) * -normalize(ReconstructGbufferViewPosition(gl_FragCoord));
+        vec3 view_to_eye_world = normalize(EyePositionWorldSpace() - ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord)));
 #endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
         w_normal = SoftClampShadingNormalToView(w_normal, view_to_eye_world);
     }

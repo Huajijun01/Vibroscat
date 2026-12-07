@@ -37,11 +37,11 @@ void main() {
     float material_roughness = 1.0;
     float material_metalness;
     ResolveSurfaceMaterial(base_color, 0.0, material_f0, material_metalness);
-    vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
+    vec3 surface_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
     // Camera-facing billboard normal: the sprite is lit as a surface that always turns toward the eye.
-    vec3 view_to_eye = -normalize(view_pos);
-    vec3 surface_normal_view = view_to_eye;
-    float ndotv = saturate(dot(surface_normal_view, view_to_eye));
+    vec3 world_view_dir = normalize(surface_world_pos - EyePositionWorldSpace());
+    vec3 surface_normal_world = -world_view_dir;
+    float ndotv = saturate(dot(surface_normal_world, -world_view_dir));
     vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(base_color, material_metalness);
     vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material_f0, material_roughness, material_metalness, ndotv);
     vec3 ambient_brdf = (ambient_diffuse_color + metal_environment_fresnel) * (1.0 / PI);
@@ -52,13 +52,13 @@ void main() {
              + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
     vec3 direct_lighting = EvaluateDirectBRDF(base_color, material_f0, material_roughness, material_metalness,
-        surface_normal_view, view_to_eye, ViewLightDir());
+        surface_normal_world, -world_view_dir, WorldLightDir());
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material_f0, material_metalness);
 
     float sunlight_gate = SunlightLeakGate(v_texcoord.w);
     float shadow = 0.0;
     if (sunlight_gate > 0.0) {
-        shadow = sunlight_gate * SampleForwardShadowPCF(v_shadow_proj_pos, view_pos);
+        shadow = sunlight_gate * SampleForwardShadowPCF(v_shadow_proj_pos, surface_world_pos);
     }
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow + ambient_brdf * v_ambient_col
@@ -67,7 +67,7 @@ void main() {
 
 #if defined(HELD_ITEM_LIGHT)
     if (u_held_light_active) {
-        lit += (diffuse_reflectance + metal_environment_fresnel) * HeldItemLightParticles(view_pos);
+        lit += (diffuse_reflectance + metal_environment_fresnel) * HeldItemLightParticles(surface_world_pos);
     }
 #endif // defined(HELD_ITEM_LIGHT)
 

@@ -42,13 +42,18 @@ vec4 SampleTerrainParallaxAlbedo(vec2 uv, vec4 atlas_range, vec3 footprint, floa
     return weighted_albedo;
 }
 
-mat2x3 ComputeTerrainParallaxUvGradients(mat3 surface_planes, vec3 normal_view) {
-    // The atlas UV planes restricted to the surface give the UV change per block.
-    vec3 u_plane = vec3(surface_planes[0].y, surface_planes[1].y, surface_planes[2].y);
-    vec3 v_plane = vec3(surface_planes[0].z, surface_planes[1].z, surface_planes[2].z);
-    vec3 u_gradient_view = u_plane - normal_view * dot(u_plane, normal_view);
-    vec3 v_gradient_view = v_plane - normal_view * dot(v_plane, normal_view);
-    return mat2x3(u_gradient_view, v_gradient_view);
+mat2x3 ComputeTerrainParallaxUvGradientsWorld(vec3 surface_world_dx, vec3 surface_world_dy,
+        vec2 surface_uv_dx, vec2 surface_uv_dy, vec3 normal_world) {
+    // Invert the screen UV Jacobian to get the world tangents along increasing U and V, then
+    // invert the surface basis so each gradient gives the world change that raises that UV.
+    float uv_determinant = surface_uv_dx.x * surface_uv_dy.y - surface_uv_dy.x * surface_uv_dx.y;
+    vec3 u_tangent_world = (surface_world_dx * surface_uv_dy.y - surface_world_dy * surface_uv_dx.y) / uv_determinant;
+    vec3 v_tangent_world = (surface_world_dy * surface_uv_dx.x - surface_world_dx * surface_uv_dy.x) / uv_determinant;
+    vec3 u_gradient_world = cross(v_tangent_world, normal_world)
+        / dot(u_tangent_world, cross(v_tangent_world, normal_world));
+    vec3 v_gradient_world = cross(normal_world, u_tangent_world)
+        / dot(v_tangent_world, cross(normal_world, u_tangent_world));
+    return mat2x3(u_gradient_world, v_gradient_world);
 }
 
 #if TERRAIN_PARALLAX_MODE == 1
@@ -76,11 +81,12 @@ vec2 ResolveTerrainParallaxUv(
         vec2 base_uv,
         vec4 atlas_range,
         vec2 atlas_size,
-        vec3 view_pos,
-        mat3 surface_planes,
-        vec3 normal_view
+        vec3 surface_ray_world,
+        vec3 u_gradient_world,
+        vec3 v_gradient_world,
+        vec3 normal_world
 #if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
-        , out bool has_height_normal, out vec3 height_normal_view
+        , out bool has_height_normal, out vec3 height_normal_world
 #endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
         ) {
     vec2 inverse_range = 1.0 / atlas_range.zw;
@@ -93,11 +99,8 @@ vec2 ResolveTerrainParallaxUv(
 #endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
     if (dot(start_height, vec4(0.25)) >= 1.0) return base_uv;
 
-    mat2x3 uv_gradients = ComputeTerrainParallaxUvGradients(surface_planes, normal_view);
-    vec3 u_gradient_view = uv_gradients[0];
-    vec3 v_gradient_view = uv_gradients[1];
-    vec3 view_ray = view_pos * mat3(u_gradient_view, v_gradient_view, normal_view);
-    vec3 ray_step = view_ray / (float(TERRAIN_PARALLAX_STEPS) * abs(view_ray.z));
+    vec3 surface_ray = surface_ray_world * mat3(u_gradient_world, v_gradient_world, normal_world);
+    vec3 ray_step = surface_ray / (float(TERRAIN_PARALLAX_STEPS) * abs(surface_ray.z));
     ray_step.xy *= TERRAIN_PARALLAX_DEPTH * 0.2 * inverse_range;
 
     float step_increment = 2.0 / float(TERRAIN_PARALLAX_STEPS);
@@ -148,8 +151,8 @@ vec2 ResolveTerrainParallaxUv(
             mix(height.x - height.z, height.y - height.w, weight.x)
         );
         vec2 texel_slope = negative_slope * atlas_size;
-        height_normal_view = normalize(texel_slope.x * u_gradient_view + texel_slope.y * v_gradient_view
-            + (5.0 / TERRAIN_PARALLAX_DEPTH) * normal_view);
+        height_normal_world = normalize(texel_slope.x * u_gradient_world + texel_slope.y * v_gradient_world
+            + (5.0 / TERRAIN_PARALLAX_DEPTH) * normal_world);
     }
 #endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
     return WrapTerrainParallaxUv(hit_uv, atlas_range);
@@ -164,11 +167,12 @@ vec2 ResolveTerrainVoxelParallaxUv(
         vec2 base_uv,
         vec4 atlas_range,
         vec2 atlas_size,
-        vec3 view_pos,
-        mat3 surface_planes,
-        vec3 normal_view
+        vec3 surface_ray_world,
+        vec3 u_gradient_world,
+        vec3 v_gradient_world,
+        vec3 normal_world
 #if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
-        , out bool has_height_normal, out vec3 height_normal_view
+        , out bool has_height_normal, out vec3 height_normal_world
 #endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
         ) {
 #if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
@@ -182,9 +186,8 @@ vec2 ResolveTerrainVoxelParallaxUv(
     float cell_depth = FetchTerrainParallaxVoxelDepth(atlas_origin + cell);
     if (cell_depth == 0.0) return base_uv;
 
-    mat2x3 uv_gradients = ComputeTerrainParallaxUvGradients(surface_planes, normal_view);
-    vec2 ray_texels = (view_pos * uv_gradients) * atlas_size * (0.2 * TERRAIN_PARALLAX_DEPTH);
-    float ray_inward = -dot(view_pos, normal_view);
+    vec2 ray_texels = (surface_ray_world * mat2x3(u_gradient_world, v_gradient_world)) * atlas_size * (0.2 * TERRAIN_PARALLAX_DEPTH);
+    float ray_inward = -dot(surface_ray_world, normal_world);
     ivec2 direction = ivec2(sign(ray_texels));
     vec2 cell_fraction = tile_texel - initial_cell;
     vec2 depth_per_cell = vec2(0.0);
@@ -227,12 +230,12 @@ vec2 ResolveTerrainVoxelParallaxUv(
 #if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
     has_height_normal = hit_depth > 0.0;
     if (has_height_normal) {
-        height_normal_view = normal_view;
+        height_normal_world = normal_world;
         if (any(notEqual(side_mask, ivec2(0)))) {
             vec3 side_normal = vec3(0.0);
-            if (side_mask.x != 0) side_normal += float(side_mask.x) * normalize(uv_gradients[0]);
-            if (side_mask.y != 0) side_normal += float(side_mask.y) * normalize(uv_gradients[1]);
-            height_normal_view = all(notEqual(side_mask, ivec2(0))) ? normalize(side_normal) : side_normal;
+            if (side_mask.x != 0) side_normal += float(side_mask.x) * normalize(u_gradient_world);
+            if (side_mask.y != 0) side_normal += float(side_mask.y) * normalize(v_gradient_world);
+            height_normal_world = all(notEqual(side_mask, ivec2(0))) ? normalize(side_normal) : side_normal;
         }
     }
 #endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)

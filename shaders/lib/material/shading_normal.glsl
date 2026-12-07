@@ -1,12 +1,11 @@
 #ifndef LIB_MATERIAL_SHADING_NORMAL_GLSL
 #define LIB_MATERIAL_SHADING_NORMAL_GLSL
 
-#include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/geometry/coordinates.glsl"
 
 // C1 quadratic knee (slope 1 at the knee, 0 at the floor): ndotv never drops below
-// SHADING_NORMAL_MIN_NDOTV, identity outside the knee interval. Inputs are unit vectors, one space.
+// SHADING_NORMAL_MIN_NDOTV, identity outside the knee interval. Inputs are unit vectors in one
+// common space; G-buffer callers pass world space.
 const float SHADING_NORMAL_CLAMP_KNEE = 0.375;
 const float SHADING_NORMAL_MIN_NDOTV = 1.0 / 64.0;
 
@@ -19,39 +18,25 @@ vec3 SoftClampShadingNormalToView(vec3 shading_normal, vec3 view_to_eye) {
 }
 
 // Derivatives leave sub-oct8 residuals whose sign flips per pixel; zeroing them
-// snaps the geometric normal and the tangent basis to exact axis directions.
+// snaps the geometric normal and the tangent basis to exact world axes.
 const float GBUFFER_DERIVATIVE_ZERO_EPSILON = 1.0 / 255.0;
 
-// Homogeneous-surface planes in view space: columns are the screen x/y derivatives
-// and the reconstructed tangent plane of (1/w, u/w, v/w).
-mat3 ComputeDerivativeSurfacePlanes(vec2 pixel_position, float reciprocal_w, vec2 atlas_uv, out vec3 surface_view_pos) {
-    vec3 view_ray = ReconstructGbufferViewRay(pixel_position);
-    surface_view_pos = view_ray / reciprocal_w;
-    vec3 homogeneous_surface = vec3(reciprocal_w, atlas_uv * reciprocal_w);
-    vec2 ray_pixel_step = 2.0 * u_render_pixel_size * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
-    vec3 plane_x = dFdx(homogeneous_surface) / ray_pixel_step.x;
-    vec3 plane_y = dFdy(homogeneous_surface) / ray_pixel_step.y;
-    vec3 plane_z = view_ray.x * plane_x + view_ray.y * plane_y - homogeneous_surface;
-    return mat3(plane_x, plane_y, plane_z);
+// World-space geometric normal from the screen derivatives of the reconstructed world position.
+vec3 ComputeDerivativeSurfaceNormalWorld(vec3 surface_world_dx, vec3 surface_world_dy) {
+    return normalize(cross(surface_world_dx, surface_world_dy));
 }
 
-// View-space geometric normal of the reciprocal-W plane; no atlas UV is needed,
-// so translucent surfaces can drop the flat normal varying.
-vec3 ComputeDerivativeSurfaceNormal(mat3 surface_planes) {
-    return -normalize(vec3(surface_planes[0].x, surface_planes[1].x, surface_planes[2].x));
-}
-
-// View-space derivative TBN from the surface planes; normal_view must be the unit
-// normal derived from the same planes.
-mat3 ComputeDerivativeTangentBasis(mat3 surface_planes, vec3 normal_view) {
-    vec3 u_plane = vec3(surface_planes[0].y, surface_planes[1].y, surface_planes[2].y);
-    vec3 v_plane = vec3(surface_planes[0].z, surface_planes[1].z, surface_planes[2].z);
-    vec3 tangent_view = normalize(cross(v_plane, normal_view));
-    tangent_view *= step(vec3(GBUFFER_DERIVATIVE_ZERO_EPSILON), abs(tangent_view));
-    float uv_sign = sign(dot(u_plane, tangent_view));
-    tangent_view *= uv_sign;
-    vec3 bitangent_view = cross(normal_view, tangent_view) * uv_sign;
-    return mat3(tangent_view, bitangent_view, normal_view);
+// World-space derivative TBN. The tangent follows increasing atlas U, the bitangent follows
+// increasing atlas V, and a mirrored UV Jacobian flips both to keep the basis left-handed.
+mat3 ComputeDerivativeTangentBasisWorld(vec3 surface_world_dx, vec3 surface_world_dy,
+        vec2 surface_uv_dx, vec2 surface_uv_dy, vec3 normal_world) {
+    vec3 tangent_world = surface_world_dx * surface_uv_dy.y - surface_world_dy * surface_uv_dx.y;
+    tangent_world = normalize(tangent_world);
+    tangent_world *= step(vec3(GBUFFER_DERIVATIVE_ZERO_EPSILON), abs(tangent_world));
+    float uv_sign = sign(surface_uv_dx.x * surface_uv_dy.y - surface_uv_dy.x * surface_uv_dx.y);
+    tangent_world *= uv_sign;
+    vec3 bitangent_world = cross(normal_world, tangent_world) * uv_sign;
+    return mat3(tangent_world, bitangent_world, normal_world);
 }
 
 #endif // LIB_MATERIAL_SHADING_NORMAL_GLSL

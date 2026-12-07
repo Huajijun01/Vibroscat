@@ -3,7 +3,6 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinates.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/cloud/volumetric/march/geometry.glsl"
 #include "/lib/cloud/volumetric/march/density.glsl"
@@ -33,18 +32,19 @@ float CloudShadowTransmittance(vec3 world_pos) {
 
 #endif // defined(CLOUD_SHADOW_ACTIVE)
 
-// Only dimensions with a shadow pass compile these; the Nether has none.
+// Only dimensions with a shadow pass compile these; the Nether has none. Positions are
+// camera-relative world space.
 #if defined(DIM_OVERWORLD_OR_END)
-float ApplyForwardCloudShadow(float visibility, vec3 view_pos) {
+float ApplyForwardCloudShadow(float visibility, vec3 surface_world_pos) {
 #if defined(CLOUD_SHADOW_ACTIVE)
-    return visibility * CloudShadowTransmittance(ViewToWorldSpace(view_pos));
+    return visibility * CloudShadowTransmittance(surface_world_pos);
 #else
     return visibility;
 #endif // defined(CLOUD_SHADOW_ACTIVE)
 }
 
-float SampleForwardShadowPCF(vec3 shadow_proj, vec3 view_pos) {
-    return ApplyForwardCloudShadow(textureLod(shadowtex1, shadow_proj, 0.0), view_pos);
+float SampleForwardShadowPCF(vec3 shadow_proj, vec3 surface_world_pos) {
+    return ApplyForwardCloudShadow(textureLod(shadowtex1, shadow_proj, 0.0), surface_world_pos);
 }
 #endif // defined(DIM_OVERWORLD_OR_END)
 

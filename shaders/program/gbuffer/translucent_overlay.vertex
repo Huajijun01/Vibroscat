@@ -8,11 +8,11 @@
 #include "/lib/lighting/lights/ambient_light.glsl"
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-flat out vec3 v_normal;
+flat out vec3 v_world_normal;
 #endif // !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
 #if defined(PROGRAM_GBUFFERS_HAND_WATER)
-// The hand keeps its view position across the stage; the fragment reconstruction does not apply to it.
-out vec3 v_view_pos;
+// The hand keeps its world position across the stage; the fragment reconstruction does not apply to it.
+out vec3 v_world_pos;
 #endif // defined(PROGRAM_GBUFFERS_HAND_WATER)
 out vec3 v_ambient_col;
 #if defined(DIM_OVERWORLD_OR_END)
@@ -31,7 +31,7 @@ void main() {
 #if defined(PROGRAM_GBUFFERS_HAND_WATER)
     // Keep the full product: ViewToClip drops the hand's walking sway.
     gl_Position = gl_ProjectionMatrix * vec4(view_pos, 1.0);
-    v_view_pos = view_pos;
+    v_world_pos = ViewToWorldSpace(view_pos);
 #else
     gl_Position = ViewToClip(gl_ProjectionMatrix, view_pos);
 #endif // defined(PROGRAM_GBUFFERS_HAND_WATER)
@@ -51,8 +51,10 @@ void main() {
 #if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     vec3 normal_view = gl_NormalMatrix * gl_Normal;
     float normal_view_sq = dot(normal_view, normal_view);
-    v_normal = normal_view_sq < 1.0e-8 ? vec3(0.0, 0.0, 1.0) : normal_view * inversesqrt(normal_view_sq);
-    vec3 normal_world = mat3(gbufferModelViewInverse) * v_normal;
+    vec3 normal_world = normal_view_sq < 1.0e-8
+        ? mat3(gbufferModelViewInverse) * vec3(0.0, 0.0, 1.0)
+        : mat3(gbufferModelViewInverse) * (normal_view * inversesqrt(normal_view_sq));
+    v_world_normal = normal_world;
 #else
     // Translucent sprites billboard toward the eye: the ambient basis is the per-vertex direction to the camera.
     vec3 normal_world = mat3(gbufferModelViewInverse) * -normalize(view_pos);

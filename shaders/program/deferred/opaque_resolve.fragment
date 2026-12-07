@@ -343,7 +343,7 @@ void main() {
     color += block_light_color * VANILLA_LIGHT_COLOR * block_light * ao_effective;
 #if defined(HELD_ITEM_LIGHT)
     if (u_held_light_active) {
-        color += held_light_color * HeldItemLight(normal_world, view_pos);
+        color += held_light_color * HeldItemLight(normal_world, ViewToWorldSpace(view_pos));
     }
 #endif // defined(HELD_ITEM_LIGHT)
 

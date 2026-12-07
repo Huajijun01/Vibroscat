@@ -16,10 +16,10 @@
 #include "/lib/cloud/volumetric/shadow.glsl"
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-flat in vec3 v_normal;
+flat in vec3 v_world_normal;
 #endif // !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
 #if defined(PROGRAM_GBUFFERS_HAND_WATER)
-in vec3 v_view_pos;
+in vec3 v_world_pos;
 #endif // defined(PROGRAM_GBUFFERS_HAND_WATER)
 in vec3 v_ambient_col;
 #if defined(DIM_OVERWORLD_OR_END)
@@ -43,8 +43,8 @@ void main() {
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // Same BRDF configuration as deferred5 (shared BRDF helper).
-    // v_normal is flat and unit from the vertex stage; per-primitive interpolation preserves that, so no renormalize.
-    vec3 surface_normal_view = v_normal;
+    // v_world_normal is flat and unit from the vertex stage; per-primitive interpolation preserves that, so no renormalize.
+    vec3 surface_normal_world = v_world_normal;
 #endif // !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // Translucent particles and the held-water layer resolve the neutral material without an atlas read.
     vec3 material_f0;
@@ -65,18 +65,19 @@ void main() {
 #else
     ResolveSurfaceMaterial(base_color, DefaultSpecularSelector(), material_f0, material_metalness);
 #endif // defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-    vec3 view_pos;
+    vec3 surface_world_pos;
 #if defined(PROGRAM_GBUFFERS_HAND_WATER)
-    view_pos = v_view_pos;
+    surface_world_pos = v_world_pos;
 #else
-    view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
+    surface_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
 #endif // defined(PROGRAM_GBUFFERS_HAND_WATER)
-    vec3 view_to_eye = -normalize(view_pos);
+    vec3 world_view_dir = normalize(surface_world_pos - EyePositionWorldSpace());
+    vec3 view_to_eye_world = -world_view_dir;
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     // Camera-facing billboard normal: the sprite is lit as a surface that always turns toward the eye.
-    vec3 surface_normal_view = view_to_eye;
+    vec3 surface_normal_world = view_to_eye_world;
 #endif // defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-    float ndotv = saturate(dot(surface_normal_view, view_to_eye));
+    float ndotv = saturate(dot(surface_normal_world, view_to_eye_world));
     vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(base_color, material_metalness);
     vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material_f0, material_roughness, material_metalness, ndotv);
     vec3 ambient_brdf = (ambient_diffuse_color + metal_environment_fresnel) * (1.0 / PI);
@@ -88,12 +89,12 @@ void main() {
              + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
 #else
     vec3 direct_lighting = EvaluateDirectBRDF(base_color, material_f0, material_roughness, material_metalness,
-        surface_normal_view, view_to_eye, ViewLightDir());
+        surface_normal_world, view_to_eye_world, WorldLightDir());
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material_f0, material_metalness);
     float sunlight_gate = SunlightLeakGate(v_texcoord.w);
     float shadow = 0.0;
     if (sunlight_gate > 0.0) {
-        shadow = sunlight_gate * SampleForwardShadowPCF(v_shadow_proj_pos, view_pos);
+        shadow = sunlight_gate * SampleForwardShadowPCF(v_shadow_proj_pos, surface_world_pos);
     }
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow
@@ -104,9 +105,9 @@ void main() {
 #if defined(HELD_ITEM_LIGHT)
     if (u_held_light_active) {
 #if defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
-        lit += (diffuse_reflectance + metal_environment_fresnel) * HeldItemLightParticles(view_pos);
+        lit += (diffuse_reflectance + metal_environment_fresnel) * HeldItemLightParticles(surface_world_pos);
 #else
-        lit += (diffuse_reflectance + metal_environment_fresnel) * HeldItemLight(mat3(gbufferModelViewInverse) * surface_normal_view, view_pos);
+        lit += (diffuse_reflectance + metal_environment_fresnel) * HeldItemLight(surface_normal_world, surface_world_pos);
 #endif // defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
     }
 #endif // defined(HELD_ITEM_LIGHT)

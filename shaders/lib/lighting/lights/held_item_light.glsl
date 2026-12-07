@@ -16,17 +16,17 @@ float HeldItemLightFalloff(float held_distance_m) {
     return saturate((held_falloff - 0.005) / 0.995);
 }
 
-// normal_world is unit.
-vec3 HeldItemLight(vec3 normal_world, vec3 view_pos) {
-    vec3 held_to_eye_world = EyePositionWorldSpace() - ViewToWorldSpace(view_pos);
+// normal_world is unit; surface_world_pos is camera-relative world space.
+vec3 HeldItemLight(vec3 normal_world, vec3 surface_world_pos) {
+    vec3 held_to_eye_world = EyePositionWorldSpace() - surface_world_pos;
     float held_distance_m = length(held_to_eye_world);
     float held_ndotl = saturate(dot(normal_world, held_to_eye_world / held_distance_m));
     return u_held_light_color * (held_ndotl * HeldItemLightFalloff(held_distance_m));
 }
 
 // Particle billboards have no meaningful normal: the light uses NoL = 1.
-vec3 HeldItemLightParticles(vec3 view_pos) {
-    vec3 held_to_eye_world = EyePositionWorldSpace() - ViewToWorldSpace(view_pos);
+vec3 HeldItemLightParticles(vec3 surface_world_pos) {
+    vec3 held_to_eye_world = EyePositionWorldSpace() - surface_world_pos;
     return u_held_light_color * HeldItemLightFalloff(length(held_to_eye_world));
 }
 #endif // defined(HELD_ITEM_LIGHT)

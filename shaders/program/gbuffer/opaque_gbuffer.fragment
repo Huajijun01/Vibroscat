@@ -176,9 +176,6 @@ float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_
 }
 
 in vec2 v_texcoord;
-#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-in vec2 v_tangent_uv;
-#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
 #if defined(TERRAIN_PARALLAX_ACTIVE)
 noperspective in vec4 v_terrain_parallax_range;
 #endif // defined(TERRAIN_PARALLAX_ACTIVE)
@@ -223,15 +220,11 @@ void main() {
     vec3 surface_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
     vec3 surface_world_dx = dFdx(surface_world_pos);
     vec3 surface_world_dy = dFdy(surface_world_pos);
-    vec3 derivative_normal_world = ComputeDerivativeSurfaceNormalWorld(surface_world_dx, surface_world_dy);
-#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
-#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-    vec2 tangent_uv_dx = dFdx(v_tangent_uv);
-    vec2 tangent_uv_dy = dFdy(v_tangent_uv);
-#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-#if defined(TERRAIN_PARALLAX_ACTIVE)
     vec2 surface_uv_dx = dFdx(v_texcoord);
     vec2 surface_uv_dy = dFdy(v_texcoord);
+    vec3 derivative_normal_world = ComputeDerivativeSurfaceNormalWorld(surface_world_dx, surface_world_dy);
+#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
+#if defined(TERRAIN_PARALLAX_ACTIVE)
     vec3 surface_ray_world = surface_world_pos - EyePositionWorldSpace();
     mat2x3 parallax_uv_gradients = ComputeTerrainParallaxUvGradientsWorld(
         surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, derivative_normal_world);
@@ -374,7 +367,7 @@ void main() {
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     if (has_shading_normal) {
         mat3 derivative_basis = ComputeDerivativeTangentBasisWorld(
-            surface_world_dx, surface_world_dy, tangent_uv_dx, tangent_uv_dy, derivative_normal_world);
+            surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, derivative_normal_world);
         w_normal = normalize(derivative_basis * ts_normal);
     }
 #elif defined(HAS_AT_TANGENT)

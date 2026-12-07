@@ -12,10 +12,6 @@ in vec4 mc_Entity;
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
 in vec4 at_tangent;
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
-#if defined(WATER_DERIVATIVE_TBN_ACTIVE)
-in vec2 mc_midTexCoord;
-out vec2 v_tangent_uv;
-#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
 
 #if defined(PROGRAM_GBUFFERS_WATER)
 // bit 0 = water block, bit 1 = glass/ice, bit 2 = negative tangent handedness (attribute path only);
@@ -52,9 +48,6 @@ void main() {
 
     v_color = gl_Color.rgb;
     v_texcoord.xy = gl_MultiTexCoord0.xy;
-#if defined(WATER_DERIVATIVE_TBN_ACTIVE)
-    v_tangent_uv = step(mc_midTexCoord, v_texcoord.xy);
-#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
     v_texcoord.zw = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
     v_texcoord.zw = v_texcoord.zw * 1.0666667 - 0.033333334;
 

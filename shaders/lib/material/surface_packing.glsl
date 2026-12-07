@@ -5,7 +5,7 @@
 
 // RGBA16 UNORM: oct8 shading normal in RG, rough8/selector8 in B,
 // emission8/AO8 in A. colortex1.a carries the LabPBR aux byte (B:
-// porosity/SSS; built-in/No PBR/oldPBR: plant SSS prior).
+// porosity/SSS), the built-in material SSS byte, or the plant fallback.
 vec4 PackOpaqueSurface(vec2 normal_oct, vec4 material_data) {
     vec4 codes = floor(saturate(material_data) * 255.0);
     vec2 normal_codes = floor(normal_oct * 255.0 + 0.5);

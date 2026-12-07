@@ -8,11 +8,6 @@
 // in R and the F0/metalness byte in G. LabPBR: R perceptual (roughness = 1 - R), B aux
 // (porosity/SSS), A emission (255 = none). oldPBR: R smoothness, G continuous metalness,
 // B emission, A reserved.
-// Material classes (assigned in block.properties) are gbuffer-local: 0 no property,
-// 1 end portal, 16-23 translucent, 32-63 plants (one fused built-in SSS-prior/wind enum),
-// >= 256 built-in PBR. The deferred colortex1.a slot carries the LabPBR aux byte: _s.b
-// in LabPBR resource-pack mode, or PlantSSSPriorByte() in Built-in PBR, No PBR and the oldPBR fallback.
-
 const int MATERIAL_END_PORTAL = 1;
 
 float LabPBREmission(float encoded) {
@@ -34,38 +29,18 @@ vec3 DecodeSpecularTexel(vec4 spec) {
     return vec3(perceptual_roughness, specular_selector, emission);
 }
 
-// Empirical plant tissue amounts for the Built-in PBR and oldPBR SSS byte.
-// Classes are 32-63 in block.properties; consumers call PlantSSSPriorByte.
-// Binary decision tree: the range test rejects every non-plant class, then the
-// canopy leaf and grass family take the shortest paths ahead of the rest.
-float PlantTransmissionPrior(int id) {
-    if (id < 32 || id > 63) return 0.0;
-
-    if (id == 41) return 0.30;                          // canopy leaf
-    if (id < 36) return 0.35;                           // grass tuft, seagrass, tall grass
-
-    if (id < 42) {                                      // 36-40
-        if (id < 38) return 0.03;                       // dead bush, dry grass
-        if (id < 40) return id == 38 ? 0.30 : 0.25;     // crop, flower
-        return 0.20;                                    // sapling shrub
-    }
-
-    if (id < 52) {                                      // 42-51
-        if (id < 45) return 0.30;                       // vine family
-        if (id < 48) return id == 45 ? 0.25 : (id == 46 ? 0.10 : 0.20);
-        if (id < 50) return id == 49 ? 0.06 : 0.0;      // stalk, moss
-        return id == 50 ? 0.02 : 0.10;                  // strand, sea pickle
-    }
-
-    if (id < 55) return id < 53 ? 0.10 : 0.30;          // coral fan, pitcher crop
-    if (id < 58) return 0.25;                           // tall bloom, open eyeblossom
-    return id == 58 ? 0.06 : 0.0;                       // glow lichen, unused classes
-}
-
-// LabPBR B byte for the built-in plant prior: 65 = 0%, 255 = 100%.
+// Plant SSS fallback for No PBR and oldPBR.
 float PlantSSSPriorByte(int id) {
-    float amount = PlantTransmissionPrior(id);
-    return amount <= 0.0 ? 0.0 : 65.0 + floor(amount * 190.0 + 0.5);
+    if (id < 32 || id > 63) return 0.0;
+    if ((id >= 32 && id <= 35)) return 132.0;
+    if (id == 38 || (id >= 41 && id <= 44) || (id >= 53 && id <= 54)) return 122.0;
+    if (id == 39 || id == 45 || (id >= 55 && id <= 57)) return 113.0;
+    if (id == 40 || id == 47 || id == 59) return 103.0;
+    if (id == 46 || (id >= 51 && id <= 52) || id == 60 || (id >= 62 && id <= 63)) return 84.0;
+    if (id == 49 || id == 58 || id == 61) return 76.0;
+    if ((id >= 36 && id <= 37)) return 71.0;
+    if (id == 50) return 69.0;
+    return 0.0;
 }
 
 // LabPBR B -> SSS amount: 0..64 is porosity, 65..255 is SSS.

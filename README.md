@@ -62,10 +62,9 @@ Vibroscat profile.
 
 ### Materials and reflections
 
-- Built-in PBR for vanilla terrain: roughness, specular response, and
-  selective emission synthesized from the vanilla textures, with categorized
-  fits for metals, gems, polished stone, wood, ice, obsidian, light sources,
-  and grass, plus a waxy sheen for tree leaves
+- Built-in PBR for vanilla terrain: fitted roughness, metallic response and
+  selective emission from the vanilla textures, with whole-block subsurface
+  scattering and a waxy sheen on grass
 - LabPBR and oldPBR resource-pack materials
 - Screen-space reflections for solid surfaces with temporal denoising,
   bisection refinement, roughness filtering, and an optional sky reflection

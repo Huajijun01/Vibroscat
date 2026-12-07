@@ -61,7 +61,7 @@
 // comment (the format names are not GLSL identifiers), so every line stays at
 // column zero.
 const int colortex0Format  = R11F_G11F_B10F;
-const int colortex1Format  = RGBA8;             // albedo sRGB / aux byte (LabPBR B or built-in/No PBR/oldPBR plant SSS prior)
+const int colortex1Format  = RGBA8;             // albedo sRGB / aux byte (LabPBR B, built-in material SSS, or plant fallback)
 const int colortex2Format  = RGBA8;
 const int colortex3Format  = R11F_G11F_B10F;
 const int colortex4Format  = RGBA8;            // geometric world normal (octahedral RG) + lightmap

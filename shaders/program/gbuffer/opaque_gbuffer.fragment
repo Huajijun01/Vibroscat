@@ -1,6 +1,6 @@
 // Opaque GBuffer fill shared by every opaque gbuffer program.
 // colortex1: albedo (sRGB) + aux byte / 255 (LabPBR B: porosity/SSS;
-// built-in/No PBR/oldPBR: plant SSS prior); colortex4: oct8 geometric world normal +
+// built-in material SSS or No PBR/oldPBR plant fallback); colortex4: oct8 geometric world normal +
 // lightmap; colortex11: oct8 shading normal, rough/selector, emission/AO.
 // v_lmcoord maps light level L (0..15) linearly to L/15.
 // The hand program reads neither PBR atlas and writes the geometric normal with the neutral material.
@@ -91,25 +91,12 @@ bool ApplyRainWetness(
         inout float perceptual_roughness,
         inout vec3 normal_world,
         inout vec3 albedo_srgb) {
-    // Default (0) and family terrain (>= 256) get wet except the dry roster; plants (32-63),
-    // translucent classes (16-23) and the portal (1) stay dry. Cheap uniform rejects first,
-    // so dry weather never walks the roster.
     if (u_wetness_weight <= 0.001 || isEyeInWater != 0 || geo_normal_y <= 0.95 || sky_light <= 15.0 / 16.0) return false;
-    bool wettable_material = material_id == 0 || material_id >= 256;
-    if (wettable_material) {
-        // Dry roster: hot/lit stone (264-266, 269, 271), lantern/torch metal (425-426) and
-        // wood (453-454), lit copper bulbs (427-430), stone machines (480), amethyst
-        // (547-548), packed/blue ice (577-578), dark arcane (610), wax (677), jack
-        // o'lantern (679) and glow bodies (681), sculk (704-735), fire (736-767).
-        wettable_material = !(material_id == 264 || material_id == 265 || material_id == 266
-            || material_id == 269 || material_id == 271 || material_id == 425
-            || material_id == 426 || material_id == 427 || material_id == 428
-            || material_id == 429 || material_id == 430 || material_id == 453
-            || material_id == 454 || material_id == 480 || material_id == 547
-            || material_id == 548 || material_id == 577 || material_id == 578
-            || material_id == 610 || material_id == 677 || material_id == 679
-            || material_id == 681 || material_id >= 704);
-    }
+#if defined(PROGRAM_GBUFFERS_ENTITIES)
+    bool wettable_material = material_id == 0;
+#else
+    bool wettable_material = material_id == 0 || (material_id >= 64 && material_id <= 124);
+#endif // defined(PROGRAM_GBUFFERS_ENTITIES)
     if (!wettable_material) return false;
 #ifdef RAIN_PUDDLES
     if (RAIN_PUDDLE_COVERAGE <= 0.0) return false;
@@ -172,8 +159,7 @@ vec3 BuiltinPBRColorNormal(vec2 uv) {
 }
 #endif // defined(GBUFFER_TERRAIN_ACTIVE) && !defined(PBR_TEXTURES_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
 
-// Material aux byte written to colortex1.a: LabPBR B (porosity/SSS) in resource-pack
-// mode, or the built-in plant SSS prior in Built-in PBR, No PBR and the oldPBR fallback.
+// Resource-pack LabPBR B or the plant SSS fallback for No PBR and oldPBR.
 float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_texture) {
 #if defined(PBR_TEXTURES_ACTIVE)
 #if MATERIAL_FORMAT == 1
@@ -406,7 +392,7 @@ void main() {
     vec4 spec_tex = vec4(0.0);
     bool has_specular_texture = false;
     vec3 mat;
-    // PBR_TEXTURES_ACTIVE gates the atlas read; modes 1 and 2, and the hand, use the neutral default.
+    float aux_byte = 0.0;
 #if defined(PROGRAM_GBUFFERS_PARTICLES)
     mat = vec3(1.0, 0.0, 0.0);
 #elif defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
@@ -421,21 +407,21 @@ void main() {
     mat = has_specular_texture
         ? DecodeSpecularTexel(spec_tex)
         : vec3(1.0, DefaultSpecularSelector(), 0.0);
+#elif defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE)
+    vec4 builtin_material = ResolveBuiltinTerrainMaterial(mat_id, albedo_tex.rgb, gtexture, v_texcoord);
+    mat = builtin_material.rgb;
+    aux_byte = builtin_material.a;
 #else
     mat = vec3(1.0, DefaultSpecularSelector(), 0.0);
-#if defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE)
-    ResolveBuiltinTerrainMaterial(v_material_id, albedo_tex.rgb, mat);
-#endif // defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE)
 #endif // defined(PROGRAM_GBUFFERS_PARTICLES)
 
 #if defined(PROGRAM_GBUFFERS_BEACONBEAM)
     mat.z = 1.0;
 #endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
 
-    float aux_byte = 0.0;
-#if defined(GBUFFER_MATERIAL_ID_VARYING)
+#if defined(GBUFFER_MATERIAL_ID_VARYING) && !(defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE))
     aux_byte = ResolveOpaqueAuxByte(mat_id, spec_tex, has_specular_texture);
-#endif // defined(GBUFFER_MATERIAL_ID_VARYING)
+#endif // defined(GBUFFER_MATERIAL_ID_VARYING) && !(defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE))
 
 #if defined(RAIN_WETNESS_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
     bool wetness_applied = ApplyRainWetness(

@@ -391,7 +391,13 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, sampler2D 
                             return vec4(0.16, BuiltinDielectricSelector(10.0), 0.0, 0.0);
                         } else {
                             if (material_id < MATERIAL_REDSTONE_TORCH_LIT) {
+#ifdef ORE_SPECKLE_EMISSION
+                                vec3 rgb = BuiltinAtlasRGB(atlas, atlas_uv);
+                                float emission = rgb.r - rgb.g >= 81.0 ? 0.4 : 0.0;
+                                return vec4(0.67, BuiltinDielectricSelector(10.0), emission, 0.0);
+#else
                                 return vec4(0.67, BuiltinDielectricSelector(10.0), 0.0, 0.0);
+#endif // ORE_SPECKLE_EMISSION
                             } else {
                                 return vec4(0.41, BuiltinDielectricSelector(10.0), 0.0, 0.0);
                             }

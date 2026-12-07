@@ -332,9 +332,6 @@ void main() {
 #else
     vec3 geo_normal_world = normalize(v_world_normal);
 #endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-#if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-    geo_normal_world *= step(vec3(GBUFFER_DERIVATIVE_ZERO_EPSILON), abs(geo_normal_world));
-#endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     vec3 w_normal = geo_normal_world;
     // albedo = w_normal;
 #if !defined(PROGRAM_GBUFFERS_PARTICLES)

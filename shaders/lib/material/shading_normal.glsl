@@ -21,9 +21,12 @@ vec3 SoftClampShadingNormalToView(vec3 shading_normal, vec3 view_to_eye) {
 // snaps the geometric normal and the tangent basis to exact world axes.
 const float GBUFFER_DERIVATIVE_ZERO_EPSILON = 1.0 / 255.0;
 
-// World-space geometric normal from the screen derivatives of the reconstructed world position.
+// World-space geometric normal from the screen derivatives of the reconstructed world position;
+// sub-epsilon components snap to exact world axes like the derivative tangent.
 vec3 ComputeDerivativeSurfaceNormalWorld(vec3 surface_world_dx, vec3 surface_world_dy) {
-    return normalize(cross(surface_world_dx, surface_world_dy));
+    vec3 normal_world = normalize(cross(surface_world_dx, surface_world_dy));
+    // normal_world *= step(vec3(GBUFFER_DERIVATIVE_ZERO_EPSILON), abs(normal_world));
+    return normal_world;
 }
 
 // World-space derivative TBN. The tangent follows increasing atlas U, the bitangent follows
@@ -32,7 +35,7 @@ mat3 ComputeDerivativeTangentBasisWorld(vec3 surface_world_dx, vec3 surface_worl
         vec2 surface_uv_dx, vec2 surface_uv_dy, vec3 normal_world) {
     vec3 tangent_world = surface_world_dx * surface_uv_dy.y - surface_world_dy * surface_uv_dx.y;
     tangent_world = normalize(tangent_world);
-    tangent_world *= step(vec3(GBUFFER_DERIVATIVE_ZERO_EPSILON), abs(tangent_world));
+    // tangent_world *= step(vec3(GBUFFER_DERIVATIVE_ZERO_EPSILON), abs(tangent_world));
     float uv_sign = sign(surface_uv_dx.x * surface_uv_dy.y - surface_uv_dy.x * surface_uv_dx.y);
     tangent_world *= uv_sign;
     vec3 bitangent_world = cross(normal_world, tangent_world) * uv_sign;

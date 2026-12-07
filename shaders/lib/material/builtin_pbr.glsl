@@ -37,7 +37,9 @@ float BuiltinDielectricSelector(float f0_byte) {
 #if defined(BUILTIN_PBR_ACTIVE)
 // Fits are albedo-keyed ramps over the measured 26.3 sprite luminance
 // envelopes (brighter texels read as smoother finish); selector bytes are
-// IOR-derived F0, emission gains follow vanilla light-level tiers. Constants
+// IOR-derived F0, emission gains follow vanilla light-level tiers. State
+// masks key on warm chroma where vanilla encodes the state in hue (the
+// furnace firebox) and on luminance for the white-hot core. Constants
 // and their sources: research/pbr-material-ids/fit-design.md. The dispatch
 // decodes fam = (id - 256) >> 5, var = (id - 256) & 31 and walks a tree
 // ordered by survival surface frequency (grass > vegetation > wood > stone >
@@ -332,6 +334,15 @@ void ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, inout vec3
             // luminance; the charge tiers ride the vanilla block light.
             perceptual_roughness = mix(0.80, 0.62, LinearRemap(luminance, 30.0 / 255.0, 200.0 / 255.0));
             emission = 0.90 * LinearRemap(luminance, 120.0 / 255.0, 185.0 / 255.0);
+        } else if (var == 3) {
+            // Furnace firebox: the SPBR-22_6 emissive mask covers only the
+            // fire opening. Vanilla fire is warm (r-b >= 104) or white-hot
+            // (255); the stone/metal frame is neutral (r-b <= 6) and stops
+            // at luminance 197.
+            perceptual_roughness = mix(0.80, 0.62, LinearRemap(luminance, 30.0 / 255.0, 200.0 / 255.0));
+            float warm = albedo_srgb.r - albedo_srgb.b;
+            emission = 0.80 * max(LinearRemap(warm, 64.0 / 255.0, 96.0 / 255.0),
+                LinearRemap(luminance, 220.0 / 255.0, 232.0 / 255.0));
         } else {
             perceptual_roughness = mix(0.70, 0.50, LinearRemap(luminance, 32.0 / 255.0, 255.0 / 255.0));
             emission = 0.80 * LinearRemap(luminance, 140.0 / 255.0, 240.0 / 255.0);

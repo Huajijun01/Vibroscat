@@ -262,7 +262,8 @@ void main() {
     bool has_normal_texture = any(notEqual(normal_atlas_size, ivec2(1)));
     vec2 material_uv = v_texcoord;
     vec4 parallax_range = v_terrain_parallax_range;
-    if (parallax_range_width.x + parallax_range_width.y > 1e-7) {
+    bool parallax_range_is_stable = !(parallax_range_width.x + parallax_range_width.y > 1e-7);
+    if (!parallax_range_is_stable) {
         parallax_range = vec4(0.0, 0.0, 1.0, 1.0);
     }
     bool has_height_atlas = has_normal_texture && all(equal(normal_atlas_size, albedo_atlas_size));
@@ -270,11 +271,20 @@ void main() {
     bool has_height_normal = false;
     vec3 height_normal_view;
 #endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
-    if (has_height_atlas) {
+    if (has_height_atlas
+#if defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
+            && parallax_range_is_stable
+#endif // defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
+        ) {
 #if !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
         vec3 derivative_normal_view = ComputeDerivativeSurfaceNormal(derivative_planes);
 #endif // !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-        material_uv = ResolveTerrainParallaxUv(v_texcoord, parallax_range, vec2(albedo_atlas_size),
+#if defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
+        material_uv = ResolveTerrainVoxelParallaxUv(
+#else
+        material_uv = ResolveTerrainParallaxUv(
+#endif // defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
+            v_texcoord, parallax_range, vec2(albedo_atlas_size),
             surface_view_pos, derivative_planes, derivative_normal_view
 #if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
             , has_height_normal, height_normal_view

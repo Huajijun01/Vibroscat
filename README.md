@@ -133,12 +133,17 @@ specular maps are read only in PBR Resource Pack mode; Built-in PBR and No PBR
 sample neither.
 
 For terrain texture parallax, select PBR Resource Pack in PBR Mode. In
-Materials & Reflections, set Resource Pack PBR Format to LabPBR and enable
-Terrain Texture Parallax. The option applies to solid and cutout terrain
-with resource-pack height maps. In Terrain Relief, a Height Scale of 1.0
-gives a maximum recess of 0.2 blocks. Generate Normals from Height Map
-is on by default and derives shading normals at recessed parallax hits.
-Turn it off to use the resource pack's normal directions for those hits.
+Materials & Reflections, set Resource Pack PBR Format to LabPBR and choose
+Off, Smooth Parallax, or Voxel Stepping under Terrain Parallax Mode. All four
+quality profiles default to Off. Smooth Parallax traces a continuous height
+field. Voxel Stepping preserves individual texel walls on low-resolution
+textures. Both apply to solid and cutout terrain with resource-pack height
+maps, and a Height Scale of 1.0 in Terrain Relief gives a maximum recess of
+0.2 blocks. Generate Normals from Height Map defaults to on and uses the
+height gradient in Smooth Parallax or the hit face normal in Voxel Stepping
+at recessed hits. Turn it off to use the resource pack's normal directions.
+If your saved settings enabled the old terrain parallax switch, select
+Smooth Parallax once to restore that mode.
 
 ## License
 

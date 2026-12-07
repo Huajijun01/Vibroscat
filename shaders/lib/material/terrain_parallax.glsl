@@ -42,6 +42,16 @@ vec4 SampleTerrainParallaxAlbedo(vec2 uv, vec4 atlas_range, vec3 footprint, floa
     return weighted_albedo;
 }
 
+mat2x3 ComputeTerrainParallaxUvGradients(mat3 surface_planes, vec3 normal_view) {
+    // The atlas UV planes restricted to the surface give the UV change per block.
+    vec3 u_plane = vec3(surface_planes[0].y, surface_planes[1].y, surface_planes[2].y);
+    vec3 v_plane = vec3(surface_planes[0].z, surface_planes[1].z, surface_planes[2].z);
+    vec3 u_gradient_view = u_plane - normal_view * dot(u_plane, normal_view);
+    vec3 v_gradient_view = v_plane - normal_view * dot(v_plane, normal_view);
+    return mat2x3(u_gradient_view, v_gradient_view);
+}
+
+#if TERRAIN_PARALLAX_MODE == 1
 vec4 SampleTerrainParallaxHeights(vec2 tile_uv, vec4 atlas_range, vec2 atlas_size, vec2 half_texel, out vec2 weight) {
     vec2 low_texel = WrapTerrainParallaxUv(tile_uv - half_texel, atlas_range) * atlas_size;
     ivec2 low = ivec2(low_texel);
@@ -83,11 +93,9 @@ vec2 ResolveTerrainParallaxUv(
 #endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
     if (dot(start_height, vec4(0.25)) >= 1.0) return base_uv;
 
-    // The atlas UV planes restricted to the surface give the UV change per block.
-    vec3 u_plane = vec3(surface_planes[0].y, surface_planes[1].y, surface_planes[2].y);
-    vec3 v_plane = vec3(surface_planes[0].z, surface_planes[1].z, surface_planes[2].z);
-    vec3 u_gradient_view = u_plane - normal_view * dot(u_plane, normal_view);
-    vec3 v_gradient_view = v_plane - normal_view * dot(v_plane, normal_view);
+    mat2x3 uv_gradients = ComputeTerrainParallaxUvGradients(surface_planes, normal_view);
+    vec3 u_gradient_view = uv_gradients[0];
+    vec3 v_gradient_view = uv_gradients[1];
     vec3 view_ray = view_pos * mat3(u_gradient_view, v_gradient_view, normal_view);
     vec3 ray_step = view_ray / (float(TERRAIN_PARALLAX_STEPS) * abs(view_ray.z));
     ray_step.xy *= TERRAIN_PARALLAX_DEPTH * 0.2 * inverse_range;
@@ -146,5 +154,90 @@ vec2 ResolveTerrainParallaxUv(
 #endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
     return WrapTerrainParallaxUv(hit_uv, atlas_range);
 }
+#elif defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
+float FetchTerrainParallaxVoxelDepth(ivec2 atlas_texel) {
+    float height = texelFetch(normals, atlas_texel, 0).a;
+    return height == 0.0 ? 0.0 : 1.0 - height;
+}
+
+vec2 ResolveTerrainVoxelParallaxUv(
+        vec2 base_uv,
+        vec4 atlas_range,
+        vec2 atlas_size,
+        vec3 view_pos,
+        mat3 surface_planes,
+        vec3 normal_view
+#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+        , out bool has_height_normal, out vec3 height_normal_view
+#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+        ) {
+#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+    has_height_normal = false;
+#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+    ivec2 atlas_origin = ivec2(round(atlas_range.xy * atlas_size));
+    ivec2 tile_size = ivec2(round(atlas_range.zw * atlas_size));
+    vec2 tile_texel = base_uv * atlas_size - vec2(atlas_origin);
+    vec2 initial_cell = floor(tile_texel);
+    ivec2 cell = ivec2(initial_cell) - tile_size * ivec2(floor(initial_cell / vec2(tile_size)));
+    float cell_depth = FetchTerrainParallaxVoxelDepth(atlas_origin + cell);
+    if (cell_depth == 0.0) return base_uv;
+
+    mat2x3 uv_gradients = ComputeTerrainParallaxUvGradients(surface_planes, normal_view);
+    vec2 ray_texels = (view_pos * uv_gradients) * atlas_size * (0.2 * TERRAIN_PARALLAX_DEPTH);
+    float ray_inward = -dot(view_pos, normal_view);
+    ivec2 direction = ivec2(sign(ray_texels));
+    vec2 cell_fraction = tile_texel - initial_cell;
+    vec2 depth_per_cell = vec2(0.0);
+    // A stationary axis has no boundary event within the unit relief slab.
+    vec2 boundary_depth = vec2(2.0);
+    for (int axis = 0; axis < 2; ++axis) {
+        if (direction[axis] != 0) {
+            float distance_to_edge = direction[axis] > 0 ? 1.0 - cell_fraction[axis] : cell_fraction[axis];
+            depth_per_cell[axis] = ray_inward / abs(ray_texels[axis]);
+            boundary_depth[axis] = depth_per_cell[axis] * distance_to_edge;
+        }
+    }
+
+    float hit_depth = -1.0;
+#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+    ivec2 side_mask = ivec2(0);
+#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+    for (int i = 0; i < TERRAIN_PARALLAX_VOXEL_STEPS; ++i) {
+        float next_depth = min(boundary_depth.x, boundary_depth.y);
+        if (next_depth > cell_depth) {
+            hit_depth = cell_depth;
+            break;
+        }
+
+        ivec2 crossed_axes = ivec2(equal(boundary_depth, vec2(next_depth)));
+        ivec2 cell_step = crossed_axes * direction;
+        boundary_depth += vec2(crossed_axes) * depth_per_cell;
+        cell = (cell + cell_step + tile_size) % tile_size;
+        cell_depth = FetchTerrainParallaxVoxelDepth(atlas_origin + cell);
+        if (next_depth > cell_depth) {
+            hit_depth = next_depth;
+#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+            side_mask = -cell_step;
+#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+            break;
+        }
+    }
+    if (hit_depth < 0.0) return base_uv;
+
+#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+    has_height_normal = hit_depth > 0.0;
+    if (has_height_normal) {
+        height_normal_view = normal_view;
+        if (any(notEqual(side_mask, ivec2(0)))) {
+            vec3 side_normal = vec3(0.0);
+            if (side_mask.x != 0) side_normal += float(side_mask.x) * normalize(uv_gradients[0]);
+            if (side_mask.y != 0) side_normal += float(side_mask.y) * normalize(uv_gradients[1]);
+            height_normal_view = all(notEqual(side_mask, ivec2(0))) ? normalize(side_normal) : side_normal;
+        }
+    }
+#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+    return (vec2(atlas_origin + cell) + 0.5) / atlas_size;
+}
+#endif // TERRAIN_PARALLAX_MODE == 1
 
 #endif // LIB_MATERIAL_TERRAIN_PARALLAX_GLSL

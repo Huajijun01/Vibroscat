@@ -209,6 +209,9 @@ in vec3 v_shadow_proj_pos;
 #endif // defined(DIM_OVERWORLD_OR_END)
 in vec3 v_color;
 in vec4 v_texcoord;
+#if defined(WATER_DERIVATIVE_TBN_ACTIVE)
+in vec2 v_tangent_uv;
+#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
 
 layout(location = 0) out vec4 out_layer_color;
 layout(location = 1) out vec4 out_surface_data;
@@ -228,8 +231,8 @@ void main() {
 #if defined(WATER_DERIVATIVE_TBN_ACTIVE)
     vec3 surface_world_dx = dFdx(surface_world_pos);
     vec3 surface_world_dy = dFdy(surface_world_pos);
-    vec2 surface_uv_dx = dFdx(v_texcoord.xy);
-    vec2 surface_uv_dy = dFdy(v_texcoord.xy);
+    vec2 tangent_uv_dx = dFdx(v_tangent_uv);
+    vec2 tangent_uv_dy = dFdy(v_tangent_uv);
     vec3 translucent_normal_world = ComputeDerivativeSurfaceNormalWorld(surface_world_dx, surface_world_dy);
 #endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
 #if defined(TAAU_ACTIVE)
@@ -320,7 +323,7 @@ void main() {
         } else {
 #if defined(WATER_DERIVATIVE_TBN_ACTIVE)
             mat3 face_basis = ComputeDerivativeTangentBasisWorld(
-                surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, translucent_normal_world);
+                surface_world_dx, surface_world_dy, tangent_uv_dx, tangent_uv_dy, translucent_normal_world);
             vec3 face_tangent_world = face_basis[0];
             vec3 face_bitangent_world = face_basis[1];
             vec3 face_absolute_pos = surface_world_pos + cameraPosition;
@@ -374,7 +377,7 @@ void main() {
         vec3 glass_ts_normal = DecodeMaterialNormal(glass_normal_tex.rgb);
 #if defined(WATER_DERIVATIVE_TBN_ACTIVE)
         mat3 glass_derivative_basis = ComputeDerivativeTangentBasisWorld(
-            surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, translucent_normal_world);
+            surface_world_dx, surface_world_dy, tangent_uv_dx, tangent_uv_dy, translucent_normal_world);
         vec3 glass_shading_normal_world = normalize(glass_derivative_basis * glass_ts_normal);
         current_normal_world = SoftClampShadingNormalToView(glass_shading_normal_world, view_to_eye_world);
 #elif defined(WATER_SURFACE_TANGENT_ACTIVE)

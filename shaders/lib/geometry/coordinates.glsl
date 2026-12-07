@@ -201,7 +201,7 @@ float ShadowDepthGapToWorld(float protected_gap) {
 }
 
 float ShadowDepthGapFromWorld(float world_gap) {
-    return 0.5 * SHADOW_DEPTH_SCALE * abs(shadowProjection[2].z) * world_gap;
+    return SHADOW_DEPTH_SCALE * abs(shadowProjection[2].z) * world_gap;
 }
 
 #if defined(WORLD_END)

@@ -168,13 +168,13 @@ const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion gu
 // Trace implementation (GI_MODE 1): gi_history.fragment.
 #define SSGI_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 3.0 4.0] Bounce gain after the bounce-only radiance limit; does not scale sky ambient. Ignored with SSGI_RECURSIVE_BOUNCE.
 // Traces the previous frame's resolved scene color instead of current direct light; SSGI_STRENGTH is bypassed for energy conservation.
-//#define SSGI_RECURSIVE_BOUNCE
+#define SSGI_RECURSIVE_BOUNCE
 #define SSGI_STEPS 16 // [4 8 12 16 24 32 48 64] Geometric march steps per pixel; higher = smoother distant bounce light, linear cost.
 #define SSGI_MARCH_PIXELS 512.0 // [128.0 256.0 384.0 512.0 768.0 1024.0] March width cap in screen pixels; ignored by SSGI_SCREEN_EDGE_MARCH.
 // Traces each bounce ray to its clipped screen exit instead of the SSGI_MARCH_PIXELS cap.
 //#define SSGI_SCREEN_EDGE_MARCH
 #define SSGI_THICKNESS 0.5 // [0.1 0.25 0.5 0.75 1.0 1.5 2.0] Sample geometry thickness in view-depth meters.
-#define SSGI_RADIANCE_LIMIT 128.0 // [16.0 32.0 64.0 128.0 256.0 512.0] Bounds the unscaled SSGI bounce before strength and sky are added.
+#define SSGI_RADIANCE_LIMIT 32.0 // [16.0 32.0 64.0 128.0 256.0 512.0] Bounds the unscaled SSGI bounce before strength and sky are added.
 #define RSM_SAMPLES 8 // [4 8 16 32 64]
 #define RSM_RADIUS 8.0 // [2.0 4.0 8.0 12.0 16.0 24.0]
 #define RSM_STRENGTH 1.5 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0 2.5 3.0]

@@ -16,20 +16,31 @@ const vec3 LABPBR_SILVER_F0 = vec3(0.9620000, 0.9494681, 0.9221157);
 // selector_byte is one of the predefined-metal bytes, 230-237.
 // An if binary search: this lookup must not index an array with a per-pixel value.
 vec3 LabpbrPredefinedMetalF0(float selector_byte) {
+    vec3 f0 = vec3(0.0);
     if (selector_byte < 234.0) {
         if (selector_byte < 232.0) {
-            if (selector_byte < 231.0) return LABPBR_IRON_F0;
-            return LABPBR_GOLD_F0;
+            if (selector_byte < 231.0) {
+                f0 = LABPBR_IRON_F0;
+            } else {
+                f0 = LABPBR_GOLD_F0;
+            }
+        } else if (selector_byte < 233.0) {
+            f0 = LABPBR_ALUMINUM_F0;
+        } else {
+            f0 = LABPBR_CHROME_F0;
         }
-        if (selector_byte < 233.0) return LABPBR_ALUMINUM_F0;
-        return LABPBR_CHROME_F0;
+    } else if (selector_byte < 236.0) {
+        if (selector_byte < 235.0) {
+            f0 = LABPBR_COPPER_F0;
+        } else {
+            f0 = LABPBR_LEAD_F0;
+        }
+    } else if (selector_byte < 237.0) {
+        f0 = LABPBR_PLATINUM_F0;
+    } else {
+        f0 = LABPBR_SILVER_F0;
     }
-    if (selector_byte < 236.0) {
-        if (selector_byte < 235.0) return LABPBR_COPPER_F0;
-        return LABPBR_LEAD_F0;
-    }
-    if (selector_byte < 237.0) return LABPBR_PLATINUM_F0;
-    return LABPBR_SILVER_F0;
+    return f0;
 }
 
 // selector is the specular texel's G channel; MATERIAL_FORMAT sets its encoding.

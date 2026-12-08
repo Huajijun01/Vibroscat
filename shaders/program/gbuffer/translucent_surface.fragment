@@ -109,7 +109,7 @@ float RiverTexturePOMHeight(vec2 xz, float time) {
     return h;
 }
 
-void RiverTextureNormal(vec2 xz, float time, out vec3 normal) {
+vec3 RiverTextureNormal(vec2 xz, float time) {
     vec2 grad = vec2(0.0);
     for (int j = 0; j < RIVER_TEX_LAYER_COUNT; ++j) {
         vec2 rot = RIVER_TEX_ROT[j];
@@ -122,12 +122,11 @@ void RiverTextureNormal(vec2 xz, float time, out vec3 normal) {
         slope = vec2(rot.x * slope.x - rot.y * slope.y, rot.y * slope.x + rot.x * slope.y);
         grad += slope * (RIVER_TEX_AMP[j] * RIVER_TEX_GAIN * RIVER_TEX_FREQ[j]);
     }
-    normal = normalize(vec3(-grad.x, 1.0, -grad.y));
+    return normalize(vec3(-grad, 1.0));
 }
 
 
-// Faces with |world normal.y| above this take the height-field + POM path, vertical faces
-// re-parameterize the same field via the geometry TBN (axis-aligned geometry, so 0.5 splits).
+// POM marches along world Y and applies only near the horizontal plane.
 const float WATER_HORIZONTAL_FACE_MIN_Y = 0.5;
 
 // Bounds both extrema of the selected POM field at every supported gain.
@@ -178,19 +177,6 @@ vec2 OceanPOMOffsetBisection(vec2 xz, vec3 view_world, float time) {
     }
     return xz;
 }
-
-#ifdef WATER_POM
-void OceanSurfacePOM(vec2 xz, vec3 view_world, float time, out vec3 normal) {
-    xz = RiverTextureWarpPosition(xz);
-    vec2 xz_offset = OceanPOMOffsetBisection(xz, view_world, time);
-    RiverTextureNormal(xz_offset, time, normal);
-}
-#else
-void OceanFlatNormal(vec2 xz, float time, out vec3 normal) {
-    xz = RiverTextureWarpPosition(xz);
-    RiverTextureNormal(xz, time, normal);
-}
-#endif // WATER_POM
 
 #include "/lib/water/rain_ripples.glsl"
 
@@ -289,82 +275,73 @@ void main() {
              + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * torch_light;
 #endif // defined(WORLD_NETHER)
         out_layer_color = vec4(lit * diffuse.a, diffuse.a);
-        out_surface_data = PackTranslucentSurface(vec2(0.0), v_texcoord.w, 0.0);
+        out_surface_data = vec4(0.0);
         return;
 #if defined(PROGRAM_GBUFFERS_WATER)
     }
 
-    vec2 perturb_view = vec2(0.0);
+    vec2 refraction_normal_xy = vec2(0.0);
 #if defined(WATER_DERIVATIVE_TBN_ACTIVE)
     vec3 current_normal_world = translucent_normal_world;
 #else
     vec3 current_normal_world = v_world_normal;
 #endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
-    vec3 geo_n_world = vec3(0.0);
     if (is_water) {
 #if defined(WATER_DERIVATIVE_TBN_ACTIVE)
-        geo_n_world = translucent_normal_world;
+        vec3 geo_n_world = translucent_normal_world;
 #else
-        geo_n_world = normalize(v_world_normal);
+        vec3 geo_n_world = normalize(v_world_normal);
 #endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
 #if WATER_NORMAL_ENABLED
-        // One wave field shared by lighting, reflections, and refraction; horizontal faces take POM
-        // over absolute XZ, vertical faces re-parameterize it on the face plane (POM's march is world-vertical only).
-        vec3 world_n;
-        if (abs(geo_n_world.y) > WATER_HORIZONTAL_FACE_MIN_Y) {
+        bool horizontal_face = abs(geo_n_world.y) > WATER_HORIZONTAL_FACE_MIN_Y;
+        vec2 wave_absolute_xz = RiverTextureWarpPosition((surface_world_pos + cameraPosition).xz);
 #ifdef WATER_POM
-            OceanSurfacePOM((surface_world_pos + cameraPosition).xz, world_view_dir, frameTimeCounter, world_n);
-#else
-            OceanFlatNormal((surface_world_pos + cameraPosition).xz, frameTimeCounter, world_n);
+        if (horizontal_face) {
+            wave_absolute_xz = OceanPOMOffsetBisection(wave_absolute_xz, world_view_dir, frameTimeCounter);
+        }
 #endif // WATER_POM
+        vec3 wave_normal_tangent = RiverTextureNormal(wave_absolute_xz, frameTimeCounter);
+        refraction_normal_xy = wave_normal_tangent.xy;
+        if (horizontal_face) {
+#if defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
+            if (u_rain_weight > 0.001 && RAIN_RIPPLE_STRENGTH > 0.0 && geo_n_world.y > WATER_HORIZONTAL_FACE_MIN_Y) {
+                float ripple_weight = u_rain_weight * RAIN_RIPPLE_STRENGTH * smoothstep(15.0 / 16.0, 1.0, v_texcoord.w);
+                if (ripple_weight > 0.001) {
+                    vec2 slope = SampleRainRippleSlope(surface_world_pos.xz) * ripple_weight;
+                    wave_normal_tangent.xy += slope * wave_normal_tangent.z;
+                    refraction_normal_xy = normalize(wave_normal_tangent).xy;
+                }
+            }
+#endif // defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
+            // Keep the horizontal basis aligned to the wave field until the underwater inversion.
+            vec3 wave_up_world = geo_n_world * sign(geo_n_world.y);
+            vec3 wave_bitangent_world = normalize(cross(vec3(1.0, 0.0, 0.0), wave_up_world));
+            vec3 wave_tangent_world = cross(wave_up_world, wave_bitangent_world);
+            mat3 wave_basis = mat3(wave_tangent_world, wave_bitangent_world, wave_up_world);
+            current_normal_world = normalize(wave_basis * wave_normal_tangent);
         } else {
 #if defined(WATER_DERIVATIVE_TBN_ACTIVE)
             mat3 face_basis = ComputeDerivativeTangentBasisWorld(
                 surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, translucent_normal_world);
-            vec3 face_tangent_world = face_basis[0];
-            vec3 face_bitangent_world = face_basis[1];
-            vec3 face_absolute_pos = surface_world_pos + cameraPosition;
-            vec3 ts_n;
-            vec2 face_wave_pos = vec2(dot(face_absolute_pos, face_tangent_world), dot(face_absolute_pos, face_bitangent_world));
-            RiverTextureNormal(RiverTextureWarpPosition(face_wave_pos), frameTimeCounter, ts_n);
-            world_n = normalize(mat3(face_tangent_world, geo_n_world, face_bitangent_world) * ts_n);
+            current_normal_world = normalize(face_basis * wave_normal_tangent);
 #elif defined(WATER_SURFACE_TANGENT_ACTIVE)
             float tangent_handedness = (v_surface_flags & 4) != 0 ? -1.0 : 1.0;
-            vec3 normal_world = normalize(v_world_normal);
-            vec3 world_bitangent = cross(v_world_tangent, normal_world) * tangent_handedness;
-            vec3 face_absolute_pos = surface_world_pos + cameraPosition;
-            vec3 ts_n;
-            vec2 face_wave_pos = vec2(dot(face_absolute_pos, v_world_tangent), dot(face_absolute_pos, world_bitangent));
-            RiverTextureNormal(RiverTextureWarpPosition(face_wave_pos), frameTimeCounter, ts_n);
-            world_n = normalize(mat3(v_world_tangent, geo_n_world, world_bitangent) * ts_n);
+            vec3 bitangent_world = cross(v_world_tangent, geo_n_world) * tangent_handedness;
+            mat3 face_basis = mat3(v_world_tangent, bitangent_world, geo_n_world);
+            current_normal_world = normalize(face_basis * wave_normal_tangent);
 #else
-            world_n = geo_n_world; // no tangent attribute: flat side face
+            current_normal_world = geo_n_world; // no tangent attribute: flat side face
+            refraction_normal_xy = vec2(0.0);
 #endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
         }
-#if defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
-        // Slopes are added before the underwater inversion, grazing clamp, SSR, glint, and refraction consume the normal.
-        if (u_rain_weight > 0.001 && RAIN_RIPPLE_STRENGTH > 0.0 && geo_n_world.y > WATER_HORIZONTAL_FACE_MIN_Y) {
-            float ripple_weight = u_rain_weight * RAIN_RIPPLE_STRENGTH * smoothstep(15.0 / 16.0, 1.0, v_texcoord.w);
-            if (ripple_weight > 0.001) {
-                vec2 slope = SampleRainRippleSlope(surface_world_pos.xz) * ripple_weight;
-                world_n = normalize(world_n + vec3(slope.x, 0.0, slope.y) * world_n.y);
-            }
-        }
-#endif // defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
-        current_normal_world = world_n;
 #endif // WATER_NORMAL_ENABLED
         if (isEyeInWater == 1) {
-            // From below, the visible side carries the inverted normal (refraction tilt and Snell alpha depend on it).
+            // Lighting and Snell coverage follow the visible side of the surface.
             current_normal_world = -current_normal_world;
         }
-        // Grazing wave normals fall back toward the flat normal; glass never enters this block.
-#if defined(WATER_DERIVATIVE_TBN_ACTIVE)
-        current_normal_world = normalize(mix(current_normal_world, translucent_normal_world,
-            (1.0 - Pow4(dot(view_to_eye_world, translucent_normal_world))) * 0.7));
-#else
-        current_normal_world = normalize(mix(current_normal_world, v_world_normal,
-            (1.0 - Pow4(dot(view_to_eye_world, v_world_normal))) * 0.7));
-#endif // defined(WATER_DERIVATIVE_TBN_ACTIVE)
+        float grazing_blend = (1.0 - Pow4(dot(view_to_eye_world, geo_n_world))) * 0.7;
+        current_normal_world = normalize(mix(current_normal_world, geo_n_world, grazing_blend));
+        refraction_normal_xy *= 1.0 - grazing_blend;
     }
 
     float glass_material_ao = 1.0;
@@ -392,20 +369,12 @@ void main() {
 #endif // defined(PBR_TEXTURES_ACTIVE)
 
     if (is_water) {
-        // Back-facing normals are kept just above the eye-direction horizon: finite projection,
-        // roundoff must not cross it.
+        // Keep the shading normal above the eye-direction horizon.
         float water_ndotv = dot(current_normal_world, view_to_eye_world);
         if (water_ndotv < 0.0) {
             const float horizon_ndotv = 1.0e-4;
             current_normal_world = normalize(current_normal_world - world_view_dir * (horizon_ndotv - water_ndotv));
         }
-        vec3 world_n_clamped = normalize(current_normal_world);
-        // Refraction perturbation stored for blend: clamped normal minus flat reference, in the wave
-        // field's frame (world up for horizontal faces on either side, the face normal for vertical
-        // ones), rotated to the view basis composite1 applies it in.
-        vec3 flat_ref = abs(geo_n_world.y) > WATER_HORIZONTAL_FACE_MIN_Y ? vec3(0.0, sign(geo_n_world.y), 0.0) : geo_n_world;
-        vec3 world_delta = world_n_clamped - flat_ref;
-        perturb_view = (gbufferModelView * vec4(world_delta, 0.0)).xy;
     }
 
     vec2 screen_texcoord = gl_FragCoord.xy * u_render_pixel_size;
@@ -539,14 +508,16 @@ void main() {
     vec3 comp_light = sun_reflect + sky_reflect + env_reflect * saturate(out_alpha);
     out_layer_color = vec4(comp_light, saturate(out_alpha));
 
-    // Half-LSB dither defeats the 11-bit grid's residual quantization bands; the STBN slice advances
-    // per frame under TAA, else stays static, on a distinct stream from the SSR jitter.
+    if (is_water) {
 #ifdef TAA
-    float perturb_dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBNFrame() + STBN_STREAM_1);
+        int skylight_dither_frame = STBNFrame() + STBN_STREAM_1;
 #else
-    float perturb_dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBN_STREAM_1);
+        int skylight_dither_frame = STBN_STREAM_1;
 #endif // TAA
-    // One 11-bit code step spans 2/2047 in perturbation space; the dither peaks at half of it.
-    out_surface_data = PackTranslucentSurface(perturb_view + (perturb_dither - 0.5) * (2.0 / 2047.0), v_texcoord.w, is_water ? 1.0 : 0.0);
+        float skylight_noise = SampleSTBN(ivec2(gl_FragCoord.xy), skylight_dither_frame);
+        out_surface_data = PackTranslucentWaterSurface(refraction_normal_xy, v_texcoord.w, skylight_noise);
+    } else {
+        out_surface_data = vec4(0.0);
+    }
 #endif // defined(PROGRAM_GBUFFERS_WATER)
 }

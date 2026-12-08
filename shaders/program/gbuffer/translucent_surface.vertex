@@ -75,6 +75,7 @@ void main() {
         surface_flags |= 2;
     }
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
+    v_world_tangent = normalize(at_tangent.xyz);
     if (at_tangent.w < 0.0) surface_flags |= 4;
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
     v_surface_flags = surface_flags;

@@ -156,7 +156,8 @@ void main() {
 
     vec4 trans_color = texelFetch(colortex12, tx, 0);
     vec4 refraction_data = texelFetch(colortex2, tx, 0);
-    bool is_water = refraction_data.a >= 0.5;
+    uvec3 refraction_bytes = uvec3(refraction_data.rga * 255.0 + 0.5);
+    bool is_water = (refraction_bytes.x | refraction_bytes.y | refraction_bytes.z) != 0u;
 
     // The water-fog input group is consumed only by the water-surface and
     // underwater branches; land and sky pixels skip the view rebuilds and
@@ -187,9 +188,9 @@ void main() {
         if (is_water) {
             float frag_depth1 = texelFetch(depthtex1, tx, 0).x;
             view_pos1 = NDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth1 * 2.0 - 1.0));
-            vec2 perturb_view = UnpackTranslucentPerturb(refraction_data);
+            vec2 refraction_normal_xy = UnpackTranslucentNormalXY(refraction_bytes);
 
-            refract_coord = -perturb_view;
+            refract_coord = -refraction_normal_xy;
             refract_coord *= saturate(length(view_pos1) - view_len0) * 0.5 / (view_len0 + 0.0001);
             refract_coord += texcoord;
 

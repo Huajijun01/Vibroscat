@@ -74,6 +74,7 @@ const int MATERIAL_WETTABLE_MATTE80_F10 = 99;
 const int MATERIAL_WETTABLE_MATTE84_F10 = 100;
 const int MATERIAL_WETTABLE_MATTE88_F10 = 101;
 const int MATERIAL_BEACON = 102;
+const int MATERIAL_LAPIS_ORE = 103;
 const int MATERIAL_COPPER_BULB_OFF = 104;
 const int MATERIAL_COPPER_ORE = 105;
 const int MATERIAL_CRYING_OBSIDIAN = 106;
@@ -480,9 +481,16 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb, sampler2D 
         if (material_id < MATERIAL_GOLD_ORE) {
             if (material_id < MATERIAL_EMERALD_ORE) {
                 if (material_id < MATERIAL_COPPER_ORE) {
-                    if (material_id < MATERIAL_COPPER_BULB_OFF) {
+                    if (material_id < MATERIAL_LAPIS_ORE) {
                         float emission = rgb.r - rgb.g <= -29.0 && rgb.g - rgb.b >= -6.5 ? 0.82 : 0.0;
                         return vec4(0.26, BuiltinDielectricSelector(10.0), emission, 0.0);
+                    } else if (material_id < MATERIAL_COPPER_BULB_OFF) {
+#ifdef ORE_SPECKLE_EMISSION
+                        float emission = rgb.b - rgb.g >= 45.0 ? 0.35 : 0.0;
+                        return vec4(0.68, BuiltinDielectricSelector(10.0), emission, 0.0);
+#else
+                        return vec4(0.68, BuiltinDielectricSelector(10.0), 0.0, 0.0);
+#endif // ORE_SPECKLE_EMISSION
                     } else {
                         float luma = Rec709Luminance(albedo_srgb) * 255.0;
                         float roughness = mix(0.3, 0.12, LinearRemap(luma, 58.0, 149.0));

@@ -134,15 +134,18 @@ sample neither.
 For terrain texture parallax, select PBR Resource Pack in PBR Mode. In
 Materials & Reflections, set Resource Pack PBR Format to LabPBR and choose
 Off, Smooth Parallax, or Voxel Stepping under Terrain Parallax Mode. All four
-quality profiles default to Off. Smooth Parallax traces a continuous height
-field. Voxel Stepping preserves individual texel walls on low-resolution
-textures. Both apply to solid and cutout terrain with resource-pack height
-maps, and a Height Scale of 1.0 in Terrain Relief gives a maximum recess of
-0.2 blocks. Generate Normals from Height Map defaults to on and uses the
-height gradient in Smooth Parallax or the hit face normal in Voxel Stepping
-at recessed hits. Turn it off to use the resource pack's normal directions.
-If your saved settings enabled the old terrain parallax switch, select
-Smooth Parallax once to restore that mode.
+quality profiles default to Off. Terrain Relief opens separate Smooth Parallax
+and Voxel Stepping pages; each page has its own Height Scale and Normal Mode.
+Smooth Parallax traces a continuous height field and can use the height
+gradient (the default) or the resource pack normal map. Voxel Stepping
+preserves individual texel walls on low-resolution textures; its Normal Mode
+chooses between the resource pack map on every face, the map on top faces with
+stepped side normals (the default), or face normals on every face. Both modes
+apply to solid and cutout terrain with resource-pack height maps, and a Height
+Scale of 1.0 on either page gives a maximum recess of 0.2 blocks. Settings
+saved for the old shared Height Scale and height-normal toggle do not carry
+over; set the per-mode values once. If your saved settings enabled the old
+terrain parallax switch, select Smooth Parallax once to restore that mode.
 
 ## License
 

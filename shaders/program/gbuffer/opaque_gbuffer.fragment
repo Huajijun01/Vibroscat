@@ -260,10 +260,10 @@ void main() {
     // The TBN consumes the raw derivatives; only this texture footprint may take the TAAU scale.
     vec2 parallax_uv_dx = surface_uv_dx;
     vec2 parallax_uv_dy = surface_uv_dy;
-#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
-    bool has_height_normal = false;
-    vec3 height_normal_world;
-#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+#if defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
+    bool has_generated_normal = false;
+    vec3 generated_normal_world = vec3(0.0);
+#endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
     if (has_height_atlas
 #if defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
             && parallax_range_is_stable
@@ -276,9 +276,9 @@ void main() {
 #endif // defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
             v_texcoord, parallax_range, vec2(albedo_atlas_size),
             surface_ray_world, u_gradient_world, v_gradient_world, derivative_normal_world
-#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
-            , has_height_normal, height_normal_world
-#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+#if defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
+            , has_generated_normal, generated_normal_world
+#endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
         );
     }
 #if defined(TAAU_ACTIVE)
@@ -350,9 +350,9 @@ void main() {
     if (has_normal_texture) normal_tex = texture(normals, v_texcoord).rgb;
 #endif // defined(TERRAIN_PARALLAX_ACTIVE)
     if (has_normal_texture
-#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
-            && !has_height_normal
-#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+#if defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
+            && !has_generated_normal
+#endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
         ) {
         ts_normal = DecodeMaterialNormal(normal_tex);
         has_shading_normal = true;
@@ -376,14 +376,14 @@ void main() {
         w_normal = normalize(tbn * ts_normal);
     }
 #endif // defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-#if defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
-    if (has_height_normal) {
+#if defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
+    if (has_generated_normal) {
         vec4 footprint_texels = vec4(parallax_uv_dx, parallax_uv_dy) * vec2(albedo_atlas_size).xyxy;
         float normal_weight = min(1.0, inversesqrt(dot(footprint_texels, footprint_texels)));
-        w_normal = normalize(mix(geo_normal_world, height_normal_world, normal_weight));
+        w_normal = normalize(mix(geo_normal_world, generated_normal_world, normal_weight));
         has_shading_normal = true;
     }
-#endif // defined(TERRAIN_PARALLAX_HEIGHT_NORMALS_ACTIVE)
+#endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
     float combined_ao = (v_color.a * material_ao);
 #else
     // Particles shade as rough, non-metallic, non-emissive: no atlas data at the sprite UV.

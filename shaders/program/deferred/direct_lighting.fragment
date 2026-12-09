@@ -299,7 +299,7 @@ vec3 SubsurfaceMapTransmittance(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec
         weight_sum += w;
     }
     if (weight_sum <= 0.0) return vec3(1.0);
-    float thickness = 0.5 * ShadowDepthGapToWorld(saturate(delta_sum / weight_sum));
+    float thickness = ShadowDepthGapToWorld(saturate(delta_sum / weight_sum));
     // Unblocked taps carry full light in the disk average.
     return mix(vec3(1.0), exp(-sigma_t * thickness), weight_sum * inv_steps);
 }

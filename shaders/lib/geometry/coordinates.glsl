@@ -197,11 +197,11 @@ float ProtectShadowDepth(float ndc_depth) {
 
 // Protected-depth gap (e.g. PCSS blocker gap or SSS thickness) -> world meters along the light direction.
 float ShadowDepthGapToWorld(float protected_gap) {
-    return 2.0 * protected_gap / (SHADOW_DEPTH_SCALE * max(abs(shadowProjection[2].z), 1e-6));
+    return 2.0 * protected_gap / (SHADOW_DEPTH_SCALE * abs(shadowProjection[2].z));
 }
 
 float ShadowDepthGapFromWorld(float world_gap) {
-    return SHADOW_DEPTH_SCALE * abs(shadowProjection[2].z) * world_gap;
+    return 0.5 * SHADOW_DEPTH_SCALE * abs(shadowProjection[2].z) * world_gap;
 }
 
 #if defined(WORLD_END)

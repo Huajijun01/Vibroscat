@@ -1,45 +1,11 @@
 #ifndef LIB_MATERIAL_TERRAIN_PARALLAX_GLSL
 #define LIB_MATERIAL_TERRAIN_PARALLAX_GLSL
 
-// Terrain parallax adapted from Sundial-Lite, Copyright (C) 2026 GeForceLegend.
-// GNU General Public License v3.0. https://github.com/GeForceLegend/Sundial-Lite
-
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 
 vec2 WrapTerrainParallaxUv(vec2 tile_uv, vec4 atlas_range) {
     return atlas_range.xy + fract(tile_uv) * atlas_range.zw;
-}
-
-vec3 TerrainParallaxFilterFootprint(vec2 uv_dx, vec2 uv_dy, vec2 atlas_size) {
-    vec2 dx = uv_dx * atlas_size;
-    vec2 dy = uv_dy * atlas_size;
-    vec3 covariance = vec3(dot(vec2(dx.x, dy.x), vec2(dx.x, dy.x)),
-        dot(vec2(dx.x, dy.x), vec2(dx.y, dy.y)), dot(vec2(dx.y, dy.y), vec2(dx.y, dy.y)));
-    float half_trace = 0.5 * (covariance.x + covariance.z);
-    float radius = length(vec2(0.5 * (covariance.x - covariance.z), covariance.y));
-    float major_variance = half_trace + radius;
-    float minor_variance = half_trace - radius;
-    vec2 major_axis = vec2(covariance.y, major_variance - covariance.x);
-    if (dot(major_axis, major_axis) == 0.0) major_axis = vec2(1.0, 0.0);
-    vec2 sample_step_uv = normalize(major_axis) * (sqrt(major_variance) * 0.25) / atlas_size;
-    return vec3(sample_step_uv, 0.5 * log2(max(1.0, minor_variance)));
-}
-
-vec4 SampleTerrainParallaxAlbedo(vec2 uv, vec4 atlas_range, vec3 footprint, float center_alpha) {
-    vec2 tile_uv = (uv - atlas_range.xy) / atlas_range.zw;
-    vec2 step_uv = footprint.xy / atlas_range.zw;
-    vec4 weighted_albedo = vec4(0.0);
-    float max_alpha = 0.0;
-    for (int i = 0; i < 4; ++i) {
-        vec2 sample_uv = WrapTerrainParallaxUv(tile_uv + (float(i) - 0.5) * step_uv, atlas_range);
-        vec4 texel = textureLod(gtexture, sample_uv, footprint.z);
-        weighted_albedo += vec4(texel.rgb * texel.a, texel.a);
-        max_alpha = max(max_alpha, texel.a);
-    }
-    weighted_albedo.rgb /= max(weighted_albedo.a, 1e-5);
-    weighted_albedo.a = clamp(weighted_albedo.a * 0.25 + float(max_alpha > 0.999), 0.0, 1.0) * clamp(center_alpha * 10.0, 0.0, 1.0);
-    return weighted_albedo;
 }
 
 mat2x3 ComputeTerrainParallaxUvGradientsWorld(vec3 surface_world_dx, vec3 surface_world_dy,
@@ -68,7 +34,7 @@ vec4 SampleTerrainParallaxHeights(vec2 tile_uv, vec4 atlas_range, vec2 atlas_siz
         texelFetch(normals, high, 0).a
     );
     weight = fract(low_texel);
-    return height + clamp(1.0 - height * 1e10, vec4(0.0), vec4(1.0));
+    return height + step(height, vec4(0.0));
 }
 
 float SampleTerrainParallaxHeight(vec2 tile_uv, vec4 atlas_range, vec2 atlas_size, vec2 half_texel) {
@@ -90,7 +56,7 @@ vec2 ResolveTerrainParallaxUv(
 #endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
         ) {
     vec2 inverse_range = 1.0 / atlas_range.zw;
-    vec2 half_texel = 0.499 / atlas_size * inverse_range;
+    vec2 half_texel = 0.5 / atlas_size * inverse_range;
     vec2 tile_uv = (base_uv - atlas_range.xy) * inverse_range;
     vec2 weight;
     vec4 start_height = SampleTerrainParallaxHeights(tile_uv, atlas_range, atlas_size, half_texel, weight);
@@ -103,7 +69,8 @@ vec2 ResolveTerrainParallaxUv(
     vec3 ray_step = surface_ray / (float(TERRAIN_PARALLAX_STEPS) * abs(surface_ray.z));
     ray_step.xy *= TERRAIN_PARALLAX_SMOOTH_DEPTH * 0.2 * inverse_range;
 
-    float step_increment = 2.0 / float(TERRAIN_PARALLAX_STEPS);
+    // The quadratic ramp reaches the height range bottom exactly on the last step.
+    float step_increment = 2.0 / (float(TERRAIN_PARALLAX_STEPS) + 1.0);
     float step_scale = step_increment;
     vec3 ray = vec3(tile_uv, 1.0);
     float ray_delta = mix(mix(start_height.x, start_height.y, weight.x),

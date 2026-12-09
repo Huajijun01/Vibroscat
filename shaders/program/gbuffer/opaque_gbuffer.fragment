@@ -285,13 +285,7 @@ void main() {
     parallax_uv_dx *= u_render_scale.x;
     parallax_uv_dy *= u_render_scale.y;
 #endif // defined(TAAU_ACTIVE)
-    vec3 parallax_footprint = TerrainParallaxFilterFootprint(parallax_uv_dx, parallax_uv_dy, vec2(albedo_atlas_size));
     vec4 albedo_tex = textureGrad(gtexture, material_uv, parallax_uv_dx, parallax_uv_dy);
-#if !defined(MC_ANISOTROPIC_FILTERING)
-    if (has_height_atlas) {
-        albedo_tex = SampleTerrainParallaxAlbedo(material_uv, parallax_range, parallax_footprint, albedo_tex.a);
-    }
-#endif // !defined(MC_ANISOTROPIC_FILTERING)
 #else
     vec4 albedo_tex = texture(gtexture, v_texcoord);
 #endif // defined(TERRAIN_PARALLAX_ACTIVE)
@@ -343,7 +337,7 @@ void main() {
     vec3 normal_tex = vec3(0.5, 0.5, 1.0);
 #if defined(TERRAIN_PARALLAX_ACTIVE)
     if (has_normal_texture) {
-        normal_tex = textureLod(normals, material_uv, parallax_footprint.z - 1.0).rgb;
+        normal_tex = textureGrad(normals, material_uv, parallax_uv_dx, parallax_uv_dy).rgb;
     }
 #else
     bool has_normal_texture = any(notEqual(textureSize(normals, 0), ivec2(1)));

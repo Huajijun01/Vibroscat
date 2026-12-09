@@ -8,8 +8,10 @@
 
 // AgX-HSV (mode 0), ported from DRT Bench agx_hsv.wgsl, AgxParameters::hsv_default()
 // (GPL-3.0-only, modified; licenses/THIRD_PARTY_NOTICES.md section 1).
-// Scene-linear in, display-linear out; the look stage grades the mapped value.
-// Golden and Punchy look parameters follow Benjamin Wrensch's Minimal AgX
+// Scene-linear in, display-linear out; the look stage follows the reference
+// agx -> agxLook -> agxEotf order, grading the post-sigmoid AgX Base signal
+// before the outset and display decode.
+// Golden and Punchy look parameter values follow Benjamin Wrensch's Minimal AgX
 // Implementation (MIT; licenses/THIRD_PARTY_NOTICES.md section 10).
 
 const float AGX_GAMUT_COMPRESSION = 0.05;
@@ -54,7 +56,7 @@ vec3 AgXRepairHue(vec3 original_linear, vec3 mapped) {
 }
 
 #if defined(AGX_LOOK_ACTIVE)
-// ASC-CDL look in the encoded display domain, then a luma-preserving saturation blend.
+// ASC-CDL look on the post-sigmoid AgX Base signal, then a luma-preserving saturation blend.
 vec3 AgXLook(vec3 val) {
     vec3 offset = vec3(0.0);
     vec3 slope = vec3(1.0);
@@ -89,13 +91,14 @@ vec3 TonemapAGX(vec3 linear_rgb) {
     working = saturate(working);
 
     working = vec3(AgXCurveComponent(working.x), AgXCurveComponent(working.y), AgXCurveComponent(working.z));
-    working = AgXOutset(working);
-
-    working = AgXRepairHue(original, working);
 
 #if defined(AGX_LOOK_ACTIVE)
     working = AgXLook(working);
 #endif // defined(AGX_LOOK_ACTIVE)
+
+    working = AgXOutset(working);
+
+    working = AgXRepairHue(original, working);
 
     return ToLinear(saturate(working));
 }

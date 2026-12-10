@@ -1,12 +1,12 @@
-#ifndef LIB_MATERIAL_BUILTIN_PBR_FINISHES_GLSL
-#define LIB_MATERIAL_BUILTIN_PBR_FINISHES_GLSL
+#ifndef LIB_MATERIAL_BUILTIN_PBR_BUILTIN_PBR_FINISHES_GLSL
+#define LIB_MATERIAL_BUILTIN_PBR_BUILTIN_PBR_FINISHES_GLSL
 
 // Generated from the built-in PBR material database; do not edit by hand.
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/color/color_conversion.glsl"
-#include "/lib/material/builtin_pbr_common.glsl"
+#include "/lib/material/builtin_pbr/builtin_pbr_common.glsl"
 
 // Shared constant finishes across the resolver's compiled variants.
 const vec4 BUILTIN_FINISH_001 = vec4(0.08, BuiltinDielectricSelector(12.0), 0.0, 0.0); // 1 uses
@@ -240,4 +240,4 @@ bool BuiltinMask34(vec3 albedo_srgb) {
     return (builtin_chroma >= 150.0 || builtin_luma >= 220.0);
 }
 
-#endif // LIB_MATERIAL_BUILTIN_PBR_FINISHES_GLSL
+#endif // LIB_MATERIAL_BUILTIN_PBR_BUILTIN_PBR_FINISHES_GLSL

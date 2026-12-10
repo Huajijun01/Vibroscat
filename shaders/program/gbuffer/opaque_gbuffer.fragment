@@ -69,8 +69,8 @@ vec3 RenderEndPortal(vec3 world_direction) {
 #include "/lib/material/material_decode.glsl"
 #include "/lib/material/surface_packing.glsl"
 #include "/lib/material/shading_normal.glsl"
-#include "/lib/material/builtin_pbr.glsl"
-#include "/lib/material/builtin_pbr_profiles.glsl"
+#include "/lib/material/builtin_pbr/builtin_pbr.glsl"
+#include "/lib/material/builtin_pbr/builtin_pbr_profiles.glsl"
 #include "/lib/material/surface_material.glsl"
 #if defined(TERRAIN_PARALLAX_ACTIVE)
 #include "/lib/material/terrain_parallax.glsl"

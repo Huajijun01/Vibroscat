@@ -1,11 +1,11 @@
-#ifndef LIB_MATERIAL_BUILTIN_PBR_PROFILES_GLSL
-#define LIB_MATERIAL_BUILTIN_PBR_PROFILES_GLSL
+#ifndef LIB_MATERIAL_BUILTIN_PBR_BUILTIN_PBR_PROFILES_GLSL
+#define LIB_MATERIAL_BUILTIN_PBR_BUILTIN_PBR_PROFILES_GLSL
 
 // Generated from the built-in PBR material database; do not edit by hand.
 
 #include "/lib/contract/settings.glsl"
-#include "/lib/material/builtin_pbr_common.glsl"
-#include "/lib/material/builtin_pbr_finishes.glsl"
+#include "/lib/material/builtin_pbr/builtin_pbr_common.glsl"
+#include "/lib/material/builtin_pbr/builtin_pbr_finishes.glsl"
 
 // Plant SSS prior for No PBR and oldPBR fallback.
 float BuiltinPlantPriorByte(int material_id) {
@@ -2503,4 +2503,4 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
 }
 #endif // defined(BUILTIN_PBR_ACTIVE) && defined(GBUFFER_TERRAIN_ACTIVE)
 
-#endif // LIB_MATERIAL_BUILTIN_PBR_PROFILES_GLSL
+#endif // LIB_MATERIAL_BUILTIN_PBR_BUILTIN_PBR_PROFILES_GLSL

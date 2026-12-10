@@ -13,13 +13,4 @@ float BuiltinDielectricSelector(float f0_byte) {
 #endif // MATERIAL_FORMAT == 0
 }
 
-// Ore speckle glow; the data value compiles away when the setting is disabled.
-float BuiltinOreGlow(float emission) {
-#ifdef ORE_SPECKLE_EMISSION
-    return emission;
-#else
-    return 0.0;
-#endif // ORE_SPECKLE_EMISSION
-}
-
 #endif // LIB_MATERIAL_BUILTIN_PBR_COMMON_GLSL

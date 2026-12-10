@@ -3,6 +3,7 @@
 
 // Generated from the built-in PBR material database; do not edit by hand.
 
+#include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/color/color_conversion.glsl"
 #include "/lib/material/builtin_pbr_common.glsl"
@@ -35,18 +36,18 @@ const vec4 BUILTIN_FINISH_024 = vec4(0.6, BuiltinDielectricSelector(12.0), 0.0, 
 const vec4 BUILTIN_FINISH_025 = vec4(0.61, BuiltinDielectricSelector(10.0), 0.0, 0.0); // 1 uses
 const vec4 BUILTIN_FINISH_026 = vec4(0.65, BuiltinDielectricSelector(10.0), 0.0, 65.0); // 1 uses
 const vec4 BUILTIN_FINISH_027 = vec4(0.66, BuiltinDielectricSelector(10.0), 0.0, 0.0); // 1 uses
-const vec4 BUILTIN_FINISH_028 = vec4(0.67, BuiltinDielectricSelector(10.0), BuiltinOreGlow(0.35), 0.0); // 1 uses
+const vec4 BUILTIN_FINISH_028 = vec4(0.67, BuiltinDielectricSelector(10.0), ORE_SPECKLE_EMISSION, 0.0); // 1 uses
 const vec4 BUILTIN_FINISH_029 = vec4(0.7, BuiltinDielectricSelector(10.0), 0.0, 0.0); // 5 uses
 const vec4 BUILTIN_FINISH_030 = vec4(0.7, BuiltinDielectricSelector(10.0), 0.3, 0.0); // 1 uses
 const vec4 BUILTIN_FINISH_031 = vec4(0.7, BuiltinDielectricSelector(10.0), 0.4, 0.0); // 1 uses
 const vec4 BUILTIN_FINISH_032 = vec4(0.72, BuiltinDielectricSelector(10.0), 0.0, 0.0); // 4 uses
 const vec4 BUILTIN_FINISH_033 = vec4(0.72, BuiltinDielectricSelector(10.0), 0.0, 65.0); // 1 uses
-const vec4 BUILTIN_FINISH_034 = vec4(0.72, BuiltinDielectricSelector(10.0), BuiltinOreGlow(0.35), 0.0); // 1 uses
+const vec4 BUILTIN_FINISH_034 = vec4(0.72, BuiltinDielectricSelector(10.0), ORE_SPECKLE_EMISSION, 0.0); // 1 uses
 const vec4 BUILTIN_FINISH_035 = vec4(0.75, BuiltinDielectricSelector(10.0), 0.0, 0.0); // 1 uses
 const vec4 BUILTIN_FINISH_036 = vec4(0.765, BuiltinDielectricSelector(10.0), 0.0, 0.0); // 2 uses
 const vec4 BUILTIN_FINISH_037 = vec4(0.78, BuiltinDielectricSelector(5.0), 0.0, 90.0); // 2 uses
 const vec4 BUILTIN_FINISH_038 = vec4(0.78, BuiltinDielectricSelector(10.0), 0.0, 0.0); // 2 uses
-const vec4 BUILTIN_FINISH_039 = vec4(0.78, BuiltinDielectricSelector(10.0), BuiltinOreGlow(0.35), 0.0); // 1 uses
+const vec4 BUILTIN_FINISH_039 = vec4(0.78, BuiltinDielectricSelector(10.0), ORE_SPECKLE_EMISSION, 0.0); // 1 uses
 const vec4 BUILTIN_FINISH_040 = vec4(0.8, BuiltinDielectricSelector(10.0), 0.0, 0.0); // 2 uses
 const vec4 BUILTIN_FINISH_041 = vec4(0.82, BuiltinDielectricSelector(10.0), 0.0, 0.0); // 2 uses
 const vec4 BUILTIN_FINISH_042 = vec4(0.84, BuiltinDielectricSelector(10.0), 0.0, 0.0); // 1 uses

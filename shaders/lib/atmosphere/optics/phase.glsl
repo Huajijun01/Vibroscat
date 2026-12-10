@@ -21,7 +21,7 @@ float PhaseHenyeyGreenstein(float cos_theta, float eccentricity) {
 
 // backward_g is a positive magnitude, evaluated at -backward_g; equal weights keep the phase normalized.
 float PhaseHenyeyGreensteinDualLobe(float cos_theta, float forward_g, float backward_g) {
-    return PhaseHenyeyGreenstein(cos_theta, forward_g) * 0.5 + PhaseHenyeyGreenstein(cos_theta, -backward_g) * 0.5;
+    return PhaseHenyeyGreenstein(cos_theta, forward_g) * 0.8 + PhaseHenyeyGreenstein(cos_theta, -backward_g) * 0.2;
 }
 
 // Triple-lobe HG blend; lobe channels are ordered (peak, mid, back). Weights sum

@@ -46,7 +46,7 @@ const float MOON_GLOW_RADIUS = 0.012;
 #define CLOUD_FINE_EROSION_STRENGTH 0.8 // [0.25 0.5 0.6 0.7 0.8 1.0 1.5] Light-trace erosion strength; scales the voronoise mean the same way the view path scales its per-point read.
 #define CLOUD_ALPHA_EXTINCTION_SRGB_GRAY 100.0 // [25.0 35.0 50.0 65.0 80.0 100.0 125.0 150.0] Extinction of a fully dense sample (km^-1); higher = denser, more opaque clouds.
 #define CLOUD_LIGHT_MAX_DISTANCE_KM 4.0 // [1.0 1.5 2.0 3.0 4.0 6.0 8.0] Maximum light-direction optical depth trace distance (km).
-#define CLOUD_PHASE_FORWARD_G 0.95 // [0.65 0.75 0.8 0.85 0.9 0.95 0.97] Forward HG eccentricity of the cloud phase.
+#define CLOUD_PHASE_FORWARD_G 0.85 // [0.65 0.75 0.8 0.85 0.9 0.95 0.97] Forward HG eccentricity of the cloud phase.
 #define CLOUD_PHASE_BACKWARD_G 0.3 // [0.15 0.2 0.25 0.3 0.35 0.4] Backward HG eccentricity of the cloud phase.
 #define CLOUD_MS_ATTENUATION 0.4 // [0.25 0.3 0.35 0.4 0.5 0.65 0.75 0.85 1.0] Per-octave optical depth multiplier.
 #define CLOUD_MS_CONTRIBUTION 0.7 // [0.0 0.25 0.35 0.5 0.65 0.7 0.75 1.0] Per-octave energy multiplier.

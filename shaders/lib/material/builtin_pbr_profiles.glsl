@@ -357,7 +357,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                         }
                                     }
                                 } else {
-                                    if (material_id == 409) { builtin_material = BUILTIN_FINISH_033; }
+                                    if (material_id == 409) { builtin_material = BUILTIN_FINISH_032; }
                                 }
                             } else {
                                 if (material_id == 413) {
@@ -372,7 +372,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 417) {
                                 if (material_id == 417) {
                                     if (BuiltinMask07(albedo_srgb)) {
-                                        builtin_material = BUILTIN_FINISH_037;
+                                        builtin_material = BUILTIN_FINISH_036;
                                     } else {
                                         builtin_material = vec4(BuiltinRampValue(albedo_srgb, 0.8, 0.55, 80.0, 240.0), BuiltinDielectricSelector(9.0), 0.0, 0.0);
                                     }
@@ -380,7 +380,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             } else {
                                 if (material_id == 421) {
                                     if (BuiltinMask07(albedo_srgb)) {
-                                        builtin_material = BUILTIN_FINISH_037;
+                                        builtin_material = BUILTIN_FINISH_036;
                                     } else if (BuiltinMask08(albedo_srgb)) {
                                         builtin_material = vec4(BuiltinRampValue(albedo_srgb, 0.82, 0.55, 85.0, 185.0), BuiltinDielectricSelector(9.0), 0.0, 170.0);
                                     } else {
@@ -410,8 +410,8 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                     }
                 } else {
                     if (material_id == 625) {
-                        if (BuiltinMask13(albedo_srgb)) {
-                            builtin_material = BUILTIN_FINISH_038;
+                        if (BuiltinMask15(albedo_srgb)) {
+                            builtin_material = BUILTIN_FINISH_037;
                         } else {
                             builtin_material = BUILTIN_FINISH_045;
                         }
@@ -427,20 +427,20 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 if (material_id == 817) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.11, 0.05, 83.0, 216.0), BuiltinDielectricSelector(12.0), 0.1, 0.0); }
                             }
                         } else {
-                            if (material_id == 833) { builtin_material = BUILTIN_FINISH_030; }
+                            if (material_id == 833) { builtin_material = BUILTIN_FINISH_029; }
                         }
                     } else {
                         if (material_id <= 845) {
                             if (material_id <= 841) {
                                 if (material_id == 841) {
-                                    if (BuiltinMask20(albedo_srgb)) {
-                                        builtin_material = BUILTIN_FINISH_031;
-                                    } else {
+                                    if (BuiltinMask22(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_030;
+                                    } else {
+                                        builtin_material = BUILTIN_FINISH_029;
                                     }
                                 }
                             } else {
-                                if (material_id == 845) { builtin_material = BUILTIN_FINISH_030; }
+                                if (material_id == 845) { builtin_material = BUILTIN_FINISH_029; }
                             }
                         } else {
                             if (material_id == 849) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.26, 0.16, 86.0, 149.0), 1.0, 0.0, 0.0); }
@@ -451,7 +451,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         if (material_id <= 857) {
                             if (material_id <= 853) {
                                 if (material_id == 853) {
-                                    if (BuiltinMask21(albedo_srgb)) {
+                                    if (BuiltinMask23(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_020;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_013;
@@ -508,7 +508,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                     if (material_id <= 1293) {
                         if (material_id <= 1289) {
                             if (material_id == 1289) {
-                                if (BuiltinMask25(albedo_srgb)) {
+                                if (BuiltinMask27(albedo_srgb)) {
                                     builtin_material = BUILTIN_FINISH_052;
                                 } else {
                                     builtin_material = BUILTIN_FINISH_047;
@@ -516,7 +516,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             }
                         } else {
                             if (material_id == 1293) {
-                                if (BuiltinMask26(albedo_srgb)) {
+                                if (BuiltinMask28(albedo_srgb)) {
                                     builtin_material = BUILTIN_FINISH_052;
                                 } else {
                                     builtin_material = BUILTIN_FINISH_047;
@@ -525,9 +525,9 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         }
                     } else {
                         if (material_id == 1297) {
-                            if (BuiltinMask27(albedo_srgb)) {
+                            if (BuiltinMask29(albedo_srgb)) {
                                 builtin_material = BUILTIN_FINISH_021;
-                            } else if (BuiltinMask28(albedo_srgb)) {
+                            } else if (BuiltinMask30(albedo_srgb)) {
                                 builtin_material = BUILTIN_FINISH_004;
                             } else {
                                 builtin_material = BUILTIN_FINISH_017;
@@ -537,9 +537,9 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                 } else {
                     if (material_id <= 1337) {
                         if (material_id == 1337) {
-                            if (BuiltinMask31(albedo_srgb)) {
+                            if (BuiltinMask33(albedo_srgb)) {
                                 builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), BuiltinRampLuma(albedo_srgb, 0.2, 0.6, 100.0, 255.0), 0.0);
-                            } else if (BuiltinMask32(albedo_srgb)) {
+                            } else if (BuiltinMask34(albedo_srgb)) {
                                 builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), BuiltinRampLuma(albedo_srgb, 0.15, 0.9, 80.0, 255.0), 0.0);
                             } else {
                                 builtin_material = BUILTIN_FINISH_047;
@@ -547,9 +547,9 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         }
                     } else {
                         if (material_id == 1341) {
-                            if (BuiltinMask31(albedo_srgb)) {
+                            if (BuiltinMask33(albedo_srgb)) {
                                 builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), BuiltinRampLuma(albedo_srgb, 0.2, 0.6, 100.0, 255.0), 0.0);
-                            } else if (BuiltinMask32(albedo_srgb)) {
+                            } else if (BuiltinMask34(albedo_srgb)) {
                                 builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), BuiltinRampLuma(albedo_srgb, 0.15, 0.9, 80.0, 255.0), 0.0);
                             } else {
                                 builtin_material = BUILTIN_FINISH_047;
@@ -613,7 +613,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         } else {
                             if (material_id == 417) {
                                 if (BuiltinMask07(albedo_srgb)) {
-                                    builtin_material = BUILTIN_FINISH_037;
+                                    builtin_material = BUILTIN_FINISH_036;
                                 } else {
                                     builtin_material = vec4(BuiltinRampValue(albedo_srgb, 0.8, 0.55, 80.0, 240.0), BuiltinDielectricSelector(9.0), 0.0, 0.0);
                                 }
@@ -622,7 +622,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                     } else {
                         if (material_id == 421) {
                             if (BuiltinMask07(albedo_srgb)) {
-                                builtin_material = BUILTIN_FINISH_037;
+                                builtin_material = BUILTIN_FINISH_036;
                             } else if (BuiltinMask08(albedo_srgb)) {
                                 builtin_material = vec4(BuiltinRampValue(albedo_srgb, 0.82, 0.55, 85.0, 185.0), BuiltinDielectricSelector(9.0), 0.0, 170.0);
                             } else {
@@ -650,11 +650,19 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                             }
                                         }
                                     } else {
-                                        if (material_id == 517) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.94, 0.88, 115.0, 226.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
+                                        if (material_id == 517) {
+                                            if (BuiltinMask10(albedo_srgb)) {
+                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.89, 0.55, 206.0, 233.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
+                                            } else if (BuiltinMask11(albedo_srgb)) {
+                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.94, 0.55, 117.0, 138.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
+                                            } else {
+                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.94, 0.88, 115.0, 226.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
+                                            }
+                                        }
                                     }
                                 } else {
                                     if (material_id <= 521) {
-                                        if (material_id == 521) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.94, 0.86, 93.0, 151.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
+                                        if (material_id == 521) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.9, 0.7, 93.0, 151.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 525) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.82, 0.74, 179.0, 255.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     }
@@ -692,7 +700,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             } else {
                                 if (material_id <= 565) {
                                     if (material_id <= 561) {
-                                        if (material_id == 561) { builtin_material = BUILTIN_FINISH_034; }
+                                        if (material_id == 561) { builtin_material = BUILTIN_FINISH_033; }
                                     } else {
                                         if (material_id == 565) { builtin_material = BUILTIN_FINISH_017; }
                                     }
@@ -700,7 +708,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                     if (material_id <= 569) {
                                         if (material_id == 569) { builtin_material = BUILTIN_FINISH_009; }
                                     } else {
-                                        if (material_id == 573) { builtin_material = BUILTIN_FINISH_033; }
+                                        if (material_id == 573) { builtin_material = BUILTIN_FINISH_032; }
                                     }
                                 }
                             }
@@ -724,7 +732,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             } else {
                                 if (material_id <= 597) {
                                     if (material_id <= 593) {
-                                        if (material_id == 593) { builtin_material = BUILTIN_FINISH_038; }
+                                        if (material_id == 593) { builtin_material = BUILTIN_FINISH_037; }
                                     } else {
                                         if (material_id == 597) { builtin_material = BUILTIN_FINISH_003; }
                                     }
@@ -743,8 +751,8 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                         if (material_id == 609) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.86, 0.8, 52.0, 141.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 613) {
-                                            if (BuiltinMask10(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_028;
+                                            if (BuiltinMask12(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_027;
                                             } else {
                                                 builtin_material = BUILTIN_FINISH_045;
                                             }
@@ -753,18 +761,18 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 } else {
                                     if (material_id <= 617) {
                                         if (material_id == 617) {
-                                            if (BuiltinMask11(albedo_srgb)) {
+                                            if (BuiltinMask13(albedo_srgb)) {
                                                 builtin_material = BUILTIN_FINISH_023;
                                             } else {
-                                                builtin_material = BUILTIN_FINISH_033;
+                                                builtin_material = BUILTIN_FINISH_032;
                                             }
                                         }
                                     } else {
                                         if (material_id == 621) {
-                                            if (BuiltinMask12(albedo_srgb)) {
+                                            if (BuiltinMask14(albedo_srgb)) {
                                                 builtin_material = BUILTIN_FINISH_022;
                                             } else {
-                                                builtin_material = BUILTIN_FINISH_033;
+                                                builtin_material = BUILTIN_FINISH_032;
                                             }
                                         }
                                     }
@@ -773,8 +781,8 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 if (material_id <= 629) {
                                     if (material_id <= 625) {
                                         if (material_id == 625) {
-                                            if (BuiltinMask13(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_038;
+                                            if (BuiltinMask15(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_037;
                                             } else {
                                                 builtin_material = BUILTIN_FINISH_045;
                                             }
@@ -785,7 +793,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 } else {
                                     if (material_id <= 633) {
                                         if (material_id == 633) {
-                                            if (BuiltinMask14(albedo_srgb)) {
+                                            if (BuiltinMask16(albedo_srgb)) {
                                                 builtin_material = BUILTIN_FINISH_020;
                                             } else {
                                                 builtin_material = BUILTIN_FINISH_045;
@@ -804,7 +812,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 653) {
                                 if (material_id <= 645) {
                                     if (material_id <= 641) {
-                                        if (material_id == 641) { builtin_material = BUILTIN_FINISH_030; }
+                                        if (material_id == 641) { builtin_material = BUILTIN_FINISH_029; }
                                     } else {
                                         if (material_id == 645) { builtin_material = BUILTIN_FINISH_042; }
                                     }
@@ -835,10 +843,10 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 if (material_id <= 677) {
                                     if (material_id <= 673) {
                                         if (material_id == 673) {
-                                            if (BuiltinMask15(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_027;
+                                            if (BuiltinMask17(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_039;
                                             } else {
-                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.7, 0.62, 104.0, 143.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
+                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.9, 0.7, 104.0, 143.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             }
                                         }
                                     } else {
@@ -849,7 +857,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                         if (material_id == 681) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.84, 0.76, 97.0, 181.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 685) {
-                                            if (BuiltinMask16(albedo_srgb)) {
+                                            if (BuiltinMask18(albedo_srgb)) {
                                                 builtin_material = BUILTIN_FINISH_041;
                                             } else {
                                                 builtin_material = BUILTIN_FINISH_040;
@@ -863,8 +871,8 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                         if (material_id == 689) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.66, 0.56, 89.0, 154.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 693) {
-                                            if (BuiltinMask16(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_039;
+                                            if (BuiltinMask18(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_038;
                                             } else {
                                                 builtin_material = BUILTIN_FINISH_025;
                                             }
@@ -872,9 +880,9 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                     }
                                 } else {
                                     if (material_id <= 697) {
-                                        if (material_id == 697) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.83, 0.75, 116.0, 168.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
+                                        if (material_id == 697) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.9, 0.7, 116.0, 168.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
-                                        if (material_id == 701) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.73, 0.65, 139.0, 233.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
+                                        if (material_id == 701) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.9, 0.7, 139.0, 233.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     }
                                 }
                             }
@@ -884,11 +892,11 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 717) {
                                 if (material_id <= 709) {
                                     if (material_id <= 705) {
-                                        if (material_id == 705) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.86, 0.78, 70.0, 144.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
+                                        if (material_id == 705) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.9, 0.7, 70.0, 144.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 709) {
-                                            if (BuiltinMask15(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_029;
+                                            if (BuiltinMask17(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_028;
                                             } else {
                                                 builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.71, 0.63, 48.0, 121.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             }
@@ -929,8 +937,8 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                         if (material_id == 745) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.36, 0.28, 52.0, 137.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 749) {
-                                            if (BuiltinMask15(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_035;
+                                            if (BuiltinMask17(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_034;
                                             } else {
                                                 builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.76, 0.68, 31.0, 80.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             }
@@ -958,10 +966,10 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 773) {
                                 if (material_id <= 769) {
                                     if (material_id == 769) {
-                                        if (BuiltinMask17(albedo_srgb)) {
+                                        if (BuiltinMask19(albedo_srgb)) {
                                             builtin_material = BUILTIN_FINISH_016;
                                         } else {
-                                            builtin_material = BUILTIN_FINISH_039;
+                                            builtin_material = BUILTIN_FINISH_038;
                                         }
                                     }
                                 } else {
@@ -1015,7 +1023,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 }
                             } else {
                                 if (material_id == 829) {
-                                    if (BuiltinMask18(albedo_srgb)) {
+                                    if (BuiltinMask20(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_007;
                                     } else {
                                         builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.3, 0.08, 0.0, 47.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
@@ -1025,22 +1033,22 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         } else {
                             if (material_id <= 837) {
                                 if (material_id <= 833) {
-                                    if (material_id == 833) { builtin_material = BUILTIN_FINISH_030; }
+                                    if (material_id == 833) { builtin_material = BUILTIN_FINISH_029; }
                                 } else {
                                     if (material_id == 837) {
-                                        if (BuiltinMask19(albedo_srgb)) {
-                                            builtin_material = BUILTIN_FINISH_032;
+                                        if (BuiltinMask21(albedo_srgb)) {
+                                            builtin_material = BUILTIN_FINISH_031;
                                         } else {
-                                            builtin_material = BUILTIN_FINISH_030;
+                                            builtin_material = BUILTIN_FINISH_029;
                                         }
                                     }
                                 }
                             } else {
                                 if (material_id == 841) {
-                                    if (BuiltinMask20(albedo_srgb)) {
-                                        builtin_material = BUILTIN_FINISH_031;
-                                    } else {
+                                    if (BuiltinMask22(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_030;
+                                    } else {
+                                        builtin_material = BUILTIN_FINISH_029;
                                     }
                                 }
                             }
@@ -1049,13 +1057,13 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         if (material_id <= 853) {
                             if (material_id <= 849) {
                                 if (material_id <= 845) {
-                                    if (material_id == 845) { builtin_material = BUILTIN_FINISH_030; }
+                                    if (material_id == 845) { builtin_material = BUILTIN_FINISH_029; }
                                 } else {
                                     if (material_id == 849) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.26, 0.16, 86.0, 149.0), 1.0, 0.0, 0.0); }
                                 }
                             } else {
                                 if (material_id == 853) {
-                                    if (BuiltinMask21(albedo_srgb)) {
+                                    if (BuiltinMask23(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_020;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_013;
@@ -1308,7 +1316,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             } else {
                                 if (material_id <= 1261) {
                                     if (material_id <= 1257) {
-                                        if (material_id == 1257) { builtin_material = BUILTIN_FINISH_036; }
+                                        if (material_id == 1257) { builtin_material = BUILTIN_FINISH_035; }
                                     } else {
                                         if (material_id == 1261) { builtin_material = BUILTIN_FINISH_024; }
                                     }
@@ -1325,11 +1333,11 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         if (material_id <= 1285) {
                             if (material_id <= 1281) {
                                 if (material_id == 1281) {
-                                    if (BuiltinMask22(albedo_srgb)) {
+                                    if (BuiltinMask24(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_049;
-                                    } else if (BuiltinMask23(albedo_srgb)) {
+                                    } else if (BuiltinMask25(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_050;
-                                    } else if (BuiltinMask24(albedo_srgb)) {
+                                    } else if (BuiltinMask26(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_051;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -1341,7 +1349,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         } else {
                             if (material_id <= 1289) {
                                 if (material_id == 1289) {
-                                    if (BuiltinMask25(albedo_srgb)) {
+                                    if (BuiltinMask27(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_052;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -1349,7 +1357,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 }
                             } else {
                                 if (material_id == 1293) {
-                                    if (BuiltinMask26(albedo_srgb)) {
+                                    if (BuiltinMask28(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_052;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -1361,9 +1369,9 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         if (material_id <= 1301) {
                             if (material_id <= 1297) {
                                 if (material_id == 1297) {
-                                    if (BuiltinMask27(albedo_srgb)) {
+                                    if (BuiltinMask29(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_021;
-                                    } else if (BuiltinMask28(albedo_srgb)) {
+                                    } else if (BuiltinMask30(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_004;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_017;
@@ -1375,7 +1383,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         } else {
                             if (material_id <= 1305) {
                                 if (material_id == 1305) {
-                                    if (BuiltinMask29(albedo_srgb)) {
+                                    if (BuiltinMask31(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_052;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -1383,7 +1391,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 }
                             } else {
                                 if (material_id == 1309) {
-                                    if (BuiltinMask30(albedo_srgb)) {
+                                    if (BuiltinMask32(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_005;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -1413,7 +1421,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 if (material_id == 1329) { builtin_material = BUILTIN_FINISH_052; }
                             } else {
                                 if (material_id == 1333) {
-                                    if (BuiltinMask13(albedo_srgb)) {
+                                    if (BuiltinMask15(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_052;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -1422,9 +1430,9 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             }
                         } else {
                             if (material_id == 1337) {
-                                if (BuiltinMask31(albedo_srgb)) {
+                                if (BuiltinMask33(albedo_srgb)) {
                                     builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), BuiltinRampLuma(albedo_srgb, 0.2, 0.6, 100.0, 255.0), 0.0);
-                                } else if (BuiltinMask32(albedo_srgb)) {
+                                } else if (BuiltinMask34(albedo_srgb)) {
                                     builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), BuiltinRampLuma(albedo_srgb, 0.15, 0.9, 80.0, 255.0), 0.0);
                                 } else {
                                     builtin_material = BUILTIN_FINISH_047;
@@ -1619,7 +1627,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                         }
                                     }
                                 } else {
-                                    if (material_id == 409) { builtin_material = BUILTIN_FINISH_033; }
+                                    if (material_id == 409) { builtin_material = BUILTIN_FINISH_032; }
                                 }
                             } else {
                                 if (material_id == 413) {
@@ -1634,7 +1642,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 417) {
                                 if (material_id == 417) {
                                     if (BuiltinMask07(albedo_srgb)) {
-                                        builtin_material = BUILTIN_FINISH_037;
+                                        builtin_material = BUILTIN_FINISH_036;
                                     } else {
                                         builtin_material = vec4(BuiltinRampValue(albedo_srgb, 0.8, 0.55, 80.0, 240.0), BuiltinDielectricSelector(9.0), 0.0, 0.0);
                                     }
@@ -1642,7 +1650,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             } else {
                                 if (material_id == 421) {
                                     if (BuiltinMask07(albedo_srgb)) {
-                                        builtin_material = BUILTIN_FINISH_037;
+                                        builtin_material = BUILTIN_FINISH_036;
                                     } else if (BuiltinMask08(albedo_srgb)) {
                                         builtin_material = vec4(BuiltinRampValue(albedo_srgb, 0.82, 0.55, 85.0, 185.0), BuiltinDielectricSelector(9.0), 0.0, 170.0);
                                     } else {
@@ -1672,11 +1680,19 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                             }
                                         }
                                     } else {
-                                        if (material_id == 517) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.94, 0.88, 115.0, 226.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
+                                        if (material_id == 517) {
+                                            if (BuiltinMask10(albedo_srgb)) {
+                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.89, 0.55, 206.0, 233.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
+                                            } else if (BuiltinMask11(albedo_srgb)) {
+                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.94, 0.55, 117.0, 138.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
+                                            } else {
+                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.94, 0.88, 115.0, 226.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
+                                            }
+                                        }
                                     }
                                 } else {
                                     if (material_id <= 521) {
-                                        if (material_id == 521) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.94, 0.86, 93.0, 151.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
+                                        if (material_id == 521) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.9, 0.7, 93.0, 151.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 525) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.82, 0.74, 179.0, 255.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     }
@@ -1714,7 +1730,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             } else {
                                 if (material_id <= 565) {
                                     if (material_id <= 561) {
-                                        if (material_id == 561) { builtin_material = BUILTIN_FINISH_034; }
+                                        if (material_id == 561) { builtin_material = BUILTIN_FINISH_033; }
                                     } else {
                                         if (material_id == 565) { builtin_material = BUILTIN_FINISH_017; }
                                     }
@@ -1722,7 +1738,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                     if (material_id <= 569) {
                                         if (material_id == 569) { builtin_material = BUILTIN_FINISH_009; }
                                     } else {
-                                        if (material_id == 573) { builtin_material = BUILTIN_FINISH_033; }
+                                        if (material_id == 573) { builtin_material = BUILTIN_FINISH_032; }
                                     }
                                 }
                             }
@@ -1746,7 +1762,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             } else {
                                 if (material_id <= 597) {
                                     if (material_id <= 593) {
-                                        if (material_id == 593) { builtin_material = BUILTIN_FINISH_038; }
+                                        if (material_id == 593) { builtin_material = BUILTIN_FINISH_037; }
                                     } else {
                                         if (material_id == 597) { builtin_material = BUILTIN_FINISH_003; }
                                     }
@@ -1765,8 +1781,8 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                         if (material_id == 609) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.86, 0.8, 52.0, 141.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 613) {
-                                            if (BuiltinMask10(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_028;
+                                            if (BuiltinMask12(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_027;
                                             } else {
                                                 builtin_material = BUILTIN_FINISH_045;
                                             }
@@ -1775,18 +1791,18 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 } else {
                                     if (material_id <= 617) {
                                         if (material_id == 617) {
-                                            if (BuiltinMask11(albedo_srgb)) {
+                                            if (BuiltinMask13(albedo_srgb)) {
                                                 builtin_material = BUILTIN_FINISH_023;
                                             } else {
-                                                builtin_material = BUILTIN_FINISH_033;
+                                                builtin_material = BUILTIN_FINISH_032;
                                             }
                                         }
                                     } else {
                                         if (material_id == 621) {
-                                            if (BuiltinMask12(albedo_srgb)) {
+                                            if (BuiltinMask14(albedo_srgb)) {
                                                 builtin_material = BUILTIN_FINISH_022;
                                             } else {
-                                                builtin_material = BUILTIN_FINISH_033;
+                                                builtin_material = BUILTIN_FINISH_032;
                                             }
                                         }
                                     }
@@ -1795,8 +1811,8 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 if (material_id <= 629) {
                                     if (material_id <= 625) {
                                         if (material_id == 625) {
-                                            if (BuiltinMask13(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_038;
+                                            if (BuiltinMask15(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_037;
                                             } else {
                                                 builtin_material = BUILTIN_FINISH_045;
                                             }
@@ -1807,7 +1823,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 } else {
                                     if (material_id <= 633) {
                                         if (material_id == 633) {
-                                            if (BuiltinMask14(albedo_srgb)) {
+                                            if (BuiltinMask16(albedo_srgb)) {
                                                 builtin_material = BUILTIN_FINISH_020;
                                             } else {
                                                 builtin_material = BUILTIN_FINISH_045;
@@ -1826,7 +1842,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 653) {
                                 if (material_id <= 645) {
                                     if (material_id <= 641) {
-                                        if (material_id == 641) { builtin_material = BUILTIN_FINISH_030; }
+                                        if (material_id == 641) { builtin_material = BUILTIN_FINISH_029; }
                                     } else {
                                         if (material_id == 645) { builtin_material = BUILTIN_FINISH_042; }
                                     }
@@ -1857,10 +1873,10 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 if (material_id <= 677) {
                                     if (material_id <= 673) {
                                         if (material_id == 673) {
-                                            if (BuiltinMask15(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_027;
+                                            if (BuiltinMask17(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_039;
                                             } else {
-                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.7, 0.62, 104.0, 143.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
+                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.9, 0.7, 104.0, 143.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             }
                                         }
                                     } else {
@@ -1871,7 +1887,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                         if (material_id == 681) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.84, 0.76, 97.0, 181.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 685) {
-                                            if (BuiltinMask16(albedo_srgb)) {
+                                            if (BuiltinMask18(albedo_srgb)) {
                                                 builtin_material = BUILTIN_FINISH_041;
                                             } else {
                                                 builtin_material = BUILTIN_FINISH_040;
@@ -1885,8 +1901,8 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                         if (material_id == 689) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.66, 0.56, 89.0, 154.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 693) {
-                                            if (BuiltinMask16(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_039;
+                                            if (BuiltinMask18(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_038;
                                             } else {
                                                 builtin_material = BUILTIN_FINISH_025;
                                             }
@@ -1894,9 +1910,9 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                     }
                                 } else {
                                     if (material_id <= 697) {
-                                        if (material_id == 697) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.83, 0.75, 116.0, 168.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
+                                        if (material_id == 697) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.9, 0.7, 116.0, 168.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
-                                        if (material_id == 701) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.73, 0.65, 139.0, 233.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
+                                        if (material_id == 701) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.9, 0.7, 139.0, 233.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     }
                                 }
                             }
@@ -1906,11 +1922,11 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 717) {
                                 if (material_id <= 709) {
                                     if (material_id <= 705) {
-                                        if (material_id == 705) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.86, 0.78, 70.0, 144.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
+                                        if (material_id == 705) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.9, 0.7, 70.0, 144.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 709) {
-                                            if (BuiltinMask15(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_029;
+                                            if (BuiltinMask17(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_028;
                                             } else {
                                                 builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.71, 0.63, 48.0, 121.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             }
@@ -1951,8 +1967,8 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                         if (material_id == 745) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.36, 0.28, 52.0, 137.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                     } else {
                                         if (material_id == 749) {
-                                            if (BuiltinMask15(albedo_srgb)) {
-                                                builtin_material = BUILTIN_FINISH_035;
+                                            if (BuiltinMask17(albedo_srgb)) {
+                                                builtin_material = BUILTIN_FINISH_034;
                                             } else {
                                                 builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.76, 0.68, 31.0, 80.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             }
@@ -1980,10 +1996,10 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 773) {
                                 if (material_id <= 769) {
                                     if (material_id == 769) {
-                                        if (BuiltinMask17(albedo_srgb)) {
+                                        if (BuiltinMask19(albedo_srgb)) {
                                             builtin_material = BUILTIN_FINISH_016;
                                         } else {
-                                            builtin_material = BUILTIN_FINISH_039;
+                                            builtin_material = BUILTIN_FINISH_038;
                                         }
                                     }
                                 } else {
@@ -2042,7 +2058,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                     if (material_id == 825) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.3, 0.08, 0.0, 47.0), BuiltinDielectricSelector(10.0), 0.0, 0.0); }
                                 } else {
                                     if (material_id == 829) {
-                                        if (BuiltinMask18(albedo_srgb)) {
+                                        if (BuiltinMask20(albedo_srgb)) {
                                             builtin_material = BUILTIN_FINISH_007;
                                         } else {
                                             builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.3, 0.08, 0.0, 47.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
@@ -2051,13 +2067,13 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 }
                             } else {
                                 if (material_id <= 833) {
-                                    if (material_id == 833) { builtin_material = BUILTIN_FINISH_030; }
+                                    if (material_id == 833) { builtin_material = BUILTIN_FINISH_029; }
                                 } else {
                                     if (material_id == 837) {
-                                        if (BuiltinMask19(albedo_srgb)) {
-                                            builtin_material = BUILTIN_FINISH_032;
+                                        if (BuiltinMask21(albedo_srgb)) {
+                                            builtin_material = BUILTIN_FINISH_031;
                                         } else {
-                                            builtin_material = BUILTIN_FINISH_030;
+                                            builtin_material = BUILTIN_FINISH_029;
                                         }
                                     }
                                 }
@@ -2066,14 +2082,14 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 845) {
                                 if (material_id <= 841) {
                                     if (material_id == 841) {
-                                        if (BuiltinMask20(albedo_srgb)) {
-                                            builtin_material = BUILTIN_FINISH_031;
-                                        } else {
+                                        if (BuiltinMask22(albedo_srgb)) {
                                             builtin_material = BUILTIN_FINISH_030;
+                                        } else {
+                                            builtin_material = BUILTIN_FINISH_029;
                                         }
                                     }
                                 } else {
-                                    if (material_id == 845) { builtin_material = BUILTIN_FINISH_030; }
+                                    if (material_id == 845) { builtin_material = BUILTIN_FINISH_029; }
                                 }
                             } else {
                                 if (material_id == 849) { builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.26, 0.16, 86.0, 149.0), 1.0, 0.0, 0.0); }
@@ -2084,7 +2100,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 857) {
                                 if (material_id <= 853) {
                                     if (material_id == 853) {
-                                        if (BuiltinMask21(albedo_srgb)) {
+                                        if (BuiltinMask23(albedo_srgb)) {
                                             builtin_material = BUILTIN_FINISH_020;
                                         } else {
                                             builtin_material = BUILTIN_FINISH_013;
@@ -2342,7 +2358,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             } else {
                                 if (material_id <= 1261) {
                                     if (material_id <= 1257) {
-                                        if (material_id == 1257) { builtin_material = BUILTIN_FINISH_036; }
+                                        if (material_id == 1257) { builtin_material = BUILTIN_FINISH_035; }
                                     } else {
                                         if (material_id == 1261) { builtin_material = BUILTIN_FINISH_024; }
                                     }
@@ -2359,11 +2375,11 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         if (material_id <= 1285) {
                             if (material_id <= 1281) {
                                 if (material_id == 1281) {
-                                    if (BuiltinMask22(albedo_srgb)) {
+                                    if (BuiltinMask24(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_049;
-                                    } else if (BuiltinMask23(albedo_srgb)) {
+                                    } else if (BuiltinMask25(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_050;
-                                    } else if (BuiltinMask24(albedo_srgb)) {
+                                    } else if (BuiltinMask26(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_051;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -2375,7 +2391,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         } else {
                             if (material_id <= 1289) {
                                 if (material_id == 1289) {
-                                    if (BuiltinMask25(albedo_srgb)) {
+                                    if (BuiltinMask27(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_052;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -2383,7 +2399,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 }
                             } else {
                                 if (material_id == 1293) {
-                                    if (BuiltinMask26(albedo_srgb)) {
+                                    if (BuiltinMask28(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_052;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -2395,9 +2411,9 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         if (material_id <= 1301) {
                             if (material_id <= 1297) {
                                 if (material_id == 1297) {
-                                    if (BuiltinMask27(albedo_srgb)) {
+                                    if (BuiltinMask29(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_021;
-                                    } else if (BuiltinMask28(albedo_srgb)) {
+                                    } else if (BuiltinMask30(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_004;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_017;
@@ -2409,7 +2425,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         } else {
                             if (material_id <= 1305) {
                                 if (material_id == 1305) {
-                                    if (BuiltinMask29(albedo_srgb)) {
+                                    if (BuiltinMask31(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_052;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -2417,7 +2433,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 }
                             } else {
                                 if (material_id == 1309) {
-                                    if (BuiltinMask30(albedo_srgb)) {
+                                    if (BuiltinMask32(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_005;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -2447,7 +2463,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 if (material_id == 1329) { builtin_material = BUILTIN_FINISH_052; }
                             } else {
                                 if (material_id == 1333) {
-                                    if (BuiltinMask13(albedo_srgb)) {
+                                    if (BuiltinMask15(albedo_srgb)) {
                                         builtin_material = BUILTIN_FINISH_052;
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -2457,9 +2473,9 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                         } else {
                             if (material_id <= 1337) {
                                 if (material_id == 1337) {
-                                    if (BuiltinMask31(albedo_srgb)) {
+                                    if (BuiltinMask33(albedo_srgb)) {
                                         builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), BuiltinRampLuma(albedo_srgb, 0.2, 0.6, 100.0, 255.0), 0.0);
-                                    } else if (BuiltinMask32(albedo_srgb)) {
+                                    } else if (BuiltinMask34(albedo_srgb)) {
                                         builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), BuiltinRampLuma(albedo_srgb, 0.15, 0.9, 80.0, 255.0), 0.0);
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;
@@ -2467,9 +2483,9 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                 }
                             } else {
                                 if (material_id == 1341) {
-                                    if (BuiltinMask31(albedo_srgb)) {
+                                    if (BuiltinMask33(albedo_srgb)) {
                                         builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), BuiltinRampLuma(albedo_srgb, 0.2, 0.6, 100.0, 255.0), 0.0);
-                                    } else if (BuiltinMask32(albedo_srgb)) {
+                                    } else if (BuiltinMask34(albedo_srgb)) {
                                         builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), BuiltinRampLuma(albedo_srgb, 0.15, 0.9, 80.0, 255.0), 0.0);
                                     } else {
                                         builtin_material = BUILTIN_FINISH_047;

@@ -29,49 +29,6 @@ vec3 DecodeSpecularTexel(vec4 spec) {
     return vec3(perceptual_roughness, specular_selector, emission);
 }
 
-// Plant SSS fallback for No PBR and oldPBR.
-float PlantSSSPriorByte(int id) {
-    float prior_byte = 0.0;
-    if (id >= 32 && id <= 63) {
-        if (id < 48) {
-            if (id < 36) {
-                prior_byte = 132.0;
-            } else if (id < 41) {
-                if (id < 39) {
-                    prior_byte = id < 38 ? 71.0 : 122.0;
-                } else {
-                    prior_byte = id < 40 ? 113.0 : 103.0;
-                }
-            } else if (id < 46) {
-                prior_byte = id < 45 ? 122.0 : 113.0;
-            } else {
-                prior_byte = id < 47 ? 84.0 : 103.0;
-            }
-        } else if (id < 55) {
-            if (id < 51) {
-                if (id < 50) {
-                    prior_byte = id < 49 ? 0.0 : 76.0;
-                } else {
-                    prior_byte = 69.0;
-                }
-            } else {
-                prior_byte = id < 53 ? 84.0 : 122.0;
-            }
-        } else if (id < 60) {
-            if (id < 58) {
-                prior_byte = 113.0;
-            } else {
-                prior_byte = id < 59 ? 76.0 : 103.0;
-            }
-        } else if (id < 62) {
-            prior_byte = id < 61 ? 84.0 : 76.0;
-        } else {
-            prior_byte = 84.0;
-        }
-    }
-    return prior_byte;
-}
-
 // LabPBR B -> SSS amount: 0..64 is porosity, 65..255 is SSS.
 float DecodeSSSAmount(float aux) {
     float value = floor(aux * 255.0 + 0.5);

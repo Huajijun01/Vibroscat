@@ -70,6 +70,7 @@ vec3 RenderEndPortal(vec3 world_direction) {
 #include "/lib/material/surface_packing.glsl"
 #include "/lib/material/shading_normal.glsl"
 #include "/lib/material/builtin_pbr.glsl"
+#include "/lib/material/builtin_pbr_profiles.glsl"
 #include "/lib/material/surface_material.glsl"
 #if defined(TERRAIN_PARALLAX_ACTIVE)
 #include "/lib/material/terrain_parallax.glsl"
@@ -155,13 +156,13 @@ vec3 BuiltinPBRColorNormal(vec2 uv) {
 float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_texture) {
 #if defined(PBR_TEXTURES_ACTIVE)
 #if MATERIAL_FORMAT == 1
-    return PlantSSSPriorByte(material_class);
+    return BuiltinPlantPriorByte(material_class);
 #else
     return has_specular_texture ? floor(spec_tex.b * 255.0 + 0.5) : 0.0;
 #endif // MATERIAL_FORMAT == 1
 #else
 #if defined(GBUFFER_TERRAIN_ACTIVE)
-    return PlantSSSPriorByte(material_class);
+    return BuiltinPlantPriorByte(material_class);
 #else
     return 0.0;
 #endif // defined(GBUFFER_TERRAIN_ACTIVE)
@@ -397,7 +398,7 @@ void main() {
         ? DecodeSpecularTexel(spec_tex)
         : vec3(1.0, DefaultSpecularSelector(), 0.0);
 #elif defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE)
-    vec4 builtin_material = ResolveBuiltinTerrainMaterial(mat_id, albedo_tex.rgb, gtexture, v_texcoord);
+    vec4 builtin_material = ResolveBuiltinTerrainMaterial(mat_id, gtexture, v_texcoord);
     mat = builtin_material.rgb;
     aux_byte = builtin_material.a;
 #else

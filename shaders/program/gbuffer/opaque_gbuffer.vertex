@@ -4,6 +4,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/geometry/plant_wind.glsl"
+#include "/lib/geometry/plant_wind_dispatch.glsl"
 
 // GBuffer vertex interface and shared setup. Terrain N/T/B are per-face constants from the chunk
 // vertex writer (travel flat); particles carry no normal and no alpha, shaded camera-facing with AO 1.
@@ -54,7 +55,7 @@ void SetupGbufferVertex() {
     vec4 view_pos = gl_ModelViewMatrix * gl_Vertex;
 #if defined(PLANT_WIND_TERRAIN_ACTIVE)
     int block_id = int(mc_Entity.x + 0.5);
-    if (block_id >= 32 && block_id < 64) {
+    if (block_id >= PLANT_WIND_ID_FIRST && block_id <= PLANT_WIND_ID_LAST) {
         vec3 world_pos = (gbufferModelViewInverse * view_pos).xyz;
         vec3 offset_world = PlantWindOffset(world_pos, at_midBlock.xyz / 64.0, block_id);
         view_pos.xyz += mat3(gbufferModelView) * offset_world;

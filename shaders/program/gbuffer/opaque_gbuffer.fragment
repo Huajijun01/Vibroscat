@@ -86,17 +86,10 @@ bool ApplyRainWetness(
 #endif // (defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         float geo_normal_y,
         float sky_light,
-        int material_id,
         inout float perceptual_roughness,
         inout vec3 normal_world,
         inout vec3 albedo_srgb) {
     if (u_wetness_weight <= 0.001 || isEyeInWater != 0 || geo_normal_y <= 0.95 || sky_light <= 15.0 / 16.0) return false;
-#if defined(PROGRAM_GBUFFERS_ENTITIES)
-    bool wettable_material = material_id == 0;
-#else
-    bool wettable_material = material_id == 0 || (material_id >= 64 && material_id <= 124);
-#endif // defined(PROGRAM_GBUFFERS_ENTITIES)
-    if (!wettable_material) return false;
 #ifdef RAIN_PUDDLES
     if (RAIN_PUDDLE_COVERAGE <= 0.0) return false;
 #endif // RAIN_PUDDLES
@@ -304,7 +297,7 @@ void main() {
 #else
     int mat_id = 0;
 #endif // defined(GBUFFER_MATERIAL_ID_VARYING)
-    // Material classes stay gbuffer-local for wetness, built-in material
+    // Material classes stay gbuffer-local for built-in material
     // resolution and SSS prior synthesis; colortex1.a carries the aux byte.
 
 #if defined(PROGRAM_GBUFFERS_ENTITIES)
@@ -426,7 +419,6 @@ void main() {
 #endif // (defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         geo_normal_world.y,
         v_lmcoord.y,
-        mat_id,
         mat.x,
         w_normal,
         albedo);

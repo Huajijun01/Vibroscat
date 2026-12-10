@@ -2053,28 +2053,21 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 1870) {
                                 if (material_id <= 1869) {
                                     if (material_id == 1869) {
-                                        builtin_material = vec4(0.6, BuiltinDielectricSelector(10.0), 0.9, 0.0);
+                                        builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.9, 0.0);
                                     }
                                 } else {
                                     if (material_id == 1870) {
-                                        builtin_material = vec4(0.4, BuiltinDielectricSelector(10.0), 0.9, 0.0);
+                                        builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.9, 0.0);
                                     }
                                 }
                             } else {
                                 if (material_id <= 1871) {
                                     if (material_id == 1871) {
-                                        vec3 builtin_rgb = albedo_srgb * 255.0;
-                                        float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
-                                        float builtin_chroma = builtin_value - min(min(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
-                                        if (builtin_chroma >= 120.0) {
-                                            builtin_material = vec4(0.55, BuiltinDielectricSelector(10.0), 0.75, 0.0);
-                                        } else {
-                                            builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.0, 0.0);
-                                        }
+                                        builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.9, 0.0);
                                     }
                                 } else {
                                     if (material_id == 1872) {
-                                        builtin_material = vec4(0.55, BuiltinDielectricSelector(10.0), 0.9, 0.0);
+                                        builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.9, 0.0);
                                     }
                                 }
                             }
@@ -2082,7 +2075,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 1876) {
                                 if (material_id <= 1875) {
                                     if (material_id == 1875) {
-                                        builtin_material = vec4(0.85, BuiltinDielectricSelector(10.0), 0.9, 0.0);
+                                        builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.9, 0.0);
                                     }
                                 } else {
                                     if (material_id == 1876) {
@@ -3663,28 +3656,21 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 1870) {
                                 if (material_id <= 1869) {
                                     if (material_id == 1869) {
-                                        builtin_material = vec4(0.6, BuiltinDielectricSelector(10.0), 0.9, 0.0);
+                                        builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.9, 0.0);
                                     }
                                 } else {
                                     if (material_id == 1870) {
-                                        builtin_material = vec4(0.4, BuiltinDielectricSelector(10.0), 0.9, 0.0);
+                                        builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.9, 0.0);
                                     }
                                 }
                             } else {
                                 if (material_id <= 1871) {
                                     if (material_id == 1871) {
-                                        vec3 builtin_rgb = albedo_srgb * 255.0;
-                                        float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
-                                        float builtin_chroma = builtin_value - min(min(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
-                                        if (builtin_chroma >= 120.0) {
-                                            builtin_material = vec4(0.55, BuiltinDielectricSelector(10.0), 0.75, 0.0);
-                                        } else {
-                                            builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.0, 0.0);
-                                        }
+                                        builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.9, 0.0);
                                     }
                                 } else {
                                     if (material_id == 1872) {
-                                        builtin_material = vec4(0.55, BuiltinDielectricSelector(10.0), 0.9, 0.0);
+                                        builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.9, 0.0);
                                     }
                                 }
                             }
@@ -3692,7 +3678,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (material_id <= 1876) {
                                 if (material_id <= 1875) {
                                     if (material_id == 1875) {
-                                        builtin_material = vec4(0.85, BuiltinDielectricSelector(10.0), 0.9, 0.0);
+                                        builtin_material = vec4(0.9, BuiltinDielectricSelector(10.0), 0.9, 0.0);
                                     }
                                 } else {
                                     if (material_id == 1876) {

@@ -1578,7 +1578,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, sampler2D atlas, vec2 atlas_
                                                     vec3 builtin_rgb = BuiltinAtlasRGB(atlas, atlas_uv);
                                                     float builtin_luma = Rec709Luminance(builtin_rgb);
                                                     if (builtin_luma <= 65.0) {
-                                                        return vec4(0.8, BuiltinDielectricSelector(10.0), BuiltinOreGlow(0.35), 0.0);
+                                                        return vec4(0.8, BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                                     }
                                                     return vec4(0.68, BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                                 }
@@ -1588,7 +1588,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, sampler2D atlas, vec2 atlas_
                                                 vec3 builtin_rgb = BuiltinAtlasRGB(atlas, atlas_uv);
                                                 float builtin_luma = Rec709Luminance(builtin_rgb);
                                                 if (builtin_luma <= 45.0) {
-                                                    return vec4(0.8, BuiltinDielectricSelector(10.0), BuiltinOreGlow(0.35), 0.0);
+                                                    return vec4(0.8, BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                                 }
                                                 return vec4(0.68, BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             }
@@ -3478,7 +3478,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, sampler2D atlas, vec2 atlas_
                                                 vec3 builtin_rgb = BuiltinAtlasRGB(atlas, atlas_uv);
                                                 float builtin_luma = Rec709Luminance(builtin_rgb);
                                                 if (builtin_luma <= 65.0) {
-                                                    return vec4(0.8, BuiltinDielectricSelector(10.0), BuiltinOreGlow(0.35), 0.0);
+                                                    return vec4(0.8, BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                                 }
                                                 return vec4(0.68, BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             }
@@ -3494,7 +3494,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, sampler2D atlas, vec2 atlas_
                                                     vec3 builtin_rgb = BuiltinAtlasRGB(atlas, atlas_uv);
                                                     float builtin_luma = Rec709Luminance(builtin_rgb);
                                                     if (builtin_luma <= 45.0) {
-                                                        return vec4(0.8, BuiltinDielectricSelector(10.0), BuiltinOreGlow(0.35), 0.0);
+                                                        return vec4(0.8, BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                                     }
                                                     return vec4(0.68, BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                                 }

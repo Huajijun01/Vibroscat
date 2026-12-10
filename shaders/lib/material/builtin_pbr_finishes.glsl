@@ -79,8 +79,7 @@ float BuiltinRampRB(vec3 albedo_srgb, float y0, float y1, float x0, float x1) {
 // Pixel masks over byte-space albedo features.
 bool BuiltinMask01(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
-    float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
-    return builtin_value >= 150.0;
+    return builtin_rgb.g >= 128.0;
 }
 bool BuiltinMask02(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
@@ -98,124 +97,129 @@ bool BuiltinMask04(vec3 albedo_srgb) {
 bool BuiltinMask05(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
-    float builtin_chroma = builtin_value - min(min(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
-    return builtin_chroma <= 20.0;
+    return builtin_value >= 150.0;
 }
 bool BuiltinMask06(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
-    return (builtin_rgb.r <= 140.0 && builtin_rgb.g <= 80.0 && builtin_rgb.b <= 62.0 && builtin_rgb.r - builtin_rgb.g >= 44.0 && builtin_rgb.g - builtin_rgb.b >= 10.0 && builtin_rgb.g - builtin_rgb.b <= 19.0);
+    float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
+    float builtin_chroma = builtin_value - min(min(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
+    return builtin_chroma <= 20.0;
 }
 bool BuiltinMask07(vec3 albedo_srgb) {
+    vec3 builtin_rgb = albedo_srgb * 255.0;
+    return (builtin_rgb.r <= 140.0 && builtin_rgb.g <= 80.0 && builtin_rgb.b <= 62.0 && builtin_rgb.r - builtin_rgb.g >= 44.0 && builtin_rgb.g - builtin_rgb.b >= 10.0 && builtin_rgb.g - builtin_rgb.b <= 19.0);
+}
+bool BuiltinMask08(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
     return (((builtin_rgb.b >= 15.5 && builtin_value <= 190.5 && builtin_rgb.b - builtin_rgb.r >= -72.5 && builtin_rgb.r - builtin_rgb.g <= -48.0) || (builtin_rgb.b >= 15.5 && builtin_value <= 190.5 && builtin_rgb.b - builtin_rgb.r >= -72.5 && builtin_rgb.r - builtin_rgb.g >= -47.5 && builtin_rgb.g - builtin_rgb.r <= 37.5) || (builtin_rgb.b >= 15.5 && builtin_value <= 190.5 && builtin_rgb.b - builtin_rgb.r >= -72.5 && builtin_rgb.r - builtin_rgb.g >= -47.5 && builtin_rgb.g - builtin_rgb.r >= 37.5 && builtin_rgb.r - builtin_rgb.b >= 61.5)) && builtin_rgb.g - builtin_rgb.r >= 8.0);
 }
-bool BuiltinMask08(vec3 albedo_srgb) {
+bool BuiltinMask09(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.g - builtin_rgb.r >= -22.0;
 }
-bool BuiltinMask09(vec3 albedo_srgb) {
+bool BuiltinMask10(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.r - builtin_rgb.b <= 40.0;
 }
-bool BuiltinMask10(vec3 albedo_srgb) {
+bool BuiltinMask11(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.g - builtin_rgb.r <= -55.0;
 }
-bool BuiltinMask11(vec3 albedo_srgb) {
-    vec3 builtin_rgb = albedo_srgb * 255.0;
-    return builtin_rgb.g - builtin_rgb.r >= 5.0;
-}
 bool BuiltinMask12(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
-    float builtin_luma = Rec709Luminance(builtin_rgb);
-    return builtin_luma >= 180.0;
+    return builtin_rgb.g - builtin_rgb.r >= 5.0;
 }
 bool BuiltinMask13(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     float builtin_luma = Rec709Luminance(builtin_rgb);
-    return builtin_luma <= 80.0;
+    return builtin_luma >= 180.0;
 }
 bool BuiltinMask14(vec3 albedo_srgb) {
+    vec3 builtin_rgb = albedo_srgb * 255.0;
+    float builtin_luma = Rec709Luminance(builtin_rgb);
+    return builtin_luma <= 80.0;
+}
+bool BuiltinMask15(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
     float builtin_chroma = builtin_value - min(min(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
     return (builtin_chroma >= 68.0 || (builtin_rgb.g - builtin_rgb.b >= 10.0 && builtin_chroma >= 40.0));
 }
-bool BuiltinMask15(vec3 albedo_srgb) {
+bool BuiltinMask16(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.g - builtin_rgb.r >= 8.0;
 }
-bool BuiltinMask16(vec3 albedo_srgb) {
+bool BuiltinMask17(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.g - builtin_rgb.b >= 40.0;
 }
-bool BuiltinMask17(vec3 albedo_srgb) {
+bool BuiltinMask18(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
     float builtin_chroma = builtin_value - min(min(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
     return builtin_chroma >= 60.0;
 }
-bool BuiltinMask18(vec3 albedo_srgb) {
+bool BuiltinMask19(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.r - builtin_rgb.g <= -65.0;
 }
-bool BuiltinMask19(vec3 albedo_srgb) {
+bool BuiltinMask20(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.r - builtin_rgb.g <= -70.0;
 }
-bool BuiltinMask20(vec3 albedo_srgb) {
+bool BuiltinMask21(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.g - builtin_rgb.r >= 20.0;
 }
-bool BuiltinMask21(vec3 albedo_srgb) {
+bool BuiltinMask22(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.r - builtin_rgb.g >= 120.0;
 }
-bool BuiltinMask22(vec3 albedo_srgb) {
+bool BuiltinMask23(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.b - builtin_rgb.r >= 80.0;
 }
-bool BuiltinMask23(vec3 albedo_srgb) {
+bool BuiltinMask24(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     float builtin_luma = Rec709Luminance(builtin_rgb);
     return builtin_luma >= 140.0;
-}
-bool BuiltinMask24(vec3 albedo_srgb) {
-    vec3 builtin_rgb = albedo_srgb * 255.0;
-    float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
-    float builtin_chroma = builtin_value - min(min(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
-    return builtin_chroma >= 120.0;
 }
 bool BuiltinMask25(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
     float builtin_chroma = builtin_value - min(min(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
-    return builtin_chroma >= 150.0;
+    return builtin_chroma >= 120.0;
 }
 bool BuiltinMask26(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
-    return builtin_rgb.b - builtin_rgb.r >= 70.0;
+    float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
+    float builtin_chroma = builtin_value - min(min(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);
+    return builtin_chroma >= 150.0;
 }
 bool BuiltinMask27(vec3 albedo_srgb) {
+    vec3 builtin_rgb = albedo_srgb * 255.0;
+    return builtin_rgb.b - builtin_rgb.r >= 70.0;
+}
+bool BuiltinMask28(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     float builtin_luma = Rec709Luminance(builtin_rgb);
     return (builtin_luma >= 100.0 && builtin_rgb.b - builtin_rgb.r >= 20.0);
 }
-bool BuiltinMask28(vec3 albedo_srgb) {
+bool BuiltinMask29(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.r - builtin_rgb.g >= 50.0;
 }
-bool BuiltinMask29(vec3 albedo_srgb) {
+bool BuiltinMask30(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     float builtin_luma = Rec709Luminance(builtin_rgb);
     return builtin_luma >= 150.0;
 }
-bool BuiltinMask30(vec3 albedo_srgb) {
+bool BuiltinMask31(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     return builtin_rgb.b - builtin_rgb.r >= 40.0;
 }
-bool BuiltinMask31(vec3 albedo_srgb) {
+bool BuiltinMask32(vec3 albedo_srgb) {
     vec3 builtin_rgb = albedo_srgb * 255.0;
     float builtin_luma = Rec709Luminance(builtin_rgb);
     float builtin_value = max(max(builtin_rgb.r, builtin_rgb.g), builtin_rgb.b);

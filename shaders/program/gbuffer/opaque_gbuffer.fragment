@@ -398,7 +398,7 @@ void main() {
         ? DecodeSpecularTexel(spec_tex)
         : vec3(1.0, DefaultSpecularSelector(), 0.0);
 #elif defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE)
-    vec4 builtin_material = ResolveBuiltinTerrainMaterial(mat_id, gtexture, v_texcoord);
+    vec4 builtin_material = ResolveBuiltinTerrainMaterial(mat_id, albedo_tex.rgb);
     mat = builtin_material.rgb;
     aux_byte = builtin_material.a;
 #else

@@ -13,12 +13,6 @@ float BuiltinDielectricSelector(float f0_byte) {
 #endif // MATERIAL_FORMAT == 0
 }
 
-// Unfiltered byte-color masks use the current atlas frame at native resolution.
-vec3 BuiltinAtlasRGB(sampler2D atlas, vec2 atlas_uv) {
-    ivec2 texel = ivec2(atlas_uv * vec2(textureSize(atlas, 0)));
-    return texelFetch(atlas, texel, 0).rgb * 255.0;
-}
-
 // Ore speckle glow; the data value compiles away when the setting is disabled.
 float BuiltinOreGlow(float emission) {
 #ifdef ORE_SPECKLE_EMISSION

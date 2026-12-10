@@ -76,19 +76,13 @@ const vec4 ATM_MIE_NEAR_S = vec4(0.0739489813045079, 0.06322641877746325, 0.0527
 const vec4 ATM_MIE_BG_E = vec4(0.003358190056616399, 0.0031499084273433355, 0.0030426921054533236, 0.0022406664889633547);
 const vec4 ATM_MIE_NEAR_E = vec4(0.07826896397622593, 0.06887583434463689, 0.05860808850252333, 0.05103810940978969);
 
-// Phase weights sum to 1, so the blend stays a normalized phase; formulas in /lib/atmosphere/optics/phase.glsl.
-const float ATM_MIE_KN_E = 200.0;
-// 1 / sphere integral of the K-N shape at ATM_MIE_KN_E, double precision.
-const float ATM_MIE_KN_NORM = 4.9321931418319;
-const float ATM_MIE_KN_WEIGHT = 0.1;
-const float ATM_MIE_MID_G = 0.5;
-const float ATM_MIE_MID_WEIGHT = 0.7;
+// The broad forward lobe is resolved by both the sky-view and environment grids.
+const float ATM_MIE_FORWARD_G = 0.68;
 const float ATM_MIE_BACK_G = 0.3;
-const float ATM_MIE_BACK_WEIGHT = 0.2;
+const float ATM_MIE_BACK_WEIGHT = 0.04;
 
 float AtmMiePhase(float cos_theta) {
-    return ATM_MIE_KN_WEIGHT * PhaseKleinNishina(cos_theta, ATM_MIE_KN_E, ATM_MIE_KN_NORM)
-        + ATM_MIE_MID_WEIGHT * PhaseHenyeyGreenstein(cos_theta, ATM_MIE_MID_G)
+    return (1.0 - ATM_MIE_BACK_WEIGHT) * PhaseHenyeyGreenstein(cos_theta, ATM_MIE_FORWARD_G)
         + ATM_MIE_BACK_WEIGHT * PhaseHenyeyGreenstein(cos_theta, -ATM_MIE_BACK_G);
 }
 

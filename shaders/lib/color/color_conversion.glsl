@@ -88,12 +88,12 @@ vec3 SpectralToLinearRec2020(vec4 spectral_radiance) {
         dot(spectral_radiance, vec4(87.9335058141, 9.4778002078, -1.0639267908, 0.0297606107)));
 }
 
-// Calibrated projector: the white-balance diagonal composed between the spectral matrix and the
-// primary transform; keeps the ATM_EXPOSURE lighting calibration.
+// Four spectral quadrature weights baked with Bradford solar-to-D65 adaptation.
+// The top-of-atmosphere solar spectrum maps to neutral at Y = 175.79.
 vec3 SpectralToLinearRec2020WhiteBalanced(vec4 spectral_radiance) {
-    return vec3(dot(spectral_radiance, vec4(6.6739892029, -23.4910574653, 79.3973028807, 38.3876661356)),
-        dot(spectral_radiance, vec4(-6.7633574243, 56.8780952801, 43.2085777387, -0.2294125416)),
-        dot(spectral_radiance, vec4(79.2417821651, 8.6276062364, -0.3055678266, 0.2572852585)));
+    return vec3(dot(spectral_radiance, vec4(5.2439402367, -13.0125507457, 76.1670129634, 31.1775865196)),
+        dot(spectral_radiance, vec4(-6.2459489566, 50.0273160176, 50.5695209002, -1.1966540878)),
+        dot(spectral_radiance, vec4(80.6657301572, 8.2475385575, -1.2787261587, 0.0502720852)));
 }
 
 // T = 1 maps to white under the incident light spectrum; pass equal-energy for unknown light.

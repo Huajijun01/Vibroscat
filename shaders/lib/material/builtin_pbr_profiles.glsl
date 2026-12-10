@@ -402,7 +402,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                             if (BuiltinMask09(albedo_srgb)) {
                                 builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.82, 0.55, 124.0, 180.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                             } else {
-                                builtin_material = BUILTIN_FINISH_045;
+                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.91, 0.85, 66.0, 141.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                             }
                         }
                     } else {
@@ -646,7 +646,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                             if (BuiltinMask09(albedo_srgb)) {
                                                 builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.82, 0.55, 124.0, 180.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             } else {
-                                                builtin_material = BUILTIN_FINISH_045;
+                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.91, 0.85, 66.0, 141.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             }
                                         }
                                     } else {
@@ -1676,7 +1676,7 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                                             if (BuiltinMask09(albedo_srgb)) {
                                                 builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.82, 0.55, 124.0, 180.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             } else {
-                                                builtin_material = BUILTIN_FINISH_045;
+                                                builtin_material = vec4(BuiltinRampLuma(albedo_srgb, 0.91, 0.85, 66.0, 141.0), BuiltinDielectricSelector(10.0), 0.0, 0.0);
                                             }
                                         }
                                     } else {

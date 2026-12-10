@@ -15,94 +15,52 @@ int PlantWindClass(int material_id, out float compliance) {
             if (material_id <= 269) {
                 if (material_id <= 261) {
                     if (material_id <= 257) {
-                        if (material_id == 257) {
-                            compliance = 1.0;
-                            return 4;
-                        }
+                        if (material_id == 257) { compliance = 1.0; return 4; }
                     } else {
-                        if (material_id == 261) {
-                            compliance = 1.0;
-                            return 4;
-                        }
+                        if (material_id == 261) { compliance = 1.0; return 4; }
                     }
                 } else {
                     if (material_id <= 265) {
-                        if (material_id == 265) {
-                            compliance = 1.0;
-                            return 4;
-                        }
+                        if (material_id == 265) { compliance = 1.0; return 4; }
                     } else {
-                        if (material_id == 269) {
-                            compliance = 1.0;
-                            return 1;
-                        }
+                        if (material_id == 269) { compliance = 1.0; return 1; }
                     }
                 }
             } else {
                 if (material_id <= 277) {
                     if (material_id <= 273) {
-                        if (material_id == 273) {
-                            compliance = 1.0;
-                            return 2;
-                        }
+                        if (material_id == 273) { compliance = 1.0; return 2; }
                     } else {
-                        if (material_id == 277) {
-                            compliance = 1.0;
-                            return 3;
-                        }
+                        if (material_id == 277) { compliance = 1.0; return 3; }
                     }
                 } else {
-                    if (material_id == 281) {
-                        compliance = 1.0;
-                        return 1;
-                    }
+                    if (material_id == 281) { compliance = 1.0; return 1; }
                 }
             }
         } else {
             if (material_id <= 297) {
                 if (material_id <= 289) {
                     if (material_id <= 285) {
-                        if (material_id == 285) {
-                            compliance = 1.0;
-                            return 1;
-                        }
+                        if (material_id == 285) { compliance = 1.0; return 1; }
                     } else {
-                        if (material_id == 289) {
-                            compliance = 1.0;
-                            return 1;
-                        }
+                        if (material_id == 289) { compliance = 1.0; return 1; }
                     }
                 } else {
                     if (material_id <= 293) {
-                        if (material_id == 293) {
-                            compliance = 1.0;
-                            return 1;
-                        }
+                        if (material_id == 293) { compliance = 1.0; return 1; }
                     } else {
-                        if (material_id == 297) {
-                            compliance = 1.0;
-                            return 1;
-                        }
+                        if (material_id == 297) { compliance = 1.0; return 1; }
                     }
                 }
             } else {
                 if (material_id <= 305) {
                     if (material_id <= 301) {
-                        if (material_id == 301) {
-                            compliance = 1.0;
-                            return 1;
-                        }
+                        if (material_id == 301) { compliance = 1.0; return 1; }
                     } else {
-                        if (material_id == 305) {
-                            compliance = 1.0;
-                            return 1;
-                        }
+                        if (material_id == 305) { compliance = 1.0; return 1; }
                     }
                 } else {
-                    if (material_id == 309) {
-                        compliance = 1.0;
-                        return 2;
-                    }
+                    if (material_id == 309) { compliance = 1.0; return 2; }
                 }
             }
         }
@@ -111,87 +69,48 @@ int PlantWindClass(int material_id, out float compliance) {
             if (material_id <= 325) {
                 if (material_id <= 317) {
                     if (material_id <= 313) {
-                        if (material_id == 313) {
-                            compliance = 1.0;
-                            return 3;
-                        }
+                        if (material_id == 313) { compliance = 1.0; return 3; }
                     } else {
-                        if (material_id == 317) {
-                            compliance = 0.45;
-                            return 1;
-                        }
+                        if (material_id == 317) { compliance = 0.45; return 1; }
                     }
                 } else {
                     if (material_id <= 321) {
-                        if (material_id == 321) {
-                            compliance = 1.0;
-                            return 2;
-                        }
+                        if (material_id == 321) { compliance = 1.0; return 2; }
                     } else {
-                        if (material_id == 325) {
-                            compliance = 1.0;
-                            return 3;
-                        }
+                        if (material_id == 325) { compliance = 1.0; return 3; }
                     }
                 }
             } else {
                 if (material_id <= 333) {
                     if (material_id <= 329) {
-                        if (material_id == 329) {
-                            compliance = 1.0;
-                            return 1;
-                        }
+                        if (material_id == 329) { compliance = 1.0; return 1; }
                     } else {
-                        if (material_id == 333) {
-                            compliance = 1.0;
-                            return 1;
-                        }
+                        if (material_id == 333) { compliance = 1.0; return 1; }
                     }
                 } else {
-                    if (material_id == 337) {
-                        compliance = 1.0;
-                        return 1;
-                    }
+                    if (material_id == 337) { compliance = 1.0; return 1; }
                 }
             }
         } else {
             if (material_id <= 349) {
                 if (material_id <= 345) {
                     if (material_id <= 341) {
-                        if (material_id == 341) {
-                            compliance = 1.0;
-                            return 2;
-                        }
+                        if (material_id == 341) { compliance = 1.0; return 2; }
                     } else {
-                        if (material_id == 345) {
-                            compliance = 1.0;
-                            return 3;
-                        }
+                        if (material_id == 345) { compliance = 1.0; return 3; }
                     }
                 } else {
-                    if (material_id == 349) {
-                        compliance = 0.45;
-                        return 1;
-                    }
+                    if (material_id == 349) { compliance = 0.45; return 1; }
                 }
             } else {
                 if (material_id <= 357) {
                     if (material_id <= 353) {
-                        if (material_id == 353) {
-                            compliance = 0.45;
-                            return 1;
-                        }
+                        if (material_id == 353) { compliance = 0.45; return 1; }
                     } else {
-                        if (material_id == 357) {
-                            compliance = 0.45;
-                            return 1;
-                        }
+                        if (material_id == 357) { compliance = 0.45; return 1; }
                     }
                 } else {
-                    if (material_id == 361) {
-                        compliance = 0.45;
-                        return 1;
-                    }
+                    if (material_id == 361) { compliance = 0.45; return 1; }
                 }
             }
         }

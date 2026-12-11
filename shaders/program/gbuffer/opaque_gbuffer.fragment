@@ -415,7 +415,7 @@ void main() {
     vec4 builtin_material = ResolveBuiltinTerrainMaterial(mat_id, albedo_tex.rgb);
 #if !defined(BUILTIN_PBR_METALS)
     if (builtin_material.g >= 230.0 / 255.0) {
-        builtin_material.g = BuiltinDielectricSelector(10.0);
+        builtin_material.g = BUILTIN_DIELECTRIC_SELECTOR(10.0);
     }
 #endif // !defined(BUILTIN_PBR_METALS)
     mat = builtin_material.rgb;

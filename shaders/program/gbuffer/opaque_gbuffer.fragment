@@ -320,7 +320,7 @@ void main() {
 #endif // defined(PROGRAM_GBUFFERS_ENTITIES)
 #if defined(PROGRAM_GBUFFERS_BEACONBEAM)
     // Vanilla leaves the beam untested; its soft edge would render as a solid box.
-    if (albedo_tex.a < 0.5) discard;
+    if (v_color.a < 0.5) discard;
 #endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
 
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)

@@ -143,7 +143,7 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 #define SHADOW_SSS_TRANSMISSION 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] SSS transmission and sheen gain; the transmittance stays thickness-based.
 #define SHADOW_SSS_SCREEN
 #define SHADOW_SSS_SCREEN_DISTANCE 48.0 // [16.0 32.0 48.0 64.0 96.0] Meters; at most 12 depth-only reads.
-#define SHADOW_SSS_FADE_START 0.65 // [0.5 0.6 0.7 0.75]
+#define SHADOW_SSS_FADE_START 0.75 // [0.5 0.6 0.65 0.7 0.75 0.8 0.85 0.9]
 
 // Screen-projected ray toward the light; applied as a min() upper bound on the
 // shadow-map result (Overworld and End).

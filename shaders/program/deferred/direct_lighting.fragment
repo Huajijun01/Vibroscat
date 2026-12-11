@@ -255,7 +255,7 @@ void TraceSubsurfaceShadowProjected(
 
 float SubsurfaceMapConfidence(vec3 shadow_clip, vec3 view_pos) {
     float extent = max(max(abs(shadow_clip.x), abs(shadow_clip.y)), length(view_pos) / min(shadowDistance, far));
-    return 1.0 - smoothstep(SHADOW_SSS_FADE_START, 0.9, extent);
+    return 1.0 - smoothstep(SHADOW_SSS_FADE_START, 0.95, extent);
 }
 
 // Reference distance in empirical transport-depth units.

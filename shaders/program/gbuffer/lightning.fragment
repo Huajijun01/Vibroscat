@@ -1,0 +1,18 @@
+/* RENDERTARGETS: 12 */
+
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/core/render_scale.glsl"
+#include "/lib/color/color_conversion.glsl"
+
+in vec4 v_color;
+
+layout(location = 0) out vec4 out_layer_color;
+
+void main() {
+#if defined(TAAU_ACTIVE)
+    if (OutsideSceneRender(gl_FragCoord.xy)) discard;
+#endif // defined(TAAU_ACTIVE)
+    // Additive emission only: strength is the authored vertex alpha, never surface coverage.
+    out_layer_color = vec4(DecodeSRGBToScene(v_color.rgb) * v_color.a * 114.514, 0.0);
+}

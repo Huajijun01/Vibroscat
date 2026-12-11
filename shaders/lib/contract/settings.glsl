@@ -206,6 +206,8 @@ const float ambientOcclusionLevel = 1.0;
 //     falls back to the built-in plant prior instead of B.
 #define MATERIAL_FORMAT 0 // [0 1] 0=LabPBR 1=oldPBR
 #define PBR_MODE 1 // [0 1 2] 0=PBR Resource Pack 1=Built-in PBR 2=No PBR
+// Metalness of the built-in PBR metal blocks; off renders them as dielectric surfaces.
+//#define BUILTIN_PBR_METALS
 // Material aux byte (colortex1.a): LabPBR resource-pack terrain, block and
 // entity programs use _s.b when the atlas is bound (oldPBR falls back to the
 // plant prior); Built-in PBR and No PBR use the plant prior for terrain and 0
@@ -266,10 +268,8 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define RAIN_PUDDLE_SCALE_M 64 // [16 32 64 128 256] world-space wrap of the puddle pattern (m)
 #define RAIN_RIPPLE_STRENGTH 4.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0 3.5 4.0 5.0 6.0] slope strength on wet ground and water
 
-// #define OPAQUE_REFLECTION // opaque screen-space reflection toggle; off = ambient only, diffuse plus the analytic metal response (see OPAQUE_SKYBOX_REFLECTION)
-// Low-performance Overworld/End opaque reflection samples the baked clouded environment instead of diffuse ambient.
-//#define OPAQUE_SKYBOX_REFLECTION
-#define OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD 0.5 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0] roughness at which the dielectric sheen fades out; metals keep their reflection response at every roughness. SSR (OPAQUE_REFLECTION on) fades out here; surfaces above it keep the ambient term only, diffuse plus the analytic metal response
+#define OPAQUE_REFLECTION_MODE 0 // [0 1 2] 0=None 1=Sky environment only 2=Full SSR with sky fallback
+#define OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD 0.5 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0] roughness at which the dielectric sheen fades out; metals keep their reflection response at every roughness. SSR fades out here in Full mode; surfaces above it keep the ambient term only, diffuse plus the analytic metal response
 #define OPAQUE_REFLECTION_ROUGHNESS_TRANSITION 0.1 // [0.01 0.05 0.1 0.15 0.2 0.25 0.3 0.4 0.5] roughness span used to fade SSR out
 // 0 = unfiltered, 1 = temporal denoising.
 #define OPAQUE_SSR_FILTER 1 // [0 1]
@@ -548,13 +548,13 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #define RAIN_WETNESS_POSITION_ACTIVE
 #endif // defined(RAIN_WETNESS_ACTIVE) && (defined(RAIN_PUDDLES) || defined(RAIN_RIPPLES))
 
-#if defined(OPAQUE_REFLECTION)
+#if OPAQUE_REFLECTION_MODE == 2
 #define OPAQUE_SSR
-#endif // defined(OPAQUE_REFLECTION)
+#endif // OPAQUE_REFLECTION_MODE == 2
 
-#if defined(OPAQUE_REFLECTION) || defined(OPAQUE_SKYBOX_REFLECTION)
+#if OPAQUE_REFLECTION_MODE == 1 || OPAQUE_REFLECTION_MODE == 2
 #define MATERIAL_REFLECTION_ACTIVE
-#endif // defined(OPAQUE_REFLECTION) || defined(OPAQUE_SKYBOX_REFLECTION)
+#endif // OPAQUE_REFLECTION_MODE == 1 || OPAQUE_REFLECTION_MODE == 2
 
 #if defined(SSR_QUARTER_DEPTH) && (defined(WATER_SSR) || defined(OPAQUE_SSR))
 #define SSR_QUARTER_DEPTH_ACTIVE
@@ -687,10 +687,6 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #ifdef SSGI_DIRECTIONAL_SKY
 #endif // SSGI_DIRECTIONAL_SKY
 // Water
-#ifdef OPAQUE_REFLECTION
-#endif // OPAQUE_REFLECTION
-#ifdef OPAQUE_SKYBOX_REFLECTION
-#endif // OPAQUE_SKYBOX_REFLECTION
 #ifdef OPAQUE_SSR_DEMODULATION
 #endif // OPAQUE_SSR_DEMODULATION
 #ifdef WATER_SSR
@@ -721,9 +717,9 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #ifdef HELD_ITEM_LIGHT
 #endif // HELD_ITEM_LIGHT
 // Material
-#ifdef ORE_SPECKLE_EMISSION
-#endif // ORE_SPECKLE_EMISSION
 #ifdef BUILTIN_PBR_COLOR_NORMALS
 #endif // BUILTIN_PBR_COLOR_NORMALS
+#ifdef BUILTIN_PBR_METALS
+#endif // BUILTIN_PBR_METALS
 
 #endif // LIB_CONTRACT_SETTINGS_GLSL

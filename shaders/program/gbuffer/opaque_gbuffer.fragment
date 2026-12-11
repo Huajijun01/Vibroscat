@@ -69,6 +69,7 @@ vec3 RenderEndPortal(vec3 world_direction) {
 #include "/lib/material/material_decode.glsl"
 #include "/lib/material/surface_packing.glsl"
 #include "/lib/material/shading_normal.glsl"
+#include "/lib/material/builtin_pbr/builtin_pbr_common.glsl"
 #include "/lib/material/builtin_pbr/builtin_pbr.glsl"
 #include "/lib/material/builtin_pbr/builtin_pbr_profiles.glsl"
 #include "/lib/material/surface_material.glsl"
@@ -412,6 +413,11 @@ void main() {
         : vec3(1.0, DefaultSpecularSelector(), 0.0);
 #elif defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE)
     vec4 builtin_material = ResolveBuiltinTerrainMaterial(mat_id, albedo_tex.rgb);
+#if !defined(BUILTIN_PBR_METALS)
+    if (builtin_material.g >= 230.0 / 255.0) {
+        builtin_material.g = BuiltinDielectricSelector(10.0);
+    }
+#endif // !defined(BUILTIN_PBR_METALS)
     mat = builtin_material.rgb;
     aux_byte = builtin_material.a;
 #else

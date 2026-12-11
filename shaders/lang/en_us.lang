@@ -431,12 +431,15 @@ value.MATERIAL_FORMAT.0 = LabPBR
 value.MATERIAL_FORMAT.1 = oldPBR
 option.BUILTIN_PBR_COLOR_NORMALS = Auto-Generated Material Normals
 option.BUILTIN_PBR_COLOR_NORMALS.comment = Generates terrain normals from color differences in material textures in Built-in PBR and No PBR; resource-pack normal maps are read only in PBR Resource Pack mode.
+option.BUILTIN_PBR_METALS = Built-in PBR Metals
+option.BUILTIN_PBR_METALS.comment = Renders the built-in PBR metal blocks (iron, gold, netherite, raw metal blocks, copper and anvils) as metals. Off renders them as dielectric surfaces with the neutral F0 and keeps their fitted roughness. Built-in PBR only.
 option.ORE_SPECKLE_EMISSION = Ore Glow Strength
 option.ORE_SPECKLE_EMISSION.comment = Adjusts the glow strength of the copper, iron, gold, diamond, emerald, lapis and redstone veins in Overworld ores. Built-in PBR only.
-option.OPAQUE_REFLECTION = PBR Material Reflections (SSR)
-option.OPAQUE_REFLECTION.comment = SSR (screen-space reflections): shiny PBR materials reflect the real scene around them. Off keeps the ambient term only: diffuse for dielectrics and an analytic sky response for metals; Sky Reflection Fallback adds the clouded sky reflection. Noticeable cost.
-option.OPAQUE_SKYBOX_REFLECTION = Sky Reflection Fallback
-option.OPAQUE_SKYBOX_REFLECTION.comment = When PBR material reflections are off, reflect the clouded sky texture instead of diffuse ambient. The Nether uses its analytic environment.
+option.OPAQUE_REFLECTION_MODE = PBR Material Reflections
+option.OPAQUE_REFLECTION_MODE.comment = Reflection source for PBR materials. None computes no environment reflection: all surfaces shade as diffuse albedo, and metals use their base color. Sky Only reflects the clouded sky environment. Full adds screen-space reflections with a sky fallback for misses. Full has a noticeable cost.
+value.OPAQUE_REFLECTION_MODE.0 = None
+value.OPAQUE_REFLECTION_MODE.1 = Sky Only
+value.OPAQUE_REFLECTION_MODE.2 = Full
 option.TERRAIN_DERIVATIVE_TBN = Derivative-Reconstructed Normals
 option.TERRAIN_DERIVATIVE_TBN.comment = Rebuilds surface normals per pixel from derivatives (dFdx/dFdy), reducing vertex-shader cost but possibly introducing precision artifacts. Off keeps flat per-face normals. Also reconstructs translucent water and glass normals and tangents from derivatives; off keeps their vertex attributes.
 option.TERRAIN_PARALLAX_MODE = Terrain Parallax Mode
@@ -468,23 +471,23 @@ option.TERRAIN_PARALLAX_INTERPOLATION.comment = In Smooth Parallax, places the h
 option.TERRAIN_PARALLAX_BISECT = Bisection
 option.TERRAIN_PARALLAX_BISECT.comment = In Smooth Parallax, narrows the hit bracket by bisection before interpolation. Off uses the coarse march bracket.
 option.OPAQUE_SSR_FILTER = SSR Denoising
-option.OPAQUE_SSR_FILTER.comment = Temporal denoising independent of antialiasing: moving surfaces use shorter history, reducing sparkle. Requires PBR Material Reflections.
+option.OPAQUE_SSR_FILTER.comment = Temporal denoising independent of antialiasing: moving surfaces use shorter history, reducing sparkle. Requires PBR Material Reflections set to Full.
 value.OPAQUE_SSR_FILTER.0 = Off
 value.OPAQUE_SSR_FILTER.1 = Temporal
 
 #Materials: reflection appearance
 option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD = Reflection Roughness Limit
-option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = Roughness at which the dielectric sheen fades and SSR hands over to the ambient term, diffuse for dielectrics and an analytic sky response for metals: higher = more surfaces reflect (more cost); lower = only near-mirrors. Metals keep their reflection response at every roughness. Requires PBR Material Reflections.
+option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = Roughness at which the dielectric sheen fades and SSR hands over to the ambient term, diffuse for dielectrics and an analytic sky response for metals: higher = more surfaces reflect (more cost); lower = only near-mirrors. Metals keep their reflection response at every roughness. Requires PBR Material Reflections set to Sky Only or Full.
 option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION = Reflection-to-Sky Blend Width
-option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION.comment = Blend width over which SSR fades out, avoiding a hard switch. Requires PBR Material Reflections.
+option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION.comment = Blend width over which SSR fades out, avoiding a hard switch. Requires PBR Material Reflections set to Full.
 option.OPAQUE_SSR_DEMODULATION = SSR Keep Material Detail
-option.OPAQUE_SSR_DEMODULATION.comment = Separates and restores material color and brightness around denoising, preserving metal colors and texture detail. Requires PBR Material Reflections.
+option.OPAQUE_SSR_DEMODULATION.comment = Separates and restores material color and brightness around denoising, preserving metal colors and texture detail. Requires PBR Material Reflections set to Full.
 option.OPAQUE_SSR_RADIANCE_LIMIT = SSR Brightness Limit
-option.OPAQUE_SSR_RADIANCE_LIMIT.comment = Maximum reflection brightness: lower = fewer firefly sparkles, but dimmer sun highlights. Requires PBR Material Reflections.
+option.OPAQUE_SSR_RADIANCE_LIMIT.comment = Maximum reflection brightness: lower = fewer firefly sparkles, but dimmer sun highlights. Requires PBR Material Reflections set to Full.
 
 #Materials: reflection sampling
 option.OPAQUE_SSR_STEPS = SSR Trace Steps
-option.OPAQUE_SSR_STEPS.comment = Depth samples along the reflection ray: higher = reflections reach farther, slower. Requires PBR Material Reflections.
+option.OPAQUE_SSR_STEPS.comment = Depth samples along the reflection ray: higher = reflections reach farther, slower. Requires PBR Material Reflections set to Full.
 option.WATER_SSR_STEPS = Water SSR Steps
 option.WATER_SSR_STEPS.comment = Depth samples along the water reflection ray: higher = farther reflections with fewer breaks, slower. Requires Water Reflections.
 option.SSR_BISECT = SSR Bisection
@@ -492,21 +495,21 @@ option.SSR_BISECT.comment = Narrows the hit bracket by bisection: off uses the r
 option.SSR_BISECT_STEPS = SSR Bisection Steps
 option.SSR_BISECT_STEPS.comment = Bisection iterations per hit: each halves the bracket; higher = more precise hits, slower. Shared by water and PBR material SSR.
 option.OPAQUE_SSR_COLOR_MIPS = SSR Frame Filtering
-option.OPAQUE_SSR_COLOR_MIPS.comment = Filters reflection history by roughness and hit distance: Off, Full Filter (Exp.). Filtering reduces sparkle but bright silhouettes may bleed color. Requires PBR Material Reflections.
+option.OPAQUE_SSR_COLOR_MIPS.comment = Filters reflection history by roughness and hit distance: Off, Full Filter (Exp.). Filtering reduces sparkle but bright silhouettes may bleed color. Requires PBR Material Reflections set to Full.
 value.OPAQUE_SSR_COLOR_MIPS.0 = Off
 value.OPAQUE_SSR_COLOR_MIPS.2 = Full Filter (Exp.)
 option.OPAQUE_SSR_COLOR_MIP_SCALE = SSR Blur Range
-option.OPAQUE_SSR_COLOR_MIP_SCALE.comment = Larger = smoother reflections, more detail loss and silhouette bleed. Requires PBR Material Reflections.
+option.OPAQUE_SSR_COLOR_MIP_SCALE.comment = Larger = smoother reflections, more detail loss and silhouette bleed. Requires PBR Material Reflections set to Full.
 option.OPAQUE_SSR_COLOR_MIP_MAX = SSR Blur Levels
-option.OPAQUE_SSR_COLOR_MIP_MAX.comment = Maximum filter level for distant hits: higher = blurrier distant reflections. Requires PBR Material Reflections.
+option.OPAQUE_SSR_COLOR_MIP_MAX.comment = Maximum filter level for distant hits: higher = blurrier distant reflections. Requires PBR Material Reflections set to Full.
 value.OPAQUE_SSR_COLOR_MIP_MAX.2 = 2
 value.OPAQUE_SSR_COLOR_MIP_MAX.3 = 3
 value.OPAQUE_SSR_COLOR_MIP_MAX.4 = 4
 value.OPAQUE_SSR_COLOR_MIP_MAX.5 = 5
 option.SSR_INTERPOLATION = SSR Hit Interpolation
-option.SSR_INTERPOLATION.comment = Projects the sampled surface depth onto the reflection chord to place the hit; off uses the bisection endpoint or the raw march sample. Requires Water or PBR Material SSR.
+option.SSR_INTERPOLATION.comment = Projects the sampled surface depth onto the reflection chord to place the hit; off uses the bisection endpoint or the raw march sample. Requires Water Reflections or PBR Material Reflections set to Full.
 option.SSR_QUARTER_DEPTH = SSR Low-Res Depth
-option.SSR_QUARTER_DEPTH.comment = Reflections use a quarter-resolution depth buffer: faster, but small silhouettes lose accuracy. Off = full depth. Requires Water or PBR Material SSR.
+option.SSR_QUARTER_DEPTH.comment = Reflections use a quarter-resolution depth buffer: faster, but small silhouettes lose accuracy. Off = full depth. Requires Water Reflections or PBR Material Reflections set to Full.
 
 #Sky
 option.VOLUMETRIC_CLOUDS = Volumetric Clouds

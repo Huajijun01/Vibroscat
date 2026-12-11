@@ -62,13 +62,13 @@ Vibroscat profile.
 
 ### Materials and reflections
 
-- Built-in PBR for vanilla terrain: fitted roughness, metallic response and
-  selective emission from the vanilla textures, with whole-block subsurface
-  scattering and a waxy sheen on grass
+- Built-in PBR for vanilla terrain: fitted roughness, optional metallic
+  response and selective emission from the vanilla textures, with whole-block
+  subsurface scattering and a waxy sheen on grass
 - LabPBR and oldPBR resource-pack materials
 - Screen-space reflections for solid surfaces with temporal denoising,
-  bisection refinement, roughness filtering, and an optional sky reflection
-  fallback
+  bisection refinement and roughness filtering, with None, Sky Only and Full
+  reflection modes
 
 ### Weather, plants, and worlds
 
@@ -130,6 +130,10 @@ Resource Pack PBR Format to LabPBR or oldPBR to match the pack. No PBR uses a
 neutral reflectance and adds no synthesized emission. Resource-pack normal and
 specular maps are read only in PBR Resource Pack mode; Built-in PBR and No PBR
 sample neither.
+
+Built-in PBR Metals is off by default. Enable it under Materials & Reflections
+to render iron, gold, netherite, raw metal blocks, copper and anvils with
+metalness; while off, those surfaces use a dielectric response.
 
 For terrain texture parallax, select PBR Resource Pack in PBR Mode. In
 Materials & Reflections, set Resource Pack PBR Format to LabPBR and choose

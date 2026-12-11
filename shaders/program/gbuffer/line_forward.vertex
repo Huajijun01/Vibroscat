@@ -1,0 +1,38 @@
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/core/render_scale.glsl"
+
+in float LineWidth;
+
+out vec4 v_color;
+
+void main() {
+    const float VIEW_SHRINK = 1.0 - (1.0 / 256.0);
+
+    vec4 line_view_start = gl_ModelViewMatrix * vec4(gl_Vertex.xyz, 1.0);
+    vec4 line_view_end = gl_ModelViewMatrix * vec4(gl_Vertex.xyz + gl_Normal, 1.0);
+    line_view_start.xyz *= VIEW_SHRINK;
+    line_view_end.xyz *= VIEW_SHRINK;
+    vec4 line_pos_start = gl_ProjectionMatrix * line_view_start;
+    vec4 line_pos_end = gl_ProjectionMatrix * line_view_end;
+
+    vec3 ndc_start = line_pos_start.xyz / line_pos_start.w;
+    vec3 ndc_end = line_pos_end.xyz / line_pos_end.w;
+    vec2 line_screen_dir = normalize((ndc_end.xy - ndc_start.xy) / u_view_pixel_size);
+    vec2 line_offset = vec2(-line_screen_dir.y, line_screen_dir.x) * LineWidth * u_view_pixel_size;
+    if (line_offset.x < 0.0) {
+        line_offset *= -1.0;
+    }
+
+    vec4 clip_position = (gl_VertexID & 1) == 0
+        ? vec4((ndc_start.xy + line_offset) * line_pos_start.w, line_pos_start.zw)
+        : vec4((ndc_start.xy - line_offset) * line_pos_start.w, line_pos_start.zw);
+#ifdef TAA
+    clip_position.xy += u_taa_offset * clip_position.w;
+#endif // TAA
+#if defined(TAAU_ACTIVE)
+    clip_position = ScaleSceneClipPosition(clip_position);
+#endif // defined(TAAU_ACTIVE)
+    gl_Position = clip_position;
+    v_color = gl_Color;
+}

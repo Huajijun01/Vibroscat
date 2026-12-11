@@ -210,7 +210,8 @@ const float ambientOcclusionLevel = 1.0;
 // Material aux byte (colortex1.a): LabPBR resource-pack terrain, block and
 // entity programs use _s.b when the atlas is bound (oldPBR falls back to the
 // plant prior); Built-in PBR and No PBR use the plant prior for terrain and 0
-// elsewhere; hand, particles, textured programs and the beacon beam write 0.
+// elsewhere; deferred particles write one unified SSS byte; hand, textured
+// programs and the beacon beam write 0.
 // Artistic glint strength on the chromatic mineral speckles of stone and
 // deepslate ores (Built-in PBR terrain mode only).
 #define ORE_SPECKLE_EMISSION 0.3 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95]

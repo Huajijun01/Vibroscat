@@ -1,6 +1,6 @@
 // Opaque GBuffer fill shared by every opaque gbuffer program.
 // colortex1: albedo (sRGB) + aux byte / 255 (LabPBR B: porosity/SSS;
-// built-in material SSS or No PBR/oldPBR plant fallback); colortex4: oct8 geometric world normal +
+// built-in material SSS, No PBR/oldPBR plant fallback, or the particle prior); colortex4: oct8 geometric world normal +
 // lightmap; colortex11: oct8 shading normal, rough/selector, emission/AO.
 // v_lmcoord maps light level L (0..15) linearly to L/15.
 // The hand program reads neither PBR atlas and writes the geometric normal with the neutral material.
@@ -151,6 +151,11 @@ vec3 BuiltinPBRColorNormal(vec2 uv) {
     return normalize(vec3(-slope_u, -slope_v, 1.0));
 }
 #endif // defined(GBUFFER_TERRAIN_ACTIVE) && !defined(PBR_TEXTURES_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
+
+// Deferred particle sprites carry no material data, so one SSS byte serves
+// every particle; 122 is the leaf/crop plant prior (0.30 decoded), and the
+// deferred transmissive term keeps backlit quads off black.
+const float PARTICLE_SSS_AUX_BYTE = 122.0;
 
 // Resource-pack LabPBR B or the plant SSS fallback for No PBR and oldPBR.
 float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_texture) {
@@ -385,6 +390,7 @@ void main() {
     float aux_byte = 0.0;
 #if defined(PROGRAM_GBUFFERS_PARTICLES)
     mat = vec3(1.0, 0.0, 0.0);
+    aux_byte = PARTICLE_SSS_AUX_BYTE;
 #elif defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
     has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));
 #if defined(TERRAIN_PARALLAX_ACTIVE)

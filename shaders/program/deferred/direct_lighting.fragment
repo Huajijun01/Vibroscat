@@ -255,7 +255,7 @@ void TraceSubsurfaceShadowProjected(
 
 float SubsurfaceMapConfidence(vec3 shadow_clip, vec3 view_pos) {
     float extent = max(max(abs(shadow_clip.x), abs(shadow_clip.y)), length(view_pos) / min(shadowDistance, far));
-    return 1.0 - smoothstep(SHADOW_SSS_FADE_START, 0.8, extent);
+    return 1.0 - smoothstep(SHADOW_SSS_FADE_START, 0.9, extent);
 }
 
 // Reference distance in empirical transport-depth units.
@@ -269,8 +269,8 @@ void SubsurfaceScatteringCoefficients(vec3 color, float amount, out vec3 sigma_a
 
 // Backlit sheen tuning: strength scales the highlight; white mix is 0 for pure
 // white and 1 for the albedo-tinted endpoint.
-const float SUBSURFACE_BACKLIGHT_SHEEN_STRENGTH = 0.45;
-const float SUBSURFACE_SHEEN_WHITE_MIX = 0.95;
+const float SUBSURFACE_BACKLIGHT_SHEEN_STRENGTH = 0.5;
+const float SUBSURFACE_SHEEN_WHITE_MIX = 0.4;
 
 vec3 SubsurfaceMapTransmittance(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 dir,
         float texel_radius, vec3 sigma_t) {

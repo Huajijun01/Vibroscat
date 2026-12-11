@@ -136,14 +136,14 @@ const float SHADOW_DEPTH_SCALE = 1.0 / 6.0;
 #define SHADOW_BLOCKER_DEPTH_TOLERANCE_M 0.0 // [0.0 0.05 0.1 0.15 0.2 0.3 0.5]
 
 // SSS transmittance drives direct light; no AO/GI or external layer absorption.
-// The amount comes from colortex1.a (LabPBR B, the built-in plant prior, or the
-// oldPBR fallback). With SSS off, receivers shade as ordinary opaque surfaces;
-// the thickness search runs with or without PCSS.
+// The amount comes from colortex1.a (LabPBR B, the built-in plant prior, the
+// oldPBR fallback, or the unified particle prior). With SSS off, receivers shade
+// as ordinary opaque surfaces; the thickness search runs with or without PCSS.
 #define SHADOW_SSS
 #define SHADOW_SSS_TRANSMISSION 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] SSS transmission and sheen gain; the transmittance stays thickness-based.
 #define SHADOW_SSS_SCREEN
 #define SHADOW_SSS_SCREEN_DISTANCE 48.0 // [16.0 32.0 48.0 64.0 96.0] Meters; at most 12 depth-only reads.
-#define SHADOW_SSS_FADE_START 0.5 // [0.5 0.6 0.7 0.75]
+#define SHADOW_SSS_FADE_START 0.65 // [0.5 0.6 0.7 0.75]
 
 // Screen-projected ray toward the light; applied as a min() upper bound on the
 // shadow-map result (Overworld and End).

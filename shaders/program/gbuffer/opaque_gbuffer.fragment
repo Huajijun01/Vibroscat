@@ -80,6 +80,7 @@ vec3 RenderEndPortal(vec3 world_direction) {
 
 // surface_world_pos: reuse the caller's world position when available; otherwise this library
 // reconstructs it after the cheap rejections, so dry surfaces never pay for it.
+// aux is the colortex1.a LabPBR B byte: 0..64 porosity, 65..255 SSS.
 // Returns whether the wet layer was applied.
 bool ApplyRainWetness(
 #if (defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
@@ -87,6 +88,7 @@ bool ApplyRainWetness(
 #endif // (defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         float geo_normal_y,
         float sky_light,
+        float aux,
         inout float perceptual_roughness,
         inout vec3 normal_world,
         inout vec3 albedo_srgb) {
@@ -120,8 +122,13 @@ bool ApplyRainWetness(
     puddle = wet_surface;
 #endif // RAIN_PUDDLES
 
-    perceptual_roughness = mix(perceptual_roughness, min(perceptual_roughness, 0.04), puddle);
-    albedo_srgb *= 1.0 - 0.15 * puddle;
+    // Porosity splits the wet layer into a surface film and absorbed water; both darken the sRGB substrate.
+    const float WET_FILM_DARKENING = 0.15;
+    const float WET_ABSORPTION_DARKENING = 0.5;
+    float porosity = DecodePorosity(aux);
+    float film = puddle * (1.0 - porosity);
+    perceptual_roughness = mix(perceptual_roughness, min(perceptual_roughness, 0.04), film);
+    albedo_srgb *= 1.0 - puddle * (WET_FILM_DARKENING + WET_ABSORPTION_DARKENING * porosity);
     // Selector/emission/AO and the geometric normal stay intact: deferred lighting and its SSR gate consume this single layer.
     vec3 puddle_normal = vec3(0.0, 1.0, 0.0);
 #ifdef RAIN_RIPPLES
@@ -131,7 +138,7 @@ bool ApplyRainWetness(
         puddle_normal = vec3(slope.x, 1.0, slope.y);
     }
 #endif // RAIN_RIPPLES
-    normal_world = normalize(mix(normal_world, puddle_normal, puddle));
+    normal_world = normalize(mix(normal_world, puddle_normal, film));
     return true;
 }
 
@@ -426,6 +433,7 @@ void main() {
 #endif // (defined(TERRAIN_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         geo_normal_world.y,
         v_lmcoord.y,
+        aux_byte / 255.0,
         mat.x,
         w_normal,
         albedo);

@@ -35,6 +35,12 @@ float DecodeSSSAmount(float aux) {
     return value < 65.0 ? 0.0 : (value - 65.0) / 190.0;
 }
 
+// LabPBR B -> porosity amount: bytes 0..64, 64 = fully porous. Bytes 65..255 are SSS.
+float DecodePorosity(float aux) {
+    float value = floor(aux * 255.0 + 0.5);
+    return value <= 64.0 ? value / 64.0 : 0.0;
+}
+
 // LabPBR normals: XY remapped [0,1] -> [-1,1], Z reconstructed positive. oldPBR: full RGB,
 // which bilinear filtering can shorten below unit length, hence the renormalize.
 vec3 DecodeMaterialNormal(vec3 packed_normal) {

@@ -54,7 +54,7 @@ vec2 ShadowReceiverGradient(vec3 normal_world) {
 float ShadowReceiverBias(vec2 clip_extent, vec2 depth_gradient, float texel_radius) {
     vec2 factor = GetDistortFactor(clip_extent);
     vec2 clip_span = 2.0 * texel_radius * factor * factor
-        / ((1.0 - DISTORT_FACTOR) * real_shadow_map_resolution
+        / ((1.0 - DISTORT_FACTOR) * shadowMapResolution
         - 2.0 * texel_radius * DISTORT_FACTOR * factor);
     // 1 cm covers reconstruction/rasterization mismatch; 2*24-bit depth steps
     // cover storage/comparison rounding. Not a triangle-interpolation bound.
@@ -71,7 +71,7 @@ vec2 ShadowFilterTexelScale(vec3 clip_pos) {
     // uv = clip / (2*factor) + 0.5, factor = (1-D) + D*|clip|; the local
     // derivative inverts to 2*factor^2/(1-D) clip units per UV unit.
     vec2 factor = GetDistortFactor(clip_pos.xy);
-    return 2.0 * factor * factor / (1.0 - DISTORT_FACTOR) / real_shadow_map_resolution;
+    return 2.0 * factor * factor / (1.0 - DISTORT_FACTOR) / shadowMapResolution;
 }
 
 #endif // defined(SHADOW_PCSS) || defined(SHADOW_SSS)

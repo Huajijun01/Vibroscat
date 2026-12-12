@@ -293,7 +293,7 @@ option.SHADOW_SSS.comment = SSS (subsurface scattering): sunlight passes through
 option.SHADOW_SSS_TRANSMISSION = SSS Strength
 option.SHADOW_SSS_TRANSMISSION.comment = Brightness of the transmitted light and backlit sheen: 0 keeps ordinary shading but no SSS. Requires Subsurface Scattering (SSS).
 option.SHADOW_SSS_SCREEN = Distant SSS Shadows
-option.SHADOW_SSS_SCREEN.comment = Adds screen-space occlusion for SSS surfaces beyond the shadow map. Independent of contact shadows. Requires Subsurface Scattering (SSS).
+option.SHADOW_SSS_SCREEN.comment = Supplements shadow-map SSS with screen-space occlusion near and beyond the map boundary. Independent of contact shadows. Requires Subsurface Scattering (SSS).
 option.UNDERGROUND_LEAK_FIX = Cave Light Leak Fix
 option.UNDERGROUND_LEAK_FIX.comment = Skips direct sunlight where sky light is zero, preventing leaks underground. Overworld only.
 option.END_SHADOW_CULLING_FIX = End Shadow Disappearance Fix
@@ -322,7 +322,7 @@ option.SHADOW_SSS_SCREEN_DISTANCE = SSS Shadow Trace Limit
 suffix.SHADOW_SSS_SCREEN_DISTANCE = \ blocks
 option.SHADOW_SSS_SCREEN_DISTANCE.comment = Maximum distance distant SSS shadows are traced toward the light (blocks). Requires Distant SSS Shadows.
 option.SHADOW_SSS_FADE_START = SSS Shadow Transition Position
-option.SHADOW_SSS_FADE_START.comment = Fraction of the shadow-map range where the switch to distant tracing begins: lower = switches earlier. Requires Distant SSS Shadows.
+option.SHADOW_SSS_FADE_START.comment = Fraction of the shadow-map range where screen-space attenuation starts to blend in. Lower values add it earlier without shortening shadow-map coverage. Requires Distant SSS Shadows.
 
 #Lighting: contact shadow quality
 option.CONTACT_SHADOW = Contact Shadows

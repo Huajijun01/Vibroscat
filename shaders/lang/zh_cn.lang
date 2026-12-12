@@ -293,7 +293,7 @@ option.SHADOW_SSS.comment = SSS（次表面散射）：阳光透过薄的介电�
 option.SHADOW_SSS_TRANSMISSION = SSS 强度
 option.SHADOW_SSS_TRANSMISSION.comment = 透射光与逆光光泽的强度：0 时保留普通明暗，但没有 SSS。需要开启次表面散射（SSS）。
 option.SHADOW_SSS_SCREEN = 远处 SSS 阴影
-option.SHADOW_SSS_SCREEN.comment = 在阴影贴图范围外用屏幕空间补充 SSS 表面的遮挡。独立于接触阴影。需要开启次表面散射（SSS）。
+option.SHADOW_SSS_SCREEN.comment = 在阴影贴图边缘附近及范围外，用屏幕空间补充 SSS 表面的遮挡。独立于接触阴影。需要开启次表面散射（SSS）。
 option.UNDERGROUND_LEAK_FIX = 洞穴防漏光
 option.UNDERGROUND_LEAK_FIX.comment = 天空光为零的洞穴里不计算太阳直射，避免地下漏进阳光。仅主世界。
 option.END_SHADOW_CULLING_FIX = 末地阴影消失修复
@@ -322,7 +322,7 @@ option.SHADOW_SSS_SCREEN_DISTANCE = SSS 阴影追踪上限
 suffix.SHADOW_SSS_SCREEN_DISTANCE = \ 格
 option.SHADOW_SSS_SCREEN_DISTANCE.comment = 远处 SSS 阴影朝光源追踪的最大距离（格）。需要开启远处 SSS 阴影。
 option.SHADOW_SSS_FADE_START = SSS 阴影过渡位置
-option.SHADOW_SSS_FADE_START.comment = 阴影贴图范围内开始切换到远处追踪的位置比例：越低越早切换。需要开启远处 SSS 阴影。
+option.SHADOW_SSS_FADE_START.comment = 屏幕空间 SSS 遮挡开始渐入的位置，以阴影贴图范围的比例表示。值越低，屏幕空间遮挡越早加入，阴影贴图的覆盖范围不变。需要开启远处 SSS 阴影。
 
 #Lighting: contact shadow quality
 option.CONTACT_SHADOW = 接触阴影

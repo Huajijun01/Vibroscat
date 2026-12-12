@@ -253,10 +253,12 @@ void TraceSubsurfaceShadowProjected(
 
 #if defined(SHADOW_SSS)
 
+#ifdef SHADOW_SSS_SCREEN
 float SubsurfaceMapConfidence(vec3 shadow_clip, vec3 view_pos) {
     float extent = max(max(abs(shadow_clip.x), abs(shadow_clip.y)), length(view_pos) / min(shadowDistance, far));
     return 1.0 - smoothstep(SHADOW_SSS_FADE_START, 0.95, extent);
 }
+#endif // SHADOW_SSS_SCREEN
 
 // Reference distance in empirical transport-depth units.
 const float SUBSURFACE_TRANSPORT_DISTANCE = 0.25;
@@ -532,7 +534,7 @@ void main() {
             vec3 shadow_proj;
             vec3 shadow_clip;
             ProjectToShadowPair(world_pos, shadow_proj, shadow_clip);
-            float coverage = abs(shadow_clip.z) < 1.0 ? SubsurfaceMapConfidence(shadow_clip, view_pos) : 0.0;
+            bool in_shadow_map = all(lessThanEqual(abs(shadow_clip), vec3(1.0)));
 
             vec3 sigma_a;
             vec3 sigma_s;
@@ -540,16 +542,16 @@ void main() {
             vec3 sigma_t = sigma_a + sigma_s;
 
             vec3 map_transmittance = vec3(1.0);
-            if (coverage > 0.01) {
+            if (in_shadow_map) {
                 vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
                 map_transmittance = SubsurfaceMapTransmittance(shadow_proj, shadow_clip,
                     ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS, sigma_t);
             }
 
             vec3 sss_transmittance = map_transmittance;
-            if (coverage <= 0.99) {
-                vec3 screen_transmittance = vec3(1.0);
 #ifdef SHADOW_SSS_SCREEN
+            float confidence = in_shadow_map ? SubsurfaceMapConfidence(shadow_clip, view_pos) : 0.0;
+            if (confidence <= 0.99) {
                 vec2 jitter_uv = vec2(0.0);
 #ifdef TAA
                 jitter_uv = u_taa_offset * 0.5;
@@ -566,13 +568,12 @@ void main() {
                     screen_visibility,
                     screen_transport_m,
                     screen_blocked);
-                screen_transmittance = screen_blocked ? vec3(0.0)
+                vec3 screen_transmittance = screen_blocked ? vec3(0.0)
                     : (screen_transport_m > 0.0
                         ? exp(-sigma_t * screen_transport_m) : vec3(screen_visibility));
-#endif // SHADOW_SSS_SCREEN
-                sss_transmittance = coverage > 0.01
-                    ? mix(screen_transmittance, map_transmittance, coverage) : screen_transmittance;
+                sss_transmittance = map_transmittance * mix(screen_transmittance, vec3(1.0), confidence);
             }
+#endif // SHADOW_SSS_SCREEN
 
             vec3 direct_brdf = vec3(0.0);
             if (ndotl > 1.0 / 255.0) {

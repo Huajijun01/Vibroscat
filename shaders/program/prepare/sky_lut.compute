@@ -153,21 +153,11 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
 #endif // defined(WORLD_END)
 #if defined(WORLD_END)
     if (ground_hit) {
-#if defined(WORLD_END)
         float ground_mu = (cam_sun_dot + max_dist * cos_vs) / ATM_PLANET_R;
         vec4 sun_trans = SampleTransmittance(utex_end_transmittance, ATM_PLANET_R, ATM_PLANET_R2, ground_mu);
         vec4 ground_irradiance = ATM_SOLAR * sun_trans * max(ground_mu, 0.0);
         vec4 ambient_radiance = SampleMultiScatter(utex_end_mslut, ATM_PLANET_R, ground_mu);
         radiance += trans * ((ATM_GROUND_ALBEDO / PI) * ground_irradiance + ATM_GROUND_ALBEDO * ambient_radiance);
-#else
-        float ground_mu = (u_cam_sun_dot + max_dist * cos_vs) / ATM_PLANET_R;
-        vec4 sun_trans = SampleTransmittance(utex_tslut, ATM_PLANET_R, ATM_PLANET_R2, ground_mu);
-        vec4 ground_irradiance = ATM_SOLAR * sun_trans * max(ground_mu, 0.0);
-        vec4 ambient_radiance = ATM_SOLAR * SampleMultiScatter(utex_mslut, ATM_PLANET_R, ground_mu);
-        vec4 moon_trans = SampleTransmittance(utex_tslut, ATM_PLANET_R, ATM_PLANET_R2, -ground_mu);
-        ground_irradiance += ATM_MOON_IRR * moon_trans * max(-ground_mu, 0.0);
-        radiance += trans * ((ATM_GROUND_ALBEDO / PI) * ground_irradiance + ATM_GROUND_ALBEDO * ambient_radiance);
-#endif // defined(WORLD_END)
     }
 #endif // defined(WORLD_END)
     return radiance;

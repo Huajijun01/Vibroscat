@@ -92,11 +92,7 @@ float AtmMiePhase(float cos_theta) {
         + ATM_MIE_BACK_WEIGHT * PhaseHenyeyGreenstein(cos_theta, -ATM_MIE_BACK_G);
 }
 
-// Ocean albedo approximation, ordered [450, 510, 580, 650] nm; the multi-scatter LUT reuses
-// this albedo for ground feedback. No specular sun glint.
-const vec4 ATM_GROUND_ALBEDO = vec4(0.06, 0.045, 0.025, 0.015);
-
-// r is the real signed radius, down to the bake's -8 km row; clamping must not truncate density.
+// The sky march evaluates density at the real signed altitude.
 float DensityRayR(float r) {
     return exp(-ATM_RAY_INV_H * r + ATM_RAY_OFFSET);
 }

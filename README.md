@@ -92,8 +92,9 @@ Iris shadows.
   plus a Purkinje low-light color fade
 - Bloom with optional fog and underwater blending, depth of field, motion
   blur, and AMD FidelityFX CAS sharpening
-- Tone mapping curves including AgX-HSV with ASC-CDL grading, OpenDRT,
-  AMD LPM, GT7, ACES Fitted, Filmic (Hable), ACESFilmic, and Hejl2015
+- Tone mapping curves including AgX-HSV and AgX-GT with shared ASC-CDL
+  grading, OpenDRT, AMD LPM, GT7, ACES Fitted, Filmic (Hable), ACESFilmic,
+  and Hejl2015
 - Debanding dither for smooth sky, fog, and shadow gradients
 
 ## Requirements

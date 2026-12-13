@@ -2,7 +2,6 @@
 #define LIB_CLOUD_COMMON_LAYER_COMPOSE_GLSL
 
 #include "/lib/contract/settings.glsl"
-#include "/lib/contract/uniforms.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/cloud/common/air_fade.glsl"
 #include "/lib/cloud/cirrus/cirrus.glsl"
@@ -24,15 +23,6 @@ vec3 ComposeVolumetricLayer(
     vec3 entry_position_km = AtmosphereCameraPosition() + view_dir * entry_km;
     float entry_r_km = length(entry_position_km);
     vec3 scattering = RelightClouds(signal.xy, entry_position_km);
-#if defined(WORLD_OVERWORLD) && defined(VOLUMETRIC_CLOUDS)
-    if (thunderStrength > 0.0) {
-        float daylight = 1.0 - smoothstep(CLOUD_TWILIGHT_FADE_START, CLOUD_TWILIGHT_FADE_END, -u_world_sun_dir.y);
-        float opacity = 1.0 - signal.z;
-        float storm_weight = thunderStrength * daylight * (opacity * opacity);
-        // Effective liquid-water absorption for the long cloud light path in scene Rec.2020.
-        scattering *= vec3(1.0) - storm_weight * vec3(0.40, 0.08, 0.01);
-    }
-#endif // defined(WORLD_OVERWORLD) && defined(VOLUMETRIC_CLOUDS)
     vec3 fade = ChapmanCloudTransmittance(camera_axis_km, camera_altitude_km, camera_tail, entry_km, entry_r_km - ATM_PLANET_R);
     layer_transmittance = signal.z;
     return ComposeFadedLayer(scattering, layer_transmittance, fade, background_sky);

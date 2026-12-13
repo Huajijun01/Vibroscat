@@ -128,6 +128,7 @@ struct AirFogIntegral {
     vec3 transmittance;
     vec3 scattering_ray;
     vec3 scattering_mie;
+    vec3 scattering_rain;
 };
 
 struct AirFogSource {
@@ -136,9 +137,7 @@ struct AirFogSource {
 };
 
 // The epipolar air-shadow ratio (program/deferred/epipolar_term.compute) must reuse this whole-ray source.
-AirFogSource AirFogSourceFunction(AirFogMedium medium, float clear_column, float rain_tau) {
-    vec3 tau = AirFogTau(medium, clear_column, rain_tau);
-    vec3 inv_tau = 1.0 / max(tau, vec3(1e-20));
+AirFogSource AirFogSourceFunction(AirFogMedium medium, float clear_column, float rain_tau, vec3 inv_tau) {
     return AirFogSource(medium.scattering_ray * clear_column * inv_tau, (medium.scattering_mie * clear_column + vec3(rain_tau)) * inv_tau);
 }
 
@@ -149,8 +148,9 @@ AirFogIntegral IntegrateAirFogScattering(AirFogDensityProfile profile, AirFogMed
     vec3 tau = AirFogTau(medium, clear_column, rain_tau);
     vec3 transmittance = exp(-tau);
     vec3 removed = 1.0 - transmittance;
-    AirFogSource source = AirFogSourceFunction(medium, clear_column, rain_tau);
-    return AirFogIntegral(transmittance, source.ray * removed, source.mie * removed);
+    vec3 inv_tau = 1.0 / max(tau, vec3(1e-20));
+    AirFogSource source = AirFogSourceFunction(medium, clear_column, rain_tau, inv_tau);
+    return AirFogIntegral(transmittance, source.ray * removed, source.mie * removed, (rain_tau * inv_tau) * removed);
 }
 
 // SH phase moments: Rayleigh (1,0,0.1), HG (1,g,g^2); surface irradiance uses different moments.
@@ -191,6 +191,14 @@ AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile p
 #endif // defined(AIR_EPIPOLAR_ACTIVE)
     AirFogSource sky = AirFogSkySource(world_dir);
     vec3 ambient = (ray_rgb * sky.ray + mie_rgb * sky.mie) * AIR_FOG_SKY_STRENGTH;
+#if defined(WORLD_OVERWORLD)
+    float storm_weight = thunderStrength * u_airfog_twilight_weight;
+    if (storm_weight > 0.0) {
+        vec3 rain_ambient = integral.scattering_rain * AIR_FOG_INTENSITY * sky.mie * AIR_FOG_SKY_STRENGTH;
+        // Effective liquid-water absorption of diffuse light scattered by rain, already included in Mie.
+        ambient -= rain_ambient * (storm_weight * vec3(0.40, 0.08, 0.01));
+    }
+#endif // defined(WORLD_OVERWORLD)
     return AirFogResult(integral.transmittance, direct + ambient);
 }
 

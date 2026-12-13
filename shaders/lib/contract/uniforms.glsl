@@ -45,6 +45,7 @@ uniform mat4 gbufferPreviousProjection;
 
 // -- World / weather --
 uniform float rainStrength;
+uniform float thunderStrength;
 uniform float wetness;
 
 // -- Status (Iris built-in) --

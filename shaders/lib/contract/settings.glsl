@@ -191,6 +191,7 @@ const float ambientOcclusionLevel = 1.0;
 #define GTAO_HORIZON_STEPS 3 // [2 3 4 6 8] depth samples per horizon side
 #define GTAO_FALLOFF_START 0.75 // [0.0 0.25 0.5 0.6 0.7 0.75 0.8 0.9 1.0] radius fraction where the falloff begins
 #define GTAO_MULTIBOUNCE // albedo-dependent energy recovery (paper Eq. 12).
+//#define VANILLA_AO_MULTIBOUNCE // albedo-dependent energy recovery for vanilla vertex AO.
 // Temporal accumulation details: program/deferred/ao.fragment.
 #define AO_TEMPORAL // temporal toggle: enables the history accumulation
 #define AO_HISTORY_FRAMES 12 // [2 4 6 8 10 12 16 24 32 48] accumulated-average length cap (frames); fresh weight settles at 1/N
@@ -676,6 +677,8 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #endif // AO_TEMPORAL
 #ifdef GTAO_MULTIBOUNCE
 #endif // GTAO_MULTIBOUNCE
+#ifdef VANILLA_AO_MULTIBOUNCE
+#endif // VANILLA_AO_MULTIBOUNCE
 // GI
 #ifdef SSGI_RECURSIVE_BOUNCE
 #endif // SSGI_RECURSIVE_BOUNCE

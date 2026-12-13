@@ -378,6 +378,8 @@ suffix.GTAO_RADIUS = \ blocks
 option.GTAO_RADIUS.comment = View-space search radius (blocks), projected to the screen: larger catches occlusion farther away, slightly slower. GTAO only.
 option.GTAO_MULTIBOUNCE = GTAO Corner Fill
 option.GTAO_MULTIBOUNCE.comment = Bright surfaces bounce a little light into corners, giving them ambient color instead of black. GTAO only.
+option.VANILLA_AO_MULTIBOUNCE = Vanilla AO Corner Fill
+option.VANILLA_AO_MULTIBOUNCE.comment = Bright surfaces bounce a little light into corners, giving them ambient color instead of black. Vanilla AO only.
 option.AO_TEMPORAL = AO Smoothing
 option.AO_TEMPORAL.comment = Smooths occlusion noise across frames. Off = grainier but responds faster. GTAO only.
 option.GTAO_SLICES = GTAO Scan Directions

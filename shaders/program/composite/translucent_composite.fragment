@@ -6,6 +6,12 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
+#if defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
+#include "/lib/atmosphere/optics/air_fog.glsl"
+#endif // defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
+#if defined(WORLD_NETHER)
+#include "/lib/atmosphere/sky/nether_environment.glsl"
+#endif // defined(WORLD_NETHER)
 #include "/lib/atmosphere/light/sky_light.glsl"
 #include "/lib/color/color_jitter.glsl"
 #include "/lib/material/surface_packing.glsl"
@@ -159,9 +165,8 @@ void main() {
     uvec3 refraction_bytes = uvec3(refraction_data.rga * 255.0 + 0.5);
     bool is_water = (refraction_bytes.x | refraction_bytes.y | refraction_bytes.z) != 0u;
 
-    // The water-fog input group is consumed only by the water-surface and
-    // underwater branches; land and sky pixels skip the view rebuilds and
-    // fog lighting entirely.
+    // The water-fog input group is consumed only by the water-surface and underwater branches;
+    // sky pixels skip it, and land pixels rebuild views only for the fog behind a translucent surface.
     bool water_shading = isEyeInWater == 1 || (is_water && !is_sky);
     vec3 view_pos0 = vec3(0.0);
     float view_len0 = 0.0;
@@ -270,6 +275,41 @@ void main() {
             comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
             FastWaterFogRender(comp_color, view_len0, fast_fog_radiance);
         } else {
+            // Presence is geometric: a zero-coverage translucent texel still separates the two depth buffers.
+#if defined(WORLD_NETHER)
+            float opaque_depth = texelFetch(depthtex1, tx, 0).x;
+            if (isEyeInWater == 0 && !is_water && opaque_depth > frag_depth) {
+                vec3 opaque_view_pos = NDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0));
+                vec3 surface_view_pos = NDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0));
+                // Homogeneous medium: the view-space path between the two surfaces is the fog length.
+                float gap_transmittance = NetherFogTransmittance(opaque_view_pos - surface_view_pos);
+                comp_color = comp_color * gap_transmittance + NetherFogRadiance() * (1.0 - gap_transmittance);
+            }
+#elif defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
+            float opaque_depth = texelFetch(depthtex1, tx, 0).x;
+            if (isEyeInWater == 0 && !is_water && opaque_depth > frag_depth) {
+                vec3 translucent_eye_delta_world = ViewToWorldSpace(
+                        NDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0)))
+                    - EyePositionWorldSpace();
+                vec3 opaque_eye_delta_world = ViewToWorldSpace(
+                        NDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0)))
+                    - EyePositionWorldSpace();
+                float translucent_distance_m = length(translucent_eye_delta_world);
+                AirFogDensityProfile gap_profile = AirFogProfile();
+                gap_profile.eye_height_m += translucent_eye_delta_world.y;
+                // Continues composite2's fog from the translucent surface's height and ends at far for a sky background.
+                // Unshadowed: the epipolar term is keyed to depthtex0.
+                AirFogResult gap_fog = AirFogRender(translucent_eye_delta_world / translucent_distance_m,
+                    AirFogSegmentLength(length(opaque_eye_delta_world), far) - translucent_distance_m,
+                    gap_profile, AirFogReferenceMedium()
+#if defined(AIR_EPIPOLAR_ACTIVE)
+                    , vec3(1.0)
+#endif // defined(AIR_EPIPOLAR_ACTIVE)
+                    );
+                vec3 gap_transmittance = mix(vec3(1.0), gap_fog.transmittance, u_eye_sky_access);
+                comp_color = comp_color * gap_transmittance + gap_fog.in_scattering * u_eye_sky_access;
+            }
+#endif // defined(WORLD_NETHER)
             comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
         }
 

@@ -5,6 +5,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/lighting/lights/ambient_light.glsl"
+#include "/lib/material/surface_packing.glsl"
 
 #if defined(PROGRAM_GBUFFERS_WATER) && defined(HAS_MC_ENTITY)
 in vec4 mc_Entity;
@@ -18,6 +19,7 @@ in vec4 at_tangent;
 // non-water translucent programs carry no flags.
 flat out int v_surface_flags;
 #endif // defined(PROGRAM_GBUFFERS_WATER)
+flat out int v_translucent_id;
 #if !defined(WATER_DERIVATIVE_TBN_ACTIVE)
 flat out vec3 v_world_normal;
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
@@ -66,6 +68,7 @@ void main() {
     v_world_normal = normal_world;
 #endif // !defined(WATER_DERIVATIVE_TBN_ACTIVE)
 
+    v_translucent_id = TRANSLUCENT_ID_NONE;
 #if defined(PROGRAM_GBUFFERS_WATER)
     // gbuffers_water also receives glass/ice: the water flag comes from block.properties (block.16), not the program.
     int surface_flags = mc_Entity.x == 16.0 ? 1 : 0;
@@ -79,6 +82,9 @@ void main() {
     if (at_tangent.w < 0.0) surface_flags |= 4;
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
     v_surface_flags = surface_flags;
+    int block_id = int(mc_Entity.x + 0.5);
+    v_translucent_id = (block_id >= TRANSLUCENT_ID_NONE && block_id <= TRANSLUCENT_ID_MAX)
+        ? block_id : TRANSLUCENT_ID_NONE;
 #endif // defined(PROGRAM_GBUFFERS_WATER)
 
     // Same sky ambient + lightmap remap as deferred5 (no AO in the gbuffer stage).

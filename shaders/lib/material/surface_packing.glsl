@@ -23,29 +23,38 @@ vec4 UnpackOpaqueMaterial(vec4 surface) {
     return unpackUnorm4x8(codes.x | (codes.y << 16));
 }
 
-const int TRANSLUCENT_NORMAL_CODE_CENTER = 2048;
-const float TRANSLUCENT_NORMAL_CODE_SCALE = 2047.0;
+const int TRANSLUCENT_NORMAL_CODE_CENTER = 128;
+const float TRANSLUCENT_NORMAL_CODE_SCALE = 127.0;
+const int TRANSLUCENT_ID_NONE = 0;
+const int TRANSLUCENT_ID_WATER = 16;
+const int TRANSLUCENT_ID_MAX = 255;
 
-// colortex2: signed-square-root 12-bit tangent XY in RG (high bytes) and A
-// (X high nibble, Y low nibble). B holds dithered skylight. Zero RGA marks non-water.
-vec4 PackTranslucentWaterSurface(vec2 normal_xy, float lm_sky, float skylight_noise) {
-    vec2 magnitude = sqrt(abs(normal_xy));
-    ivec2 centered = ivec2(sign(normal_xy) * floor(magnitude * TRANSLUCENT_NORMAL_CODE_SCALE + 0.5));
-    uvec2 code = uvec2(centered + TRANSLUCENT_NORMAL_CODE_CENTER);
-    uvec2 high = code >> 4u;
-    uvec2 low = code & 15u;
-    uint alpha_byte = (low.x << 4u) | low.y;
+// colortex2: signed-square-root 8-bit tangent XY in RG, dithered skylight in B,
+// and the raw block.properties translucent material ID in A (0 = none, 16 = water).
+vec4 PackTranslucentWaterSurface(vec2 normal_xy, float lm_sky, float skylight_noise, int translucent_id) {
+    vec2 signed_root = sign(normal_xy) * sqrt(abs(normal_xy));
+    ivec2 normal_code = ivec2(floor(signed_root * TRANSLUCENT_NORMAL_CODE_SCALE + 0.5))
+        + TRANSLUCENT_NORMAL_CODE_CENTER;
     // Sample strictly within the quantization step to preserve exact skylight codes.
     float skylight_threshold = (skylight_noise * 255.0 + 0.5) * (1.0 / 256.0);
     float skylight_byte = floor(saturate(lm_sky) * 255.0 + skylight_threshold);
-    return vec4(vec2(high), skylight_byte, float(alpha_byte)) * (1.0 / 255.0);
+    return vec4(vec2(normal_code) * (1.0 / 255.0), skylight_byte * (1.0 / 255.0),
+        float(translucent_id) * (1.0 / 255.0));
 }
 
-vec2 UnpackTranslucentNormalXY(uvec3 packed_bytes) {
-    uvec2 low = uvec2(packed_bytes.z >> 4u, packed_bytes.z & 15u);
-    ivec2 code = ivec2((packed_bytes.xy << 4u) | low);
+// Non-water translucents leave RG and B zero and store only the ID byte.
+vec4 PackTranslucentSurfaceId(int translucent_id) {
+    return vec4(0.0, 0.0, 0.0, float(translucent_id) * (1.0 / 255.0));
+}
+
+vec2 UnpackTranslucentNormalXY(uvec2 packed_bytes) {
+    ivec2 code = ivec2(packed_bytes);
     vec2 signed_root = vec2(code - TRANSLUCENT_NORMAL_CODE_CENTER) * (1.0 / TRANSLUCENT_NORMAL_CODE_SCALE);
     return signed_root * abs(signed_root);
+}
+
+int UnpackTranslucentId(vec4 surface) {
+    return int(surface.a * 255.0 + 0.5);
 }
 
 #endif // LIB_MATERIAL_SURFACE_PACKING_GLSL

@@ -297,10 +297,11 @@ void main() {
                 float translucent_distance_m = length(translucent_eye_delta_world);
                 AirFogDensityProfile gap_profile = AirFogProfile();
                 gap_profile.eye_height_m += translucent_eye_delta_world.y;
-                // Continues composite2's fog from the translucent surface's height and ends at far for a sky background.
+                // Continues composite2's fog from the translucent surface's height and ends at far for a sky background;
+                // a surface farther than far gets no gap, as composite2 clamps its own length to far.
                 // Unshadowed: the epipolar term is keyed to depthtex0.
                 AirFogResult gap_fog = AirFogRender(translucent_eye_delta_world / translucent_distance_m,
-                    AirFogSegmentLength(length(opaque_eye_delta_world), far) - translucent_distance_m,
+                    max(AirFogSegmentLength(length(opaque_eye_delta_world), far) - translucent_distance_m, 0.0),
                     gap_profile, AirFogReferenceMedium()
 #if defined(AIR_EPIPOLAR_ACTIVE)
                     , vec3(1.0)

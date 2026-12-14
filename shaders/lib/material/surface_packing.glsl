@@ -27,24 +27,31 @@ const int TRANSLUCENT_NORMAL_CODE_CENTER = 128;
 const float TRANSLUCENT_NORMAL_CODE_SCALE = 127.0;
 const int TRANSLUCENT_ID_NONE = 0;
 const int TRANSLUCENT_ID_WATER = 16;
+const int TRANSLUCENT_ID_ICE = 17;
 const int TRANSLUCENT_ID_MAX = 255;
 
-// colortex2: signed-square-root 8-bit tangent XY in RG, dithered skylight in B,
-// and the raw block.properties translucent material ID in A (0 = none, 16 = water).
+// Dithered 8-bit sky lightmap byte shared by all translucent surfaces; sampling
+// strictly within the quantization step preserves exact skylight codes.
+float PackTranslucentSkylight(float lm_sky, float skylight_noise) {
+    float skylight_threshold = (skylight_noise * 255.0 + 0.5) * (1.0 / 256.0);
+    return floor(saturate(lm_sky) * 255.0 + skylight_threshold) * (1.0 / 255.0);
+}
+
+// colortex2: signed-square-root 8-bit water tangent XY in RG, dithered sky
+// lightmap in B for every translucent surface, and the raw block.properties
+// translucent material ID in A (0 = none, 16 = water, 17 = ice).
 vec4 PackTranslucentWaterSurface(vec2 normal_xy, float lm_sky, float skylight_noise, int translucent_id) {
     vec2 signed_root = sign(normal_xy) * sqrt(abs(normal_xy));
     ivec2 normal_code = ivec2(floor(signed_root * TRANSLUCENT_NORMAL_CODE_SCALE + 0.5))
         + TRANSLUCENT_NORMAL_CODE_CENTER;
-    // Sample strictly within the quantization step to preserve exact skylight codes.
-    float skylight_threshold = (skylight_noise * 255.0 + 0.5) * (1.0 / 256.0);
-    float skylight_byte = floor(saturate(lm_sky) * 255.0 + skylight_threshold);
-    return vec4(vec2(normal_code) * (1.0 / 255.0), skylight_byte * (1.0 / 255.0),
+    return vec4(vec2(normal_code) * (1.0 / 255.0), PackTranslucentSkylight(lm_sky, skylight_noise),
         float(translucent_id) * (1.0 / 255.0));
 }
 
-// Non-water translucents leave RG and B zero and store only the ID byte.
-vec4 PackTranslucentSurfaceId(int translucent_id) {
-    return vec4(0.0, 0.0, 0.0, float(translucent_id) * (1.0 / 255.0));
+// Non-water translucents leave RG zero and store the sky lightmap and raw ID bytes.
+vec4 PackTranslucentSurfaceData(int translucent_id, float lm_sky, float skylight_noise) {
+    return vec4(0.0, 0.0, PackTranslucentSkylight(lm_sky, skylight_noise),
+        float(translucent_id) * (1.0 / 255.0));
 }
 
 vec2 UnpackTranslucentNormalXY(uvec2 packed_bytes) {

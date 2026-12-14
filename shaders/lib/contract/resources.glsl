@@ -14,8 +14,9 @@
 //                                Rec.709 color
 //   colortex1   RGBA8            GBuffer: albedo sRGB / aux byte
 //   colortex2   RGBA8            Water tangent normal XY as signed-square-root
-//                                8-bit codes in RG, B dithered sky lightmap,
-//                                A raw translucent material ID (0 = none, 16 = water)
+//                                8-bit codes in RG, B dithered sky lightmap for
+//                                every translucent surface, A raw translucent
+//                                material ID (0 = none, 16 = water, 17 = ice)
 //   colortex3   R11F_G11F_B10F   Unblurred demodulated reflection mean, direct RGB
 //                                in scene basis
 //   colortex4   RGBA8            Main: geometric world normal RG + lightmap BA;

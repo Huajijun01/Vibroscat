@@ -69,7 +69,7 @@ uniform sampler2D normals;        // LabPBR normal atlas (1x1 fallback = none)
 uniform sampler2D specular;       // LabPBR specular atlas (1x1 fallback = none)
 uniform sampler2D colortex0;      // deferred1 direct RGB + emission, then scene color
 uniform sampler2D colortex1;      // GBuffer albedo sRGB / aux byte (LabPBR B, built-in material SSS, plant fallback, or particle prior)
-uniform sampler2D colortex2;      // water tangent normal XY, sky lightmap, translucent material ID
+uniform sampler2D colortex2;      // water tangent normal XY, translucent sky lightmap and material ID
 uniform sampler2D colortex3;      // direct demodulated temporal RGB mean
 uniform sampler2D colortex4;      // geometric normal/lightmap main; weather alt
 uniform sampler2D colortex5;      // TAA history; the deferred1 direct fragment writes the caustic BRDF to the opposite side

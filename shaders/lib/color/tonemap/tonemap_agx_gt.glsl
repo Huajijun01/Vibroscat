@@ -49,7 +49,7 @@ vec3 AgXGTLook(vec3 val) {
 #endif // defined(AGX_LOOK_ACTIVE)
 
 vec3 TonemapAGXGT(vec3 linear_rgb) {
-    linear_rgb *= 1.5;
+    linear_rgb *= 1.35;
     vec3 working = max(linear_rgb, 0.0);
     float neutral = dot(working, AGX_GT_NEUTRAL_WEIGHTS);
     working = mix(working, vec3(neutral), AGX_GT_GAMUT_COMPRESSION);

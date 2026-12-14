@@ -99,7 +99,7 @@ void main() {
         vec4 trans = SampleTransmittance(utex_tslut, AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(), abs(u_world_sun_dir.y));
         vec3 ground_color;
         ground_color = SpectralToLinearRec2020(trans * (u_world_sun_dir.y > 0.0 ? ATM_SOLAR : ATM_MOON_IRR)) * ATM_EXPOSURE;
-        ground_light.rgb = ground_color * (1.0 - rainStrength * 0.5);
+        ground_light.rgb = ground_color * (1.0 - rainStrength * 0.5 - thunderStrength * 0.5);
         ground_light.a = 0.0;
 #endif // defined(WORLD_END)
     }

@@ -165,6 +165,7 @@ void main() {
     int translucent_id = UnpackTranslucentId(refraction_data);
     bool is_water = translucent_id == TRANSLUCENT_ID_WATER;
     bool is_ice = translucent_id == TRANSLUCENT_ID_ICE;
+    bool has_translucent_presence = translucent_id != TRANSLUCENT_ID_NONE || trans_color.a > 0.0;
 
     // The water-fog input group is consumed by the water/ice surface and underwater branches;
     // sky pixels skip it, and land pixels rebuild views only for the fog behind a translucent surface.
@@ -277,7 +278,7 @@ void main() {
             comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
             FastWaterFogRender(comp_color, view_len0, fast_fog_radiance);
         } else {
-            // Presence is geometric: a zero-coverage translucent texel still separates the two depth buffers.
+            // Nonzero ID or layer coverage gates the depthtex1 read; the depth comparison still decides the fog.
             if (isEyeInWater == 0 && is_ice) {
                 float opaque_depth = texelFetch(depthtex1, tx, 0).x;
                 if (opaque_depth > frag_depth) {
@@ -286,7 +287,7 @@ void main() {
                 }
             }
 #if defined(WORLD_NETHER)
-            if (isEyeInWater == 0 && !is_water && !is_ice) {
+            if (isEyeInWater == 0 && !is_water && !is_ice && has_translucent_presence) {
                 float opaque_depth = texelFetch(depthtex1, tx, 0).x;
                 if (opaque_depth > frag_depth) {
                     vec3 opaque_view_pos = NDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0));
@@ -297,7 +298,7 @@ void main() {
                 }
             }
 #elif defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
-            if (isEyeInWater == 0 && !is_water && !is_ice) {
+            if (isEyeInWater == 0 && !is_water && !is_ice && has_translucent_presence) {
                 float opaque_depth = texelFetch(depthtex1, tx, 0).x;
                 if (opaque_depth > frag_depth) {
                     vec3 translucent_eye_delta_world = ViewToWorldSpace(

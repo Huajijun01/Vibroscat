@@ -132,6 +132,9 @@ neutral reflectance and adds no synthesized emission. Resource-pack normal and
 specular maps are read only in PBR Resource Pack mode; Built-in PBR and No PBR
 sample neither.
 
+The built-in PBR table covers the terrain blocks added in Minecraft 26.3 and
+26.4, including the new ice, snow, calcite, and poplar variants.
+
 Built-in PBR Metals is off by default. Enable it under Materials & Reflections
 to render iron, gold, netherite, raw metal blocks, copper and anvils with
 metalness; while off, those surfaces use a dielectric response.

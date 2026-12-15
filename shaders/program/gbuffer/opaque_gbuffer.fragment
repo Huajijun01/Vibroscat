@@ -3,7 +3,8 @@
 // built-in material SSS, No PBR/oldPBR plant fallback, or the particle prior); colortex4: oct8 geometric world normal +
 // lightmap; colortex11: oct8 shading normal, rough/selector, emission/AO.
 // v_lmcoord maps light level L (0..15) linearly to L/15.
-// The hand program reads neither PBR atlas and writes the geometric normal with the neutral material.
+// The hand program reads the PBR atlases only in PBR Resource Pack mode with HAND_PBR;
+// otherwise it writes the geometric normal with the neutral material.
 
 /* RENDERTARGETS: 1,4,11 */
 
@@ -338,7 +339,7 @@ void main() {
     vec3 ts_normal = vec3(0.0, 0.0, 1.0);
     bool has_shading_normal = false;
     float material_ao = 1.0;
-#if defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
+#if defined(PBR_TEXTURES_ACTIVE) && (!defined(PROGRAM_GBUFFERS_HAND) || defined(HAND_PBR_ACTIVE))
     // Iris binds a 1x1 fallback without a normal atlas.
     vec3 normal_tex = vec3(0.5, 0.5, 1.0);
 #if defined(TERRAIN_PARALLAX_ACTIVE)
@@ -363,7 +364,7 @@ void main() {
 #elif defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
     ts_normal = BuiltinPBRColorNormal(v_texcoord);
     has_shading_normal = true;
-#endif // defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
+#endif // defined(PBR_TEXTURES_ACTIVE) && (!defined(PROGRAM_GBUFFERS_HAND) || defined(HAND_PBR_ACTIVE))
 #if defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
     if (has_shading_normal) {
         mat3 derivative_basis = ComputeDerivativeTangentBasisWorld(
@@ -398,7 +399,7 @@ void main() {
 #if defined(PROGRAM_GBUFFERS_PARTICLES)
     mat = vec3(1.0, 0.0, 0.0);
     aux_byte = PARTICLE_SSS_AUX_BYTE;
-#elif defined(PBR_TEXTURES_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
+#elif defined(PBR_TEXTURES_ACTIVE) && (!defined(PROGRAM_GBUFFERS_HAND) || defined(HAND_PBR_ACTIVE))
     has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));
 #if defined(TERRAIN_PARALLAX_ACTIVE)
     if (has_specular_texture) {

@@ -130,7 +130,10 @@ PBR Mode on the main settings screen, then open Materials & Reflections and set
 Resource Pack PBR Format to LabPBR or oldPBR to match the pack. No PBR uses a
 neutral reflectance and adds no synthesized emission. Resource-pack normal and
 specular maps are read only in PBR Resource Pack mode; Built-in PBR and No PBR
-sample neither.
+sample neither. The first-person hand keeps the neutral material unless Hand PBR
+is enabled under Materials & Reflections in PBR Resource Pack mode, where it
+reads its resource-pack normal and specular maps and participates in the
+selected reflection mode.
 
 The built-in PBR table covers the terrain blocks added in Minecraft 26.3 and
 26.4, including the new ice, snow, calcite, and poplar variants.

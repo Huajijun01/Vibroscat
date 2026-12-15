@@ -1,5 +1,6 @@
 #version 430 compatibility
 #define WORLD_END
 #define PROGRAM_GBUFFERS_HAND
+#define HAS_AT_TANGENT
 #define USE_DISCARD
 #include "/program/gbuffer/opaque_gbuffer.vertex"

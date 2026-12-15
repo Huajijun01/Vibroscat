@@ -207,6 +207,8 @@ const float ambientOcclusionLevel = 1.0;
 //     falls back to the built-in plant prior instead of B.
 #define MATERIAL_FORMAT 0 // [0 1] 0=LabPBR 1=oldPBR
 #define PBR_MODE 1 // [0 1 2] 0=PBR Resource Pack 1=Built-in PBR 2=No PBR
+// First-person hand reads resource-pack normal and specular maps in PBR Resource Pack mode.
+//#define HAND_PBR
 // Metalness of the built-in PBR metal blocks; off renders them as dielectric surfaces.
 //#define BUILTIN_PBR_METALS
 // Material aux byte (colortex1.a): LabPBR resource-pack terrain, block and
@@ -451,6 +453,9 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #if PBR_MODE == 0
 #define PBR_TEXTURES_ACTIVE
 #endif // PBR_MODE == 0
+#if defined(HAND_PBR) && defined(PBR_TEXTURES_ACTIVE)
+#define HAND_PBR_ACTIVE
+#endif // defined(HAND_PBR) && defined(PBR_TEXTURES_ACTIVE)
 #if PBR_MODE == 1
 #define BUILTIN_PBR_ACTIVE
 #endif // PBR_MODE == 1
@@ -719,6 +724,8 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #ifdef HELD_ITEM_LIGHT
 #endif // HELD_ITEM_LIGHT
 // Material
+#ifdef HAND_PBR
+#endif // HAND_PBR
 #ifdef BUILTIN_PBR_COLOR_NORMALS
 #endif // BUILTIN_PBR_COLOR_NORMALS
 #ifdef BUILTIN_PBR_METALS

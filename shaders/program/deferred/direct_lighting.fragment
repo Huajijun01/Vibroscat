@@ -261,7 +261,7 @@ float SubsurfaceMapConfidence(vec3 shadow_clip, vec3 view_pos) {
 #endif // SHADOW_SSS_SCREEN
 
 // Reference distance in empirical transport-depth units.
-const float SUBSURFACE_TRANSPORT_DISTANCE = 0.25;
+const float SUBSURFACE_TRANSPORT_DISTANCE = 0.4;
 
 // color must be linear; it sets scattering, its complement the absorption.
 void SubsurfaceScatteringCoefficients(vec3 color, float amount, out vec3 sigma_a, out vec3 sigma_s) {
@@ -272,7 +272,7 @@ void SubsurfaceScatteringCoefficients(vec3 color, float amount, out vec3 sigma_a
 // Backlit sheen tuning: strength scales the highlight; white mix is 0 for pure
 // white and 1 for the albedo-tinted endpoint.
 const float SUBSURFACE_BACKLIGHT_SHEEN_STRENGTH = 0.5;
-const float SUBSURFACE_SHEEN_WHITE_MIX = 0.4;
+const float SUBSURFACE_SHEEN_WHITE_MIX = 0.75;
 
 vec3 SubsurfaceMapTransmittance(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 dir,
         float search_radius_m, vec3 sigma_t) {

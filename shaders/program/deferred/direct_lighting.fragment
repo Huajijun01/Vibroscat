@@ -65,8 +65,8 @@ float ShadowReceiverBias(vec2 clip_extent, vec2 depth_gradient, float texel_radi
 
 #if defined(SHADOW_PCSS) || defined(SHADOW_SSS)
 
-// Local texel -> undistorted clip scale, for the PCF sample budget and the
-// plant blocker disk; physical radii stay in world meters.
+// Local texel -> undistorted clip scale, for the PCF sample budget and
+// minimum radius; physical radii stay in world meters.
 vec2 ShadowFilterTexelScale(vec3 clip_pos) {
     // uv = clip / (2*factor) + 0.5, factor = (1-D) + D*|clip|; the local
     // derivative inverts to 2*factor^2/(1-D) clip units per UV unit.
@@ -275,11 +275,11 @@ const float SUBSURFACE_BACKLIGHT_SHEEN_STRENGTH = 0.5;
 const float SUBSURFACE_SHEEN_WHITE_MIX = 0.4;
 
 vec3 SubsurfaceMapTransmittance(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 dir,
-        float texel_radius, vec3 sigma_t) {
+        float search_radius_m, vec3 sigma_t) {
     // Convex corners project small false depth deltas; require a world-space
     // gap before counting a blocker (no corner darkening).
     float blocker_bias = ShadowDepthGapFromWorld(SHADOW_BLOCKER_DEPTH_TOLERANCE_M);
-    vec2 blocker_offset_scale = texel_radius * ShadowFilterTexelScale(clip_pos);
+    vec2 blocker_offset_scale = search_radius_m * abs(u_shadow_projection_xy);
     // Nearest depth fetches leave at most half a texel unresolved per axis.
     blocker_bias += ShadowReceiverBias(abs(clip_pos.xy) + blocker_offset_scale, depth_gradient, 0.5);
     float delta_sum = 0.0;
@@ -545,7 +545,7 @@ void main() {
             if (in_shadow_map) {
                 vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
                 map_transmittance = SubsurfaceMapTransmittance(shadow_proj, shadow_clip,
-                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_TEXELS, sigma_t);
+                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_M, sigma_t);
             }
 
             vec3 sss_transmittance = map_transmittance;

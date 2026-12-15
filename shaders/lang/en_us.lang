@@ -314,9 +314,9 @@ option.SHADOW_PCF_GAIN = PCSS Sample Growth
 option.SHADOW_PCF_GAIN.comment = How fast sample count grows as shadows soften: higher = better soft shadows, higher cost. Ordinary surfaces only. Requires PCSS.
 
 #Lighting: plant shadow quality
-option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS = SSS Blocker Radius
-suffix.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS = \ texels
-option.SHADOW_PLANT_BLOCKER_RADIUS_TEXELS.comment = Search radius in shadow-map texels. Larger values sample a wider area. Requires Subsurface Scattering (SSS).
+option.SHADOW_PLANT_BLOCKER_RADIUS_M = SSS Blocker Radius
+suffix.SHADOW_PLANT_BLOCKER_RADIUS_M = \ blocks
+option.SHADOW_PLANT_BLOCKER_RADIUS_M.comment = World-space search radius in blocks. Larger values sample a wider area. Requires Subsurface Scattering (SSS).
 option.SHADOW_PLANT_BLOCKER_SAMPLES = SSS Blocker Samples
 option.SHADOW_PLANT_BLOCKER_SAMPLES.comment = Samples used to estimate SSS thickness: higher = smoother SSS shadows, slower. Requires Subsurface Scattering (SSS).
 option.SHADOW_SSS_SCREEN_DISTANCE = SSS Shadow Trace Limit

@@ -9,9 +9,13 @@
 #include "/lib/atmosphere/lut/sky_view_lut.glsl"
 #include "/lib/atmosphere/lut/transmittance.glsl"
 #include "/lib/atmosphere/optics/phase.glsl"
+#if defined(WORLD_OVERWORLD)
+#include "/lib/cloud/volumetric/march/geometry.glsl"
+#endif // defined(WORLD_OVERWORLD)
 #include "/lib/color/color_conversion.glsl"
 
 const float ATM_NUM_STEPS = 32.0;
+const float RAIN_SKY_DESATURATION = 0.7; // Saturation removed by full rain below the cloud base.
 
 // The bake's light frame, not world-space lighting: the End key is the native shadow
 // light pinned to the bake frame's +Z axis; the Overworld uses the host LUT frame.
@@ -197,6 +201,9 @@ void main() {
 #else
     vec3 rgb = SpectralToLinearRec2020(spectral_radiance) * ATM_EXPOSURE;
 #endif // defined(WORLD_END)
+#if defined(WORLD_OVERWORLD)
+    rgb = mix(rgb, vec3(Luminance(rgb)), RAIN_SKY_DESATURATION * u_rain_weight * CloudCameraFade());
+#endif // defined(WORLD_OVERWORLD)
 
     // Static IGN dither: no temporal component, the LUT must not flicker.
     float d_noise = InterleavedGradientNoise(vec2(id));

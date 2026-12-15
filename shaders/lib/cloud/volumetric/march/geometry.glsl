@@ -13,6 +13,11 @@ float CloudHeightFraction(float altitude_km) {
     return saturate((altitude_km - CLOUD_BASE_ALTITUDE) / (CLOUD_TOP_ALTITUDE - CLOUD_BASE_ALTITUDE));
 }
 
+// 1 below the cloud base, 0 at or above the cloud top.
+float CloudCameraFade() {
+    return 1.0 - CloudHeightFraction(AtmosphereCameraAltitudeKm());
+}
+
 bool CloudShellInterval(float camera_radius_km, vec3 direction_world, out float march_start_km, out float march_end_km) {
     float inner_radius = ATM_PLANET_R + CLOUD_BASE_ALTITUDE;
     float outer_radius = ATM_PLANET_R + CLOUD_TOP_ALTITUDE;

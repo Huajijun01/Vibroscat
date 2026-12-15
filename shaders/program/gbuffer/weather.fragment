@@ -1,6 +1,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/render_scale.glsl"
+#include "/lib/cloud/volumetric/march/geometry.glsl"
 #include "/lib/color/color_conversion.glsl"
 #include "/lib/material/alpha_test.glsl"
 
@@ -18,9 +19,11 @@ void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
+    float cloud_fade = CloudCameraFade();
+    if (cloud_fade <= 0.0) discard;
     vec4 tex = texture(gtexture, v_texcoord);
     DiscardBelowAlphaTest(tex.a, 0.1);
-    float alpha = tex.a * v_color.a * u_rain_particle_opacity;
+    float alpha = tex.a * v_color.a * u_rain_particle_opacity * cloud_fade;
     // Decode before the blend: the fixed-function blend accumulates the stored value per pixel, so the
     // sheet must enter it linear (premultiplying in sRGB would push coverage through the sRGB curve).
     out_weather = vec4(DecodeSRGBToScene(tex.rgb * v_color.rgb), alpha);

@@ -113,9 +113,8 @@ bool ApplyRainWetness(
 #ifdef RAIN_PUDDLES
     vec2 camera_xz = vec2(cameraPositionInt.xz & ivec2(RAIN_PUDDLE_SCALE_M - 1)) + cameraPositionFract.xz;
     vec2 uv = (world_xz + camera_xz) / float(RAIN_PUDDLE_SCALE_M);
-    // Fixed LOD: implicit derivatives are invalid after non-uniform early-outs; puddles stay
-    // independent of cloud wind, coverage and cloud toggles.
-    float distribution = textureLod(utex_cloud_distribution_tex, uv, 0.0).r;
+    // Implicit derivatives are invalid after non-uniform early-outs.
+    float distribution = textureLod(utex_water_worley_fbm, uv, 0.0).r;
     float threshold = 1.0 - RAIN_PUDDLE_COVERAGE;
     puddle = smoothstep(threshold - 0.08, threshold + 0.08, distribution) * wet_surface;
     if (puddle <= 0.001) return false;

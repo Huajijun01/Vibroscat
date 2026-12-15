@@ -31,11 +31,9 @@ float CloudBaseDensity(float distribution_density, float height_fraction) {
 }
 
 float CloudDistributionDensity(vec2 local_xz_km) {
-    float coverage = CLOUD_COVERAGE * (1.0 - rainStrength) + rainStrength;
-    float distribution_floor = 1.0 - coverage;
-    float inv_coverage = 1.0 / max(coverage, 1.0e-5);
+    float inv_coverage = mix(1.0 / CLOUD_COVERAGE, 0.5, rainStrength);
     float distribution_fetch = textureLod(utex_cloud_distribution_tex, CloudDistributionUV(local_xz_km, CloudDistributionUvOffset()), 0.0).r;
-    return saturate((distribution_fetch - distribution_floor) * inv_coverage);
+    return saturate(1.0 - (1.0 - distribution_fetch) * inv_coverage);
 }
 
 // Fitted upward column integral of the height-weighted mean-erosion field at erosion strength 0.8.

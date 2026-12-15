@@ -64,7 +64,7 @@ vec3 MarchVolumetricClouds(
             float reference_optical_depth = sample_density
                 * (CLOUD_ALPHA_EXTINCTION_SRGB_GRAY * CLOUD_EXTINCTION_PER_KM_TO_PER_M
                     * CLOUD_MS_REFERENCE_LENGTH_M);
-            float isotropic_orders = IsotropizedMultipleScatterOrders(reference_optical_depth, CLOUD_MS_SAT_ALBEDO, CLOUD_MS_ISOTROPIC * 0.12);
+            float isotropic_orders = IsotropizedMultipleScatterOrders(reference_optical_depth, CLOUD_MS_SAT_ALBEDO, CLOUD_MS_ISOTROPIC * 0.15);
 
             float sample_light = 0.0;
             if (!PlanetHorizonOccluded(sample_position, sample_r2, light_dir, ATM_PLANET_R2)) {

@@ -20,12 +20,12 @@ in vec4 at_tangent;
 flat out int v_surface_flags;
 #endif // defined(PROGRAM_GBUFFERS_WATER)
 flat out int v_translucent_id;
-#if !defined(WATER_DERIVATIVE_TBN_ACTIVE)
+#if !defined(DERIVATIVE_TBN_ACTIVE)
 flat out vec3 v_world_normal;
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
 flat out vec3 v_world_tangent;
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
-#endif // !defined(WATER_DERIVATIVE_TBN_ACTIVE)
+#endif // !defined(DERIVATIVE_TBN_ACTIVE)
 out vec3 v_ambient_col;
 #if defined(DIM_OVERWORLD_OR_END)
 out vec3 v_shadow_proj_pos;
@@ -64,9 +64,9 @@ void main() {
         ? mat3(gbufferModelViewInverse) * vec3(0.0, 0.0, 1.0)
         : mat3(gbufferModelViewInverse) * (normal_view * inversesqrt(normal_view_sq));
 #endif // defined(PROGRAM_GBUFFERS_WATER)
-#if !defined(WATER_DERIVATIVE_TBN_ACTIVE)
+#if !defined(DERIVATIVE_TBN_ACTIVE)
     v_world_normal = normal_world;
-#endif // !defined(WATER_DERIVATIVE_TBN_ACTIVE)
+#endif // !defined(DERIVATIVE_TBN_ACTIVE)
 
     v_translucent_id = TRANSLUCENT_ID_NONE;
 #if defined(PROGRAM_GBUFFERS_WATER)

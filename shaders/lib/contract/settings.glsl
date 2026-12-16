@@ -403,7 +403,9 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #define PLANT_WIND_LEAVES 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] Canopy compliance.
 
 // Rebuild opaque terrain and translucent water/glass shading bases from derivatives; off keeps their vertex attributes.
-#define TERRAIN_DERIVATIVE_TBN
+#define DERIVATIVE_TBN
+// Rebuild opaque entity shading bases from derivatives; off keeps their vertex attributes.
+#define ENTITY_DERIVATIVE_TBN
 #define TERRAIN_PARALLAX_MODE 0 // [0 1 2] Off, smooth parallax, or voxel stepping.
 #define TERRAIN_PARALLAX_SMOOTH_DEPTH 1.0 // [0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.25 2.5 2.75 3.0 3.5 4.0 4.5 5.0 6.0 7.0 8.0 9.0 10.0] Smooth Parallax depth scale.
 #define TERRAIN_PARALLAX_VOXEL_DEPTH 1.0 // [0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.25 2.5 2.75 3.0 3.5 4.0 4.5 5.0 6.0 7.0 8.0 9.0 10.0] Voxel Stepping depth scale.
@@ -507,21 +509,24 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #define GBUFFER_MATERIAL_ID_VARYING
 #endif // defined(GBUFFER_TERRAIN_ACTIVE) || defined(PROGRAM_GBUFFERS_BLOCK) || defined(PROGRAM_GBUFFERS_ENTITIES)
 
-#if defined(TERRAIN_DERIVATIVE_TBN) && defined(GBUFFER_TERRAIN_ACTIVE)
-#define TERRAIN_DERIVATIVE_TBN_ACTIVE
-#endif // defined(TERRAIN_DERIVATIVE_TBN) && defined(GBUFFER_TERRAIN_ACTIVE)
-#if defined(TERRAIN_DERIVATIVE_TBN) && defined(PROGRAM_GBUFFERS_WATER)
-#define WATER_DERIVATIVE_TBN_ACTIVE
-#endif // defined(TERRAIN_DERIVATIVE_TBN) && defined(PROGRAM_GBUFFERS_WATER)
+#if defined(DERIVATIVE_TBN) && (defined(GBUFFER_TERRAIN_ACTIVE) || defined(PROGRAM_GBUFFERS_WATER))
+#define DERIVATIVE_TBN_ACTIVE
+#endif // defined(DERIVATIVE_TBN) && (defined(GBUFFER_TERRAIN_ACTIVE) || defined(PROGRAM_GBUFFERS_WATER))
+#if defined(ENTITY_DERIVATIVE_TBN) && defined(PROGRAM_GBUFFERS_ENTITIES)
+#define ENTITY_DERIVATIVE_TBN_ACTIVE
+#endif // defined(ENTITY_DERIVATIVE_TBN) && defined(PROGRAM_GBUFFERS_ENTITIES)
+#if (defined(DERIVATIVE_TBN_ACTIVE) && defined(GBUFFER_TERRAIN_ACTIVE)) || defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
+#define OPAQUE_DERIVATIVE_TBN_ACTIVE
+#endif // (defined(DERIVATIVE_TBN_ACTIVE) && defined(GBUFFER_TERRAIN_ACTIVE)) || defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
 
 // Internal gate, not a user option; 0 isolates the gated consumers.
 #define WATER_NORMAL_ENABLED 1
 #if defined(PROGRAM_GBUFFERS_WATER) && WATER_NORMAL_ENABLED != 0
 #define WATER_SURFACE_POSITION_ACTIVE
 #endif // defined(PROGRAM_GBUFFERS_WATER) && WATER_NORMAL_ENABLED != 0
-#if defined(WATER_SURFACE_POSITION_ACTIVE) && defined(HAS_AT_TANGENT) && !defined(WATER_DERIVATIVE_TBN_ACTIVE)
+#if defined(WATER_SURFACE_POSITION_ACTIVE) && defined(HAS_AT_TANGENT) && !defined(DERIVATIVE_TBN_ACTIVE)
 #define WATER_SURFACE_TANGENT_ACTIVE
-#endif // defined(WATER_SURFACE_POSITION_ACTIVE) && defined(HAS_AT_TANGENT) && !defined(WATER_DERIVATIVE_TBN_ACTIVE)
+#endif // defined(WATER_SURFACE_POSITION_ACTIVE) && defined(HAS_AT_TANGENT) && !defined(DERIVATIVE_TBN_ACTIVE)
 
 // RSM reads reflectance + shadow-view normals from every non-water caster;
 // without RSM only the cutout alpha test needs the atlas.
@@ -641,9 +646,11 @@ const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
 #endif // STAR_MAP_BICUBIC
 #ifdef PLANT_WIND
 #endif // PLANT_WIND
+#ifdef DERIVATIVE_TBN
+#endif // DERIVATIVE_TBN
+#ifdef ENTITY_DERIVATIVE_TBN
+#endif // ENTITY_DERIVATIVE_TBN
 // Terrain
-#ifdef TERRAIN_DERIVATIVE_TBN
-#endif // TERRAIN_DERIVATIVE_TBN
 #ifdef TERRAIN_PARALLAX_INTERPOLATION
 #endif // TERRAIN_PARALLAX_INTERPOLATION
 #ifdef TERRAIN_PARALLAX_BISECT

@@ -21,14 +21,14 @@ out vec4 v_color;
 #if defined(GBUFFER_MATERIAL_ID_VARYING)
 flat out int v_material_id;
 #endif // defined(GBUFFER_MATERIAL_ID_VARYING)
-#if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+#if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
 #if defined(GBUFFER_TERRAIN_ACTIVE)
 flat out vec3 v_world_normal;
 #else
 out vec3 v_world_normal;
 #endif // defined(GBUFFER_TERRAIN_ACTIVE)
-#endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-#if defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+#endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if defined(HAS_AT_TANGENT) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
 #if defined(GBUFFER_TERRAIN_ACTIVE)
 flat out vec3 v_world_tangent;
 flat out vec3 v_world_bitangent;
@@ -36,7 +36,7 @@ flat out vec3 v_world_bitangent;
 out vec3 v_world_tangent;
 out vec3 v_world_bitangent;
 #endif // defined(GBUFFER_TERRAIN_ACTIVE)
-#endif // defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+#endif // defined(HAS_AT_TANGENT) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
 
 #if defined(HAS_MC_ENTITY)
 in vec4 mc_Entity;
@@ -44,9 +44,9 @@ in vec4 mc_Entity;
 #if defined(TERRAIN_PARALLAX_ACTIVE)
 in vec2 mc_midTexCoord;
 #endif // defined(TERRAIN_PARALLAX_ACTIVE)
-#if defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+#if defined(HAS_AT_TANGENT) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
 in vec4 at_tangent;
-#endif // defined(HAS_AT_TANGENT) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+#endif // defined(HAS_AT_TANGENT) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
 #if defined(PLANT_WIND_TERRAIN_ACTIVE)
 in vec4 at_midBlock;
 #endif // defined(PLANT_WIND_TERRAIN_ACTIVE)
@@ -79,8 +79,8 @@ void SetupGbufferVertex() {
 #else
     v_color = gl_Color;
 #endif // defined(PROGRAM_GBUFFERS_PARTICLES)
-#if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
-    // With the derivative terrain basis on, the vertex stage must reference neither gl_Normal nor
+#if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+    // With a derivative tangent basis active, the vertex stage must reference neither gl_Normal nor
     // at_tangent: the host keeps the attribute decode alive while either is referenced.
 #if defined(GBUFFER_TERRAIN_ACTIVE)
     // Chunk draws use a translation-only model-view, so gl_NormalMatrix is exactly the camera rotation:
@@ -105,7 +105,7 @@ void SetupGbufferVertex() {
     v_world_bitangent = bitangent;
 #endif // defined(HAS_AT_TANGENT)
 #endif // defined(GBUFFER_TERRAIN_ACTIVE)
-#endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(TERRAIN_DERIVATIVE_TBN_ACTIVE)
+#endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
 
     v_texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
 #if defined(TERRAIN_PARALLAX_ACTIVE)

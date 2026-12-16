@@ -4,8 +4,8 @@
 
 Vibroscat is a shaderpack for Iris. It renders a natural day and night sky,
 layered volumetric clouds, clear water, soft shadows, and physically based
-materials with a restrained filmic finish, while keeping Minecraft's
-block-shaped look.
+materials including built-in PBR for vanilla terrain, with a restrained filmic
+finish while keeping Minecraft's block-shaped look.
 
 ## Development status
 
@@ -64,7 +64,7 @@ Vibroscat profile.
 
 - Built-in PBR for vanilla terrain: fitted roughness, optional metallic
   response and selective emission from the vanilla textures, with whole-block
-  subsurface scattering and a waxy sheen on grass
+  subsurface scattering and a waxy sheen where a fitted SSS strength applies
 - LabPBR and oldPBR resource-pack materials
 - Screen-space reflections for solid surfaces with temporal denoising,
   bisection refinement and roughness filtering, with None, Sky Only and Full
@@ -94,7 +94,7 @@ Iris shadows.
   blur, and AMD FidelityFX CAS sharpening
 - Tone mapping curves including AgX-HSV and AgX-GT with shared ASC-CDL
   grading, OpenDRT, AMD LPM, GT7, ACES Fitted, Filmic (Hable), ACESFilmic,
-  and Hejl2015
+  Hejl2015 and Hejl-HSV
 - Debanding dither for smooth sky, fog, and shadow gradients
 
 ## Requirements
@@ -104,7 +104,7 @@ Iris shadows.
   not supported
 - Java 21
 - A GPU with an up-to-date driver supporting OpenGL 4.3 or newer; the pack
-  uses compute shaders, custom images, and SSBOs
+  uses compute shaders, custom images, SSBOs, and reversed culling
 
 ## Performance
 

@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-Vibroscat 是一个 Iris 光影包。它渲染昼夜天空、分层的体积云、清澈的水面和柔和的阴影，并为原版方块生成 PBR 材质；画面风格克制，带一点胶片质感，同时保留 Minecraft 的方块风格。
+Vibroscat 是一个 Iris 光影包。它渲染昼夜天空、分层的体积云、清澈的水面和柔和的阴影，提供物理材质并为原版方块生成内置 PBR 材质；画面风格克制，带一点胶片质感，同时保留 Minecraft 的方块风格。
 
 ## 开发状态
 
@@ -42,7 +42,7 @@ Vibroscat 仍在开发中，当前版本是 Beta V0.2.5。主世界、下界和�
 
 ### 材质与反射
 
-- 内置 PBR 根据原版贴图拟合粗糙度、可选金属响应和局部自发光，并为适用材质提供整块次表面散射，保留草的蜡质光泽
+- 内置 PBR 根据原版贴图拟合粗糙度，并提供可选金属响应和局部自发光；对具备拟合次表面散射强度的材质提供整块次表面散射和蜡质光泽
 - 支持 LabPBR 和 oldPBR 资源包材质
 - 不透明表面的屏幕空间反射会做时域降噪、二分查找细化和粗糙度过滤，并提供“无反射”“仅天空反射”“完整反射”三种模式
 
@@ -59,14 +59,14 @@ Vibroscat 仍在开发中，当前版本是 Beta V0.2.5。主世界、下界和�
 
 - 自动曝光，目标亮度、适应强度和最大倍率可调；另有浦肯野效应，在暗处让颜色偏向蓝灰
 - 泛光（可选与雾、水下画面融合）、景深、动态模糊，以及 AMD FidelityFX CAS 锐化
-- 色调映射曲线包括 AgX-HSV 和 AgX-GT（共用 ASC-CDL 调色）、OpenDRT、AMD LPM、GT7、ACES Fitted、Filmic (Hable)、ACESFilmic 和 Hejl2015
+- 色调映射曲线包括 AgX-HSV 和 AgX-GT（共用 ASC-CDL 调色）、OpenDRT、AMD LPM、GT7、ACES Fitted、Filmic (Hable)、ACESFilmic、Hejl2015 和 Hejl-HSV
 - 去色带抖动，减轻天空、雾和阴影渐变里的色带
 
 ## 系统要求
 
 - Minecraft Java 版 26.2，Fabric Loader 0.19.x，以及对应版本的 Iris 和 Sodium；需要 Iris，不支持 OptiFine
 - Java 21
-- 显卡驱动需支持 OpenGL 4.3 或更高版本，并保持较新；光影包用到了计算着色器、自定义图像和 SSBO
+- 显卡驱动需支持 OpenGL 4.3 或更高版本，并保持较新；光影包用到了计算着色器、自定义图像、SSBO 和反向剔除
 
 ## 性能
 

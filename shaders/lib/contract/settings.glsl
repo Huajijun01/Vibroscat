@@ -107,7 +107,7 @@ const float eyeBrightnessHalflife = 3.0;
 const int shadowMapResolution = 1536; // [1024 1536 2048 3072 4096 6144 8192]
 const bool shadowHardwareFiltering = true;
 const float sunPathRotation = -15.0; // [-60.0 -45.0 -30.0 -15.0 0.0 15.0 30.0 45.0 60.0]
-const float shadowIntervalSize = 2.0;
+const float shadowIntervalSize = 4.0;
 const float shadowDistance = 128.0; // [64.0 96.0 128.0 192.0 256.0 384.0 512.0]
 // Positive: cull shadow terrain at shadowDistance * mul; host default -1 leaves it unculled.
 const float shadowDistanceRenderMul = 1.0;

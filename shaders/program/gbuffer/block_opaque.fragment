@@ -67,66 +67,6 @@ vec3 RenderEndPortal(vec3 world_direction) {
     return clamp(color, vec3(0.0), vec3(1.0));
 }
 
-#if defined(RAIN_WETNESS_ACTIVE)
-#include "/lib/water/rain_ripples.glsl"
-// aux is the colortex1.a LabPBR B byte: 0..64 porosity, 65..255 SSS.
-// Returns whether the wet layer was applied.
-bool ApplyRainWetness(
-        float geo_normal_y,
-        float sky_light,
-        float aux,
-        inout float perceptual_roughness,
-        inout vec3 normal_world,
-        inout vec3 albedo_srgb) {
-    if (u_wetness_weight <= 0.001 || isEyeInWater != 0 || geo_normal_y <= 0.95 || sky_light <= 15.0 / 16.0) return false;
-#ifdef RAIN_PUDDLES
-    if (RAIN_PUDDLE_COVERAGE <= 0.0) return false;
-#endif // RAIN_PUDDLES
-
-    float rain_exposure = smoothstep(15.0 / 16.0, 1.0, sky_light);
-    float wet_surface = u_wetness_weight * rain_exposure * smoothstep(0.95, 1.0, geo_normal_y);
-    if (wet_surface <= 0.001) return false;
-
-#if defined(RAIN_WETNESS_POSITION_ACTIVE)
-    vec3 surface_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
-    vec2 world_xz = surface_world_pos.xz;
-#endif // defined(RAIN_WETNESS_POSITION_ACTIVE)
-
-    float puddle;
-#ifdef RAIN_PUDDLES
-    vec2 camera_xz = vec2(cameraPositionInt.xz & ivec2(RAIN_PUDDLE_SCALE_M - 1)) + cameraPositionFract.xz;
-    vec2 uv = (world_xz + camera_xz) / float(RAIN_PUDDLE_SCALE_M);
-    // Implicit derivatives are invalid after non-uniform early-outs.
-    float distribution = textureLod(utex_water_worley_fbm, uv, 0.0).r;
-    float threshold = 1.0 - RAIN_PUDDLE_COVERAGE;
-    puddle = smoothstep(threshold - 0.08, threshold + 0.08, distribution) * wet_surface;
-    if (puddle <= 0.001) return false;
-#else
-    puddle = wet_surface;
-#endif // RAIN_PUDDLES
-
-    // Porosity splits the wet layer into a surface film and absorbed water; both darken the sRGB substrate.
-    const float WET_FILM_DARKENING = 0.15;
-    const float WET_ABSORPTION_DARKENING = 0.5;
-    float porosity = DecodePorosity(aux);
-    float film = puddle * (1.0 - porosity);
-    perceptual_roughness = mix(perceptual_roughness, min(perceptual_roughness, 0.04), film);
-    albedo_srgb *= 1.0 - puddle * (WET_FILM_DARKENING + WET_ABSORPTION_DARKENING * porosity);
-    // Selector/emission/AO and the geometric normal stay intact: deferred lighting and its SSR gate consume this single layer.
-    vec3 puddle_normal = vec3(0.0, 1.0, 0.0);
-#ifdef RAIN_RIPPLES
-    float ripple_weight = u_rain_weight * RAIN_RIPPLE_STRENGTH * rain_exposure;
-    if (ripple_weight > 0.001) {
-        vec2 slope = SampleRainRippleSlope(world_xz) * ripple_weight;
-        puddle_normal = vec3(slope.x, 1.0, slope.y);
-    }
-#endif // RAIN_RIPPLES
-    normal_world = normalize(mix(normal_world, puddle_normal, film));
-    return true;
-}
-
-#endif // defined(RAIN_WETNESS_ACTIVE)
-
 float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_texture) {
 #if defined(PBR_TEXTURES_ACTIVE)
 #if MATERIAL_FORMAT == 1
@@ -207,20 +147,7 @@ void main() {
     mat = vec3(1.0, DefaultSpecularSelector(), 0.0);
 #endif // defined(PBR_TEXTURES_ACTIVE)
     aux_byte = ResolveOpaqueAuxByte(mat_id, spec_tex, has_specular_texture);
-#if defined(RAIN_WETNESS_ACTIVE)
-    bool wetness_applied = ApplyRainWetness(
-        geo_normal_world.y,
-        v_lmcoord.y,
-        aux_byte / 255.0,
-        mat.x,
-        w_normal,
-        albedo);
-#endif // defined(RAIN_WETNESS_ACTIVE)
-    if (has_shading_normal
-#if defined(RAIN_WETNESS_ACTIVE)
-            || wetness_applied
-#endif // defined(RAIN_WETNESS_ACTIVE)
-        ) {
+    if (has_shading_normal) {
         vec3 view_to_eye_world = normalize(EyePositionWorldSpace() - ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord)));
         w_normal = SoftClampShadingNormalToView(w_normal, view_to_eye_world);
     }

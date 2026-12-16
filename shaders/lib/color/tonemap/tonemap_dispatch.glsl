@@ -10,6 +10,7 @@
 #include "/lib/color/tonemap/tonemap_gt7.glsl"
 #include "/lib/color/tonemap/tonemap_hable.glsl"
 #include "/lib/color/tonemap/tonemap_hejl2015.glsl"
+#include "/lib/color/tonemap/tonemap_hejl_hsv.glsl"
 #include "/lib/color/tonemap/tonemap_lpm.glsl"
 #include "/lib/color/tonemap/tonemap_opendrt.glsl"
 
@@ -32,6 +33,8 @@ vec3 Tonemap(vec3 linear_rgb) {
     return TonemapHejl2015(max(LINEAR_REC2020_TO_REC709 * linear_rgb, vec3(0.0)) * 0.7);
 #elif TONEMAP_MODE == 11
     return TonemapAGXGT(LINEAR_REC2020_TO_REC709 * linear_rgb);
+#elif TONEMAP_MODE == 12
+    return TonemapHejlHSV(max(LINEAR_REC2020_TO_REC709 * linear_rgb, vec3(0.0)) * 0.7);
 #else
     return TonemapGT7(linear_rgb);
 #endif // TONEMAP_MODE == 0

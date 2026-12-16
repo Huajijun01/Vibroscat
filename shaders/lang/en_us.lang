@@ -145,6 +145,7 @@ value.TONEMAP_MODE.7 = Filmic (Hable)
 value.TONEMAP_MODE.8 = ACESFilmic
 value.TONEMAP_MODE.10 = Hejl2015
 value.TONEMAP_MODE.11 = AgX-GT
+value.TONEMAP_MODE.12 = Hejl-HSV
 option.AGX_LOOK = AgX Color Grading
 option.AGX_LOOK.comment = Applies an ASC-CDL grade after the AgX curve and before the output transform: lift, gain, gamma and saturation. Only affects AgX-HSV and AgX-GT tone mapping.
 option.AGX_LOOK_PRESET = Grading Preset

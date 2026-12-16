@@ -145,6 +145,7 @@ value.TONEMAP_MODE.7 = Filmic (Hable)
 value.TONEMAP_MODE.8 = ACESFilmic
 value.TONEMAP_MODE.10 = Hejl2015
 value.TONEMAP_MODE.11 = AgX-GT
+value.TONEMAP_MODE.12 = Hejl-HSV
 option.AGX_LOOK = AgX 调色
 option.AGX_LOOK.comment = 在 AgX 曲线之后、输出变换之前施加 ASC-CDL 调色：提升、增益、伽马与饱和度。仅影响 AgX-HSV 和 AgX-GT 色调映射。
 option.AGX_LOOK_PRESET = 调色预设

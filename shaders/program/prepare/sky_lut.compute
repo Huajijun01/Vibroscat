@@ -199,7 +199,7 @@ void main() {
     // Raw conversion: the End key is a star, not the sun (direct_irradiance.glsl).
     vec3 rgb = SpectralToLinearRec2020(spectral_radiance);
 #else
-    vec3 rgb = SpectralToLinearRec2020(spectral_radiance) * ATM_EXPOSURE;
+    vec3 rgb = SpectralToLinearRec2020WhiteBalanced(spectral_radiance) * ATM_EXPOSURE;
 #endif // defined(WORLD_END)
 #if defined(WORLD_OVERWORLD)
     rgb = mix(rgb, vec3(Luminance(rgb)), RAIN_SKY_DESATURATION * u_rain_weight * CloudCameraFade());

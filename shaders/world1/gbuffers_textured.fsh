@@ -2,4 +2,4 @@
 #define WORLD_END
 #define PROGRAM_GBUFFERS_TEXTURED
 #define USE_DISCARD
-#include "/program/gbuffer/opaque_gbuffer.fragment"
+#include "/program/gbuffer/simple_opaque.fragment"

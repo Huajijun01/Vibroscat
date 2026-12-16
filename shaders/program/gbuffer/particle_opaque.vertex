@@ -1,0 +1,26 @@
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/geometry/coordinates.glsl"
+#include "/lib/core/math_scalar.glsl"
+#include "/lib/core/render_scale.glsl"
+
+// Opaque particle GBuffer vertex interface and shared setup.
+out vec2 v_texcoord;
+out vec2 v_lmcoord;
+out vec3 v_color;
+
+void main() {
+    vec4 view_pos = gl_ModelViewMatrix * gl_Vertex;
+    gl_Position = ViewToClip(gl_ProjectionMatrix, view_pos.xyz);
+#ifdef TAA
+    gl_Position.xy += u_taa_offset * gl_Position.w;
+#endif // TAA
+#if defined(TAAU_ACTIVE)
+    gl_Position = ScaleSceneClipPosition(gl_Position);
+#endif // defined(TAAU_ACTIVE)
+
+    v_color = gl_Color.rgb;
+    v_texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
+    v_lmcoord = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
+    v_lmcoord = v_lmcoord * 1.0666667 - 0.033333334;
+}

@@ -1,10 +1,6 @@
-// Opaque GBuffer fill shared by every opaque gbuffer program.
-// colortex1: albedo (sRGB) + aux byte / 255 (LabPBR B: porosity/SSS;
-// built-in material SSS, No PBR/oldPBR plant fallback, or the particle prior); colortex4: oct8 geometric world normal +
-// lightmap; colortex11: oct8 shading normal, rough/selector, emission/AO.
-// v_lmcoord maps light level L (0..15) linearly to L/15.
-// The hand program reads the PBR atlases only in PBR Resource Pack mode with HAND_PBR;
-// otherwise it writes the geometric normal with the neutral material.
+// Opaque terrain GBuffer fill for gbuffers_terrain, gbuffers_terrain_solid and gbuffers_terrain_cutout.
+// colortex1: albedo (sRGB) + aux byte / 255 (LabPBR B: porosity/SSS or built-in material SSS);
+// colortex4: oct8 geometric world normal + lightmap; colortex11: oct8 shading normal, rough/selector, emission/AO.
 
 /* RENDERTARGETS: 1,4,11 */
 
@@ -17,61 +13,10 @@
 #include "/lib/color/color_conversion.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/material/alpha_test.glsl"
-#if defined(PROGRAM_GBUFFERS_BLOCK)
-// Palette and per-layer constants follow the vanilla end portal core shader.
-const vec3 END_PORTAL_COLORS[15] = vec3[](
-    vec3(0.022087, 0.098399, 0.110818),
-    vec3(0.011892, 0.095924, 0.089485),
-    vec3(0.027636, 0.101689, 0.100326),
-    vec3(0.046564, 0.109883, 0.114838),
-    vec3(0.064901, 0.117696, 0.097189),
-    vec3(0.063761, 0.086895, 0.123646),
-    vec3(0.084817, 0.111994, 0.166380),
-    vec3(0.097489, 0.154120, 0.091064),
-    vec3(0.106152, 0.131144, 0.195191),
-    vec3(0.097721, 0.110188, 0.187229),
-    vec3(0.133516, 0.138278, 0.148582),
-    vec3(0.070006, 0.243332, 0.235792),
-    vec3(0.196766, 0.142899, 0.214696),
-    vec3(0.047281, 0.315338, 0.321970),
-    vec3(0.204675, 0.390010, 0.302066)
-);
-
-// UV-space layer transform; the drift term (3.0 + layer) * frameTimeCounter * 0.0005 equals
-// vanilla (2.0 + layer / 1.5) * (GameTime * 1.5) / 2 under GameTime * 1.5 = frameTimeCounter * 0.0015.
-vec2 EndPortalLayerCoord(vec2 face_coord, float layer) {
-    float drift = (3.0 + layer) * frameTimeCounter * 0.0005;
-    vec2 offset = vec2(17.0 / (layer * 2.0), drift) + 0.25;
-    float angle = radians((layer * layer * 4321.0 + layer * 9.0) * 2.0);
-    mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
-    return (4.5 - layer / 4.0) * (rotation * face_coord) + offset;
-}
-
-vec3 RenderEndPortal(vec3 world_direction) {
-    vec3 cube = world_direction / max(abs(world_direction.x), max(abs(world_direction.y), abs(world_direction.z)));
-    vec2 face_offset;
-    if (abs(world_direction.x) >= max(abs(world_direction.y), abs(world_direction.z))) {
-        face_offset = vec2(cube.z * sign(world_direction.x), -cube.y);
-    } else if (abs(world_direction.y) >= abs(world_direction.z)) {
-        face_offset = vec2(-cube.x, -cube.z);
-    } else {
-        face_offset = vec2(-cube.x * sign(world_direction.z), -cube.y);
-    }
-    vec2 face_coord = 0.5 + face_offset * 0.5;
-
-    vec3 color = vec3(0.0);
-    for (int i = 0; i < 15; ++i) {
-        color += texture(gtexture, EndPortalLayerCoord(face_coord, float(i + 1))).rgb * END_PORTAL_COLORS[i];
-    }
-    return clamp(color, vec3(0.0), vec3(1.0));
-}
-
-#endif // defined(PROGRAM_GBUFFERS_BLOCK)
 #include "/lib/material/material_decode.glsl"
 #include "/lib/material/surface_packing.glsl"
 #include "/lib/material/shading_normal.glsl"
 #include "/lib/material/builtin_pbr/builtin_pbr_common.glsl"
-#include "/lib/material/builtin_pbr/builtin_pbr.glsl"
 #include "/lib/material/builtin_pbr/builtin_pbr_profiles.glsl"
 #include "/lib/material/surface_material.glsl"
 #if defined(TERRAIN_PARALLAX_ACTIVE)
@@ -144,7 +89,7 @@ bool ApplyRainWetness(
 }
 
 #endif // defined(RAIN_WETNESS_ACTIVE)
-#if defined(GBUFFER_TERRAIN_ACTIVE) && !defined(PBR_TEXTURES_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
+#if !defined(PBR_TEXTURES_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
 // Tangent-space normal from one-atlas-texel central differences of the
 // gamma-encoded albedo luminance; the tangent basis +Z axis is the geometric
 // normal.
@@ -158,12 +103,7 @@ vec3 BuiltinPBRColorNormal(vec2 uv) {
     float slope_v = 0.5 * (luminance_v_plus - luminance_v_minus);
     return normalize(vec3(-slope_u, -slope_v, 1.0));
 }
-#endif // defined(GBUFFER_TERRAIN_ACTIVE) && !defined(PBR_TEXTURES_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
-
-// Deferred particle sprites carry no material data, so one SSS byte serves
-// every particle; 122 is the leaf/crop plant prior (0.30 decoded), and the
-// deferred transmissive term keeps backlit quads off black.
-const float PARTICLE_SSS_AUX_BYTE = 122.0;
+#endif // !defined(PBR_TEXTURES_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
 
 // Resource-pack LabPBR B or the plant SSS fallback for No PBR and oldPBR.
 float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_texture) {
@@ -174,11 +114,7 @@ float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_
     return has_specular_texture ? floor(spec_tex.b * 255.0 + 0.5) : 0.0;
 #endif // MATERIAL_FORMAT == 1
 #else
-#if defined(GBUFFER_TERRAIN_ACTIVE)
     return BuiltinPlantPriorByte(material_class);
-#else
-    return 0.0;
-#endif // defined(GBUFFER_TERRAIN_ACTIVE)
 #endif // defined(PBR_TEXTURES_ACTIVE)
 }
 
@@ -187,30 +123,13 @@ in vec2 v_texcoord;
 noperspective in vec4 v_terrain_parallax_range;
 #endif // defined(TERRAIN_PARALLAX_ACTIVE)
 in vec2 v_lmcoord;
-#if defined(PROGRAM_GBUFFERS_PARTICLES)
-in vec3 v_color;
-#else
 in vec4 v_color;
-#endif // defined(PROGRAM_GBUFFERS_PARTICLES)
-#if defined(GBUFFER_MATERIAL_ID_VARYING)
 flat in int v_material_id;
-#endif // defined(GBUFFER_MATERIAL_ID_VARYING)
-#if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
-#if defined(GBUFFER_TERRAIN_ACTIVE)
+#if !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
 flat in vec3 v_world_normal;
-#else
-in vec3 v_world_normal;
-#endif // defined(GBUFFER_TERRAIN_ACTIVE)
-#endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
-#if defined(HAS_AT_TANGENT) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
-#if defined(GBUFFER_TERRAIN_ACTIVE)
 flat in vec3 v_world_tangent;
 flat in vec3 v_world_bitangent;
-#else
-in vec3 v_world_tangent;
-in vec3 v_world_bitangent;
-#endif // defined(GBUFFER_TERRAIN_ACTIVE)
-#endif // defined(HAS_AT_TANGENT) && !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
 
 layout(location = 0) out vec4 out_albedo_material;
 layout(location = 1) out vec4 out_geometry;
@@ -242,17 +161,6 @@ void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
-#if defined(PROGRAM_GBUFFERS_BLOCK)
-    if (blockEntityId == MATERIAL_END_PORTAL) {
-        vec3 portal_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
-        vec3 portal_color = RenderEndPortal(normalize(portal_world_pos - EyePositionWorldSpace()));
-        vec2 normal_oct = EncodeOctahedralNormal(normalize(v_world_normal));
-        out_albedo_material = vec4(portal_color, 0.0);
-        out_geometry = vec4(normal_oct, v_lmcoord);
-        out_surface = PackOpaqueSurface(normal_oct, vec4(1.0, 0.0, 1.0, 1.0));
-        return;
-    }
-#endif // defined(PROGRAM_GBUFFERS_BLOCK)
 #if defined(TERRAIN_PARALLAX_ACTIVE)
     ivec2 albedo_atlas_size = textureSize(gtexture, 0);
     ivec2 normal_atlas_size = textureSize(normals, 0);
@@ -297,49 +205,23 @@ void main() {
     vec4 albedo_tex = texture(gtexture, v_texcoord);
 #endif // defined(TERRAIN_PARALLAX_ACTIVE)
 
-    // USE_DISCARD is set by the gbuffer wrapper.
+    // USE_DISCARD is set by the cutout wrapper.
 #if defined(USE_DISCARD)
     DiscardBelowAlphaTest(albedo_tex.a, 0.001);
 #endif // defined(USE_DISCARD)
 
     vec3 albedo = albedo_tex.rgb * v_color.rgb;
-
-#if defined(GBUFFER_MATERIAL_ID_VARYING)
     int mat_id = v_material_id;
-#elif defined(PROGRAM_GBUFFERS_BEACONBEAM)
-    int mat_id = 0;   // beam has no deferred material consumer
-#else
-    int mat_id = 0;
-#endif // defined(GBUFFER_MATERIAL_ID_VARYING)
-    // Material classes stay gbuffer-local for built-in material
-    // resolution and SSS prior synthesis; colortex1.a carries the aux byte.
-
-#if defined(PROGRAM_GBUFFERS_ENTITIES)
-    // entityColor is a host tint overlay (e.g. sheep wool, dyed leather armor).
-    albedo = mix(albedo, entityColor.rgb, entityColor.a);
-#endif // defined(PROGRAM_GBUFFERS_ENTITIES)
-#if defined(PROGRAM_GBUFFERS_BEACONBEAM)
-    // Vanilla leaves the beam untested; its soft edge would render as a solid box.
-    if (v_color.a < 0.5) discard;
-#endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
-
 #if defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
     vec3 geo_normal_world = derivative_normal_world;
-#elif defined(PROGRAM_GBUFFERS_PARTICLES)
-    // Sprites billboard toward the eye: the lighting normal is the per-fragment world direction to the
-    // camera, so deferred direct light and ambient follow the view instead of a fixed world axis.
-    vec3 particle_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
-    vec3 geo_normal_world = normalize(EyePositionWorldSpace() - particle_world_pos);
 #else
     vec3 geo_normal_world = normalize(v_world_normal);
 #endif // defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
     vec3 w_normal = geo_normal_world;
-    // albedo = w_normal;
-#if !defined(PROGRAM_GBUFFERS_PARTICLES)
     vec3 ts_normal = vec3(0.0, 0.0, 1.0);
     bool has_shading_normal = false;
     float material_ao = 1.0;
-#if defined(PBR_TEXTURES_ACTIVE) && (!defined(PROGRAM_GBUFFERS_HAND) || defined(HAND_PBR_ACTIVE))
+#if defined(PBR_TEXTURES_ACTIVE)
     // Iris binds a 1x1 fallback without a normal atlas.
     vec3 normal_tex = vec3(0.5, 0.5, 1.0);
 #if defined(TERRAIN_PARALLAX_ACTIVE)
@@ -361,17 +243,17 @@ void main() {
 #if MATERIAL_FORMAT == 0
     material_ao = normal_tex.b;
 #endif // MATERIAL_FORMAT == 0
-#elif defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_COLOR_NORMALS)
+#elif defined(BUILTIN_PBR_COLOR_NORMALS)
     ts_normal = BuiltinPBRColorNormal(v_texcoord);
     has_shading_normal = true;
-#endif // defined(PBR_TEXTURES_ACTIVE) && (!defined(PROGRAM_GBUFFERS_HAND) || defined(HAND_PBR_ACTIVE))
+#endif // defined(PBR_TEXTURES_ACTIVE)
 #if defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
     if (has_shading_normal) {
         mat3 derivative_basis = ComputeDerivativeTangentBasisWorld(
             surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, derivative_normal_world);
         w_normal = normalize(derivative_basis * ts_normal);
     }
-#elif defined(HAS_AT_TANGENT)
+#else
     if (has_shading_normal) {
         mat3 tbn = mat3(v_world_tangent, v_world_bitangent, v_world_normal);
         w_normal = normalize(tbn * ts_normal);
@@ -385,21 +267,12 @@ void main() {
         has_shading_normal = true;
     }
 #endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
-    float combined_ao = (v_color.a * material_ao);
-#else
-    // Particles shade as rough, non-metallic, non-emissive: no atlas data at the sprite UV.
-    float combined_ao = 1.0;
-#endif // !defined(PROGRAM_GBUFFERS_PARTICLES)
-
-    // The neutral default is rough, dielectric and non-emissive.
+    float combined_ao = v_color.a * material_ao;
     vec4 spec_tex = vec4(0.0);
     bool has_specular_texture = false;
     vec3 mat;
     float aux_byte = 0.0;
-#if defined(PROGRAM_GBUFFERS_PARTICLES)
-    mat = vec3(1.0, 0.0, 0.0);
-    aux_byte = PARTICLE_SSS_AUX_BYTE;
-#elif defined(PBR_TEXTURES_ACTIVE) && (!defined(PROGRAM_GBUFFERS_HAND) || defined(HAND_PBR_ACTIVE))
+#if defined(PBR_TEXTURES_ACTIVE)
     has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));
 #if defined(TERRAIN_PARALLAX_ACTIVE)
     if (has_specular_texture) {
@@ -411,7 +284,7 @@ void main() {
     mat = has_specular_texture
         ? DecodeSpecularTexel(spec_tex)
         : vec3(1.0, DefaultSpecularSelector(), 0.0);
-#elif defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE)
+#elif defined(BUILTIN_PBR_ACTIVE)
     vec4 builtin_material = ResolveBuiltinTerrainMaterial(mat_id, albedo_tex.rgb);
 #if !defined(BUILTIN_PBR_METALS)
     if (builtin_material.g >= 230.0 / 255.0) {
@@ -422,17 +295,11 @@ void main() {
     aux_byte = builtin_material.a;
 #else
     mat = vec3(1.0, DefaultSpecularSelector(), 0.0);
-#endif // defined(PROGRAM_GBUFFERS_PARTICLES)
-
-#if defined(PROGRAM_GBUFFERS_BEACONBEAM)
-    mat.z = 1.0;
-#endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
-
-#if defined(GBUFFER_MATERIAL_ID_VARYING) && !(defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE))
+#endif // defined(PBR_TEXTURES_ACTIVE)
+#if !defined(BUILTIN_PBR_ACTIVE)
     aux_byte = ResolveOpaqueAuxByte(mat_id, spec_tex, has_specular_texture);
-#endif // defined(GBUFFER_MATERIAL_ID_VARYING) && !(defined(GBUFFER_TERRAIN_ACTIVE) && defined(BUILTIN_PBR_ACTIVE))
-
-#if defined(RAIN_WETNESS_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
+#endif // !defined(BUILTIN_PBR_ACTIVE)
+#if defined(RAIN_WETNESS_ACTIVE)
     bool wetness_applied = ApplyRainWetness(
 #if (defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         surface_world_pos,
@@ -443,10 +310,7 @@ void main() {
         mat.x,
         w_normal,
         albedo);
-#endif // defined(RAIN_WETNESS_ACTIVE) && !defined(PROGRAM_GBUFFERS_HAND)
-
-#if !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(PROGRAM_GBUFFERS_HAND)
-    // The view reconstruction is valid for the world gbuffer projection only; the hand keeps its unclamped normal.
+#endif // defined(RAIN_WETNESS_ACTIVE)
     if (has_shading_normal
 #if defined(RAIN_WETNESS_ACTIVE)
             || wetness_applied
@@ -459,11 +323,8 @@ void main() {
 #endif // defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
         w_normal = SoftClampShadingNormalToView(w_normal, view_to_eye_world);
     }
-#endif // !defined(PROGRAM_GBUFFERS_PARTICLES) && !defined(PROGRAM_GBUFFERS_HAND)
-
     out_albedo_material.rgb = albedo;
-    out_albedo_material.a   = aux_byte / 255.0;
-#if defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
+    out_albedo_material.a = aux_byte / 255.0;
     // Half-LSB dither defeats the RGBA8 quantization that deferred blocklight falloff amplifies into bands; the
     // STBN slice advances per frame under TAA, else stays 0 for a static hatch.
 #ifdef TAA
@@ -473,9 +334,5 @@ void main() {
 #endif // TAA
     vec2 lmcoord_stored = saturate(v_lmcoord + (lmcoord_dither - 0.5) * (1.0 / 255.0));
     out_geometry = vec4(EncodeOctahedralNormal(geo_normal_world), lmcoord_stored);
-#else
-    out_geometry = vec4(EncodeOctahedralNormal(geo_normal_world), v_lmcoord.xy);
-#endif // defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
     out_surface = PackOpaqueSurface(EncodeOctahedralNormal(w_normal), vec4(mat, combined_ao));
-
 }

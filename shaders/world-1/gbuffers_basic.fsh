@@ -2,4 +2,4 @@
 #define WORLD_NETHER
 #define PROGRAM_GBUFFERS_BASIC
 #define USE_DISCARD
-#include "/program/gbuffer/opaque_gbuffer.fragment"
+#include "/program/gbuffer/simple_opaque.fragment"

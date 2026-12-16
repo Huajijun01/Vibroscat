@@ -6,5 +6,5 @@
 #include "/program/gbuffer/particles_forward.fragment"
 #else
 #define USE_DISCARD
-#include "/program/gbuffer/opaque_gbuffer.fragment"
+#include "/program/gbuffer/particle_opaque.fragment"
 #endif // PARTICLE_FORWARD

@@ -2,4 +2,4 @@
 #define WORLD_NETHER
 #define PROGRAM_GBUFFERS_TEXTURED
 #define USE_DISCARD
-#include "/program/gbuffer/opaque_gbuffer.vertex"
+#include "/program/gbuffer/simple_opaque.vertex"

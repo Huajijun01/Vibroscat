@@ -1,7 +1,5 @@
 #version 430 compatibility
 #define WORLD_NETHER
 #define PROGRAM_GBUFFERS_TERRAIN_CUTOUT
-#define HAS_MC_ENTITY
-#define HAS_AT_TANGENT
 #define USE_DISCARD
-#include "/program/gbuffer/opaque_gbuffer.vertex"
+#include "/program/gbuffer/terrain_opaque.vertex"

@@ -1,0 +1,81 @@
+// Neutral opaque GBuffer fill for gbuffers_basic, gbuffers_textured, gbuffers_textured_lit,
+// gbuffers_beaconbeam and the pre-26.1 gbuffers_line path.
+// colortex1: albedo (sRGB) + neutral aux byte; colortex4: oct8 geometric world normal + lightmap;
+// colortex11: oct8 shading normal, rough/selector, emission/AO.
+
+/* RENDERTARGETS: 1,4,11 */
+
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/core/math_scalar.glsl"
+#include "/lib/core/packing.glsl"
+#include "/lib/core/render_scale.glsl"
+#include "/lib/geometry/coordinates.glsl"
+#include "/lib/material/alpha_test.glsl"
+#include "/lib/material/material_decode.glsl"
+#include "/lib/material/surface_packing.glsl"
+#include "/lib/material/shading_normal.glsl"
+#include "/lib/material/surface_material.glsl"
+
+in vec2 v_texcoord;
+in vec2 v_lmcoord;
+in vec4 v_color;
+in vec3 v_world_normal;
+
+layout(location = 0) out vec4 out_albedo_material;
+layout(location = 1) out vec4 out_geometry;
+layout(location = 2) out vec4 out_surface;
+
+void main() {
+#if defined(TAAU_ACTIVE)
+    if (OutsideSceneRender(gl_FragCoord.xy)) discard;
+#endif // defined(TAAU_ACTIVE)
+    vec4 albedo_tex = texture(gtexture, v_texcoord);
+#if defined(USE_DISCARD)
+    DiscardBelowAlphaTest(albedo_tex.a, 0.001);
+#endif // defined(USE_DISCARD)
+    vec3 albedo = albedo_tex.rgb * v_color.rgb;
+#if defined(PROGRAM_GBUFFERS_BEACONBEAM)
+    // Vanilla leaves the beam untested; its soft edge would render as a solid box.
+    if (v_color.a < 0.5) discard;
+#endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
+    vec3 geo_normal_world = normalize(v_world_normal);
+    vec3 w_normal = geo_normal_world;
+    bool has_shading_normal = false;
+    float material_ao = 1.0;
+#if defined(PBR_TEXTURES_ACTIVE)
+    // Iris binds a 1x1 fallback without a normal atlas.
+    vec3 normal_tex = vec3(0.5, 0.5, 1.0);
+    bool has_normal_texture = any(notEqual(textureSize(normals, 0), ivec2(1)));
+    if (has_normal_texture) normal_tex = texture(normals, v_texcoord).rgb;
+    if (has_normal_texture) has_shading_normal = true;
+#if MATERIAL_FORMAT == 0
+    material_ao = normal_tex.b;
+#endif // MATERIAL_FORMAT == 0
+#endif // defined(PBR_TEXTURES_ACTIVE)
+    float combined_ao = v_color.a * material_ao;
+    vec4 spec_tex = vec4(0.0);
+    bool has_specular_texture = false;
+    vec3 mat;
+#if defined(PBR_TEXTURES_ACTIVE)
+    has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));
+    if (has_specular_texture) spec_tex = texture(specular, v_texcoord);
+    mat = has_specular_texture
+        ? DecodeSpecularTexel(spec_tex)
+        : vec3(1.0, DefaultSpecularSelector(), 0.0);
+#else
+    mat = vec3(1.0, DefaultSpecularSelector(), 0.0);
+#endif // defined(PBR_TEXTURES_ACTIVE)
+#if defined(PROGRAM_GBUFFERS_BEACONBEAM)
+    mat.z = 1.0;
+#endif // defined(PROGRAM_GBUFFERS_BEACONBEAM)
+    if (has_shading_normal) {
+        vec3 view_to_eye_world = normalize(EyePositionWorldSpace()
+            - ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord)));
+        w_normal = SoftClampShadingNormalToView(w_normal, view_to_eye_world);
+    }
+    out_albedo_material.rgb = albedo;
+    out_albedo_material.a = 0.0;
+    out_geometry = vec4(EncodeOctahedralNormal(geo_normal_world), v_lmcoord.xy);
+    out_surface = PackOpaqueSurface(EncodeOctahedralNormal(w_normal), vec4(mat, combined_ao));
+}

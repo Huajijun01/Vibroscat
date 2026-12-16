@@ -1,0 +1,46 @@
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/core/math_scalar.glsl"
+#include "/lib/core/render_scale.glsl"
+#include "/lib/geometry/coordinates.glsl"
+
+// GBuffer entity vertex interface and shared setup.
+out vec2 v_texcoord;
+out vec2 v_lmcoord;
+out vec4 v_color;
+flat out int v_material_id;
+#if !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+out vec3 v_world_normal;
+out vec3 v_world_tangent;
+out vec3 v_world_bitangent;
+in vec4 at_tangent;
+#endif // !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+
+void main() {
+    vec4 view_pos = gl_ModelViewMatrix * gl_Vertex;
+    gl_Position = ViewToClip(gl_ProjectionMatrix, view_pos.xyz);
+#ifdef TAA
+    gl_Position.xy += u_taa_offset * gl_Position.w;
+#endif // TAA
+#if defined(TAAU_ACTIVE)
+    gl_Position = ScaleSceneClipPosition(gl_Position);
+#endif // defined(TAAU_ACTIVE)
+
+    v_color = gl_Color;
+    // The host entity id minus its base offset is the local material class.
+    v_material_id = entityId - 10000;
+#if !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+    // With a derivative tangent basis active, the vertex stage must reference neither gl_Normal nor at_tangent:
+    // the host keeps the attribute decode alive while either is referenced.
+    vec3 normal_world = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal));
+    v_world_normal = normal_world;
+    vec3 tangent = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * at_tangent.xyz));
+    vec3 bitangent = cross(tangent, normal_world) * sign(at_tangent.w);
+    v_world_tangent = tangent;
+    v_world_bitangent = bitangent;
+#endif // !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+
+    v_texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
+    v_lmcoord = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
+    v_lmcoord = v_lmcoord * 1.0666667 - 0.033333334;
+}

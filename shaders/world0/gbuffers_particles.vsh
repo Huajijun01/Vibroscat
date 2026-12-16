@@ -5,5 +5,5 @@
 #ifdef PARTICLE_FORWARD
 #include "/program/gbuffer/particles_forward.vertex"
 #else
-#include "/program/gbuffer/opaque_gbuffer.vertex"
+#include "/program/gbuffer/particle_opaque.vertex"
 #endif // PARTICLE_FORWARD

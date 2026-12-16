@@ -1,0 +1,90 @@
+/* RENDERTARGETS: 12,2 */
+
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/ssbo/sky_light_data.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/core/math_scalar.glsl"
+#include "/lib/core/noise.glsl"
+#include "/lib/core/render_scale.glsl"
+#include "/lib/cloud/volumetric/shadow.glsl"
+#include "/lib/color/color_conversion.glsl"
+#include "/lib/geometry/coordinates.glsl"
+#include "/lib/lighting/brdf/brdf.glsl"
+#include "/lib/lighting/lights/lightmap.glsl"
+#include "/lib/material/alpha_test.glsl"
+#include "/lib/material/material_decode.glsl"
+#include "/lib/material/surface_material.glsl"
+#include "/lib/material/surface_packing.glsl"
+
+flat in vec3 v_world_normal;
+in vec3 v_ambient_col;
+#if defined(DIM_OVERWORLD_OR_END)
+in vec3 v_shadow_proj_pos;
+#endif // defined(DIM_OVERWORLD_OR_END)
+in vec3 v_color;
+in vec4 v_texcoord;
+
+layout(location = 0) out vec4 out_layer_color;
+layout(location = 1) out vec4 out_surface_data;
+
+float TranslucentSkylightNoise() {
+#ifdef TAA
+    int skylight_dither_frame = STBNFrame() + STBN_STREAM_1;
+#else
+    int skylight_dither_frame = STBN_STREAM_1;
+#endif // TAA
+    return SampleSTBN(ivec2(gl_FragCoord.xy), skylight_dither_frame);
+}
+
+void main() {
+    vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
+    vec3 surface_world_pos = ViewToWorldSpace(view_pos);
+    vec3 world_view_dir = normalize(surface_world_pos - EyePositionWorldSpace());
+    vec3 view_to_eye_world = -world_view_dir;
+#if defined(TAAU_ACTIVE)
+    if (OutsideSceneRender(gl_FragCoord.xy)) discard;
+#endif // defined(TAAU_ACTIVE)
+    vec4 diffuse = texture(gtexture, v_texcoord.xy);
+    diffuse.rgb *= v_color.rgb;
+    diffuse.rgb = DecodeSRGBToScene(diffuse.rgb);
+    DiscardBelowAlphaTest(diffuse.a, 0.001);
+    vec3 material_f0;
+    float material_roughness = 1.0;
+    float material_metalness;
+#if defined(PBR_TEXTURES_ACTIVE)
+    vec4 spec_tex = vec4(0.0);
+    bool has_specular_texture = any(notEqual(textureSize(specular, 0), ivec2(1)));
+    if (has_specular_texture) spec_tex = texture(specular, v_texcoord.xy);
+    vec3 spec_data = DecodeSpecularTexel(spec_tex);
+    material_roughness = spec_data.r;
+    ResolveSurfaceMaterial(diffuse.rgb,
+        has_specular_texture ? spec_data.g : DefaultSpecularSelector(),
+        material_f0, material_metalness);
+#else
+    ResolveSurfaceMaterial(diffuse.rgb, DefaultSpecularSelector(), material_f0, material_metalness);
+#endif // defined(PBR_TEXTURES_ACTIVE)
+    vec3 surface_normal_world = normalize(v_world_normal);
+    float ndotv = saturate(dot(surface_normal_world, view_to_eye_world));
+    vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(diffuse.rgb, material_metalness);
+    vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material_f0, material_roughness, material_metalness, ndotv);
+    vec3 ambient_brdf = (ambient_diffuse_color + metal_environment_fresnel) * (1.0 / PI);
+#if defined(WORLD_NETHER)
+    // The Nether has no directional light; forward translucents keep the ambient and torch terms only.
+    vec3 lit = ambient_brdf * v_ambient_col
+             + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
+#else
+    vec3 direct_lighting = EvaluateDirectBRDF(diffuse.rgb, material_f0, material_roughness, material_metalness,
+        surface_normal_world, view_to_eye_world, WorldLightDir());
+    float sunlight_gate = SunlightLeakGate(v_texcoord.w);
+    float shadow = 0.0;
+    if (sunlight_gate > 0.0) {
+        shadow = sunlight_gate * SampleForwardShadowPCF(v_shadow_proj_pos, surface_world_pos);
+    }
+    float torch_light = BlockLightFromLm(v_texcoord.z);
+    vec3 lit = direct_lighting * ground_light.rgb * shadow
+             + ambient_brdf * v_ambient_col
+             + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * torch_light;
+#endif // defined(WORLD_NETHER)
+    out_layer_color = vec4(lit * diffuse.a, diffuse.a);
+    out_surface_data = PackTranslucentSurfaceData(TRANSLUCENT_ID_NONE, v_texcoord.w, TranslucentSkylightNoise());
+}

@@ -7,18 +7,16 @@
 #include "/lib/lighting/lights/ambient_light.glsl"
 #include "/lib/material/surface_packing.glsl"
 
-#if defined(PROGRAM_GBUFFERS_WATER) && defined(HAS_MC_ENTITY)
+#if defined(HAS_MC_ENTITY)
 in vec4 mc_Entity;
-#endif // defined(PROGRAM_GBUFFERS_WATER) && defined(HAS_MC_ENTITY)
+#endif // defined(HAS_MC_ENTITY)
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
 in vec4 at_tangent;
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
 
-#if defined(PROGRAM_GBUFFERS_WATER)
 // bit 0 = water block, bit 1 = glass/ice, bit 2 = negative tangent handedness (attribute path only);
-// non-water translucent programs carry no flags.
+// other block IDs keep the generic translucent path.
 flat out int v_surface_flags;
-#endif // defined(PROGRAM_GBUFFERS_WATER)
 flat out int v_translucent_id;
 #if !defined(DERIVATIVE_TBN_ACTIVE)
 flat out vec3 v_world_normal;
@@ -53,23 +51,14 @@ void main() {
     v_texcoord.zw = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
     v_texcoord.zw = v_texcoord.zw * 1.0666667 - 0.033333334;
 
-#if defined(PROGRAM_GBUFFERS_WATER)
     // Chunk geometry sits behind a translation-only model-view, so mat3(gbufferModelViewInverse) * gl_NormalMatrix
-    // is the identity (see the terrain branch in opaque_gbuffer.vertex): the world basis is the attributes themselves.
+    // is the identity (see the terrain branch in terrain_opaque.vertex): the world basis is the attributes themselves.
     vec3 normal_world = normalize(gl_Normal);
-#else
-    vec3 normal_view = gl_NormalMatrix * gl_Normal;
-    float normal_view_sq = dot(normal_view, normal_view);
-    vec3 normal_world = normal_view_sq < 1.0e-8
-        ? mat3(gbufferModelViewInverse) * vec3(0.0, 0.0, 1.0)
-        : mat3(gbufferModelViewInverse) * (normal_view * inversesqrt(normal_view_sq));
-#endif // defined(PROGRAM_GBUFFERS_WATER)
 #if !defined(DERIVATIVE_TBN_ACTIVE)
     v_world_normal = normal_world;
 #endif // !defined(DERIVATIVE_TBN_ACTIVE)
 
     v_translucent_id = TRANSLUCENT_ID_NONE;
-#if defined(PROGRAM_GBUFFERS_WATER)
     // gbuffers_water also receives glass/ice: the water flag comes from block.properties (block.16), not the program.
     int surface_flags = mc_Entity.x == 16.0 ? 1 : 0;
     // block.properties: 17 = ice/brittle ice, 18 = glass/panes, 19 = tinted glass, 20 = stained glass;
@@ -85,7 +74,6 @@ void main() {
     int block_id = int(mc_Entity.x + 0.5);
     v_translucent_id = (block_id >= TRANSLUCENT_ID_NONE && block_id <= TRANSLUCENT_ID_MAX)
         ? block_id : TRANSLUCENT_ID_NONE;
-#endif // defined(PROGRAM_GBUFFERS_WATER)
 
     // Same sky ambient + lightmap remap as deferred5 (no AO in the gbuffer stage).
     v_ambient_col = AmbientLight(normal_world, vec3(1.0), v_texcoord.w);

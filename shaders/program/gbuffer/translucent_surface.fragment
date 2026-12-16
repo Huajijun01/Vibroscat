@@ -173,9 +173,7 @@ vec2 OceanPOMOffsetBisection(vec2 xz, vec3 view_world, float time) {
 
 #include "/lib/water/rain_ripples.glsl"
 
-#if defined(PROGRAM_GBUFFERS_WATER)
 flat in int v_surface_flags;
-#endif // defined(PROGRAM_GBUFFERS_WATER)
 flat in int v_translucent_id;
 #if !defined(DERIVATIVE_TBN_ACTIVE)
 flat in vec3 v_world_normal;
@@ -202,11 +200,9 @@ float TranslucentSkylightNoise() {
     return SampleSTBN(ivec2(gl_FragCoord.xy), skylight_dither_frame);
 }
 
-#if defined(PROGRAM_GBUFFERS_WATER)
 vec3 WaterFogCol(vec3 world_view_dir) {
     return FastWaterFogRadiance(ground_light.rgb, v_ambient_col, dot(world_view_dir, WorldLightDir()), u_water_skylight);
 }
-#endif // defined(PROGRAM_GBUFFERS_WATER)
 
 void main() {
     // View position feeds SSR, depth, and history; every shading direction uses the world position.
@@ -226,11 +222,9 @@ void main() {
 #endif // defined(TAAU_ACTIVE)
     vec4 diffuse = texture(gtexture, v_texcoord.xy);
 
-#if defined(PROGRAM_GBUFFERS_WATER)
     bool is_water = (v_surface_flags & 1) != 0;
     bool is_glass = (v_surface_flags & 2) != 0;
     if (!is_water && !is_glass) {
-#endif // defined(PROGRAM_GBUFFERS_WATER)
     diffuse.rgb *= v_color.rgb;
     diffuse.rgb = DecodeSRGBToScene(diffuse.rgb);
     DiscardBelowAlphaTest(diffuse.a, 0.001);
@@ -280,7 +274,6 @@ void main() {
         out_layer_color = vec4(lit * diffuse.a, diffuse.a);
         out_surface_data = PackTranslucentSurfaceData(v_translucent_id, v_texcoord.w, TranslucentSkylightNoise());
         return;
-#if defined(PROGRAM_GBUFFERS_WATER)
     }
 
     vec2 refraction_normal_xy = vec2(0.0);
@@ -517,5 +510,4 @@ void main() {
     } else {
         out_surface_data = PackTranslucentSurfaceData(v_translucent_id, v_texcoord.w, skylight_noise);
     }
-#endif // defined(PROGRAM_GBUFFERS_WATER)
 }

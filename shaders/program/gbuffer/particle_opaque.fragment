@@ -32,9 +32,7 @@ void main() {
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
     vec4 albedo_tex = texture(gtexture, v_texcoord);
-#if defined(USE_DISCARD)
     DiscardBelowAlphaTest(albedo_tex.a, 0.001);
-#endif // defined(USE_DISCARD)
     vec3 albedo = albedo_tex.rgb * v_color.rgb;
     // Sprites billboard toward the eye: the lighting normal is the per-fragment world direction to the
     // camera, so deferred direct light and ambient follow the view instead of a fixed world axis.

@@ -35,11 +35,11 @@ in vec2 v_texcoord;
 in vec2 v_lmcoord;
 in vec4 v_color;
 flat in int v_material_id;
-#if !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if !defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
 in vec3 v_world_normal;
 in vec3 v_world_tangent;
 in vec3 v_world_bitangent;
-#endif // !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // !defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
 
 layout(location = 0) out vec4 out_albedo_material;
 layout(location = 1) out vec4 out_geometry;
@@ -47,29 +47,27 @@ layout(location = 2) out vec4 out_surface;
 
 void main() {
     // Derivatives are gathered before any discard or divergent return: a 2x2 quad can straddle primitives.
-#if defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
     vec3 surface_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
     vec3 surface_world_dx = dFdx(surface_world_pos);
     vec3 surface_world_dy = dFdy(surface_world_pos);
     vec2 surface_uv_dx = dFdx(v_texcoord);
     vec2 surface_uv_dy = dFdy(v_texcoord);
     vec3 derivative_normal_world = ComputeDerivativeSurfaceNormalWorld(surface_world_dx, surface_world_dy);
-#endif // defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
     vec4 albedo_tex = texture(gtexture, v_texcoord);
-#if defined(USE_DISCARD)
     DiscardBelowAlphaTest(albedo_tex.a, 0.001);
-#endif // defined(USE_DISCARD)
     vec3 albedo = albedo_tex.rgb * v_color.rgb;
     albedo = mix(albedo, entityColor.rgb, entityColor.a);
     int mat_id = v_material_id;
-#if defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
     vec3 geo_normal_world = derivative_normal_world;
 #else
     vec3 geo_normal_world = normalize(v_world_normal);
-#endif // defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
     vec3 w_normal = geo_normal_world;
     vec3 ts_normal = vec3(0.0, 0.0, 1.0);
     bool has_shading_normal = false;
@@ -87,7 +85,7 @@ void main() {
     material_ao = normal_tex.b;
 #endif // MATERIAL_FORMAT == 0
 #endif // defined(PBR_TEXTURES_ACTIVE)
-#if defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
     if (has_shading_normal) {
         mat3 derivative_basis = ComputeDerivativeTangentBasisWorld(
             surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, derivative_normal_world);
@@ -98,7 +96,7 @@ void main() {
         mat3 tbn = mat3(v_world_tangent, v_world_bitangent, v_world_normal);
         w_normal = normalize(tbn * ts_normal);
     }
-#endif // defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
     float combined_ao = v_color.a * material_ao;
     vec4 spec_tex = vec4(0.0);
     bool has_specular_texture = false;
@@ -115,11 +113,11 @@ void main() {
 #endif // defined(PBR_TEXTURES_ACTIVE)
     aux_byte = ResolveOpaqueAuxByte(mat_id, spec_tex, has_specular_texture);
     if (has_shading_normal) {
-#if defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
         vec3 view_to_eye_world = normalize(EyePositionWorldSpace() - surface_world_pos);
 #else
         vec3 view_to_eye_world = normalize(EyePositionWorldSpace() - ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord)));
-#endif // defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // defined(ENTITY_DERIVATIVE_TBN_ACTIVE)
         w_normal = SoftClampShadingNormalToView(w_normal, view_to_eye_world);
     }
     out_albedo_material.rgb = albedo;

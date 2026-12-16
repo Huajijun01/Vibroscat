@@ -31,9 +31,7 @@ void main() {
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
     vec4 albedo_tex = texture(gtexture, v_texcoord);
-#if defined(USE_DISCARD)
     DiscardBelowAlphaTest(albedo_tex.a, 0.001);
-#endif // defined(USE_DISCARD)
     vec3 albedo = albedo_tex.rgb * v_color.rgb;
 #if defined(PROGRAM_GBUFFERS_BEACONBEAM)
     // Vanilla leaves the beam untested; its soft edge would render as a solid box.

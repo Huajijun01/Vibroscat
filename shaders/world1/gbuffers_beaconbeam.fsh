@@ -1,5 +1,4 @@
 #version 430 compatibility
 #define WORLD_END
 #define PROGRAM_GBUFFERS_BEACONBEAM
-#define USE_DISCARD
 #include "/program/gbuffer/simple_opaque.fragment"

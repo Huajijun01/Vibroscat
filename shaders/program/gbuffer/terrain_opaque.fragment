@@ -30,9 +30,9 @@
 // aux is the colortex1.a LabPBR B byte: 0..64 porosity, 65..255 SSS.
 // Returns whether the wet layer was applied.
 bool ApplyRainWetness(
-#if (defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
+#if (defined(DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         vec3 surface_world_pos,
-#endif // (defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
+#endif // (defined(DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         float geo_normal_y,
         float sky_light,
         float aux,
@@ -49,9 +49,9 @@ bool ApplyRainWetness(
     if (wet_surface <= 0.001) return false;
 
 #if defined(RAIN_WETNESS_POSITION_ACTIVE)
-#if !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) && !defined(TERRAIN_PARALLAX_ACTIVE)
+#if !defined(DERIVATIVE_TBN_ACTIVE) && !defined(TERRAIN_PARALLAX_ACTIVE)
     vec3 surface_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
-#endif // !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) && !defined(TERRAIN_PARALLAX_ACTIVE)
+#endif // !defined(DERIVATIVE_TBN_ACTIVE) && !defined(TERRAIN_PARALLAX_ACTIVE)
     vec2 world_xz = surface_world_pos.xz;
 #endif // defined(RAIN_WETNESS_POSITION_ACTIVE)
 
@@ -125,11 +125,11 @@ noperspective in vec4 v_terrain_parallax_range;
 in vec2 v_lmcoord;
 in vec4 v_color;
 flat in int v_material_id;
-#if !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if !defined(DERIVATIVE_TBN_ACTIVE)
 flat in vec3 v_world_normal;
 flat in vec3 v_world_tangent;
 flat in vec3 v_world_bitangent;
-#endif // !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // !defined(DERIVATIVE_TBN_ACTIVE)
 
 layout(location = 0) out vec4 out_albedo_material;
 layout(location = 1) out vec4 out_geometry;
@@ -142,14 +142,14 @@ layout(early_fragment_tests) in;
 
 void main() {
     // Derivatives are gathered before any discard or divergent return: a 2x2 quad can straddle primitives.
-#if defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
+#if defined(DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
     vec3 surface_world_pos = ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord));
     vec3 surface_world_dx = dFdx(surface_world_pos);
     vec3 surface_world_dy = dFdy(surface_world_pos);
     vec2 surface_uv_dx = dFdx(v_texcoord);
     vec2 surface_uv_dy = dFdy(v_texcoord);
     vec3 derivative_normal_world = ComputeDerivativeSurfaceNormalWorld(surface_world_dx, surface_world_dy);
-#endif // defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
+#endif // defined(DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
 #if defined(TERRAIN_PARALLAX_ACTIVE)
     vec3 surface_ray_world = surface_world_pos - EyePositionWorldSpace();
     mat2x3 parallax_uv_gradients = ComputeTerrainParallaxUvGradientsWorld(
@@ -212,11 +212,11 @@ void main() {
 
     vec3 albedo = albedo_tex.rgb * v_color.rgb;
     int mat_id = v_material_id;
-#if defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if defined(DERIVATIVE_TBN_ACTIVE)
     vec3 geo_normal_world = derivative_normal_world;
 #else
     vec3 geo_normal_world = normalize(v_world_normal);
-#endif // defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // defined(DERIVATIVE_TBN_ACTIVE)
     vec3 w_normal = geo_normal_world;
     vec3 ts_normal = vec3(0.0, 0.0, 1.0);
     bool has_shading_normal = false;
@@ -247,7 +247,7 @@ void main() {
     ts_normal = BuiltinPBRColorNormal(v_texcoord);
     has_shading_normal = true;
 #endif // defined(PBR_TEXTURES_ACTIVE)
-#if defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if defined(DERIVATIVE_TBN_ACTIVE)
     if (has_shading_normal) {
         mat3 derivative_basis = ComputeDerivativeTangentBasisWorld(
             surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, derivative_normal_world);
@@ -258,7 +258,7 @@ void main() {
         mat3 tbn = mat3(v_world_tangent, v_world_bitangent, v_world_normal);
         w_normal = normalize(tbn * ts_normal);
     }
-#endif // defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // defined(DERIVATIVE_TBN_ACTIVE)
 #if defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
     if (has_generated_normal) {
         vec4 footprint_texels = vec4(parallax_uv_dx, parallax_uv_dy) * vec2(albedo_atlas_size).xyxy;
@@ -301,9 +301,9 @@ void main() {
 #endif // !defined(BUILTIN_PBR_ACTIVE)
 #if defined(RAIN_WETNESS_ACTIVE)
     bool wetness_applied = ApplyRainWetness(
-#if (defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
+#if (defined(DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         surface_world_pos,
-#endif // (defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
+#endif // (defined(DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)) && defined(RAIN_WETNESS_POSITION_ACTIVE)
         geo_normal_world.y,
         v_lmcoord.y,
         aux_byte / 255.0,
@@ -316,11 +316,11 @@ void main() {
             || wetness_applied
 #endif // defined(RAIN_WETNESS_ACTIVE)
         ) {
-#if defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
+#if defined(DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
         vec3 view_to_eye_world = normalize(EyePositionWorldSpace() - surface_world_pos);
 #else
         vec3 view_to_eye_world = normalize(EyePositionWorldSpace() - ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord)));
-#endif // defined(OPAQUE_DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
+#endif // defined(DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
         w_normal = SoftClampShadingNormalToView(w_normal, view_to_eye_world);
     }
     out_albedo_material.rgb = albedo;

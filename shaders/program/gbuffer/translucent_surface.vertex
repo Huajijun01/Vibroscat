@@ -7,9 +7,7 @@
 #include "/lib/lighting/lights/ambient_light.glsl"
 #include "/lib/material/surface_packing.glsl"
 
-#if defined(HAS_MC_ENTITY)
 in vec4 mc_Entity;
-#endif // defined(HAS_MC_ENTITY)
 #if defined(WATER_SURFACE_TANGENT_ACTIVE)
 in vec4 at_tangent;
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)

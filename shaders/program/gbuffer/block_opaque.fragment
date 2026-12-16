@@ -105,9 +105,7 @@ void main() {
         return;
     }
     vec4 albedo_tex = texture(gtexture, v_texcoord);
-#if defined(USE_DISCARD)
     DiscardBelowAlphaTest(albedo_tex.a, 0.001);
-#endif // defined(USE_DISCARD)
     vec3 albedo = albedo_tex.rgb * v_color.rgb;
     int mat_id = v_material_id;
     vec3 geo_normal_world = normalize(v_world_normal);

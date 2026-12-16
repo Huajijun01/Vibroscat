@@ -15,19 +15,19 @@ noperspective out vec4 v_terrain_parallax_range;
 out vec2 v_lmcoord;
 out vec4 v_color;
 flat out int v_material_id;
-#if !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if !defined(DERIVATIVE_TBN_ACTIVE)
 flat out vec3 v_world_normal;
 flat out vec3 v_world_tangent;
 flat out vec3 v_world_bitangent;
-#endif // !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // !defined(DERIVATIVE_TBN_ACTIVE)
 
 in vec4 mc_Entity;
 #if defined(TERRAIN_PARALLAX_ACTIVE)
 in vec2 mc_midTexCoord;
 #endif // defined(TERRAIN_PARALLAX_ACTIVE)
-#if !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if !defined(DERIVATIVE_TBN_ACTIVE)
 in vec4 at_tangent;
-#endif // !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // !defined(DERIVATIVE_TBN_ACTIVE)
 #if defined(PLANT_WIND_TERRAIN_ACTIVE)
 in vec4 at_midBlock;
 #endif // defined(PLANT_WIND_TERRAIN_ACTIVE)
@@ -52,7 +52,7 @@ void main() {
 
     v_color = gl_Color;
     v_material_id = int(mc_Entity.x + 0.5);
-#if !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#if !defined(DERIVATIVE_TBN_ACTIVE)
     // Chunk draws use a translation-only model-view, so gl_NormalMatrix is exactly the camera rotation:
     // mat3(gbufferModelViewInverse) * gl_NormalMatrix is the identity and the world basis is the attributes.
     vec3 normal_world = normalize(gl_Normal);
@@ -61,7 +61,7 @@ void main() {
     vec3 bitangent = cross(tangent, normal_world) * sign(at_tangent.w);
     v_world_tangent = tangent;
     v_world_bitangent = bitangent;
-#endif // !defined(OPAQUE_DERIVATIVE_TBN_ACTIVE)
+#endif // !defined(DERIVATIVE_TBN_ACTIVE)
 
     v_texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
 #if defined(TERRAIN_PARALLAX_ACTIVE)

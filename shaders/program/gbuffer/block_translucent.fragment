@@ -4,7 +4,6 @@
 #include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/core/noise.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/cloud/volumetric/shadow.glsl"
 #include "/lib/color/color_conversion.glsl"
@@ -13,6 +12,7 @@
 #include "/lib/lighting/lights/lightmap.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/material_decode.glsl"
+#include "/lib/material/translucent_skylight_noise.glsl"
 #include "/lib/material/surface_material.glsl"
 #include "/lib/material/surface_packing.glsl"
 
@@ -26,15 +26,6 @@ in vec4 v_texcoord;
 
 layout(location = 0) out vec4 out_layer_color;
 layout(location = 1) out vec4 out_surface_data;
-
-float TranslucentSkylightNoise() {
-#ifdef TAA
-    int skylight_dither_frame = STBNFrame() + STBN_STREAM_1;
-#else
-    int skylight_dither_frame = STBN_STREAM_1;
-#endif // TAA
-    return SampleSTBN(ivec2(gl_FragCoord.xy), skylight_dither_frame);
-}
 
 void main() {
     vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
@@ -86,5 +77,5 @@ void main() {
              + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * torch_light;
 #endif // defined(WORLD_NETHER)
     out_layer_color = vec4(lit * diffuse.a, diffuse.a);
-    out_surface_data = PackTranslucentSurfaceData(TRANSLUCENT_ID_NONE, v_texcoord.w, TranslucentSkylightNoise());
+    out_surface_data = PackTranslucentSurfaceData(TRANSLUCENT_ID_NONE, v_texcoord.w, TranslucentSkylightNoise(ivec2(gl_FragCoord.xy)));
 }

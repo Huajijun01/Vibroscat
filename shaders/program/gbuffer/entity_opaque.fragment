@@ -6,30 +6,15 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/core/math_scalar.glsl"
 #include "/lib/core/packing.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/material_decode.glsl"
+#include "/lib/material/opaque_aux_byte.glsl"
 #include "/lib/material/surface_packing.glsl"
 #include "/lib/material/shading_normal.glsl"
 #include "/lib/material/surface_material.glsl"
-#if defined(PBR_TEXTURES_ACTIVE) && MATERIAL_FORMAT == 1
-#include "/lib/material/builtin_pbr/builtin_pbr_profiles.glsl"
-#endif // defined(PBR_TEXTURES_ACTIVE) && MATERIAL_FORMAT == 1
-
-float ResolveOpaqueAuxByte(int material_class, vec4 spec_tex, bool has_specular_texture) {
-#if defined(PBR_TEXTURES_ACTIVE)
-#if MATERIAL_FORMAT == 1
-    return BuiltinPlantPriorByte(material_class);
-#else
-    return has_specular_texture ? floor(spec_tex.b * 255.0 + 0.5) : 0.0;
-#endif // MATERIAL_FORMAT == 1
-#else
-    return 0.0;
-#endif // defined(PBR_TEXTURES_ACTIVE)
-}
 
 in vec2 v_texcoord;
 in vec2 v_lmcoord;

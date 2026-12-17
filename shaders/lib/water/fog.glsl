@@ -18,9 +18,10 @@ const vec3 FAST_WATERFOG_EXTINCTION_INVERSE = 1.0 / FAST_WATERFOG_EXTINCTION;
 const vec3 FAST_WATERFOG_ALBEDO = FAST_WATERFOG_SCATTERING * FAST_WATERFOG_EXTINCTION_INVERSE;
 const float WATER_FOG_LOG2E = 1.4426950408889634;
 const vec3 FAST_WATERFOG_EXTINCTION_LOG2E = FAST_WATERFOG_EXTINCTION * WATER_FOG_LOG2E;
-// f_ms neighborhood optical radius in mean free paths, fitted to isotropic 1D transport: tau_R = 0.46246 + 1.93852 * effective_depth.
-const float WATER_FOG_MS_SURFACE_OPTICAL_RADIUS_LOG2E = 0.46246 * WATER_FOG_LOG2E;
-const float WATER_FOG_MS_DEPTH_SLOPE = 1.93852;
+// f_ms survival fit to isotropic 1D transport; the effective-depth shape is a cubic approximation of its exact source-weighted mean.
+const float WATER_FOG_MS_SURFACE_SURVIVAL = 0.39631;
+const float WATER_FOG_MS_SATURATION_DEPTH_LOG2E = 1.42093 * WATER_FOG_LOG2E;
+const float WATER_FOG_MS_SATURATION_DEPTH_LOG2E_INVERSE = 1.0 / WATER_FOG_MS_SATURATION_DEPTH_LOG2E;
 // Tuned lighting approximations, not measured optical properties.
 const float FAST_WATERFOG_PHASE_G = 0.15;
 
@@ -40,9 +41,9 @@ float WaterFogColumnDepthMetres(float skylight) {
 }
 
 vec3 WaterFogMultipleScatterGain(vec3 effective_depth_log2e) {
-    vec3 optical_radius_log2e = WATER_FOG_MS_SURFACE_OPTICAL_RADIUS_LOG2E
-        + WATER_FOG_MS_DEPTH_SLOPE * effective_depth_log2e;
-    vec3 neighborhood_scatter = 1.0 - exp2(-optical_radius_log2e);
+    vec3 saturated_depth = min(effective_depth_log2e, vec3(WATER_FOG_MS_SATURATION_DEPTH_LOG2E));
+    vec3 remaining = 1.0 - saturated_depth * WATER_FOG_MS_SATURATION_DEPTH_LOG2E_INVERSE;
+    vec3 neighborhood_scatter = 1.0 - (1.0 - WATER_FOG_MS_SURFACE_SURVIVAL) * remaining * remaining;
     // Settings expose scattering and extinction independently; the local geometric series needs a bounded albedo.
     vec3 single_scatter_albedo = min(FAST_WATERFOG_ALBEDO, vec3(0.99));
     vec3 f_ms = single_scatter_albedo * neighborhood_scatter;
@@ -93,9 +94,11 @@ void FastWaterFogRender(
     vec3 direct_term = direct_gate * sun_integral;
     vec3 sky_term = sky_gate * sky_integral;
     float phase = PhaseCornetteShanks(light_view_cosine, FAST_WATERFOG_PHASE_G);
+    vec3 depth_escape = 1.0 - sun_segment_extinction;
+    vec3 source_weight_shape = depth_escape
+        * (0.52203342 + depth_escape * (-0.04497149 + depth_escape * 0.43615975));
     vec3 effective_depth = start_extinction
-        + (-vertical_cos) * (vec3(inv_sun_depth_factor * WATER_FOG_LOG2E)
-            - length_extinction * sun_segment_extinction / max(1.0 - sun_segment_extinction, vec3(1.0e-6)));
+        + (-vertical_cos) * (inv_sun_depth_factor * WATER_FOG_LOG2E) * source_weight_shape;
     vec3 ms_gain = WaterFogMultipleScatterGain(effective_depth);
     vec3 direct_weight = vec3(phase) + ms_gain * PHASE_ISOTROPIC;
     vec3 sky_weight = (vec3(1.0) + ms_gain) * PHASE_ISOTROPIC;

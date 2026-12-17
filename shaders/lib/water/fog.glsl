@@ -8,12 +8,24 @@
 #include "/lib/atmosphere/optics/phase.glsl"
 
 
-// Tuned lighting approximations, not measured optical properties.
-// The player-authored coefficients are local linear Rec.709; the definition converts them to scene Rec.2020.
+// Presets are local linear Rec.709 coefficients (1/m); Ocean anchors 555 nm to
+// clear Great Barrier Reef reef/lagoon data, River is the river baseline, and
+// Lake samples Lake Baikal deep-water absorption and scattering spectra.
+#if WATER_FOG_PRESET == 0
+const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020 * vec3(0.048, 0.052, 0.059);
+const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_REC2020 * vec3(0.372, 0.124, 0.096);
+#elif WATER_FOG_PRESET == 1
+const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020 * vec3(0.112, 0.126, 0.144);
+const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_REC2020 * vec3(0.624, 0.368, 0.432);
+#elif WATER_FOG_PRESET == 2
+const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020 * vec3(0.017, 0.021, 0.025);
+const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_REC2020 * vec3(0.314, 0.079, 0.073);
+#else
 const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020
     * (vec3(WATER_FOG_SCATTERING_COLOR_R, WATER_FOG_SCATTERING_COLOR_G, WATER_FOG_SCATTERING_COLOR_B) * WATER_FOG_SCATTERING_BRIGHTNESS);
 const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_REC2020
     * (vec3(WATER_FOG_EXTINCTION_COLOR_R, WATER_FOG_EXTINCTION_COLOR_G, WATER_FOG_EXTINCTION_COLOR_B) * WATER_FOG_EXTINCTION_BRIGHTNESS);
+#endif // WATER_FOG_PRESET == 0
 const vec3 FAST_WATERFOG_EXTINCTION_INVERSE = 1.0 / FAST_WATERFOG_EXTINCTION;
 const vec3 FAST_WATERFOG_ALBEDO = FAST_WATERFOG_SCATTERING * FAST_WATERFOG_EXTINCTION_INVERSE;
 const float WATER_FOG_LOG2E = 1.4426950408889634;
@@ -56,8 +68,9 @@ vec3 FastWaterFogRadiance(vec3 light_color, vec3 ambient_color, float light_view
     float phase = PhaseCornetteShanks(light_view_cosine, FAST_WATERFOG_PHASE_G);
     vec3 direct_gate = light_color * (skylight * skylight);
     vec3 sky_gate = ambient_color * skylight;
-    vec3 direct_term = direct_gate * exp2(-FAST_WATERFOG_EXTINCTION_LOG2E * (WaterLightPathPerMetre() * depth_m));
-    vec3 sky_term = sky_gate * exp2(-FAST_WATERFOG_EXTINCTION_LOG2E * depth_m);
+    vec3 depth_extinction = exp2(-FAST_WATERFOG_EXTINCTION_LOG2E * (WaterLightPathPerMetre() * depth_m));
+    vec3 direct_term = direct_gate * depth_extinction;
+    vec3 sky_term = sky_gate * depth_extinction;
     vec3 ms_gain = WaterFogMultipleScatterGain(FAST_WATERFOG_EXTINCTION_LOG2E * depth_m);
     vec3 direct_weight = vec3(phase) + ms_gain * PHASE_ISOTROPIC;
     vec3 sky_weight = (vec3(1.0) + ms_gain) * PHASE_ISOTROPIC;
@@ -77,22 +90,15 @@ void FastWaterFogRender(
     float length_m = max(segment_length_m, 0.0);
     float light_path = WaterLightPathPerMetre();
     float sun_depth_factor = 1.0 - light_path * vertical_cos;
-    float sky_depth_factor = 1.0 - vertical_cos;
     float inv_sun_depth_factor = 1.0 / sun_depth_factor;
-    float inv_sky_depth_factor = 1.0 / sky_depth_factor;
     vec3 start_extinction = FAST_WATERFOG_EXTINCTION_LOG2E * start_depth_m;
     vec3 length_extinction = FAST_WATERFOG_EXTINCTION_LOG2E * length_m;
     vec3 sun_segment_extinction = exp2(-length_extinction * sun_depth_factor);
-    vec3 sky_segment_extinction = exp2(-length_extinction * sky_depth_factor);
     vec3 sun_integral = exp2(-start_extinction * light_path)
         * (1.0 - sun_segment_extinction) * FAST_WATERFOG_EXTINCTION_INVERSE * inv_sun_depth_factor;
-    vec3 sky_integral = exp2(-start_extinction)
-        * (1.0 - sky_segment_extinction) * FAST_WATERFOG_EXTINCTION_INVERSE * inv_sky_depth_factor;
 
     vec3 direct_gate = light_color * (skylight * skylight);
     vec3 sky_gate = ambient_color * skylight;
-    vec3 direct_term = direct_gate * sun_integral;
-    vec3 sky_term = sky_gate * sky_integral;
     float phase = PhaseCornetteShanks(light_view_cosine, FAST_WATERFOG_PHASE_G);
     vec3 depth_escape = 1.0 - sun_segment_extinction;
     vec3 source_weight_shape = depth_escape
@@ -102,7 +108,7 @@ void FastWaterFogRender(
     vec3 ms_gain = WaterFogMultipleScatterGain(effective_depth);
     vec3 direct_weight = vec3(phase) + ms_gain * PHASE_ISOTROPIC;
     vec3 sky_weight = (vec3(1.0) + ms_gain) * PHASE_ISOTROPIC;
-    vec3 illumination_integral = direct_term * direct_weight + sky_term * sky_weight;
+    vec3 illumination_integral = sun_integral * (direct_gate * direct_weight + sky_gate * sky_weight);
     color = color * exp2(-length_extinction)
         + FAST_WATERFOG_SCATTERING * u_water_wetness_gain * illumination_integral;
 }

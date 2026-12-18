@@ -159,9 +159,7 @@ uniform vec2 u_taa_offset;        // NDC jitter applied by opaque GBuffer vertic
 uniform vec2 u_taa_offset_previous; // previous frame's NDC jitter for scene-grid history
 
 // -- Weather and biome weights --
-uniform float u_fast_wetness;
 uniform float u_rain_biome; // smoothed rain eligibility of the camera biome, [0, 1]
-uniform float u_snow_biome; // smoothed snow eligibility of the camera biome, [0, 1]
 uniform float u_rain_ripple_time_uv; // CPU-corrected volume Z, including half-texel alignment
 uniform float u_rain_ripple_gain; // CPU-fitted subframe slope gain, [1, 1.534]
 #if defined(WORLD_NETHER)
@@ -177,7 +175,6 @@ uniform bool u_held_light_active; // true when either hand emits held-item light
 
 // -- Frame-constant derives (shaders.properties) --
 uniform vec3 u_camera_delta;      // cameraPosition - previousCameraPosition
-uniform float u_camera_delta_sq;  // |u_camera_delta|^2
 uniform vec3 u_eye_world_pos;     // gbufferModelViewInverse[3].xyz
 uniform vec3 u_ssr_previous_to_view_x; // rows of R_current * transpose(R_previous)
 uniform vec3 u_ssr_previous_to_view_y;
@@ -185,17 +182,14 @@ uniform vec3 u_ssr_previous_to_view_z;
 uniform vec4 u_ssr_previous_delta_x; // rows of M_previous - M_current, + R_previous * camera_delta
 uniform vec4 u_ssr_previous_delta_y;
 uniform vec4 u_ssr_previous_delta_z;
-uniform vec2 u_ssr_projection_delta; // previous - current projection diagonal
 uniform bool u_ssr_history_static; // identical camera/projection, independent of TAA
 uniform float u_inv_clip_depth;   // gbufferProjectionInverse[2][3] + [3][3]
 uniform float u_squared_depth_decode; // SQUARED_DEPTH_HALF_RCP_SQRT / u_inv_clip_depth
 uniform float u_clip_far_distance; // 1 / u_inv_clip_depth
 uniform float u_camera_radius_km;   // 6360.0 + u_cam_altitude
 uniform float u_camera_radius_sq;   // u_camera_radius_km^2
-uniform vec3 u_atmosphere_camera_pos; // (0, u_camera_radius_km, 0)
 uniform float u_sky_lut_horizon_theta; // asin(R / (R + alt)) - pi/2
 uniform vec3 u_sky_lut_sun_dir;      // (0, sun.y, sqrt(1 - sun.y^2))
-uniform float u_cam_sun_dot;        // u_camera_radius_km * u_world_sun_dir.y
 uniform vec2 u_cloud_absolute_km_offset; // cameraPosition.xz * 0.001
 uniform vec2 u_r2_offset;             // R2 sub-pixel offset for frameCounter
 uniform float u_water_skylight;       // clamp(eyeBrightness.y / 240, 0, 1)
@@ -206,12 +200,10 @@ uniform float u_eye_sky_access;       // SkyLightFromLm(eyeBrightness.y / 240)
 uniform vec3 u_view_light_dir;        // gbufferModelView * u_world_light_dir; read via ViewLightDir()
 uniform vec3 u_view_sun_dir;          // gbufferModelView * u_world_sun_dir
 uniform vec3 u_shadow_light_dir;      // shadowModelView * u_world_light_dir
-uniform vec3 u_world_moon_dir;        // -u_world_sun_dir
 uniform float u_light_disc_radius;    // sun or moon disc radius
 uniform float u_star_night_fade;
-uniform float u_wetness_weight;       // u_fast_wetness * u_rain_biome
+uniform float u_wetness_weight;       // smooth(0, rainStrength, 10) * u_rain_biome
 uniform float u_rain_weight;          // rainStrength * u_rain_biome
-uniform float u_rain_particle_opacity;// mix(1, 0.4, u_rain_biome)
 uniform float u_plant_weather_gain;   // 1 + 0.65 * rainStrength
 uniform vec2 u_plant_wind_time;       // frameTimeCounter * (3.2, 2.4)
 uniform float u_caustic_time;         // fract(frameTimeCounter * 0.25)
@@ -225,7 +217,6 @@ uniform float u_airfog_twilight_weight; // smoothstep(-0.25, 0, sun.y)
 uniform vec2 u_shadow_projection_xy;  // (SP[0].x, SP[1].y)
 uniform float u_shadow_projection_z;  // SP[2].z
 uniform float u_pixel_world_scale;    // max(P[1][1] * resY, 1)
-uniform float u_pixel_world_scale_prev;// abs(Pprev[1][1]) * resY
 uniform vec2 u_ao_half_res;           // max(floor(scene resolution / 2), 1)
 uniform float u_star_cos_theta;       // star-map rotation cosine term
 uniform float u_star_sin_theta;       // -sun.x

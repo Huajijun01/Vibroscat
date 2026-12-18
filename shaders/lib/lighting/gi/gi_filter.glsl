@@ -129,7 +129,8 @@ void BootstrapGIHistory(
     ivec2 history_size = GIHistorySize();
     ivec2 base_texel = ivec2(floor(previous_uv * vec2(history_size) - 0.5));
     float plane_tolerance_m = 0.015 + abs(previous_view.z) * 0.0015;
-    float footprint_m = abs(previous_view.z) * 6.0 / u_pixel_world_scale_prev;
+    float pixel_world_scale_prev = abs(gbufferPreviousProjection[1][1]) * u_render_res.y;
+    float footprint_m = abs(previous_view.z) * 6.0 / pixel_world_scale_prev;
     float support_radius_m = saturate(0.10 + 4.0 * footprint_m);
     float weight_sum = 0.0;
     for (int i = 0; i < 24; ++i) {
@@ -207,7 +208,8 @@ void ReprojectGIHistory(
     vec3 plane_normal_world = dot(axis_normal, axis_normal) > 0.5 ? axis_normal : normal_world;
     vec3 normal_previous_view = normalize(mat3(gbufferPreviousModelView) * plane_normal_world);
     float plane_tolerance_m = 0.015 + abs(previous_view.z) * 0.0015;
-    float footprint_m = abs(previous_view.z) * 6.0 / u_pixel_world_scale_prev;
+    float pixel_world_scale_prev = abs(gbufferPreviousProjection[1][1]) * u_render_res.y;
+    float footprint_m = abs(previous_view.z) * 6.0 / pixel_world_scale_prev;
     float reject_radius_m = 0.05 + footprint_m;
     // Stationary receiver (or exact endpoint match): skip the quad search.
     if (dot(owner_delta * u_render_res, owner_delta * u_render_res) < 1.0e-6) {

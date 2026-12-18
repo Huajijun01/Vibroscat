@@ -31,7 +31,7 @@ float AtmosphereBakeCameraLightDot(vec3 camera_pos, vec3 bake_light_dir) {
 #if defined(WORLD_END)
     return dot(camera_pos, bake_light_dir);
 #else
-    return u_cam_sun_dot;
+    return u_camera_radius_km * u_world_sun_dir.y;
 #endif // defined(WORLD_END)
 }
 

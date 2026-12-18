@@ -55,11 +55,7 @@ float AtmosphereSkyLutHorizonTheta() {
 
 // Atmosphere kilometer space: planet-centered, +Y up, |pos| = ATM_PLANET_R + camera altitude.
 vec3 AtmosphereCameraPosition() {
-#if defined(WORLD_END)
     return vec3(0.0, AtmosphereCameraRadiusKm(), 0.0);
-#else
-    return u_atmosphere_camera_pos;
-#endif // defined(WORLD_END)
 }
 
 // Unit form uses b = dot(origin, dir) and discriminant b*b - c; scaled form uses
@@ -120,7 +116,7 @@ bool PlanetHorizonOccluded(vec3 origin, float origin_r2, vec3 dir, float planet_
 }
 
 // Camera-origin form of PlanetHorizonOccluded: the atmosphere camera is pinned to the
-// +y axis (u_atmosphere_camera_pos), so the origin terms collapse to r * dir.y and
+// +y axis, so the origin terms collapse to r * dir.y and
 // r * r bit-identically to the vector dot products they replace.
 bool CameraHorizonOccluded(vec3 direction_world) {
     float camera_radius_km = AtmosphereCameraRadiusKm();

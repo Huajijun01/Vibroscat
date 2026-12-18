@@ -146,7 +146,8 @@ vec3 AccumulateOpaqueHistory(
         // view rotation, or projection discontinuities must not reuse old samples.
         vec3 current_forward = gbufferModelViewInverse[2].xyz;
         vec3 previous_forward = transpose(mat3(gbufferPreviousModelView)) * vec3(0.0, 0.0, 1.0);
-        bool camera_valid = u_camera_delta_sq < 16.0 && dot(current_forward, previous_forward) > 0.85
+        float camera_delta_sq = u_camera_delta.x * u_camera_delta.x + u_camera_delta.y * u_camera_delta.y + u_camera_delta.z * u_camera_delta.z;
+        bool camera_valid = camera_delta_sq < 16.0 && dot(current_forward, previous_forward) > 0.85
             && abs(gbufferPreviousProjection[1][1] / gbufferProjection[1][1] - 1.0) < 0.15;
         if (frameCounter > 1 && camera_valid) {
             // Reproject a displacement, not a view -> world -> view round trip:
@@ -159,8 +160,11 @@ vec3 AccumulateOpaqueHistory(
                 vec3 delta_view = vec3(dot(u_ssr_previous_delta_x, receiver_world), dot(u_ssr_previous_delta_y, receiver_world), dot(u_ssr_previous_delta_z, receiver_world));
                 previous_view += delta_view;
                 vec2 current_ndc = (vec2(texel) + 0.5) * u_render_pixel_size * 2.0 - 1.0;
+                vec2 ssr_projection_delta = vec2(
+                    gbufferPreviousProjection[0][0] - gbufferProjection[0][0],
+                    gbufferPreviousProjection[1][1] - gbufferProjection[1][1]);
                 ndc_delta = (vec2(gbufferPreviousProjection[0][0], gbufferPreviousProjection[1][1])
-                    * delta_view.xy + u_ssr_projection_delta * receiver_view.xy + current_ndc * delta_view.z
+                    * delta_view.xy + ssr_projection_delta * receiver_view.xy + current_ndc * delta_view.z
                     + gbufferPreviousProjection[2].xy * previous_view.z) / -previous_view.z;
             }
             vec2 pixel_motion = ndc_delta * (0.5 * u_render_res);

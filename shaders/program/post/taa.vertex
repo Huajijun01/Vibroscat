@@ -18,7 +18,8 @@ void main() {
     // Frame-uniform camera-cut checks, delivered per pixel through the flat varying.
     vec3 camera_forward = gbufferModelViewInverse[2].xyz;
     vec3 previous_forward = vec3(gbufferPreviousModelView[0].z, gbufferPreviousModelView[1].z, gbufferPreviousModelView[2].z);
-    v_history_frame_valid = int(frameCounter > 1 && u_camera_delta_sq < 4096.0
+    float camera_delta_sq = u_camera_delta.x * u_camera_delta.x + u_camera_delta.y * u_camera_delta.y + u_camera_delta.z * u_camera_delta.z;
+    v_history_frame_valid = int(frameCounter > 1 && camera_delta_sq < 4096.0
         && dot(camera_forward, previous_forward) > 0.5
         && abs(gbufferProjection[0].x - gbufferPreviousProjection[0].x) < 0.1
         && abs(gbufferProjection[1].y - gbufferPreviousProjection[1].y) < 0.1);

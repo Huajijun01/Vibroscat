@@ -8,18 +8,18 @@
 #include "/lib/atmosphere/optics/phase.glsl"
 
 
-// Presets are local linear Rec.709 coefficients (1/m); Ocean anchors 555 nm to
-// clear Great Barrier Reef reef/lagoon data, River is the river baseline, and
-// Lake samples Lake Baikal deep-water absorption and scattering spectra.
+// Presets are direct linear Rec.2020 coefficients (1/m), fitted to full-spectrum
+// D65 renders: Ocean is a clear Great Barrier Reef reef/lagoon endmember, River
+// is the clear-river baseline, and Lake is clear oligotrophic Lake Taupo water.
 #if WATER_FOG_PRESET == 0
-const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020 * vec3(0.048, 0.052, 0.059);
-const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_REC2020 * vec3(0.372, 0.124, 0.096);
+const vec3 FAST_WATERFOG_SCATTERING = vec3(0.03035, 0.02863, 0.03167);
+const vec3 FAST_WATERFOG_EXTINCTION = vec3(0.20933, 0.10430, 0.06881);
 #elif WATER_FOG_PRESET == 1
-const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020 * vec3(0.112, 0.126, 0.144);
-const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_REC2020 * vec3(0.624, 0.368, 0.432);
+const vec3 FAST_WATERFOG_SCATTERING = vec3(0.11427, 0.12187, 0.12227);
+const vec3 FAST_WATERFOG_EXTINCTION = vec3(0.45536, 0.36722, 0.39069);
 #elif WATER_FOG_PRESET == 2
-const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020 * vec3(0.017, 0.021, 0.025);
-const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_REC2020 * vec3(0.314, 0.079, 0.073);
+const vec3 FAST_WATERFOG_SCATTERING = vec3(0.02862, 0.03064, 0.03495);
+const vec3 FAST_WATERFOG_EXTINCTION = vec3(0.23133, 0.12185, 0.14558);
 #else
 const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020
     * (vec3(WATER_FOG_SCATTERING_COLOR_R, WATER_FOG_SCATTERING_COLOR_G, WATER_FOG_SCATTERING_COLOR_B) * WATER_FOG_SCATTERING_BRIGHTNESS);

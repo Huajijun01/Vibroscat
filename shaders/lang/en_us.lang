@@ -81,7 +81,9 @@ screen.WATER_SURFACE_DETAIL.comment = Precision of wave-parallax sampling.
 screen.WATER_UNDERWATER = Underwater Volumetric Light
 screen.WATER_UNDERWATER.comment = Volumetric light brightness, distance and sampling.
 screen.WATER_FOG = Water Fog
-screen.WATER_FOG.comment = Brightness and RGB tint of the water fog scattering and extinction coefficients.
+screen.WATER_FOG.comment = Choose the Ocean, River, or Lake preset, or edit the Custom Water Fog sliders.
+screen.WATER_FOG_CUSTOM = Custom Water Fog
+screen.WATER_FOG_CUSTOM.comment = Scattering and extinction coefficients used when Water Fog Preset is Custom.
 screen.WEATHER = Weather & Fog
 screen.WEATHER.comment = Rain, air fog, world edge fog, Nether haze and volumetric light.
 screen.RAIN_DETAIL = Rain Details
@@ -648,22 +650,28 @@ option.WATER_POM_BISECT_STEPS = POM Bisection Iterations
 option.WATER_POM_BISECT_STEPS.comment = Bisection iterations that refine the wave shape: higher = sharper crests, slower. Requires Water Parallax.
 
 #Water: fog
+option.WATER_FOG_PRESET = Water Fog Preset
+option.WATER_FOG_PRESET.comment = Ocean uses a clear Great Barrier Reef reef/lagoon anchor; River is the river baseline; Lake uses clear oligotrophic Lake Taupo absorption and scattering; Custom uses the Custom Water Fog sliders.
+value.WATER_FOG_PRESET.0 = Ocean
+value.WATER_FOG_PRESET.1 = River
+value.WATER_FOG_PRESET.2 = Lake
+value.WATER_FOG_PRESET.3 = Custom
 option.WATER_FOG_SCATTERING_BRIGHTNESS = Scattering Brightness
-option.WATER_FOG_SCATTERING_BRIGHTNESS.comment = Brightness of the water fog scattering coefficient (1/m); the RGB tint multiplies it. Higher = brighter haze in and under water.
+option.WATER_FOG_SCATTERING_BRIGHTNESS.comment = Brightness of the water fog scattering coefficient (1/m) for the Custom preset; the RGB tint multiplies it. Higher = brighter haze in and under water.
 option.WATER_FOG_SCATTERING_COLOR_R = Scattering Red
-option.WATER_FOG_SCATTERING_COLOR_R.comment = Red channel of the water fog scattering tint, 0-1.
+option.WATER_FOG_SCATTERING_COLOR_R.comment = Red channel of the Custom scattering tint, 0-1.
 option.WATER_FOG_SCATTERING_COLOR_G = Scattering Green
-option.WATER_FOG_SCATTERING_COLOR_G.comment = Green channel of the water fog scattering tint, 0-1.
+option.WATER_FOG_SCATTERING_COLOR_G.comment = Green channel of the Custom scattering tint, 0-1.
 option.WATER_FOG_SCATTERING_COLOR_B = Scattering Blue
-option.WATER_FOG_SCATTERING_COLOR_B.comment = Blue channel of the water fog scattering tint, 0-1.
+option.WATER_FOG_SCATTERING_COLOR_B.comment = Blue channel of the Custom scattering tint, 0-1.
 option.WATER_FOG_EXTINCTION_BRIGHTNESS = Extinction Brightness
-option.WATER_FOG_EXTINCTION_BRIGHTNESS.comment = Strength of the water fog extinction coefficient (1/m); the RGB tint multiplies it. Higher = light and visibility fade faster with depth.
+option.WATER_FOG_EXTINCTION_BRIGHTNESS.comment = Strength of the water fog extinction coefficient (1/m) for the Custom preset; the RGB tint multiplies it. Higher = light and visibility fade faster with depth.
 option.WATER_FOG_EXTINCTION_COLOR_R = Extinction Red
-option.WATER_FOG_EXTINCTION_COLOR_R.comment = Red channel of the water fog extinction tint, 0.01-1.
+option.WATER_FOG_EXTINCTION_COLOR_R.comment = Red channel of the Custom extinction tint, 0.01-1.
 option.WATER_FOG_EXTINCTION_COLOR_G = Extinction Green
-option.WATER_FOG_EXTINCTION_COLOR_G.comment = Green channel of the water fog extinction tint, 0.01-1.
+option.WATER_FOG_EXTINCTION_COLOR_G.comment = Green channel of the Custom extinction tint, 0.01-1.
 option.WATER_FOG_EXTINCTION_COLOR_B = Extinction Blue
-option.WATER_FOG_EXTINCTION_COLOR_B.comment = Blue channel of the water fog extinction tint, 0.01-1.
+option.WATER_FOG_EXTINCTION_COLOR_B.comment = Blue channel of the Custom extinction tint, 0.01-1.
 
 #Water: underwater volumetric light
 option.WATER_GODRAYS_STRENGTH = Underwater Volumetric Strength

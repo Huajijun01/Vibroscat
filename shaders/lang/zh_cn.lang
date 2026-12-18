@@ -81,7 +81,9 @@ screen.WATER_SURFACE_DETAIL.comment = 波浪视差的采样精度。
 screen.WATER_UNDERWATER = 水下体积光
 screen.WATER_UNDERWATER.comment = 体积光的亮度、距离与采样。
 screen.WATER_FOG = 水体雾
-screen.WATER_FOG.comment = 水体雾散射与消光系数的亮度与 RGB 色调。
+screen.WATER_FOG.comment = 选择海洋、河流或湖泊预设，或编辑自定义水体雾滑条。
+screen.WATER_FOG_CUSTOM = 自定义水体雾
+screen.WATER_FOG_CUSTOM.comment = 水体雾预设选择“自定义”时使用的散射与消光系数。
 screen.WEATHER = 天气与雾
 screen.WEATHER.comment = 雨、空气雾、世界边缘雾、下界雾与体积光。
 screen.RAIN_DETAIL = 雨天细节
@@ -648,22 +650,28 @@ option.WATER_POM_BISECT_STEPS = POM 二分查找次数
 option.WATER_POM_BISECT_STEPS.comment = 细化浪形的二分迭代次数：越高浪峰越锐利，越慢。需要开启水面视差（POM）。
 
 #Water: fog
+option.WATER_FOG_PRESET = 水体雾预设
+option.WATER_FOG_PRESET.comment = 海洋使用大堡礁清澈礁区/泻湖锚点；河流使用河流基准；湖泊使用清澈贫营养的陶波湖（Lake Taupo）吸收与散射；自定义使用“自定义水体雾”滑条。
+value.WATER_FOG_PRESET.0 = 海洋
+value.WATER_FOG_PRESET.1 = 河流
+value.WATER_FOG_PRESET.2 = 湖泊
+value.WATER_FOG_PRESET.3 = 自定义
 option.WATER_FOG_SCATTERING_BRIGHTNESS = 散射亮度
-option.WATER_FOG_SCATTERING_BRIGHTNESS.comment = 水体雾散射系数（1/m）的整体亮度，RGB 色调在此基础上相乘；越高水中悬浮光越亮。
+option.WATER_FOG_SCATTERING_BRIGHTNESS.comment = 自定义预设的水体雾散射系数（1/m）整体亮度，RGB 色调在此基础上相乘；越高水中悬浮光越亮。
 option.WATER_FOG_SCATTERING_COLOR_R = 散射红色通道
-option.WATER_FOG_SCATTERING_COLOR_R.comment = 水体雾散射色调的红色通道，范围 0-1。
+option.WATER_FOG_SCATTERING_COLOR_R.comment = 自定义水体雾散射色调的红色通道，范围 0-1。
 option.WATER_FOG_SCATTERING_COLOR_G = 散射绿色通道
-option.WATER_FOG_SCATTERING_COLOR_G.comment = 水体雾散射色调的绿色通道，范围 0-1。
+option.WATER_FOG_SCATTERING_COLOR_G.comment = 自定义水体雾散射色调的绿色通道，范围 0-1。
 option.WATER_FOG_SCATTERING_COLOR_B = 散射蓝色通道
-option.WATER_FOG_SCATTERING_COLOR_B.comment = 水体雾散射色调的蓝色通道，范围 0-1。
+option.WATER_FOG_SCATTERING_COLOR_B.comment = 自定义水体雾散射色调的蓝色通道，范围 0-1。
 option.WATER_FOG_EXTINCTION_BRIGHTNESS = 消光强度
-option.WATER_FOG_EXTINCTION_BRIGHTNESS.comment = 水体雾消光系数（1/m）的整体强度，RGB 色调在此基础上相乘；越高光线与能见度随水深衰减越快。
+option.WATER_FOG_EXTINCTION_BRIGHTNESS.comment = 自定义预设的水体雾消光系数（1/m）整体强度，RGB 色调在此基础上相乘；越高光线与能见度随水深衰减越快。
 option.WATER_FOG_EXTINCTION_COLOR_R = 消光红色通道
-option.WATER_FOG_EXTINCTION_COLOR_R.comment = 水体雾消光色调的红色通道，范围 0.01-1。
+option.WATER_FOG_EXTINCTION_COLOR_R.comment = 自定义水体雾消光色调的红色通道，范围 0.01-1。
 option.WATER_FOG_EXTINCTION_COLOR_G = 消光绿色通道
-option.WATER_FOG_EXTINCTION_COLOR_G.comment = 水体雾消光色调的绿色通道，范围 0.01-1。
+option.WATER_FOG_EXTINCTION_COLOR_G.comment = 自定义水体雾消光色调的绿色通道，范围 0.01-1。
 option.WATER_FOG_EXTINCTION_COLOR_B = 消光蓝色通道
-option.WATER_FOG_EXTINCTION_COLOR_B.comment = 水体雾消光色调的蓝色通道，范围 0.01-1。
+option.WATER_FOG_EXTINCTION_COLOR_B.comment = 自定义水体雾消光色调的蓝色通道，范围 0.01-1。
 
 #Water: underwater volumetric light
 option.WATER_GODRAYS_STRENGTH = 水下体积光亮度

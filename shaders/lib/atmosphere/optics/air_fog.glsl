@@ -28,6 +28,12 @@ const vec3 AIRFOG_MIE_PHASE_WEIGHT = vec3(
 
 const float AIR_FOG_MAX_HEIGHT_MULTIPLIER = 2.0;
 
+// Diagonal storm-rain absorption (0.40, 0.08, 0.01) expressed in the AP1 basis.
+const mat3 AIR_FOG_STORM_ABSORPTION = mat3(
+    vec3(0.4000247785, 0.0007162737, 0.0019154027),
+    vec3(-0.0062461745, 0.0799900588, 0.0016875993),
+    vec3(-0.0021976251, -0.0001688202, 0.0099851627));
+
 struct AirFogDensityProfile {
     float clear_density;
     float rain_density;
@@ -196,7 +202,7 @@ AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile p
     if (storm_weight > 0.0) {
         vec3 rain_ambient = integral.scattering_rain * AIR_FOG_INTENSITY * sky.mie * AIR_FOG_SKY_STRENGTH;
         // Effective liquid-water absorption of diffuse light scattered by rain, already included in Mie.
-        ambient -= rain_ambient * (storm_weight * vec3(0.40, 0.08, 0.01));
+        ambient -= (AIR_FOG_STORM_ABSORPTION * rain_ambient) * storm_weight;
     }
 #endif // defined(WORLD_OVERWORLD)
     return AirFogResult(integral.transmittance, direct + ambient);

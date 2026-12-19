@@ -13,7 +13,7 @@ vec3 FromLinear(vec3 linear_rgb) {
     return 1.2404334562 * sqrt(linear_rgb + vec3(0.000515237193)) - (0.2125965772 * linear_rgb + vec3(0.0281563966));
 }
 
-// ACES 1.3 AP1 primaries with Bradford D65-to-ACES-white adaptation (ACESlib RGB-to-RGB).
+// ACES 1.3 AP1 primaries with Bradford D65-to-ACES-white adaptation.
 const mat3 LINEAR_REC709_TO_AP1 = mat3(
     vec3(0.6130974024, 0.0701937225, 0.0206155929),
     vec3(0.3395231462, 0.9163538791, 0.1095697729),

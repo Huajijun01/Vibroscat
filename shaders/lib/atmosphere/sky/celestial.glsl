@@ -104,7 +104,7 @@ vec3 StarMapGrade(vec3 star_color) {
     star_color *= exp2(Rec709Luminance(star_color) * STAR_MAP_BRIGHT_BOOST);
 
     float lum = Rec709Luminance(star_color);
-    return star_color * (min(lum, 6.0) / max(lum, 0.001));
+    return star_color * (min(lum, 6.0) / max(lum, 0.001)) * 0.1;
 }
 
 // Host builds the sun direction as R_y(-90) * R_z(T) * R_x(theta) * up, so the path angle is

@@ -12,8 +12,8 @@
 // Linear gain after the LogLuv32 decode (celestial.glsl).
 #define STAR_MAP_INTENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0] night star brightness
 // Artistic grade applied before the transmittance and night fades (celestial.glsl).
-#define STAR_MAP_CONTRAST 2.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 2.0 2.5] star map contrast exponent
-#define STAR_MAP_BRIGHT_BOOST 4.0 // [0.0 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0] luminance-keyed bright star gain
+#define STAR_MAP_CONTRAST 1.5 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 2.0 2.5] star map contrast exponent
+#define STAR_MAP_BRIGHT_BOOST 1.0 // [0.0 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0] luminance-keyed bright star gain
 #define STAR_MAP_BICUBIC
 
 // Disc radii (radians), shared by the sky renderer and the GGX area light so

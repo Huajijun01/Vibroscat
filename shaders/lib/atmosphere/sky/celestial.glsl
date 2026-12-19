@@ -65,7 +65,7 @@ vec4 SampleStarMapFastBicubic(sampler2D source, vec2 uv) {
     float half_outer = 0.5 * w0.x + 0.5 * w3.x;
     vec4 row0 = (sample_a + sample_b) * half_outer + sample_a * s0.x;
     vec4 row1 = sample_b * w0.x + sample_c * s0.x + sample_d * w3.x;
-    vec4 row2 = sample_b * (0.5 * w0.x) + sample_e * (0.5 * w0.x + s0.x) + sample_d * (0.5 * w3.x);
+    vec4 row2 = sample_b * (0.5 * w0.x) + sample_e * (half_outer + s0.x) + sample_d * (0.5 * w3.x);
     return row0 * w0.y + row1 * s0.y + row2 * w3.y;
 }
 

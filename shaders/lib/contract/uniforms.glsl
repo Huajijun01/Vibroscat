@@ -201,6 +201,13 @@ uniform vec3 u_cloud_air_coef_h;
 uniform vec3 u_cloud_air_coef_hsc;
 uniform vec3 u_cloud_air_ext_base;
 #endif // defined(CLOUD_LAYERS_ACTIVE)
+#if defined(CIRRUS)
+// Frame coefficients of the cirrus path air transmittance fit (shaders.properties).
+uniform vec3 u_cirrus_air_coef0;
+uniform vec3 u_cirrus_air_coef1;
+uniform vec3 u_cirrus_air_coef2;
+uniform vec3 u_cirrus_air_coef3;
+#endif // defined(CIRRUS)
 uniform vec2 u_cloud_absolute_km_offset; // cameraPosition.xz * 0.001
 uniform vec2 u_r2_offset;             // R2 sub-pixel offset for frameCounter
 uniform float u_water_skylight;       // clamp(eyeBrightness.y / 240, 0, 1)

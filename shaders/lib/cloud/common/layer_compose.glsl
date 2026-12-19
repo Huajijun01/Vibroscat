@@ -59,15 +59,7 @@ vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_sign
     vec3 cirrus_fraction = vec3(0.0);
     vec3 cirrus_layer = vec3(0.0);
     if (has_cirrus) {
-        float camera_altitude_km = AtmosphereCameraAltitudeKm();
-        float camera_axis_km = AtmosphereCameraRadiusKm() * view_dir.y;
-        float camera_tail = ChapmanTail(camera_axis_km, camera_altitude_km);
-        vec3 fade = ChapmanCloudTransmittance(
-            camera_axis_km,
-            camera_altitude_km,
-            camera_tail,
-            cirrus_entry_km,
-            CIRRUS_HEIGHT_KM);
+        vec3 fade = CirrusAirTransmittance(cirrus_entry_km);
         cirrus_fraction = vec3(1.0) - fade;
         cirrus_layer = fade * cirrus_radiance;
     }

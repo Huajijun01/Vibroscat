@@ -36,15 +36,6 @@ vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_sign
     transmittance = volumetric_transmittance * cirrus_transmittance;
     if (!has_volume && !has_cirrus) return background_sky;
 
-    float camera_radius_km = AtmosphereCameraRadiusKm();
-    vec3 below_correction = vec3(0.0);
-    vec3 height_term = vec3(0.0);
-    bool below_layer = camera_radius_km <= ATM_PLANET_R + CLOUD_BASE_ALTITUDE
-        || (has_cirrus && camera_radius_km <= CIRRUS_RADIUS_KM);
-    if (below_layer) {
-        below_correction = CloudAirFromBelow(view_dir, height_term);
-    }
-
 #if defined(VOLUMETRIC_CLOUDS)
     vec3 volumetric_fraction = vec3(0.0);
     vec3 volumetric_layer = vec3(0.0);
@@ -56,8 +47,6 @@ vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_sign
                 volumetric_entry_km,
                 CLOUD_BASE_ALTITUDE,
                 CLOUD_TOP_ALTITUDE,
-                below_correction,
-                height_term,
                 air_transmittance,
                 volumetric_fraction);
         }
@@ -70,17 +59,17 @@ vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_sign
     vec3 cirrus_fraction = vec3(0.0);
     vec3 cirrus_layer = vec3(0.0);
     if (has_cirrus) {
-        vec3 air_transmittance;
-        FitCloudAir(
-            view_dir,
+        float camera_altitude_km = AtmosphereCameraAltitudeKm();
+        float camera_axis_km = AtmosphereCameraRadiusKm() * view_dir.y;
+        float camera_tail = ChapmanTail(camera_axis_km, camera_altitude_km);
+        vec3 fade = ChapmanCloudTransmittance(
+            camera_axis_km,
+            camera_altitude_km,
+            camera_tail,
             cirrus_entry_km,
-            CIRRUS_HEIGHT_KM,
-            CIRRUS_HEIGHT_KM,
-            below_correction,
-            height_term,
-            air_transmittance,
-            cirrus_fraction);
-        cirrus_layer = air_transmittance * cirrus_radiance;
+            CIRRUS_HEIGHT_KM);
+        cirrus_fraction = vec3(1.0) - fade;
+        cirrus_layer = fade * cirrus_radiance;
     }
 #endif // defined(CIRRUS)
 

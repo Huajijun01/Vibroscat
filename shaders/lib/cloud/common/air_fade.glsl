@@ -5,20 +5,35 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 
-// Log2 correction to the ratio of sky scattering behind the layer to scattering in front.
-// Both crossings above the camera share the angular fit, affine in layer height.
-vec3 CloudAirFromBelow(vec3 view_dir, out vec3 height_term) {
-    float sun_cos = dot(view_dir, u_world_sun_dir);
-    float sun_lobe = 1.0 / (1.0 + 3.44 * (1.0 - sun_cos));
-    float moon_lobe = 1.0 / (1.0 + 3.44 * (1.0 + sun_cos));
-    float horizon = 1.0 / (1.0 + 17.66 * max(view_dir.y, 0.0));
-    height_term = vec3(-1.2591, -1.1886, -1.0946) + u_cloud_air_height_horizon * horizon;
-    vec3 horizon_term = u_cloud_air_below_horizon + vec3(1.0195, 0.6282, 0.4179) * sun_cos;
-    return u_cloud_air_below_base
-        + u_cloud_air_below_sun * sun_cos
-        + u_cloud_air_below_sun_lobe * sun_lobe
-        + u_cloud_air_below_moon_lobe * moon_lobe
-        + horizon_term * horizon;
+const float CLOUD_AIR_SCALE_HEIGHT_KM = 2.54488807;
+const float CLOUD_AIR_INV_H_LOG2 = 1.44269504 / CLOUD_AIR_SCALE_HEIGHT_KM;
+const float CLOUD_AIR_CHAPMAN_SCALE_KM = sqrt(2.0 * ATM_PLANET_R * CLOUD_AIR_SCALE_HEIGHT_KM);
+const vec3 CLOUD_AIR_EXTINCTION_KM_INV = vec3(0.05167819, 0.06770945, 0.11085885);
+
+float ChapmanTail(float axis_km, float altitude_km) {
+    float x = abs(axis_km) / CLOUD_AIR_CHAPMAN_SCALE_KM;
+    return exp2(-altitude_km * CLOUD_AIR_INV_H_LOG2)
+        / (x + sqrt(x * x + 1.27323954));
+}
+
+vec3 ChapmanCloudTransmittance(
+        float camera_axis,
+        float camera_altitude_km,
+        float camera_tail,
+        float distance_km,
+        float surface_altitude_km) {
+    float surface_axis = camera_axis + distance_km;
+    float surface_tail = ChapmanTail(surface_axis, surface_altitude_km);
+    float column = abs(camera_tail - surface_tail);
+    if (camera_axis < 0.0 && surface_axis > 0.0) {
+        float tangent_altitude = max(camera_altitude_km
+            - camera_axis * camera_axis / (2.0 * ATM_PLANET_R), 0.0);
+        column = 1.77245385 * exp2(-tangent_altitude * CLOUD_AIR_INV_H_LOG2)
+            - camera_tail - surface_tail;
+    }
+    // The Chapman tail shape is dimensionless; the scale length converts it to kilometers.
+    column *= CLOUD_AIR_CHAPMAN_SCALE_KM;
+    return exp2(-max(column, 0.0) * (CLOUD_AIR_EXTINCTION_KM_INV * 1.44269504));
 }
 
 // Approximate the local solar elevation and grazing angle at the crossing to first order.
@@ -63,16 +78,15 @@ vec3 CloudAirExtinctionFromAbove(float camera_altitude_km, float layer_km, float
         + vec3(0.04067, 0.04637, 0.05694) * aerosol;
 }
 
-// Piecewise fit to four-band transport. The two shell heights are equal for a thin sheet.
+// Piecewise fit to four-band transport for the volumetric cloud shell.
 void FitCloudAir(
         vec3 view_dir,
         float entry_km,
         float bottom_km,
         float top_km,
-        vec3 below_correction,
-        vec3 height_term,
         out vec3 air_transmittance,
         out vec3 sky_fraction) {
+    float yp = max(view_dir.y, 0.0);
     vec3 extinction_log2;
     vec3 correction;
     if (AtmosphereCameraRadiusKm() > ATM_PLANET_R + top_km) {
@@ -80,23 +94,24 @@ void FitCloudAir(
         extinction_log2 = CloudAirExtinctionFromAbove(camera_altitude_km, top_km, entry_km);
         correction = CloudAirFromAbove(view_dir, camera_altitude_km, top_km, entry_km);
     } else {
-        float distance_squared = Pow2(entry_km * 0.01);
-        if (bottom_km == top_km) {
-            extinction_log2 = u_cloud_air_cirrus.rgb
-                + vec3(0.001077, 0.001403, 0.001536) * (distance_squared * u_cloud_air_cirrus.a);
-        } else {
-            extinction_log2 = vec3(0.109034, 0.130458, 0.176947)
-                + u_cloud_air_shell_altitude
-                - vec3(0.023214, 0.027003, 0.034032) * bottom_km
-                + vec3(0.003603, 0.005165, 0.005551) * distance_squared;
-        }
-        correction = below_correction + height_term * ((bottom_km - 1.4) / 5.6);
+        float sun_cos = dot(view_dir, u_world_sun_dir);
+        float horizon = 1.0 / (1.0 + 17.66 * yp);
+        float sun_lobe = 1.0 / (1.0 + 60.0 * (1.0 - sun_cos));
+        float moon_lobe = 1.0 / (1.0 + 60.0 * (1.0 + sun_cos));
+        correction = u_cloud_air_coef_one
+            + sun_cos * (u_cloud_air_coef_sc + sun_cos * u_cloud_air_coef_sc2)
+            + u_cloud_air_coef_sl * sun_lobe
+            + u_cloud_air_coef_ml * moon_lobe
+            + horizon * (u_cloud_air_coef_h + sun_cos * u_cloud_air_coef_hsc);
+        extinction_log2 = u_cloud_air_ext_base
+            + vec3(-0.022844829, -0.026546354, -0.033453429) * (bottom_km - 1.4)
+            + vec3(1.7227539e-07, 4.0843618e-07, 4.8302589e-07) * (entry_km * entry_km);
     }
 
     vec3 extinction_distance = -entry_km * extinction_log2;
     air_transmittance = exp2(extinction_distance);
-    vec3 front = (1.0 + 8.05 * max(view_dir.y, 0.0)) * (1.0 - air_transmittance);
-    sky_fraction = front / (front + exp2(extinction_distance + correction));
+    vec3 front = (1.0 + 8.05 * yp) * (1.0 - air_transmittance);
+    sky_fraction = front / (front + air_transmittance * exp2(correction));
 }
 
 #endif // LIB_CLOUD_COMMON_AIR_FADE_GLSL

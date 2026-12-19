@@ -203,7 +203,7 @@ void main() {
 
         if (!ground_occluded) {
             vec4 view_transmittance = SampleTransmittance(utex_tslut, AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(), dot(AtmosphereCameraPosition(), dir) / AtmosphereCameraRadiusKm());
-            vec3 transmittance_rgb = TransmittanceToLinearRec2020(view_transmittance, vec4(1.0));
+            vec3 transmittance_rgb = TransmittanceToLinearAP1(view_transmittance, vec4(1.0));
 #if defined(VOLUMETRIC_CLOUDS)
             if (volumetric_transmittance > 1.0 / 255.0) {
                 sky += RenderCelestialDiscs(dir) * transmittance_rgb * cloud_transmittance;

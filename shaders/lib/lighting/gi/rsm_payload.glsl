@@ -5,7 +5,7 @@
 #include "/lib/core/packing.glsl"
 #include "/lib/color/color_conversion.glsl"
 
-// RGBA8, nearest-only: Rec.2020 diffuse reflectance in RGB565 (sRGB-curve
+// RGBA8, nearest-only: AP1 diffuse reflectance in RGB565 (sRGB-curve
 // companding) + oct8 normal bytes; companding preserves dark colors without
 // widening shadowcolor0. Encode and decode take or produce linear scene reflectance.
 vec4 EncodeRSMSource(vec3 diffuse_reflectance, vec3 normal_shadow) {

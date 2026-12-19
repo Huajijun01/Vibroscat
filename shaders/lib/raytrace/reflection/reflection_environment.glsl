@@ -17,7 +17,7 @@ vec3 SampleSkyEnvironment(vec3 direction_world) {
 #endif // defined(WORLD_NETHER)
 }
 
-// direction_world is a unit world-space vector. Returns scene Rec.2020 radiance
+// direction_world is a unit world-space vector. Returns scene AP1 radiance
 // attenuated by the sky lightmap. The Nether uses its analytic environment;
 // other dimensions sample the baked environment LUT.
 vec3 SampleReflectionEnvironment(vec3 direction_world, float sky_light) {

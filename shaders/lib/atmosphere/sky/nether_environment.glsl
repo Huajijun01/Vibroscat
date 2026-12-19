@@ -18,9 +18,9 @@ vec3 NetherEnvironmentTint() {
 }
 
 // Duration-weighted spatial mean of the vanilla lava_still animation: the exact
-// sRGB-decoded mean converted to scene Rec.2020. Texture RGB is a color with an
+// sRGB-decoded mean converted to scene AP1. Texture RGB is a color with an
 // arbitrary emission scale, not physical radiance.
-const vec3 NETHER_VIRTUAL_LAVA_COLOR = vec3(0.4520095022, 0.1477021050, 0.0273405412);
+const vec3 NETHER_VIRTUAL_LAVA_COLOR = vec3(0.4437071592, 0.1480903324, 0.0323305172);
 
 vec3 NetherEnvironmentBaseRadiance() {
     return NetherEnvironmentTint() * (NETHER_AMBIENT_STRENGTH / PI);

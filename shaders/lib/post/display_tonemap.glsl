@@ -16,7 +16,7 @@ vec3 ApplyPurkinjeEffect(vec3 color, float adaptation_luma) {
         return color;
     }
 
-    vec3 xyz = LINEAR_REC2020_TO_XYZ * max(color, vec3(0.0));
+    vec3 xyz = LINEAR_AP1_TO_XYZ * max(color, vec3(0.0));
     float scotopic_factor = 1.33 * (1.0 + (xyz.y + xyz.z) / max(xyz.x, 1.0e-6)) - 1.68;
     float scotopic_luminance = xyz.y * max(scotopic_factor, 0.0);
     vec3 rod_color = scotopic_luminance * (PURKINJE_TINT / Luminance(PURKINJE_TINT));
@@ -34,7 +34,7 @@ vec3 SampleSceneColor(vec2 uv) {
 #endif // MOTION_BLUR
 }
 
-// Takes scene-linear Rec.2020 input and returns display-linear Rec.709; shared
+// Takes scene-linear AP1 input and returns display-linear Rec.709; shared
 // by composite22 and the fused-final path, which own output jitter and the
 // sRGB OETF.
 vec3 ApplyDisplayTonemap(vec3 hdr) {

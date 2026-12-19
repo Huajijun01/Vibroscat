@@ -91,7 +91,7 @@ uniform mat4 shadowModelViewInverse;
 uniform mat4 shadowProjection;
 uniform sampler2D shadowtex0;       // raw depth (texelFetch / B-spline)
 uniform sampler2DShadow shadowtex1; // hardware PCF comparison
-uniform sampler2D shadowcolor0;    // RSM: companded Rec.2020 RGB565 diffuse reflectance + oct8 shadow-view normal
+uniform sampler2D shadowcolor0;    // RSM: companded AP1 RGB565 diffuse reflectance + oct8 shadow-view normal
 
 // ==========================================================================
 // Custom uniforms (declared in shaders.properties)
@@ -126,8 +126,8 @@ uniform sampler3D utex_rain_ripples;          // periodic linear XZ slopes (RG8,
 uniform sampler2D usam_epipolar_endpoints; // slice endpoints, composite1 compute -> composite2
 uniform sampler2D usam_epipolar_term; // RGBA16F: air E or underwater additive radiance in RGB, viewZ in A
 #endif // defined(EPIPOLAR_ACTIVE)
-uniform sampler2D usam_skylut;        // sky view LUT (128x128 RGBA16F, linear Rec.2020 RGB)
-uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F, linear Rec.2020 RGB)
+uniform sampler2D usam_skylut;        // sky view LUT (128x128 RGBA16F, linear AP1 RGB)
+uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F, linear AP1 RGB)
 #if defined(SSR_QUARTER_DEPTH_ACTIVE)
 uniform sampler2D usam_ssr_depth;     // quarter-size squared linear depth, clip endpoint = sky
 #endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
@@ -145,7 +145,7 @@ uniform vec2 u_render_scale;       // u_render_res / display allocation size
 uniform float u_cam_altitude;      // camera altitude in km (cloud shell / sky LUT)
 
 // -- Status fog --
-uniform vec3 u_status_fog_color; // scene-linear Rec.2020 mix target
+uniform vec3 u_status_fog_color; // scene-linear AP1 mix target
 uniform vec3 u_status_fog_curve; // transmission bias, exponential weight, negative extinction (m^-1)
 
 // -- Light directions --
@@ -168,7 +168,7 @@ uniform vec4 u_nether_biome_weights;
 
 // -- Held item light --
 #if defined(HELD_ITEM_LIGHT)
-uniform vec3 u_held_light_color; // scene-linear Rec.2020, main plus offhand sum; zero when both hands are dark
+uniform vec3 u_held_light_color; // scene-linear AP1, main plus offhand sum; zero when both hands are dark
 uniform float u_held_light_radius_m; // reach of the brighter hand in m; 1.0 when both hands are dark
 uniform bool u_held_light_active; // true when either hand emits held-item light; false skips the term
 #endif // defined(HELD_ITEM_LIGHT)
@@ -212,7 +212,7 @@ uniform vec2 u_cloud_absolute_km_offset; // cameraPosition.xz * 0.001
 uniform vec2 u_r2_offset;             // R2 sub-pixel offset for frameCounter
 uniform float u_water_skylight;       // clamp(eyeBrightness.y / 240, 0, 1)
 uniform float u_water_light_path;     // 1 / max(refracted.y, 1e-3)
-uniform vec3 u_water_ambient_transmittance; // scene-linear Rec.2020 ambient attenuation
+uniform vec3 u_water_ambient_transmittance; // scene-linear AP1 ambient attenuation
 uniform float u_water_wetness_gain;   // 1 - wetness * 0.6
 uniform float u_eye_sky_access;       // SkyLightFromLm(eyeBrightness.y / 240)
 uniform vec3 u_view_light_dir;        // gbufferModelView * u_world_light_dir; read via ViewLightDir()

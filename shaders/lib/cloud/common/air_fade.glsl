@@ -55,9 +55,9 @@ vec3 CloudAirExtinctionFromAbove(float camera_altitude_km, float layer_km, float
     float ozone_span = 40.0 - 0.807 * layer_km;
     float ozone = (min(22.0, camera_altitude_km) + layer_km - 1.2) * ozone_span / max(drop_km, ozone_span);
     float aerosol = Pow2(max(2.36 - layer_km, 0.0)) / (1.0 + 3.495 * drop_km - sag_km);
-    return vec3(0.018707, 0.027364, 0.051128) * gas
-        + vec3(0.0000584, 0.0000429, 0.0000035) * ozone
-        + vec3(0.04067, 0.04637, 0.05694) * aerosol;
+    return vec3(0.019071181, 0.027400836, 0.050404038) * gas
+        + vec3(0.000057766, 0.000042841, 0.000004706) * ozone
+        + vec3(0.040880375, 0.046382510, 0.056609561) * aerosol;
 }
 
 // Piecewise fit to four-band transport for the volumetric cloud shell.
@@ -86,8 +86,8 @@ void FitCloudAir(
             + u_cloud_air_coef_ml * moon_lobe
             + horizon * (u_cloud_air_coef_h + sun_cos * u_cloud_air_coef_hsc);
         extinction_log2 = u_cloud_air_ext_base
-            + vec3(-0.022844829, -0.026546354, -0.033453429) * (bottom_km - 1.4)
-            + vec3(1.7227539e-07, 4.0843618e-07, 4.8302589e-07) * (entry_km * entry_km);
+            + vec3(-0.022957643, -0.026550765, -0.033172462) * (bottom_km - 1.4)
+            + vec3(1.0445443e-07, 3.8957431e-07, -1.0845103e-07) * (entry_km * entry_km);
     }
 
     vec3 extinction_distance = -entry_km * extinction_log2;

@@ -9,6 +9,7 @@
 // GT7 tone mapping (mode 5), ported from the SIGGRAPH 2025 course sample
 // gt7_tone_mapping.cpp (MIT; licenses/THIRD_PARTY_NOTICES.md section 3).
 // Frame-buffer domain: 1.0 = 100 nits, linear Rec.2020, SDR paper white 250 nits.
+// Tonemap dispatch converts scene AP1 input into this native basis.
 
 // ICtCp (ITU-R BT.2124) on Rec.2020 primaries; the GLSL columns hold the
 // transposed ITU rows, so M * v matches the ITU row-major form.

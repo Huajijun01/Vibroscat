@@ -224,13 +224,13 @@ const float ambientOcclusionLevel = 1.0;
 // normal maps are read only in PBR Resource Pack mode).
 //#define BUILTIN_PBR_COLOR_NORMALS
 
-// Vanilla block light radiance in scene-linear Rec.2020: a 0..1 per-channel
+// Vanilla block light radiance in scene-linear AP1: a 0..1 per-channel
 // tint times the brightness, shared by deferred5 and the forward translucent passes.
 #define VANILLA_LIGHT
 #define VANILLA_LIGHT_BRIGHTNESS 3.0 // [0.25 0.5 0.75 1.0 1.25 1.5 1.75 2.0 2.25 2.5 2.75 3.0 3.25 3.5 3.75 4.0 4.25 4.5 4.75 5.0 5.25 5.5 5.75 6.0] vanilla block light brightness
-#define VANILLA_LIGHT_COLOR_R 0.80 // [0.00 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10 0.11 0.12 0.13 0.14 0.15 0.16 0.17 0.18 0.19 0.20 0.21 0.22 0.23 0.24 0.25 0.26 0.27 0.28 0.29 0.30 0.31 0.32 0.33 0.34 0.35 0.36 0.37 0.38 0.39 0.40 0.41 0.42 0.43 0.44 0.45 0.46 0.47 0.48 0.49 0.50 0.51 0.52 0.53 0.54 0.55 0.56 0.57 0.58 0.59 0.60 0.61 0.62 0.63 0.64 0.65 0.66 0.67 0.68 0.69 0.70 0.71 0.72 0.73 0.74 0.75 0.76 0.77 0.78 0.79 0.80 0.81 0.82 0.83 0.84 0.85 0.86 0.87 0.88 0.89 0.90 0.91 0.92 0.93 0.94 0.95 0.96 0.97 0.98 0.99 1.00] red channel
+#define VANILLA_LIGHT_COLOR_R 0.79 // [0.00 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10 0.11 0.12 0.13 0.14 0.15 0.16 0.17 0.18 0.19 0.20 0.21 0.22 0.23 0.24 0.25 0.26 0.27 0.28 0.29 0.30 0.31 0.32 0.33 0.34 0.35 0.36 0.37 0.38 0.39 0.40 0.41 0.42 0.43 0.44 0.45 0.46 0.47 0.48 0.49 0.50 0.51 0.52 0.53 0.54 0.55 0.56 0.57 0.58 0.59 0.60 0.61 0.62 0.63 0.64 0.65 0.66 0.67 0.68 0.69 0.70 0.71 0.72 0.73 0.74 0.75 0.76 0.77 0.78 0.79 0.80 0.81 0.82 0.83 0.84 0.85 0.86 0.87 0.88 0.89 0.90 0.91 0.92 0.93 0.94 0.95 0.96 0.97 0.98 0.99 1.00] red channel
 #define VANILLA_LIGHT_COLOR_G 0.53 // [0.00 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10 0.11 0.12 0.13 0.14 0.15 0.16 0.17 0.18 0.19 0.20 0.21 0.22 0.23 0.24 0.25 0.26 0.27 0.28 0.29 0.30 0.31 0.32 0.33 0.34 0.35 0.36 0.37 0.38 0.39 0.40 0.41 0.42 0.43 0.44 0.45 0.46 0.47 0.48 0.49 0.50 0.51 0.52 0.53 0.54 0.55 0.56 0.57 0.58 0.59 0.60 0.61 0.62 0.63 0.64 0.65 0.66 0.67 0.68 0.69 0.70 0.71 0.72 0.73 0.74 0.75 0.76 0.77 0.78 0.79 0.80 0.81 0.82 0.83 0.84 0.85 0.86 0.87 0.88 0.89 0.90 0.91 0.92 0.93 0.94 0.95 0.96 0.97 0.98 0.99 1.00] green channel
-#define VANILLA_LIGHT_COLOR_B 0.24 // [0.00 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10 0.11 0.12 0.13 0.14 0.15 0.16 0.17 0.18 0.19 0.20 0.21 0.22 0.23 0.24 0.25 0.26 0.27 0.28 0.29 0.30 0.31 0.32 0.33 0.34 0.35 0.36 0.37 0.38 0.39 0.40 0.41 0.42 0.43 0.44 0.45 0.46 0.47 0.48 0.49 0.50 0.51 0.52 0.53 0.54 0.55 0.56 0.57 0.58 0.59 0.60 0.61 0.62 0.63 0.64 0.65 0.66 0.67 0.68 0.69 0.70 0.71 0.72 0.73 0.74 0.75 0.76 0.77 0.78 0.79 0.80 0.81 0.82 0.83 0.84 0.85 0.86 0.87 0.88 0.89 0.90 0.91 0.92 0.93 0.94 0.95 0.96 0.97 0.98 0.99 1.00] blue channel
+#define VANILLA_LIGHT_COLOR_B 0.25 // [0.00 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10 0.11 0.12 0.13 0.14 0.15 0.16 0.17 0.18 0.19 0.20 0.21 0.22 0.23 0.24 0.25 0.26 0.27 0.28 0.29 0.30 0.31 0.32 0.33 0.34 0.35 0.36 0.37 0.38 0.39 0.40 0.41 0.42 0.43 0.44 0.45 0.46 0.47 0.48 0.49 0.50 0.51 0.52 0.53 0.54 0.55 0.56 0.57 0.58 0.59 0.60 0.61 0.62 0.63 0.64 0.65 0.66 0.67 0.68 0.69 0.70 0.71 0.72 0.73 0.74 0.75 0.76 0.77 0.78 0.79 0.80 0.81 0.82 0.83 0.84 0.85 0.86 0.87 0.88 0.89 0.90 0.91 0.92 0.93 0.94 0.95 0.96 0.97 0.98 0.99 1.00] blue channel
 #if defined(VANILLA_LIGHT)
 const vec3 VANILLA_LIGHT_COLOR = vec3(VANILLA_LIGHT_COLOR_R, VANILLA_LIGHT_COLOR_G, VANILLA_LIGHT_COLOR_B) * VANILLA_LIGHT_BRIGHTNESS;
 #else
@@ -253,7 +253,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 
 // 8. WATER - Water surface
 
-// Analytic water fog presets are direct linear Rec.2020 coefficients (1/m),
+// Analytic water fog presets are direct linear AP1 coefficients (1/m),
 // fitted to full-spectrum D65 renders: Ocean is a clear Great Barrier Reef
 // reef/lagoon endmember; River is the clear-river baseline; Lake is clear
 // oligotrophic Lake Taupo water. Custom uses the linear Rec.709-authored
@@ -361,8 +361,8 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 const float PURKINJE_SCOTOPIC_KEY = AE_TARGET_LUMINANCE / 16.0;
 const float PURKINJE_PHOTOPIC_KEY = AE_TARGET_LUMINANCE / 2.0;
 const float PURKINJE_CONE_LUMINANCE = 0.35;
-// Scene-linear Rec.2020 tint.
-const vec3 PURKINJE_TINT = vec3(0.5396788050, 0.6401573450, 0.9601800750);
+// Scene-linear AP1 tint.
+const vec3 PURKINJE_TINT = vec3(0.5439633275, 0.6406695950, 0.9503120034);
 
 #define BLOOM
 #define BLOOM_STRENGTH 0.1 // [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]

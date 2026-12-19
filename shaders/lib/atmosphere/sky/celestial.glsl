@@ -113,7 +113,7 @@ vec3 StarMapGrade(vec3 star_color) {
 vec3 RenderStarMap(vec3 view_dir) {
     vec3 rd = StarMapDirection(view_dir, u_world_sun_dir);
     vec3 star_color = LogLuv32ToLinear(SampleStarMapFiltered(utex_starmap, StarMapEquirectUV(rd)));
-    return LINEAR_REC709_TO_REC2020 * StarMapGrade(star_color) * STAR_MAP_INTENSITY;
+    return LINEAR_REC709_TO_AP1 * StarMapGrade(star_color) * STAR_MAP_INTENSITY;
 }
 
 // Low-res glow for area-source consumers (clouded reflection skybox, volumetric transmitted glow);
@@ -121,7 +121,7 @@ vec3 RenderStarMap(vec3 view_dir) {
 vec3 RenderMilkyWayGlow(vec3 view_dir) {
     vec2 uv = StarMapEquirectUV(StarMapDirection(view_dir, u_world_sun_dir));
     vec3 glow_color = LogLuv32ToLinear(textureLod(utex_starmap_lowres, uv, 0.0));
-    return LINEAR_REC709_TO_REC2020 * StarMapGrade(glow_color) * STAR_MAP_INTENSITY;
+    return LINEAR_REC709_TO_AP1 * StarMapGrade(glow_color) * STAR_MAP_INTENSITY;
 }
 
 // Raw disc radiance; the caller applies the view transmittance, the horizon cull and cloud occlusion.
@@ -141,7 +141,7 @@ vec3 RenderCelestialDiscs(vec3 view_dir) {
         contribution += moon_radiance * CelestialAngularMask(moon_cos, MOON_DISC_RADIUS, MOON_GLOW_RADIUS);
     }
 
-    return LINEAR_REC709_TO_REC2020 * (contribution * SRGB_WHITE_BALANCE);
+    return LINEAR_REC709_TO_AP1 * (contribution * SRGB_WHITE_BALANCE);
 }
 
 #endif // LIB_ATMOSPHERE_SKY_CELESTIAL_GLSL

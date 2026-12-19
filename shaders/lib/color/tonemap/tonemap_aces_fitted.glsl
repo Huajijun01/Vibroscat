@@ -27,11 +27,11 @@
 #include "/lib/color/color_conversion.glsl"
 
 // Stephen Hill's ACES fit, BakingLab/ACES.hlsl (MIT).
-// Scene Rec.2020 -> XYZ -> D65 to D60 -> AP1 -> RRT saturation.
+// Scene AP1 -> Rec.709 -> Hill's AP1 input basis (D65 to D60) -> RRT saturation.
 const mat3 ACES_INPUT_MAT = mat3(
     vec3(0.59719, 0.07600, 0.02840),
     vec3(0.35458, 0.90834, 0.13383),
-    vec3(0.04823, 0.01566, 0.83777)) * LINEAR_REC2020_TO_REC709;
+    vec3(0.04823, 0.01566, 0.83777)) * LINEAR_AP1_TO_REC709;
 
 // ODT saturation -> XYZ -> D60 to D65 -> linear Rec.709.
 const mat3 ACES_OUTPUT_MAT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));

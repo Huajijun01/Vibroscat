@@ -8,22 +8,22 @@
 #include "/lib/atmosphere/optics/phase.glsl"
 
 
-// Presets are direct linear Rec.2020 coefficients (1/m), fitted to full-spectrum
+// Presets are direct linear AP1 coefficients (1/m), fitted to full-spectrum
 // D65 renders: Ocean is a clear Great Barrier Reef reef/lagoon endmember, River
 // is the clear-river baseline, and Lake is clear oligotrophic Lake Taupo water.
 #if WATER_FOG_PRESET == 0
-const vec3 FAST_WATERFOG_SCATTERING = vec3(0.03035, 0.02863, 0.03167);
-const vec3 FAST_WATERFOG_EXTINCTION = vec3(0.20933, 0.10430, 0.06881);
+const vec3 FAST_WATERFOG_SCATTERING = vec3(0.03032, 0.02864, 0.03159);
+const vec3 FAST_WATERFOG_EXTINCTION = vec3(0.20650, 0.10445, 0.07035);
 #elif WATER_FOG_PRESET == 1
-const vec3 FAST_WATERFOG_SCATTERING = vec3(0.11427, 0.12187, 0.12227);
-const vec3 FAST_WATERFOG_EXTINCTION = vec3(0.45536, 0.36722, 0.39069);
+const vec3 FAST_WATERFOG_SCATTERING = vec3(0.11446, 0.12185, 0.12222);
+const vec3 FAST_WATERFOG_EXTINCTION = vec3(0.45328, 0.36747, 0.39042);
 #elif WATER_FOG_PRESET == 2
-const vec3 FAST_WATERFOG_SCATTERING = vec3(0.02862, 0.03064, 0.03495);
-const vec3 FAST_WATERFOG_EXTINCTION = vec3(0.23133, 0.12185, 0.14558);
+const vec3 FAST_WATERFOG_SCATTERING = vec3(0.02869, 0.03065, 0.03481);
+const vec3 FAST_WATERFOG_EXTINCTION = vec3(0.22871, 0.12214, 0.14541);
 #else
-const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_REC2020
+const vec3 FAST_WATERFOG_SCATTERING = LINEAR_REC709_TO_AP1
     * (vec3(WATER_FOG_SCATTERING_COLOR_R, WATER_FOG_SCATTERING_COLOR_G, WATER_FOG_SCATTERING_COLOR_B) * WATER_FOG_SCATTERING_BRIGHTNESS);
-const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_REC2020
+const vec3 FAST_WATERFOG_EXTINCTION = LINEAR_REC709_TO_AP1
     * (vec3(WATER_FOG_EXTINCTION_COLOR_R, WATER_FOG_EXTINCTION_COLOR_G, WATER_FOG_EXTINCTION_COLOR_B) * WATER_FOG_EXTINCTION_BRIGHTNESS);
 #endif // WATER_FOG_PRESET == 0
 const vec3 FAST_WATERFOG_EXTINCTION_INVERSE = 1.0 / FAST_WATERFOG_EXTINCTION;
@@ -113,7 +113,7 @@ void FastWaterFogRender(
         + FAST_WATERFOG_SCATTERING * u_water_wetness_gain * illumination_integral;
 }
 
-// Caustics and fog use the same medium; the result is a scene Rec.2020 transmission vector.
+// Caustics and fog use the same medium; the result is a scene AP1 transmission vector.
 vec3 WaterAbsorptionTransmittance(float dist) {
     return exp(-FAST_WATERFOG_EXTINCTION * dist);
 }

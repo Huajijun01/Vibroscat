@@ -32,7 +32,7 @@
 // AMD FidelityFX LPM (mode 4). This is the LPM_CONFIG_709_709 setup with the
 // official sample's look: hdrMax 16, exposure 4 stops, contrast 0,
 // shoulderContrast 1, saturation 0 and crosstalk (1, 0.5, 1/32). Working space
-// and output are Rec.709, so the pack converts scene Rec.2020 to linear Rec.709
+// and output are Rec.709, so the pack converts scene AP1 to linear Rec.709
 // before the call.
 //
 // The constants are the float control block produced by the upstream LpmSetup

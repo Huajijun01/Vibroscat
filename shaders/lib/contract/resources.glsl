@@ -7,9 +7,9 @@
 // shaders.properties carries the customTexture formats and blend state, not these.
 //
 //   colortex0   R11F_G11F_B10F   deferred1 writes direct RGB + emission (scene
-//                                Rec.2020) to the non-selected side (sky discards);
+//                                AP1) to the non-selected side (sky discards);
 //                                the pass flip promotes it; deferred5 writes
-//                                completed scene Rec.2020 color; with CAS,
+//                                completed scene AP1 color; with CAS,
 //                                composite22 writes the tonemapped display-linear
 //                                Rec.709 color
 //   colortex1   RGBA8            GBuffer: albedo sRGB / aux byte
@@ -32,7 +32,7 @@
 //   colortex8   RGB16F           Cloud history frame (primary, sky, T)
 //                                on sky pixels; uimg_clouds_age = 255 marks every
 //                                texel without cloud data; deferred5 accumulates and composes
-//   shadowcolor0 RGBA8           RSM: RGB565 Rec.2020 reflectance (RG), oct8 shadow-view normal (BA)
+//   shadowcolor0 RGBA8           RSM: RGB565 AP1 reflectance (RG), oct8 shadow-view normal (BA)
 //   colortex9   RGB16F           Half-res unblurred temporal GI irradiance in
 //                                scene RGB, including uncovered SH; deferred4 flip history
 //   colortex10  RGBA16F          Half-res GI history: oct6 normal/change count,

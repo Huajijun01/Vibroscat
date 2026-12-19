@@ -97,7 +97,7 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
     return optical_depth;
 }
 
-// Light and sky colors are scene Rec.2020, sharing the sky LUT's Overworld white
+// Light and sky colors are scene AP1, sharing the sky LUT's Overworld white
 // calibration; the compositor adds the background scaled by the signal's true
 // transmittance. entry_position is the ray's first entry into the cloud layer:
 // the base-altitude crossing below it, the top-altitude crossing above it, the

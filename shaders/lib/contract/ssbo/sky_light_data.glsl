@@ -2,7 +2,7 @@
 #define LIB_CONTRACT_SSBO_SKY_LIGHT_DATA_GLSL
 
 // Binding 1: ten vec4 values = 160 bytes in std430 layout. Radiance SH and
-// direct RGB are scene-linear Rec.2020. Per channel, 9
+// direct RGB are scene-linear AP1. Per channel, 9
 // orthonormal SH coefficients packed into 3 vec4:
 //   sky_sh_*0 = (L0, L1y, L1z, L1x)
 //   sky_sh_*1 = (L20, L2yz, L2xz, L2xy)

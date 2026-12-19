@@ -190,16 +190,6 @@ uniform float u_camera_radius_km;   // 6360.0 + u_cam_altitude
 uniform float u_camera_radius_sq;   // u_camera_radius_km^2
 uniform float u_sky_lut_horizon_theta; // asin(R / (R + alt)) - pi/2
 uniform vec3 u_sky_lut_sun_dir;      // (0, sun.y, sqrt(1 - sun.y^2))
-#if defined(CLOUD_LAYERS_ACTIVE)
-uniform vec2 u_cloud_air_lobes; // signed light axis and twilight weight
-uniform vec3 u_cloud_air_base;
-uniform vec3 u_cloud_air_direction;
-uniform vec3 u_cloud_air_horizon;
-uniform vec3 u_cloud_air_horizon_direction;
-uniform vec3 u_cloud_air_height;
-uniform vec3 u_cloud_air_horizon_height;
-uniform vec4 u_cloud_air_cirrus; // RGB extinction intercept and squared-distance scale
-#endif // defined(CLOUD_LAYERS_ACTIVE)
 uniform vec2 u_cloud_absolute_km_offset; // cameraPosition.xz * 0.001
 uniform vec2 u_r2_offset;             // R2 sub-pixel offset for frameCounter
 uniform float u_water_skylight;       // clamp(eyeBrightness.y / 240, 0, 1)

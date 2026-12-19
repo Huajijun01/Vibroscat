@@ -42,7 +42,7 @@ vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_sign
     bool below_layer = camera_radius_km <= ATM_PLANET_R + CLOUD_BASE_ALTITUDE
         || (has_cirrus && camera_radius_km <= CIRRUS_RADIUS_KM);
     if (below_layer) {
-        below_correction = CloudAirFromBelow(view_dir, AtmosphereCameraAltitudeKm(), height_term);
+        below_correction = CloudAirFromBelow(view_dir, height_term);
     }
 
 #if defined(VOLUMETRIC_CLOUDS)

@@ -7,29 +7,18 @@
 
 // Log2 correction to the ratio of sky scattering behind the layer to scattering in front.
 // Both crossings above the camera share the angular fit, affine in layer height.
-vec3 CloudAirFromBelow(vec3 view_dir, float camera_altitude_km, out vec3 height_term) {
-    float sun_y = u_world_sun_dir.y;
+vec3 CloudAirFromBelow(vec3 view_dir, out vec3 height_term) {
     float sun_cos = dot(view_dir, u_world_sun_dir);
-    float night = saturate(14.48 * (-sun_y - 0.0185));
-    float twilight = saturate(9.95 * (sun_y + 0.172)) * saturate(13.1 * (0.0545 - sun_y));
-    float low_sun = 1.0 / (1.0 + Pow2(11.05 * max(sun_y, 0.0) + 4.39 * min(sun_y, 0.0)));
     float sun_lobe = 1.0 / (1.0 + 3.44 * (1.0 - sun_cos));
     float moon_lobe = 1.0 / (1.0 + 3.44 * (1.0 + sun_cos));
     float horizon = 1.0 / (1.0 + 17.66 * max(view_dir.y, 0.0));
-    float twilight_horizon = twilight * horizon;
-    height_term = vec3(-1.2591, -1.1886, -1.0946)
-        + vec3(0.7812, 1.0238, 1.5865) * horizon
-        + vec3(2.1730, 2.8806, 3.4246) * twilight_horizon;
-    return vec3(-0.0057, 0.3821, 1.2882)
-        + vec3(1.1178, 1.6337, 2.2690) * low_sun
-        - vec3(1.3498, 1.1598, 1.1488) * (low_sun * saturate((camera_altitude_km - 0.55) * 0.252))
-        - vec3(0.4255, 0.2254, 0.0593) * (sun_cos * (1.0 - 2.0 * night))
-        - vec3(0.5488, 0.4675, 0.5712) * mix(sun_lobe, moon_lobe, night)
-        + vec3(3.9889, 4.1941, 3.0775) * (twilight * sun_lobe)
-        + vec3(0.8255, 0.2428, -0.5374) * twilight
-        - vec3(2.1986, 3.4371, 3.7302) * twilight_horizon
-        + vec3(1.0195, 0.6282, 0.4179) * (horizon * sun_cos)
-        + vec3(0.3687, -0.0984, -1.2760) * horizon;
+    height_term = vec3(-1.2591, -1.1886, -1.0946) + u_cloud_air_height_horizon * horizon;
+    vec3 horizon_term = u_cloud_air_below_horizon + vec3(1.0195, 0.6282, 0.4179) * sun_cos;
+    return u_cloud_air_below_base
+        + u_cloud_air_below_sun * sun_cos
+        + u_cloud_air_below_sun_lobe * sun_lobe
+        + u_cloud_air_below_moon_lobe * moon_lobe
+        + horizon_term * horizon;
 }
 
 // Approximate the local solar elevation and grazing angle at the crossing to first order.
@@ -84,32 +73,30 @@ void FitCloudAir(
         vec3 height_term,
         out vec3 air_transmittance,
         out vec3 sky_fraction) {
-    float camera_altitude_km = max(AtmosphereCameraAltitudeKm(), 0.0);
     vec3 extinction_log2;
     vec3 correction;
     if (AtmosphereCameraRadiusKm() > ATM_PLANET_R + top_km) {
+        float camera_altitude_km = max(AtmosphereCameraAltitudeKm(), 0.0);
         extinction_log2 = CloudAirExtinctionFromAbove(camera_altitude_km, top_km, entry_km);
         correction = CloudAirFromAbove(view_dir, camera_altitude_km, top_km, entry_km);
     } else {
         float distance_squared = Pow2(entry_km * 0.01);
         if (bottom_km == top_km) {
-            float aerosol = max(2.35 - camera_altitude_km, 0.0);
-            extinction_log2 = vec3(0.011708, 0.016648, 0.031186)
-                - vec3(0.000578, 0.000814, 0.001632) * camera_altitude_km
-                + (vec3(0.002813, 0.003292, 0.004233) - vec3(0.000113, 0.000145, 0.000234) * aerosol) * Pow2(aerosol)
-                + vec3(0.001077, 0.001403, 0.001536) * (distance_squared * (0.16 + 0.41 * aerosol));
+            extinction_log2 = u_cloud_air_cirrus.rgb
+                + vec3(0.001077, 0.001403, 0.001536) * (distance_squared * u_cloud_air_cirrus.a);
         } else {
             extinction_log2 = vec3(0.109034, 0.130458, 0.176947)
-                - vec3(0.022184, 0.025876, 0.032601) * camera_altitude_km
+                + u_cloud_air_shell_altitude
                 - vec3(0.023214, 0.027003, 0.034032) * bottom_km
                 + vec3(0.003603, 0.005165, 0.005551) * distance_squared;
         }
         correction = below_correction + height_term * ((bottom_km - 1.4) / 5.6);
     }
 
-    air_transmittance = exp2(-entry_km * extinction_log2);
+    vec3 extinction_distance = -entry_km * extinction_log2;
+    air_transmittance = exp2(extinction_distance);
     vec3 front = (1.0 + 8.05 * max(view_dir.y, 0.0)) * (1.0 - air_transmittance);
-    sky_fraction = front / (front + air_transmittance * exp2(correction));
+    sky_fraction = front / (front + exp2(extinction_distance + correction));
 }
 
 #endif // LIB_CLOUD_COMMON_AIR_FADE_GLSL

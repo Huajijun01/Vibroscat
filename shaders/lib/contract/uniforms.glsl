@@ -190,6 +190,17 @@ uniform float u_camera_radius_km;   // 6360.0 + u_cam_altitude
 uniform float u_camera_radius_sq;   // u_camera_radius_km^2
 uniform float u_sky_lut_horizon_theta; // asin(R / (R + alt)) - pi/2
 uniform vec3 u_sky_lut_sun_dir;      // (0, sun.y, sqrt(1 - sun.y^2))
+#if defined(CLOUD_LAYERS_ACTIVE)
+// Frame coefficients of the below-layer air transport fit (shaders.properties).
+uniform vec3 u_cloud_air_below_base;
+uniform vec3 u_cloud_air_below_sun;
+uniform vec3 u_cloud_air_below_sun_lobe;
+uniform vec3 u_cloud_air_below_moon_lobe;
+uniform vec3 u_cloud_air_below_horizon;
+uniform vec3 u_cloud_air_height_horizon;
+uniform vec4 u_cloud_air_cirrus; // RGB thin-sheet extinction base, A squared-distance scale
+uniform vec3 u_cloud_air_shell_altitude;
+#endif // defined(CLOUD_LAYERS_ACTIVE)
 uniform vec2 u_cloud_absolute_km_offset; // cameraPosition.xz * 0.001
 uniform vec2 u_r2_offset;             // R2 sub-pixel offset for frameCounter
 uniform float u_water_skylight;       // clamp(eyeBrightness.y / 240, 0, 1)

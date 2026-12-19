@@ -7,10 +7,6 @@
 #include "/lib/cloud/common/air_fade.glsl"
 #include "/lib/cloud/volumetric/march/lighting.glsl"
 
-vec3 ComposeFadedLayer(vec3 layer_radiance, float layer_transmittance, vec3 air_transmittance, vec3 sky_fraction, vec3 background_sky) {
-    return air_transmittance * layer_radiance + sky_fraction * ((1.0 - layer_transmittance) * background_sky);
-}
-
 // The screen pass and the skybox bake share this entry. background_sky is the
 // clear sky before any layer; transmittance is the product of layer values.
 vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_signal, float volumetric_entry_km, out float transmittance) {
@@ -40,90 +36,71 @@ vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_sign
     transmittance = volumetric_transmittance * cirrus_transmittance;
     if (!has_volume && !has_cirrus) return background_sky;
 
-    float camera_altitude_km = AtmosphereCameraAltitudeKm();
-    float fit_weight = CloudAirFitWeight(camera_altitude_km);
-    float camera_axis_km = AtmosphereCameraRadiusKm() * view_dir.y;
-    float camera_tail;
-    float horizon;
-    float twilight_horizon;
-    vec3 log_correction;
-    if (fit_weight > 0.0) {
-        log_correction = CloudAirLogCorrection(view_dir, horizon, twilight_horizon);
-    }
-    if (fit_weight < 1.0) {
-        camera_tail = ChapmanTail(camera_axis_km, camera_altitude_km);
+    float camera_radius_km = AtmosphereCameraRadiusKm();
+    vec3 below_correction = vec3(0.0);
+    vec3 height_term = vec3(0.0);
+    bool below_layer = camera_radius_km <= ATM_PLANET_R + CLOUD_BASE_ALTITUDE
+        || (has_cirrus && camera_radius_km <= CIRRUS_RADIUS_KM);
+    if (below_layer) {
+        below_correction = CloudAirFromBelow(view_dir, AtmosphereCameraAltitudeKm(), height_term);
     }
 
+#if defined(VOLUMETRIC_CLOUDS)
     vec3 volumetric_fraction = vec3(0.0);
     vec3 volumetric_layer = vec3(0.0);
-#if defined(VOLUMETRIC_CLOUDS)
     if (has_volume) {
-        vec3 entry_position_km = AtmosphereCameraPosition() + view_dir * volumetric_entry_km;
-        vec3 air_transmittance = vec3(0.0);
-        if (fit_weight > 0.0) {
-            FitVolumetricAir(camera_altitude_km, volumetric_entry_km, view_dir.y, log_correction, air_transmittance, volumetric_fraction);
-        }
-        if (fit_weight < 1.0) {
-            vec3 chapman = ChapmanCloudTransmittance(
-                camera_axis_km,
-                camera_altitude_km,
-                camera_tail,
+        vec3 air_transmittance = vec3(1.0);
+        if (volumetric_entry_km > 0.0) {
+            FitCloudAir(
+                view_dir,
                 volumetric_entry_km,
-                length(entry_position_km) - ATM_PLANET_R);
-            air_transmittance = mix(chapman, air_transmittance, fit_weight);
-            volumetric_fraction = mix(1.0 - chapman, volumetric_fraction, fit_weight);
+                CLOUD_BASE_ALTITUDE,
+                CLOUD_TOP_ALTITUDE,
+                below_correction,
+                height_term,
+                air_transmittance,
+                volumetric_fraction);
         }
-        vec3 scattering = RelightClouds(volumetric_signal.xy, entry_position_km);
-        volumetric_layer = ComposeFadedLayer(scattering, volumetric_signal.z, air_transmittance, volumetric_fraction, background_sky);
+        vec3 entry_position_km = AtmosphereCameraPosition() + view_dir * volumetric_entry_km;
+        volumetric_layer = air_transmittance * RelightClouds(volumetric_signal.xy, entry_position_km);
     }
 #endif // defined(VOLUMETRIC_CLOUDS)
 
 #if defined(CIRRUS)
+    vec3 cirrus_fraction = vec3(0.0);
     vec3 cirrus_layer = vec3(0.0);
     if (has_cirrus) {
-        vec3 air_transmittance = vec3(0.0);
-        vec3 cirrus_fraction = vec3(0.0);
-        if (fit_weight > 0.0) {
-            FitCirrusAir(
-                camera_altitude_km,
-                cirrus_entry_km,
-                view_dir.y,
-                log_correction,
-                horizon,
-                twilight_horizon,
-                air_transmittance,
-                cirrus_fraction);
-        }
-        if (fit_weight < 1.0) {
-            vec3 chapman = ChapmanCloudTransmittance(
-                camera_axis_km,
-                camera_altitude_km,
-                camera_tail,
-                cirrus_entry_km,
-                CIRRUS_HEIGHT_KM);
-            air_transmittance = mix(chapman, air_transmittance, fit_weight);
-            cirrus_fraction = mix(1.0 - chapman, cirrus_fraction, fit_weight);
-        }
-#if defined(VOLUMETRIC_CLOUDS)
-        if (fit_weight > 0.0) {
-            // Cumulative scattering cannot decrease between the two crossings.
-            cirrus_fraction = max(cirrus_fraction, volumetric_fraction);
-        }
-#endif // defined(VOLUMETRIC_CLOUDS)
-        cirrus_layer = ComposeFadedLayer(cirrus_radiance, cirrus_transmittance, air_transmittance, cirrus_fraction, background_sky);
+        vec3 air_transmittance;
+        FitCloudAir(
+            view_dir,
+            cirrus_entry_km,
+            CIRRUS_HEIGHT_KM,
+            CIRRUS_HEIGHT_KM,
+            below_correction,
+            height_term,
+            air_transmittance,
+            cirrus_fraction);
+        cirrus_layer = air_transmittance * cirrus_radiance;
     }
 #endif // defined(CIRRUS)
 
 #if defined(VOLUMETRIC_CLOUDS) && defined(CIRRUS)
+    // Cumulative scattering cannot decrease at the farther crossing.
+    vec3 far_fraction = max(volumetric_fraction, cirrus_fraction);
+    vec3 near_fraction = volume_first ? volumetric_fraction : cirrus_fraction;
+    float near_transmittance = volume_first ? volumetric_transmittance : cirrus_transmittance;
+    vec3 sky_weight = (1.0 - near_transmittance) * near_fraction + (near_transmittance - transmittance) * far_fraction;
     vec3 cloud_radiance = volume_first
         ? volumetric_layer + volumetric_transmittance * cirrus_layer
         : cirrus_layer + cirrus_transmittance * volumetric_layer;
 #elif defined(VOLUMETRIC_CLOUDS)
+    vec3 sky_weight = (1.0 - transmittance) * volumetric_fraction;
     vec3 cloud_radiance = volumetric_layer;
 #elif defined(CIRRUS)
+    vec3 sky_weight = (1.0 - transmittance) * cirrus_fraction;
     vec3 cloud_radiance = cirrus_layer;
 #endif // defined(VOLUMETRIC_CLOUDS) && defined(CIRRUS)
-    return cloud_radiance + transmittance * background_sky;
+    return cloud_radiance + (sky_weight + transmittance) * background_sky;
 }
 
 #endif // LIB_CLOUD_COMMON_LAYER_COMPOSE_GLSL

@@ -19,9 +19,6 @@ const float AGX_MIN_LOG2 = -12.473931188332412333;    // log2(0.18) - 10 EV
 const float AGX_INVERSE_DYNAMIC_RANGE = 0.060606060606060606; // 1 / 16.5 EV
 const vec3 AGX_NEUTRAL_WEIGHTS = vec3(0.2120053547549465, 0.3921825078090138, 0.3958121374360396);
 
-const float AGX_WHITE_HUE_RETENTION = 0.5;
-const float AGX_BLACK_HUE_RETENTION = 1.0;
-
 vec3 AgXInset(vec3 color) {
     float neutral = dot(color, AGX_NEUTRAL_WEIGHTS);
     return mix(color, vec3(neutral), AGX_GAMUT_COMPRESSION);
@@ -43,10 +40,11 @@ float AgXCurveComponent(float value) {
 vec3 AgXRepairHue(vec3 original_linear, vec3 mapped) {
     vec3 original_hsv = RGBToHSV(pow(max(original_linear, 0.0), vec3(1.0 / 2.2)));
     vec3 mapped_hsv = RGBToHSV(mapped);
-    float normalized_value = saturate(mapped_hsv.z);
 
     if (original_hsv.y > 1.0e-7 && mapped_hsv.y > 1.0e-7) {
-        float retention = mix(AGX_BLACK_HUE_RETENTION, AGX_WHITE_HUE_RETENTION, normalized_value);
+        float luma = Rec709Luminance(saturate(mapped));
+        float retention = 1.0 - luma * luma * luma;
+        retention *= retention;
         float hue_offset = original_hsv.x - mapped_hsv.x;
         hue_offset -= floor(hue_offset + 0.5);
         mapped_hsv.x = fract(mapped_hsv.x + retention * hue_offset);

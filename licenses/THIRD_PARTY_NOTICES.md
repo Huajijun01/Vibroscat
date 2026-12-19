@@ -4,9 +4,9 @@
 
 本文件只声明随包分发且附带许可证义务的第三方代码与资产。主许可证见根目录 `LICENSE`（GNU GPL v3）。
 
-## 1. DRT Bench — AgX-HSV（GPL-3.0）
+## 1. DRT Bench — AgX 框架（GPL-3.0）
 
-`shaders/lib/color/tonemap/tonemap_agx.glsl` 移植自 [DRT Bench](https://github.com/bWFuanVzYWth/DRT) 的 `shaders/agx_hsv.wgsl`（GPL-3.0-only），本包对其做了修改。
+`shaders/lib/color/tonemap/tonemap_agx_gamut_hue.glsl` 的 AgX 框架移植自 [DRT Bench](https://github.com/bWFuanVzYWth/DRT) 的 `shaders/agx_hsv.wgsl`（GPL-3.0-only），本包对其做了修改。
 
 ## 2. AMD FidelityFX CAS（MIT）
 
@@ -115,7 +115,7 @@ Copyright (c) 2016 MJP. The full MIT license is retained in that file.
 
 ## 10. AgX look 预设（MIT）
 
-`shaders/lib/color/tonemap/tonemap_agx.glsl` 的 Golden 与 Punchy look 参数取自 Benjamin Wrensch 的 "Minimal AgX Implementation"（IOLITE，2023；<https://iolite-engine.com/blog_posts/minimal_agx_implementation>）。
+`shaders/lib/color/tonemap/tonemap_agx_gamut_hue.glsl` 的 Golden 与 Punchy look 参数取自 Benjamin Wrensch 的 "Minimal AgX Implementation"（IOLITE，2023；<https://iolite-engine.com/blog_posts/minimal_agx_implementation>）。
 
 > MIT License
 >

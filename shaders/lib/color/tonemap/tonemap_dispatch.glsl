@@ -5,21 +5,17 @@
 #include "/lib/color/color_conversion.glsl"
 #include "/lib/color/tonemap/tonemap_aces_filmic.glsl"
 #include "/lib/color/tonemap/tonemap_aces_fitted.glsl"
-#include "/lib/color/tonemap/tonemap_agx.glsl"
-#include "/lib/color/tonemap/tonemap_agx_gt.glsl"
+#include "/lib/color/tonemap/tonemap_agx_gamut_hue.glsl"
 #include "/lib/color/tonemap/tonemap_gt7.glsl"
 #include "/lib/color/tonemap/tonemap_hable.glsl"
 #include "/lib/color/tonemap/tonemap_hejl2015.glsl"
-#include "/lib/color/tonemap/tonemap_hejl_hsv.glsl"
 #include "/lib/color/tonemap/tonemap_lpm.glsl"
 #include "/lib/color/tonemap/tonemap_opendrt.glsl"
 
 
 // Takes scene-linear Rec.2020, returns display-linear Rec.709.
 vec3 Tonemap(vec3 linear_rgb) {
-#if TONEMAP_MODE == 0
-    return TonemapAGX(LINEAR_REC2020_TO_REC709 * linear_rgb);
-#elif TONEMAP_MODE == 3
+#if TONEMAP_MODE == 3
     return TonemapOpenDRT(linear_rgb);
 #elif TONEMAP_MODE == 4
     return TonemapLPM(LINEAR_REC2020_TO_REC709 * linear_rgb);
@@ -31,13 +27,11 @@ vec3 Tonemap(vec3 linear_rgb) {
     return TonemapACESFilmic(max(LINEAR_REC2020_TO_REC709 * linear_rgb, vec3(0.0)) * 0.6);
 #elif TONEMAP_MODE == 10
     return TonemapHejl2015(max(LINEAR_REC2020_TO_REC709 * linear_rgb, vec3(0.0)) * 0.7);
-#elif TONEMAP_MODE == 11
-    return TonemapAGXGT(LINEAR_REC2020_TO_REC709 * linear_rgb);
-#elif TONEMAP_MODE == 12
-    return TonemapHejlHSV(max(LINEAR_REC2020_TO_REC709 * linear_rgb, vec3(0.0)) * 0.7);
+#elif TONEMAP_MODE == 13
+    return TonemapAGXGamutHue(LINEAR_REC2020_TO_REC709 * linear_rgb);
 #else
     return TonemapGT7(linear_rgb);
-#endif // TONEMAP_MODE == 0
+#endif // TONEMAP_MODE == 3
 }
 
 #endif // LIB_COLOR_TONEMAP_TONEMAP_DISPATCH_GLSL

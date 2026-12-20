@@ -50,8 +50,8 @@ void main() {
 
     // Chunk geometry sits behind a translation-only model-view, so mat3(gbufferModelViewInverse) * gl_NormalMatrix
     // is the identity (see the terrain branch in terrain_opaque.vertex): the world basis is the attributes themselves.
-    vec3 normal_world = normalize(gl_Normal);
 #if !defined(DERIVATIVE_TBN_ACTIVE)
+    vec3 normal_world = normalize(gl_Normal);
     v_world_normal = normal_world;
 #endif // !defined(DERIVATIVE_TBN_ACTIVE)
 
@@ -69,9 +69,22 @@ void main() {
 #endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
     v_surface_flags = surface_flags;
     int block_id = int(mc_Entity.x + 0.5);
-    v_translucent_id = (block_id >= TRANSLUCENT_ID_NONE && block_id <= TRANSLUCENT_ID_MAX)
+    int translucent_id = (block_id >= TRANSLUCENT_ID_NONE && block_id <= TRANSLUCENT_ID_MAX)
         ? block_id : TRANSLUCENT_ID_NONE;
+    v_translucent_id = translucent_id;
 
-    // Same sky ambient + lightmap remap as deferred5 (no AO in the gbuffer stage).
-    v_ambient_col = AmbientLight(normal_world, vec3(1.0), v_texcoord.w);
+    // Air-camera water and thin glass do not read v_ambient_col; ice, generic translucent blocks, and underwater fog misses do.
+    v_ambient_col = vec3(0.0);
+    bool is_water = (surface_flags & 1) != 0;
+    bool is_glass = (surface_flags & 2) != 0;
+    bool is_thin_glass = translucent_id == TRANSLUCENT_ID_CLEAR_GLASS
+        || translucent_id == TRANSLUCENT_ID_TINTED_GLASS
+        || translucent_id == TRANSLUCENT_ID_STAINED_GLASS;
+    if ((!is_water && !is_glass) || (is_glass && !is_thin_glass) || isEyeInWater == 1) {
+#if defined(DERIVATIVE_TBN_ACTIVE)
+        vec3 normal_world = normalize(gl_Normal);
+#endif // defined(DERIVATIVE_TBN_ACTIVE)
+        // Same sky ambient + lightmap remap as deferred5 (no AO in the gbuffer stage).
+        v_ambient_col = AmbientLight(normal_world, vec3(1.0), v_texcoord.w);
+    }
 }

@@ -11,6 +11,8 @@
 // Golden and Punchy look parameter values follow Benjamin Wrensch's Minimal AgX
 // Implementation (MIT; licenses/THIRD_PARTY_NOTICES.md section 10).
 
+// #define AGX_PEAK_HUE_RETENTION
+
 const float AGX_PEAK_HUE_COMPRESSION = 0.05;
 const float AGX_PEAK_HUE_MIN_LOG2 = -12.473931188332412333;
 const float AGX_PEAK_HUE_INVERSE_DYNAMIC_RANGE = 0.060606060606060606;
@@ -100,7 +102,15 @@ vec3 AgXPeakHueRepair(vec3 original_linear, vec3 mapped) {
 
     float bound = AgXPeakHueRadialBound(direction, mapped_proxy, headroom);
     float scale = (mapped_proxy * headroom) / max(bound, AGX_PEAK_HUE_EPSILON);
-    return saturate(mapped_proxy + direction * scale);
+    vec3 repaired = saturate(mapped_proxy + direction * scale);
+
+#if defined(AGX_PEAK_HUE_RETENTION)
+    float minimum = min(mapped.r, min(mapped.g, mapped.b));
+    float fade = saturate(0.625 * (mapped_proxy + minimum * minimum) - 0.15625);
+    repaired = mix(repaired, mapped, fade * fade);
+#endif // defined(AGX_PEAK_HUE_RETENTION)
+
+    return repaired;
 }
 
 vec3 TonemapAGXPeakHue(vec3 linear_rgb) {

@@ -21,7 +21,7 @@ const float ATM_TRANS_UPPER_SLOPE = (63.0 - ATM_TRANS_KNOT_ROW) / (64.0 * (ATM_H
 const float ATM_TRANS_UPPER_BIAS = 63.5 / 64.0 - ATM_H * ATM_TRANS_UPPER_SLOPE;
 
 // Parameterization ported from UE SkyAtmosphere (github.com/sebh/UnrealEngineSkyAtmosphere, MIT;
-// licenses/THIRD_PARTY_NOTICES.md section 5).
+// licenses/THIRD_PARTY_NOTICES.md section 4).
 // b = r * mu. The xy and zy pairs address opposite directions at the same radius.
 // Test b against -rho separately because even the tangent maps inside the texture.
 vec3 GetTransmittanceLUTUV(float r, float r2, float b, float rho) {

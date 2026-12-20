@@ -1,0 +1,77 @@
+#ifndef LIB_COLOR_TONEMAP_TONEMAP_AGX_GLSL
+#define LIB_COLOR_TONEMAP_TONEMAP_AGX_GLSL
+
+#include "/lib/contract/settings.glsl"
+#include "/lib/core/math_scalar.glsl"
+#include "/lib/color/color_conversion.glsl"
+
+// AgX (mode 13), fitted from the original AgX (Troy James Sobotka, https://github.com/sobotka/AgX).
+// Golden and Punchy look parameter values follow Benjamin Wrensch's Minimal AgX
+// Implementation (MIT; licenses/THIRD_PARTY_NOTICES.md section 9).
+
+const float AGX_COMPRESSION = 0.05;
+const float AGX_MIN_LOG2 = -12.473931188332412333;
+const float AGX_DYNAMIC_RANGE = 16.5; // EV from AGX_MIN_LOG2 to white.
+const vec3 AGX_NEUTRAL_WEIGHTS = vec3(0.2120053547549465, 0.3921825078090138, 0.3958121374360396);
+
+vec3 AgXInset(vec3 color) {
+    float neutral = dot(color, AGX_NEUTRAL_WEIGHTS);
+    return mix(color, vec3(neutral), AGX_COMPRESSION);
+}
+
+vec3 AgXOutset(vec3 color) {
+    float neutral = dot(color, AGX_NEUTRAL_WEIGHTS);
+    return (color - AGX_COMPRESSION * vec3(neutral)) / (1.0 - AGX_COMPRESSION);
+}
+
+float AgXCurveComponent(float value) {
+    float d = 1.0 + value * (1.708118732458 * value - 2.376336979234);
+    float n = value * (0.1600224269525 + value * (0.509368484632 * value - 0.3376091583725));
+    return n / d;
+}
+
+#if defined(AGX_LOOK_ACTIVE)
+vec3 AgXLook(vec3 val) {
+    vec3 offset = vec3(0.0);
+    vec3 slope = vec3(1.0);
+    vec3 power = vec3(1.0);
+    float saturation = 1.0;
+
+#if AGX_LOOK_PRESET == 1
+    slope = vec3(1.0, 0.9, 0.5);
+    power = vec3(0.8);
+    saturation = 0.8;
+#elif AGX_LOOK_PRESET == 2
+    power = vec3(1.35);
+    saturation = 1.4;
+#elif AGX_LOOK_PRESET == 3
+    offset = vec3(AGX_LOOK_OFFSET_R, AGX_LOOK_OFFSET_G, AGX_LOOK_OFFSET_B);
+    slope = vec3(AGX_LOOK_SLOPE_R, AGX_LOOK_SLOPE_G, AGX_LOOK_SLOPE_B);
+    power = vec3(AGX_LOOK_CONTRAST);
+    saturation = AGX_LOOK_SATURATION;
+#endif // AGX_LOOK_PRESET == 1
+
+    val = pow(max(val * slope + offset, vec3(0.0)), power);
+    float luma = Rec709Luminance(val);
+    return luma + saturation * (val - luma);
+}
+#endif // defined(AGX_LOOK_ACTIVE)
+
+vec3 TonemapAGX(vec3 linear_rgb) {
+    vec3 working = AgXInset(max(linear_rgb, 0.0));
+    working = (log2(max(working, 2e-10)) - AGX_MIN_LOG2) / AGX_DYNAMIC_RANGE;
+    working = saturate(working);
+
+    working = vec3(AgXCurveComponent(working.x),
+        AgXCurveComponent(working.y),
+        AgXCurveComponent(working.z));
+
+#if defined(AGX_LOOK_ACTIVE)
+    working = AgXLook(working);
+#endif // defined(AGX_LOOK_ACTIVE)
+
+    working = AgXOutset(working);
+    return ToLinear(saturate(working));
+}
+
+#endif // LIB_COLOR_TONEMAP_TONEMAP_AGX_GLSL

@@ -11,7 +11,7 @@
 
 // OpenDRT (mode 3), ported from github.com/jedypod/open-display-transform,
 // display-transforms/opendrt/OpenDRT.dctl (GPL-3.0, modified;
-// licenses/THIRD_PARTY_NOTICES.md section 4). The look and tonescale selectors
+// licenses/THIRD_PARTY_NOTICES.md section 3). The look and tonescale selectors
 // choose complete official parameter sets from the included preset library;
 // all remaining parameters are fixed there.
 

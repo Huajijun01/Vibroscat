@@ -5,7 +5,7 @@
 #include "/lib/color/color_conversion.glsl"
 #include "/lib/color/tonemap/tonemap_aces_filmic.glsl"
 #include "/lib/color/tonemap/tonemap_aces_fitted.glsl"
-#include "/lib/color/tonemap/tonemap_agx_peak_hue.glsl"
+#include "/lib/color/tonemap/tonemap_agx.glsl"
 #include "/lib/color/tonemap/tonemap_gt7.glsl"
 #include "/lib/color/tonemap/tonemap_hable.glsl"
 #include "/lib/color/tonemap/tonemap_hejl2015.glsl"
@@ -28,7 +28,7 @@ vec3 Tonemap(vec3 linear_rgb) {
 #elif TONEMAP_MODE == 10
     return TonemapHejl2015(max(LINEAR_AP1_TO_REC709 * linear_rgb, vec3(0.0)) * 0.7);
 #elif TONEMAP_MODE == 13
-    return TonemapAGXPeakHue(LINEAR_AP1_TO_REC709 * linear_rgb);
+    return TonemapAGX(LINEAR_AP1_TO_REC709 * linear_rgb);
 #else
     return TonemapGT7(LINEAR_AP1_TO_REC2020 * linear_rgb);
 #endif // TONEMAP_MODE == 3

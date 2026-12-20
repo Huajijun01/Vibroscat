@@ -4,15 +4,11 @@
 
 This file declares only the third-party code and assets distributed with this pack that carry license obligations. The main license is the GNU GPL v3 in the root `LICENSE` file.
 
-## 1. DRT Bench — AgX framework (GPL-3.0)
-
-The AgX framework in `shaders/lib/color/tonemap/tonemap_agx_peak_hue.glsl` is ported from [DRT Bench](https://github.com/bWFuanVzYWth/DRT), file `shaders/agx_hsv.wgsl` (GPL-3.0-only); this pack modified it.
-
-## 2. AMD FidelityFX CAS (MIT)
+## 1. AMD FidelityFX CAS (MIT)
 
 `CASSharpen` in `shaders/program/post/final.fragment` is a stripped-down GLSL adaptation of [AMD FidelityFX CAS](https://github.com/GPUOpen-Effects/FidelityFX-CAS) (Copyright (c) 2017-2019 Advanced Micro Devices, Inc.); the full MIT license text is preserved in that file's header.
 
-## 3. GT7 Tone Mapping (MIT)
+## 2. GT7 Tone Mapping (MIT)
 
 `shaders/lib/color/tonemap/tonemap_gt7.glsl` is ported from the official sample `gt7_tone_mapping.cpp` released with the SIGGRAPH 2025 course *Driving Toward Reality: Physically Based Tone Mapping and Perceptual Fidelity in Gran Turismo 7*.
 
@@ -40,11 +36,11 @@ The AgX framework in `shaders/lib/color/tonemap/tonemap_agx_peak_hue.glsl` is po
 
 Source: <https://blog.selfshadow.com/publications/s2025-shading-course/pdi/supplemental/gt7_tone_mapping.cpp>
 
-## 4. OpenDRT (GPL-3.0)
+## 3. OpenDRT (GPL-3.0)
 
 `shaders/lib/color/tonemap/tonemap_opendrt.glsl` and `shaders/lib/color/tonemap/tonemap_opendrt_presets.glsl` are ported from Jed Smith's [OpenDRT](https://github.com/jedypod/open-display-transform) v1.1.0 `display-transforms/opendrt/OpenDRT.dctl` (GPL-3.0); this pack modified it.
 
-## 5. UE SkyAtmosphere transmittance LUT (MIT)
+## 4. UE SkyAtmosphere transmittance LUT (MIT)
 
 The transmittance LUT sampling scheme and UV parameterization (`GetTransmittanceLUTUV`) in `shaders/lib/atmosphere/lut/transmittance.glsl` are ported from Sebastien Hillaire's UE SkyAtmosphere implementation ([github.com/sebh/UnrealEngineSkyAtmosphere](https://github.com/sebh/UnrealEngineSkyAtmosphere), Copyright (c) 2020 Epic Games, Inc.).
 
@@ -70,24 +66,24 @@ The transmittance LUT sampling scheme and UV parameterization (`GetTransmittance
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
-## 6. NASA Deep Star Maps 2020 (public domain)
+## 5. NASA Deep Star Maps 2020 (public domain)
 
 `shaders/textures/starmap_2020_4k_logluv32.png` and `shaders/textures/starmap_2020_256x128_logluv32.png` derive from NASA SVS #4851 "Deep Star Maps 2020".
 
 > Image credit: NASA's Scientific Visualization Studio / ESA-ESO-Sky-Survey
 > Source: <https://svs.gsfc.nasa.gov/4851/>
 
-## 7. ACES Fitted (MIT)
+## 6. ACES Fitted (MIT)
 
 `shaders/lib/color/tonemap/tonemap_aces_fitted.glsl` is adapted from Stephen Hill's ACES fit in
 [BakingLab/ACES.hlsl](https://github.com/TheRealMJP/BakingLab/blob/master/BakingLab/ACES.hlsl).
 Copyright (c) 2016 MJP. The full MIT license is retained in that file.
 
-## 8. GT-VBGI screen-space GI (CC0 1.0)
+## 7. GT-VBGI screen-space GI (CC0 1.0)
 
 The screen-space visibility-bitmask GI in `shaders/program/deferred/gi_history.fragment` is ported from Mirko Salm's GT-VBGI reference implementation (Shadertoy: <https://www.shadertoy.com/view/XcdBWf>). That source is dual-licensed under CC0 1.0 Universal and the MIT License; this pack uses it under CC0 1.0 Universal: <https://creativecommons.org/publicdomain/zero/1.0/>
 
-## 9. AMD FidelityFX LPM (MIT)
+## 8. AMD FidelityFX LPM (MIT)
 
 `shaders/lib/color/tonemap/tonemap_lpm.glsl` is adapted from AMD FidelityFX LPM `ffx-lpm/ffx_lpm.h` ([GPUOpen-Effects/FidelityFX-LPM](https://github.com/GPUOpen-Effects/FidelityFX-LPM), version 1.20200225, commit `ed6ecd5b8963d2ec24603809b90ecfa00a1c3614`). This pack uses `LPM_CONFIG_709_709` with the official sample's look settings.
 
@@ -113,9 +109,9 @@ The screen-space visibility-bitmask GI in `shaders/program/deferred/gi_history.f
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
-## 10. AgX look presets (MIT)
+## 9. AgX look presets (MIT)
 
-The Golden and Punchy look parameters in `shaders/lib/color/tonemap/tonemap_agx_peak_hue.glsl` are taken from Benjamin Wrensch's "Minimal AgX Implementation" (IOLITE, 2023; <https://iolite-engine.com/blog_posts/minimal_agx_implementation>).
+The Golden and Punchy look parameters in `shaders/lib/color/tonemap/tonemap_agx.glsl` are taken from Benjamin Wrensch's "Minimal AgX Implementation" (IOLITE, 2023; <https://iolite-engine.com/blog_posts/minimal_agx_implementation>).
 
 > MIT License
 >

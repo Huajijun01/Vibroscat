@@ -5,7 +5,7 @@
 
 // OpenDRT v1.1.0 preset values, by Jed Smith (GPLv3).
 // Source: display-transforms/opendrt/OpenDRT.dctl, LOOK PRESETS and
-// TONESCALE PRESETS; licenses/THIRD_PARTY_NOTICES.md section 4. The only
+// TONESCALE PRESETS; licenses/THIRD_PARTY_NOTICES.md section 3. The only
 // player controls are the official preset selectors; every numeric parameter
 // is fixed in this file.
 // DCTL names map to descriptive ODT_* constants in the renderer.

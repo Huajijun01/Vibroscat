@@ -127,7 +127,7 @@ vec3 SpectralFractionToLinearAP1(vec4 x) {
     return SpectralToLinearAP1(saturate(x)) * vec3(0.0109173628280, 0.0105038182844, 0.0103815131493);
 }
 
-// History-space compression, not a display DRT; fitted to the default AgX-PeakHue gray response.
+// History-space compression, not a display transform; fitted to the default AgX gray response.
 // FastTonemap and FastInvTonemap must keep identical constants to stay exact inverses.
 vec3 FastTonemap(vec3 x) {
     return x / (0.933936 * x + 0.635090);

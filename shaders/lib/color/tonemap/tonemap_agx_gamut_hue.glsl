@@ -19,16 +19,15 @@ const vec3 AGX_GAMUT_HUE_NEUTRAL_WEIGHTS = vec3(0.2120053547549465, 0.3921825078
 // Oklab lightness proxy cbrt(dot(rgb, W)), fitted over the RGB chromaticity triangle
 // with proxy error capped at 0.004.
 const vec3 AGX_GAMUT_HUE_LIGHTNESS_WEIGHTS = vec3(0.25238248, 0.65279015, 0.09482737);
-const float AGX_GAMUT_HUE_INVERSE_LIGHTNESS_G = 1.5318858623504639;
 
-// Fitted over the full chromaticity grid and both look states; fades hue
-// repair toward highlights while lowering Delta L.
-const float AGX_GAMUT_HUE_RETENTION_LOW = -0.3734658;
-const float AGX_GAMUT_HUE_RETENTION_HIGH = 1.08093117;
-const float AGX_GAMUT_HUE_GATE_LOW = 0.001;
-const float AGX_GAMUT_HUE_GATE_HIGH = 0.01;
+// The rational Oklab hue approximation uses U = (5L + 6M + S)/12 and V = (L + 6M + 5S)/12
+// from linear LMS. Differences use the (R-G, B-G) basis to keep grays exact.
+const vec2 AGX_GAMUT_HUE_U_MINUS_PROXY = vec2(0.03268675376, 0.03280516372);
+const vec2 AGX_GAMUT_HUE_U_MINUS_V = vec2(0.10797300297, -0.19284423587);
+const vec2 AGX_GAMUT_HUE_M_MINUS_S = vec2(0.1236010363, -0.5225817439);
+// Negative S column of the LMS-to-Rec.709 matrix projected onto the zero-proxy plane.
+const vec3 AGX_GAMUT_HUE_NEGATIVE_S_DIRECTION = vec3(-0.23355849416, 0.33873083088, -1.71020326637);
 const float AGX_GAMUT_HUE_EPSILON = 1.0e-30;
-const float AGX_GAMUT_HUE_GATE_EPSILON = 1.0e-12;
 
 vec3 AgXGamutHueInset(vec3 color) {
     float neutral = dot(color, AGX_GAMUT_HUE_NEUTRAL_WEIGHTS);
@@ -73,45 +72,35 @@ vec3 AgXGamutHueLook(vec3 val) {
 }
 #endif // defined(AGX_LOOK_ACTIVE)
 
-// Display-linear Rec.709 in and out; preserves dot(color, AGX_GAMUT_HUE_LIGHTNESS_WEIGHTS)
-// while rotating chroma toward the scene hue only as far as the display gamut allows.
+// With a common numerator of proxy * headroom, both faces of [0, peak] share one division.
+float AgXGamutHuePeakBound(vec3 direction, float proxy, float headroom) {
+    float upper = proxy * max(direction.r, max(direction.g, direction.b));
+    float lower = -headroom * min(direction.r, min(direction.g, direction.b));
+    return max(upper, lower);
+}
+
+// Keep the display-linear Rec.709 proxy fixed while matching the scene hue up to the mapped peak.
 vec3 AgXGamutHueRepair(vec3 original_linear, vec3 mapped) {
-    float mapped_proxy = dot(mapped, AGX_GAMUT_HUE_LIGHTNESS_WEIGHTS);
-    float original_proxy = dot(original_linear, AGX_GAMUT_HUE_LIGHTNESS_WEIGHTS);
+    vec2 original_diff = original_linear.rb - original_linear.gg;
+    vec2 mapped_diff = mapped.rb - mapped.gg;
+    float original_offset = dot(original_diff, AGX_GAMUT_HUE_LIGHTNESS_WEIGHTS.rb);
+    float mapped_offset = dot(mapped_diff, AGX_GAMUT_HUE_LIGHTNESS_WEIGHTS.rb);
+    float original_proxy = original_linear.g + original_offset;
+    float mapped_proxy = mapped.g + mapped_offset;
+    float headroom = max(max(mapped_diff.x, mapped_diff.y), 0.0) - mapped_offset;
 
-    float mapped_u = mapped.b - mapped_proxy;
-    float mapped_v = mapped.r - mapped_proxy;
-    float original_u = original_linear.b - original_proxy;
-    float original_v = original_linear.r - original_proxy;
+    vec3 original_direction = vec3(original_diff.x, 0.0, original_diff.y) - original_offset;
+    float original_bound = AgXGamutHuePeakBound(original_direction, mapped_proxy, headroom);
+    float u_minus_proxy = dot(original_diff, AGX_GAMUT_HUE_U_MINUS_PROXY);
+    float u_minus_v = dot(original_diff, AGX_GAMUT_HUE_U_MINUS_V);
+    float m_minus_s = dot(original_diff, AGX_GAMUT_HUE_M_MINUS_S);
+    float base_scale = (original_proxy + u_minus_proxy - u_minus_v) * (original_bound + headroom * u_minus_proxy);
+    float correction = (original_bound - headroom * original_proxy) * u_minus_v * m_minus_s;
+    vec3 direction = base_scale * original_direction + correction * AGX_GAMUT_HUE_NEGATIVE_S_DIRECTION;
 
-    float mapped_r2 = mapped_u * mapped_u + mapped_v * mapped_v;
-    float original_r2 = original_u * original_u + original_v * original_v;
-    float mapped_radius = sqrt(mapped_r2);
-    float inverse_original_radius = inversesqrt(max(original_r2, AGX_GAMUT_HUE_EPSILON));
-    float original_radius = original_r2 * inverse_original_radius;
-    float radius_scale = mapped_radius * inverse_original_radius;
-
-    bool mapped_gate_first = mapped_radius * (original_proxy + AGX_GAMUT_HUE_GATE_EPSILON)
-        <= original_radius * (mapped_proxy + AGX_GAMUT_HUE_GATE_EPSILON);
-    float gate_radius = mapped_gate_first ? mapped_radius : original_radius;
-    float gate_proxy = mapped_gate_first ? mapped_proxy : original_proxy;
-    float gate_q = gate_radius / (gate_proxy + gate_radius + AGX_GAMUT_HUE_GATE_EPSILON);
-    float gate = smoothstep(AGX_GAMUT_HUE_GATE_LOW, AGX_GAMUT_HUE_GATE_HIGH, gate_q);
-    float retention = 1.0 - smoothstep(AGX_GAMUT_HUE_RETENTION_LOW, AGX_GAMUT_HUE_RETENTION_HIGH, mapped_proxy);
-
-    float delta_b = radius_scale * original_u - mapped_u;
-    float delta_r = radius_scale * original_v - mapped_v;
-    float delta_g = -(AGX_GAMUT_HUE_LIGHTNESS_WEIGHTS.r * delta_r + AGX_GAMUT_HUE_LIGHTNESS_WEIGHTS.b * delta_b)
-        * AGX_GAMUT_HUE_INVERSE_LIGHTNESS_G;
-
-    vec3 delta = vec3(delta_r, delta_g, delta_b);
-    vec3 abs_delta = abs(delta);
-    vec3 bound_numerator = mix(mapped, vec3(1.0) - mapped, step(vec3(0.0), delta))
-        + vec3(AGX_GAMUT_HUE_EPSILON);
-    vec3 bound = bound_numerator / max(abs_delta, vec3(AGX_GAMUT_HUE_EPSILON));
-
-    float repair = min(gate, min(bound.r, min(bound.g, bound.b)));
-    return saturate(mapped + (retention * repair) * delta);
+    float bound = AgXGamutHuePeakBound(direction, mapped_proxy, headroom);
+    float scale = (mapped_proxy * headroom) / max(bound, AGX_GAMUT_HUE_EPSILON);
+    return saturate(mapped_proxy + direction * scale);
 }
 
 vec3 TonemapAGXGamutHue(vec3 linear_rgb) {

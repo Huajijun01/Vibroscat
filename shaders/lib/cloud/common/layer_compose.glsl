@@ -16,25 +16,33 @@ vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_sign
     bool trace_cirrus = !volume_first || volumetric_signal.z > 1.0 / 255.0;
 #elif defined(VOLUMETRIC_CLOUDS)
     bool has_volume = volumetric_signal != vec3(0.0, 0.0, 1.0);
-#elif defined(CIRRUS)
-    const bool has_volume = false;
-    const bool trace_cirrus = true;
 #endif // defined(VOLUMETRIC_CLOUDS) && defined(CIRRUS)
 
-    float volumetric_transmittance = has_volume ? volumetric_signal.z : 1.0;
-    float cirrus_transmittance = 1.0;
 #if defined(CIRRUS)
+    float cirrus_transmittance = 1.0;
     vec3 cirrus_radiance;
     float cirrus_entry_km;
+#if defined(VOLUMETRIC_CLOUDS)
     if (trace_cirrus) {
         RenderCirrusLayer(view_dir, background_sky, cirrus_radiance, cirrus_transmittance, cirrus_entry_km);
     }
-    bool has_cirrus = cirrus_transmittance < 1.0;
 #else
-    const bool has_cirrus = false;
+    RenderCirrusLayer(view_dir, background_sky, cirrus_radiance, cirrus_transmittance, cirrus_entry_km);
+#endif // defined(VOLUMETRIC_CLOUDS)
+    bool has_cirrus = cirrus_transmittance < 1.0;
 #endif // defined(CIRRUS)
+
+#if defined(VOLUMETRIC_CLOUDS) && defined(CIRRUS)
+    float volumetric_transmittance = has_volume ? volumetric_signal.z : 1.0;
     transmittance = volumetric_transmittance * cirrus_transmittance;
     if (!has_volume && !has_cirrus) return background_sky;
+#elif defined(VOLUMETRIC_CLOUDS)
+    transmittance = has_volume ? volumetric_signal.z : 1.0;
+    if (!has_volume) return background_sky;
+#elif defined(CIRRUS)
+    transmittance = cirrus_transmittance;
+    if (!has_cirrus) return background_sky;
+#endif // defined(VOLUMETRIC_CLOUDS) && defined(CIRRUS)
 
 #if defined(VOLUMETRIC_CLOUDS)
     vec3 volumetric_fraction = vec3(0.0);
@@ -74,14 +82,12 @@ vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_sign
     vec3 cloud_radiance = volume_first
         ? volumetric_layer + volumetric_transmittance * cirrus_layer
         : cirrus_layer + cirrus_transmittance * volumetric_layer;
-#elif defined(VOLUMETRIC_CLOUDS)
-    vec3 sky_weight = (1.0 - transmittance) * volumetric_fraction;
-    vec3 cloud_radiance = volumetric_layer;
-#elif defined(CIRRUS)
-    vec3 sky_weight = (1.0 - transmittance) * cirrus_fraction;
-    vec3 cloud_radiance = cirrus_layer;
-#endif // defined(VOLUMETRIC_CLOUDS) && defined(CIRRUS)
     return cloud_radiance + (sky_weight + transmittance) * background_sky;
+#elif defined(VOLUMETRIC_CLOUDS)
+    return volumetric_layer + ((1.0 - transmittance) * volumetric_fraction + transmittance) * background_sky;
+#elif defined(CIRRUS)
+    return cirrus_layer + ((1.0 - transmittance) * cirrus_fraction + transmittance) * background_sky;
+#endif // defined(VOLUMETRIC_CLOUDS) && defined(CIRRUS)
 }
 
 #endif // LIB_CLOUD_COMMON_LAYER_COMPOSE_GLSL

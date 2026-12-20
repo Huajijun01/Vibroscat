@@ -190,7 +190,7 @@ uniform float u_camera_radius_km;   // 6360.0 + u_cam_altitude
 uniform float u_camera_radius_sq;   // u_camera_radius_km^2
 uniform float u_sky_lut_horizon_theta; // asin(R / (R + alt)) - pi/2
 uniform vec3 u_sky_lut_sun_dir;      // (0, sun.y, sqrt(1 - sun.y^2))
-#if defined(CLOUD_LAYERS_ACTIVE)
+#if defined(VOLUMETRIC_CLOUDS)
 // Frame coefficients of the below-layer air transport fit (shaders.properties).
 uniform vec3 u_cloud_air_coef_one;
 uniform vec3 u_cloud_air_coef_sc;
@@ -200,7 +200,7 @@ uniform vec3 u_cloud_air_coef_ml;
 uniform vec3 u_cloud_air_coef_h;
 uniform vec3 u_cloud_air_coef_hsc;
 uniform vec3 u_cloud_air_ext_base;
-#endif // defined(CLOUD_LAYERS_ACTIVE)
+#endif // defined(VOLUMETRIC_CLOUDS)
 #if defined(CIRRUS)
 // Frame coefficients of the cirrus path air transmittance fit (shaders.properties).
 uniform vec3 u_cirrus_air_coef0;

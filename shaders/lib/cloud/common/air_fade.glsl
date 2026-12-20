@@ -6,18 +6,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 
-// Four-band air transmittance to the cirrus shell; frame coefficients are
-// evaluated in shaders.properties from the current camera altitude.
-#if defined(CIRRUS)
-vec3 CirrusAirTransmittance(float entry_km) {
-    vec3 optical_depth = entry_km * (u_cirrus_air_coef0
-        + entry_km * (u_cirrus_air_coef1
-        + entry_km * (u_cirrus_air_coef2
-        + entry_km * u_cirrus_air_coef3)));
-    return exp2(-max(optical_depth, 0.0));
-}
-#endif // defined(CIRRUS)
-
+#if defined(VOLUMETRIC_CLOUDS)
 vec3 CloudAirExtinctionFromAbove(float camera_altitude_km, float layer_km, float entry_km) {
     float drop_km = camera_altitude_km - layer_km;
     float sag_km = Pow2(entry_km) / (2.0 * ATM_PLANET_R);
@@ -40,11 +29,10 @@ void FitCloudAir(
         out vec3 air_transmittance,
         out vec3 sky_fraction) {
     if (AtmosphereCameraRadiusKm() > ATM_PLANET_R + top_km) {
-        float camera_altitude_km = max(AtmosphereCameraAltitudeKm(), 0.0);
-        vec3 extinction_log2 = CloudAirExtinctionFromAbove(camera_altitude_km, top_km, entry_km);
+        vec3 extinction_log2 = CloudAirExtinctionFromAbove(AtmosphereCameraAltitudeKm(), top_km, entry_km);
         air_transmittance = exp2(-entry_km * extinction_log2);
-        // Above the layer every cloud crossing looks downward, so the front scattering fraction is zero.
-        sky_fraction = vec3(0.0);
+        // Above the layer the lost air transmittance blends the background sky into the cloud.
+        sky_fraction = vec3(1.0) - air_transmittance;
         return;
     }
 
@@ -65,5 +53,18 @@ void FitCloudAir(
     vec3 front = (1.0 + 8.05 * yp) * (1.0 - air_transmittance);
     sky_fraction = front / (front + air_transmittance * exp2(correction));
 }
+#endif // defined(VOLUMETRIC_CLOUDS)
+
+#if defined(CIRRUS)
+// Four-band air transmittance to the cirrus shell; frame coefficients are
+// evaluated in shaders.properties from the current camera altitude.
+vec3 CirrusAirTransmittance(float entry_km) {
+    vec3 optical_depth = entry_km * (u_cirrus_air_coef0
+        + entry_km * (u_cirrus_air_coef1
+        + entry_km * (u_cirrus_air_coef2
+        + entry_km * u_cirrus_air_coef3)));
+    return exp2(-max(optical_depth, 0.0));
+}
+#endif // defined(CIRRUS)
 
 #endif // LIB_CLOUD_COMMON_AIR_FADE_GLSL

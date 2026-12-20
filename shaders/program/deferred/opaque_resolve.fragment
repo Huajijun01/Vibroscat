@@ -196,7 +196,6 @@ void main() {
             cloud_data = accumulated.rgb;
         }
 #endif // defined(VOLUMETRIC_CLOUDS)
-        float volumetric_transmittance = cloud_data.z;
 #if defined(CLOUD_LAYERS_ACTIVE)
         sky = ComposeCloudLayers(sky, dir, cloud_data, cloud_entry, cloud_transmittance);
 #endif // defined(CLOUD_LAYERS_ACTIVE)
@@ -205,6 +204,7 @@ void main() {
             vec4 view_transmittance = SampleTransmittance(utex_tslut, AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(), dot(AtmosphereCameraPosition(), dir) / AtmosphereCameraRadiusKm());
             vec3 transmittance_rgb = TransmittanceToLinearAP1(view_transmittance, vec4(1.0));
 #if defined(VOLUMETRIC_CLOUDS)
+            float volumetric_transmittance = cloud_data.z;
             if (volumetric_transmittance > 1.0 / 255.0) {
                 sky += RenderCelestialDiscs(dir) * transmittance_rgb * cloud_transmittance;
             }

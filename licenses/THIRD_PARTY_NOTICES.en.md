@@ -6,7 +6,7 @@ This file declares only the third-party code and assets distributed with this pa
 
 ## 1. DRT Bench — AgX framework (GPL-3.0)
 
-The AgX framework in `shaders/lib/color/tonemap/tonemap_agx_gamut_hue.glsl` is ported from [DRT Bench](https://github.com/bWFuanVzYWth/DRT), file `shaders/agx_hsv.wgsl` (GPL-3.0-only); this pack modified it.
+The AgX framework in `shaders/lib/color/tonemap/tonemap_agx_peak_hue.glsl` is ported from [DRT Bench](https://github.com/bWFuanVzYWth/DRT), file `shaders/agx_hsv.wgsl` (GPL-3.0-only); this pack modified it.
 
 ## 2. AMD FidelityFX CAS (MIT)
 
@@ -115,7 +115,7 @@ The screen-space visibility-bitmask GI in `shaders/program/deferred/gi_history.f
 
 ## 10. AgX look presets (MIT)
 
-The Golden and Punchy look parameters in `shaders/lib/color/tonemap/tonemap_agx_gamut_hue.glsl` are taken from Benjamin Wrensch's "Minimal AgX Implementation" (IOLITE, 2023; <https://iolite-engine.com/blog_posts/minimal_agx_implementation>).
+The Golden and Punchy look parameters in `shaders/lib/color/tonemap/tonemap_agx_peak_hue.glsl` are taken from Benjamin Wrensch's "Minimal AgX Implementation" (IOLITE, 2023; <https://iolite-engine.com/blog_posts/minimal_agx_implementation>).
 
 > MIT License
 >

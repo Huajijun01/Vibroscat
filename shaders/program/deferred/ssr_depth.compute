@@ -3,25 +3,30 @@
 #include "/lib/raytrace/ssr/ssr_depth.glsl"
 
 layout(local_size_x = 8, local_size_y = 8) in;
-const vec2 workGroupsRender = vec2(0.25, 0.25);
-
 #if defined(SSR_QUARTER_DEPTH_ACTIVE)
-layout(r16f) uniform restrict writeonly image2D uimg_ssr_depth;
+const vec2 workGroupsRender = vec2(0.25, 0.25);
+#else
+const vec2 workGroupsRender = vec2(1.0, 1.0);
 #endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
 
+#if defined(SSR_DEPTH_ACTIVE)
+layout(r16f) uniform restrict writeonly image2D uimg_ssr_depth;
+#endif // defined(SSR_DEPTH_ACTIVE)
+
 void main() {
-#if defined(SSR_QUARTER_DEPTH_ACTIVE)
+#if defined(SSR_DEPTH_ACTIVE)
     ivec2 depth_texel = ivec2(gl_GlobalInvocationID.xy);
-    ivec2 depth_size = max(ivec2(u_render_res * 0.25), ivec2(1));
+    ivec2 depth_size = max(ivec2(u_render_res * SSR_DEPTH_IMAGE_SCALE), ivec2(1));
     if (any(greaterThanEqual(depth_texel, depth_size))) return;
 
     // Iris truncates relative image dimensions (odd viewports); cell-center
-    // sampling with matching sizes covers the whole source. No min reduction:
-    // it would expand foreground silhouettes. In deferred, depthtex0 holds the
-    // pre-translucent scene depth including the held hand, which can reach opaque SSR.
+    // sampling with matching sizes covers the whole source, and a full-size
+    // copy maps each texel to itself. No min reduction: it would expand
+    // foreground silhouettes. In deferred, depthtex0 holds the pre-translucent
+    // scene depth including the held hand, which can reach opaque SSR.
     ivec2 source_size = ivec2(u_render_res);
     ivec2 source_texel = ivec2((vec2(depth_texel) + 0.5) * vec2(source_size) / vec2(depth_size));
     float screen_depth = texelFetch(depthtex0, source_texel, 0).r;
     imageStore(uimg_ssr_depth, depth_texel, vec4(EncodeSquaredDepth(screen_depth), 0.0, 0.0, 1.0));
-#endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
+#endif // defined(SSR_DEPTH_ACTIVE)
 }

@@ -11,17 +11,20 @@
 #define SSR_TOL_SLOPE 0.1
 #define SSR_TOL_BIAS 0.5
 
+#if defined(SSR_DEPTH_ACTIVE)
 void MissSSRHit(out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
     hit_screen = vec3(0.0);
     hit_valid = false;
     hit_sky = false;
 }
+#endif // defined(SSR_DEPTH_ACTIVE)
 
 bool ScreenUVInside(vec2 uv) {
     // [0,1] comparisons already reject NaN (unordered) and +-Inf; no explicit IsFinite sweep needed.
     return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
 }
 
+#if defined(SSR_DEPTH_ACTIVE)
 // One clip-space projection of origin and direction: moving a view-space
 // distance t along the unit ray adds PROJ.xyz * t to the clip position and
 // -t * dir.z to the clip w, so every screen-space crossing solves in closed form.
@@ -59,15 +62,11 @@ void ComputeSSRChord(
     chord_exit_on_far_plane = !toward_eye && trace_length == depth_plane_t;
 }
 
-// Positive behind the surface in both depth encodings. Both are affine along
+// Positive behind the surface. Both reciprocal view depths are affine along
 // the projected ray over a planar face, so a secant works inside the bracket
 // without sampling unrelated UV depth (which fails on slopes).
 float DepthResidual(float surface_sample, float ray_depth) {
-#if defined(SSR_QUARTER_DEPTH_ACTIVE)
     return 1.0 / surface_sample - ray_depth;
-#else
-    return ray_depth - surface_sample;
-#endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
 }
 
 // Localizes the accepted bracket and validates the refined intersection once.
@@ -115,9 +114,6 @@ void RefineSSR(
         return;
     }
     float surface_view_depth = hit_surface;
-#if !defined(SSR_QUARTER_DEPTH_ACTIVE)
-    surface_view_depth = LinearDepthFromScreenDepth(hit_surface);
-#endif // !defined(SSR_QUARTER_DEPTH_ACTIVE)
     float hit_view_depth = LinearDepthFromScreenDepth(saturate(hit_pos.z));
     float travelled = abs(hit_view_depth - ray_start_depth);
     if (abs(hit_view_depth - surface_view_depth) > SSR_TOL_SLOPE * travelled + SSR_TOL_BIAS) {
@@ -235,5 +231,6 @@ void TraceSSR(
         hit_valid,
         hit_sky);
 }
+#endif // defined(SSR_DEPTH_ACTIVE)
 
 #endif // LIB_RAYTRACE_SSR_SSR_GLSL

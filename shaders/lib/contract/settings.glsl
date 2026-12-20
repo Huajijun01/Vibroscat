@@ -567,9 +567,13 @@ const vec3 PURKINJE_TINT = vec3(0.5439633275, 0.6406695950, 0.9503120034);
 #define MATERIAL_REFLECTION_ACTIVE
 #endif // OPAQUE_REFLECTION_MODE == 1 || OPAQUE_REFLECTION_MODE == 2
 
-#if defined(SSR_QUARTER_DEPTH) && (defined(WATER_SSR) || defined(OPAQUE_SSR))
+#if defined(WATER_SSR) || defined(OPAQUE_SSR)
+#define SSR_DEPTH_ACTIVE
+#endif // defined(WATER_SSR) || defined(OPAQUE_SSR)
+
+#if defined(SSR_DEPTH_ACTIVE) && defined(SSR_QUARTER_DEPTH)
 #define SSR_QUARTER_DEPTH_ACTIVE
-#endif // defined(SSR_QUARTER_DEPTH) && (defined(WATER_SSR) || defined(OPAQUE_SSR))
+#endif // defined(SSR_DEPTH_ACTIVE) && defined(SSR_QUARTER_DEPTH)
 
 #if defined(WORLD_OVERWORLD) && defined(AIR_FOG) && defined(AIR_FOG_SHADOWS)
 #define AIR_EPIPOLAR_ACTIVE

@@ -128,9 +128,9 @@ uniform sampler2D usam_epipolar_term; // RGBA16F: air E or underwater additive r
 #endif // defined(EPIPOLAR_ACTIVE)
 uniform sampler2D usam_skylut;        // sky view LUT (128x128 RGBA16F, linear AP1 RGB)
 uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F, linear AP1 RGB)
-#if defined(SSR_QUARTER_DEPTH_ACTIVE)
-uniform sampler2D usam_ssr_depth;     // quarter-size squared linear depth, clip endpoint = sky
-#endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
+#if defined(SSR_DEPTH_ACTIVE)
+uniform sampler2D usam_ssr_depth;     // squared linear depth at quarter or full size, clip endpoint = sky
+#endif // defined(SSR_DEPTH_ACTIVE)
 #if defined(VOLUMETRIC_CLOUDS)
 uniform sampler2D usam_clouds_age;     // cloud pixel age (R8); 255 marks no-data texels
 #endif // defined(VOLUMETRIC_CLOUDS)

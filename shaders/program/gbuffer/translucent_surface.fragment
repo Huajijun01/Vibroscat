@@ -24,10 +24,8 @@
 #include "/lib/water/fog.glsl"
 #include "/lib/water/warp.glsl"
 
-// Smooth IOR 1.5 dielectric interface over a single-scatter thin sheet; optical
-// depth 1.5 at full texture alpha gives nearly opaque frost and border pixels.
+// Smooth IOR 1.5 dielectric interface over a single-scatter thin sheet.
 const float GLASS_F0 = 0.04;
-const float GLASS_THIN_LAYER_OPTICAL_DEPTH = 1.5;
 // GGX alpha at the BRDF floor keeps the smooth surface's solar reflection sharp.
 const float GLASS_SURFACE_ALPHA = 0.002;
 
@@ -439,7 +437,7 @@ void main() {
         float glass_ndotv = saturate(dot(current_normal_world, view_to_eye_world));
         float glass_fresnel = FresnelSchlick(glass_ndotv, vec3(GLASS_F0)).r;
 
-        float glass_transmittance = exp(-GLASS_THIN_LAYER_OPTICAL_DEPTH * diffuse.a);
+        float glass_transmittance = exp(-GLASS_OPTICAL_DEPTH * diffuse.a);
         vec3 glass_tint = saturate(DecodeSRGBToScene(diffuse.rgb * v_color.rgb));
         vec3 glass_scatter = glass_tint * (1.0 - glass_transmittance);
 

@@ -328,6 +328,10 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define WATER_POM_COARSE_STEPS 4 // [2 3 4 5 6 8] coarse POM height-chase steps
 #define WATER_POM_BISECT_STEPS 2 // [0 1 2 3 4] POM bisection refinement iterations
 
+// Glass thin-layer optical depth at full texture alpha; 0 renders only the
+// smooth dielectric surface. Scattering and absorption both scale with it.
+#define GLASS_OPTICAL_DEPTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0 4.0] glass thin-layer optical depth
+
 // 9. POST - Exposure, tonemapping, and screen effects
 
 #define AE

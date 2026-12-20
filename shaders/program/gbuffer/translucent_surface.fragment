@@ -8,6 +8,8 @@
 #include "/lib/core/noise.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/color/color_conversion.glsl"
+#include "/lib/lighting/lights/ambient_light.glsl"
+#include "/lib/lighting/lights/held_item_light.glsl"
 #include "/lib/lighting/lights/lightmap.glsl"
 #include "/lib/lighting/brdf/brdf.glsl"
 #include "/lib/material/alpha_test.glsl"
@@ -21,6 +23,14 @@
 #include "/lib/cloud/volumetric/shadow.glsl"
 #include "/lib/water/fog.glsl"
 #include "/lib/water/warp.glsl"
+
+// Smooth IOR 1.5 dielectric interface over a single-scatter thin sheet; optical
+// depth 1.5 at full texture alpha gives nearly opaque frost and border pixels.
+const float GLASS_F0 = 0.04;
+const float GLASS_THIN_LAYER_OPTICAL_DEPTH = 1.5;
+// GGX alpha at the BRDF floor keeps the smooth surface's solar reflection sharp.
+const float GLASS_SURFACE_ALPHA = 0.002;
+
 #if WATER_SURFACE_QUALITY == 1
 // Offline Phillips fit (R8 height, RG8 slope basis), height sigma ~0.18 m at gain 1.
 // Fixed phases decorrelate sampling frames; translations approximate dispersion.
@@ -216,6 +226,9 @@ void main() {
 
     bool is_water = (v_surface_flags & 1) != 0;
     bool is_glass = (v_surface_flags & 2) != 0;
+    bool is_thin_glass = v_translucent_id == TRANSLUCENT_ID_CLEAR_GLASS
+        || v_translucent_id == TRANSLUCENT_ID_TINTED_GLASS
+        || v_translucent_id == TRANSLUCENT_ID_STAINED_GLASS;
     if (!is_water && !is_glass) {
     diffuse.rgb *= v_color.rgb;
     diffuse.rgb = DecodeSRGBToScene(diffuse.rgb);
@@ -274,6 +287,9 @@ void main() {
 #else
     vec3 current_normal_world = v_world_normal;
 #endif // defined(DERIVATIVE_TBN_ACTIVE)
+    if (is_thin_glass && dot(current_normal_world, view_to_eye_world) < 0.0) {
+        current_normal_world = -current_normal_world;
+    }
     if (is_water) {
 #if defined(DERIVATIVE_TBN_ACTIVE)
         vec3 geo_n_world = translucent_normal_world;
@@ -334,7 +350,7 @@ void main() {
 
     float glass_material_ao = 1.0;
 #if defined(PBR_TEXTURES_ACTIVE)
-    if (is_glass && any(notEqual(textureSize(normals, 0), ivec2(1)))) {
+    if (is_glass && !is_thin_glass && any(notEqual(textureSize(normals, 0), ivec2(1)))) {
         vec4 glass_normal_tex = texture(normals, v_texcoord.xy);
         vec3 glass_ts_normal = DecodeMaterialNormal(glass_normal_tex.rgb);
 #if defined(DERIVATIVE_TBN_ACTIVE)
@@ -376,12 +392,15 @@ void main() {
 
 #ifdef WATER_SSR
     if (is_water || is_glass) {
-        // STBN dither for the ray trace; the time slice stays 0 without TAA (nothing accumulates temporally).
+        // Smooth glass uses a fixed mid-step start; water and ice keep the STBN dither.
+        float dither = 0.5;
+        if (!is_thin_glass) {
 #ifdef TAA
-        float dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBNFrame());
+            dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBNFrame());
 #else
-        float dither = SampleSTBN(ivec2(gl_FragCoord.xy), 0);
+            dither = SampleSTBN(ivec2(gl_FragCoord.xy), 0);
 #endif // TAA
+        }
         // The SSR march is a screen-space trace and keeps its view-space direction.
         vec3 reflect_dir_view = normalize(mat3(gbufferModelView) * reflect_dir_world);
         TraceSSR(view_pos, reflect_dir_view, dither, WATER_SSR_STEPS, false, trace_pos, trace_hit, trace_hit_sky);
@@ -414,6 +433,52 @@ void main() {
         } else {
             reflect_color = SampleReflectionEnvironment(reflect_dir_world, v_texcoord.w);
         }
+    }
+
+    if (is_thin_glass) {
+        float glass_ndotv = saturate(dot(current_normal_world, view_to_eye_world));
+        float glass_fresnel = FresnelSchlick(glass_ndotv, vec3(GLASS_F0)).r;
+
+        float glass_transmittance = exp(-GLASS_THIN_LAYER_OPTICAL_DEPTH * diffuse.a);
+        vec3 glass_tint = saturate(DecodeSRGBToScene(diffuse.rgb * v_color.rgb));
+        vec3 glass_scatter = glass_tint * (1.0 - glass_transmittance);
+
+        vec3 glass_illumination = AmbientLight(current_normal_world, vec3(1.0), v_texcoord.w) * (1.0 / PI)
+            + VANILLA_LIGHT_COLOR * BlockLightFromLm(v_texcoord.z);
+#if defined(HELD_ITEM_LIGHT)
+        glass_illumination += HeldItemLight(current_normal_world, surface_world_pos);
+#endif // defined(HELD_ITEM_LIGHT)
+
+        vec3 glass_sun_glint = vec3(0.0);
+#if defined(DIM_OVERWORLD_OR_END)
+        float glass_sun_gate = SunlightLeakGate(v_texcoord.w);
+        if (glass_sun_gate > 0.0) {
+            float glass_sun_shadow = glass_sun_gate * SampleForwardShadowPCF(v_shadow_proj_pos, surface_world_pos);
+            vec3 glass_sun_light = ground_light.rgb * glass_sun_shadow;
+            float glass_ndotl = dot(current_normal_world, WorldLightDir());
+            // Thin layers scatter sunlight from either face.
+            glass_illumination += glass_sun_light * (abs(glass_ndotl) * (1.0 / PI));
+            float glass_ndotl_positive = saturate(glass_ndotl);
+            if (glass_ndotl_positive > 1e-4 && !(history_hit && !trace_hit_sky)) {
+                float glass_ldotv = dot(WorldLightDir(), view_to_eye_world);
+                float glass_ldoth = sqrt(max(1.0 + glass_ldotv, 0.0) * 0.5);
+                vec3 glass_sun_fresnel = FresnelSchlick(glass_ldoth, vec3(GLASS_F0));
+                float glass_ndoth2 = GetNdotHSquared(glass_ndotl_positive, glass_ndotv, glass_ldotv, LightDiscRadius());
+                vec3 glass_sun_specular = glass_sun_fresnel
+                    * (DistributionGGXNdotH2(glass_ndoth2, GLASS_SURFACE_ALPHA)
+                    * VisibilitySmithGGXCorrelated(glass_ndotv, glass_ndotl_positive, GLASS_SURFACE_ALPHA));
+                glass_sun_glint = glass_sun_light * glass_sun_specular * glass_ndotl_positive;
+            }
+        }
+#endif // defined(DIM_OVERWORLD_OR_END)
+
+        vec3 glass_layer_color = glass_fresnel * reflect_color + glass_sun_glint
+            + (1.0 - glass_fresnel) * glass_scatter * glass_illumination;
+        float glass_opacity = 1.0 - (1.0 - glass_fresnel) * glass_transmittance;
+        out_layer_color = vec4(glass_layer_color, saturate(glass_opacity));
+        out_surface_data = PackTranslucentSurfaceData(v_translucent_id, v_texcoord.w,
+            TranslucentSkylightNoise(ivec2(gl_FragCoord.xy)));
+        return;
     }
 
     float ndotv = saturate(dot(current_normal_world, view_to_eye_world));

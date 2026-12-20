@@ -28,6 +28,9 @@ const float TRANSLUCENT_NORMAL_CODE_SCALE = 127.0;
 const int TRANSLUCENT_ID_NONE = 0;
 const int TRANSLUCENT_ID_WATER = 16;
 const int TRANSLUCENT_ID_ICE = 17;
+const int TRANSLUCENT_ID_CLEAR_GLASS = 18;
+const int TRANSLUCENT_ID_TINTED_GLASS = 19;
+const int TRANSLUCENT_ID_STAINED_GLASS = 20;
 const int TRANSLUCENT_ID_MAX = 255;
 
 // Dithered 8-bit sky lightmap byte shared by all translucent surfaces; sampling
@@ -39,7 +42,7 @@ float PackTranslucentSkylight(float lm_sky, float skylight_noise) {
 
 // colortex2: signed-square-root 8-bit water tangent XY in RG, dithered sky
 // lightmap in B for every translucent surface, and the raw block.properties
-// translucent material ID in A (0 = none, 16 = water, 17 = ice).
+// translucent material ID in A (0 = none, 16 = water, 17 = ice, 18-20 = glass).
 vec4 PackTranslucentWaterSurface(vec2 normal_xy, float lm_sky, float skylight_noise, int translucent_id) {
     vec2 signed_root = sign(normal_xy) * sqrt(abs(normal_xy));
     ivec2 normal_code = ivec2(floor(signed_root * TRANSLUCENT_NORMAL_CODE_SCALE + 0.5))

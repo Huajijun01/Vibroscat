@@ -425,7 +425,7 @@ option.NETHER_VIRTUAL_LAVA_STRENGTH.comment = Brightness multiplier of the virtu
 
 #Materials
 option.PBR_MODE = PBR Mode
-option.PBR_MODE.comment = PBR mode: selects how the pack's normal and specular maps are used. PBR Resource Pack: opaque surfaces and glass read the pack's normal and specular maps, and the first-person hand reads them only when Hand PBR is enabled; translucent surfaces other than water and particles read only the specular map; water surfaces keep their procedural normals; particles carry no PBR data. Built-in PBR: the shader synthesizes terrain materials from vanilla textures, deriving the terrain normal from color only while Auto-Generated Material Normals is on. No PBR: neutral material and the plant SSS prior, with the same optional color-generated terrain normal. Resource-pack normal and specular maps are read only in PBR Resource Pack mode.
+option.PBR_MODE.comment = PBR mode: selects how the pack's normal and specular maps are used. PBR Resource Pack: opaque surfaces and ice read the pack's normal and specular maps, and the first-person hand reads them only when Hand PBR is enabled; glass keeps its built-in smooth dielectric material and reads neither map; other translucent surfaces except water, glass and particles read only the specular map; water surfaces keep their procedural normals; particles carry no PBR data. Built-in PBR: the shader synthesizes terrain materials from vanilla textures, deriving the terrain normal from color only while Auto-Generated Material Normals is on. No PBR: neutral material and the plant SSS prior, with the same optional color-generated terrain normal. Resource-pack normal and specular maps are read only in PBR Resource Pack mode.
 value.PBR_MODE.0 = PBR Resource Pack
 value.PBR_MODE.1 = Built-in PBR
 value.PBR_MODE.2 = No PBR
@@ -447,7 +447,7 @@ value.OPAQUE_REFLECTION_MODE.0 = None
 value.OPAQUE_REFLECTION_MODE.1 = Sky Only
 value.OPAQUE_REFLECTION_MODE.2 = Full
 option.DERIVATIVE_TBN = Derivative-Reconstructed Normals
-option.DERIVATIVE_TBN.comment = Rebuilds surface normals per pixel from derivatives (dFdx/dFdy), reducing vertex-shader cost but possibly introducing precision artifacts. Off keeps flat per-face normals. Also reconstructs translucent water and glass normals and tangents from derivatives; off keeps their vertex attributes.
+option.DERIVATIVE_TBN.comment = Rebuilds surface normals per pixel from derivatives (dFdx/dFdy), reducing vertex-shader cost but possibly introducing precision artifacts. Off keeps flat per-face normals. Also reconstructs translucent water and ice normals and tangents and glass normals from derivatives; off keeps their vertex attributes.
 option.ENTITY_DERIVATIVE_TBN = Entity Derivative Normals
 option.ENTITY_DERIVATIVE_TBN.comment = Rebuilds opaque entity normals and tangents per pixel from derivatives (dFdx/dFdy), reducing vertex-shader cost but possibly introducing precision artifacts. Off keeps their vertex attributes.
 option.TERRAIN_PARALLAX_MODE = Terrain Parallax Mode
@@ -496,8 +496,8 @@ option.OPAQUE_SSR_RADIANCE_LIMIT.comment = Maximum reflection brightness: lower 
 #Materials: reflection sampling
 option.OPAQUE_SSR_STEPS = SSR Trace Steps
 option.OPAQUE_SSR_STEPS.comment = Depth samples along the reflection ray: higher = reflections reach farther, slower. Requires PBR Material Reflections set to Full.
-option.WATER_SSR_STEPS = Water SSR Steps
-option.WATER_SSR_STEPS.comment = Depth samples along the water reflection ray: higher = farther reflections with fewer breaks, slower. Requires Water Reflections.
+option.WATER_SSR_STEPS = Water & Glass SSR Steps
+option.WATER_SSR_STEPS.comment = Depth samples along the water and glass reflection ray: higher = farther reflections with fewer breaks, slower. Requires Water & Glass Reflections.
 option.SSR_BISECT = SSR Bisection
 option.SSR_BISECT.comment = Narrows the hit bracket by bisection: off uses the raw crossing sample. Shared by water and PBR material SSR.
 option.SSR_BISECT_STEPS = SSR Bisection Steps
@@ -622,8 +622,8 @@ option.WATER_SURFACE_QUALITY = Water Surface Quality
 option.WATER_SURFACE_QUALITY.comment = Gentle Waves: small, calm ripples; Rich Waves: larger wave shapes and finer surface detail at a higher cost.
 value.WATER_SURFACE_QUALITY.0 = Gentle Waves
 value.WATER_SURFACE_QUALITY.1 = Rich Waves
-option.WATER_SSR = Water Reflections (SSR)
-option.WATER_SSR.comment = SSR (screen-space reflections): water reflects the real scene in front of it (hills, buildings, trees), not just the sky.
+option.WATER_SSR = Water & Glass Reflections (SSR)
+option.WATER_SSR.comment = SSR (screen-space reflections): water and glass reflect the real scene in front of them (hills, buildings, trees), not just the sky.
 option.WATER_POM = Water Parallax (POM)
 option.WATER_POM.comment = POM (parallax occlusion mapping): gives waves real 3D relief that visibly rises as you move past. Off = flat water with painted-on waves.
 option.CAUSTIC_SAMPLING = Underwater Caustics

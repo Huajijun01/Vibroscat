@@ -98,8 +98,7 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
         float r2_mid  = dot(p_mid, p_mid);
         float r_mid   = sqrt(r2_mid);
 
-        // Only the transmittance LUT clamps to r >= planet radius (sqrt(r^2 - R^2) is undefined below
-        // the surface); the media and the multiscatter LUT take the real signed radius.
+        // Only the Overworld medium and multiple scattering extend below the reference surface.
         float r_lut   = max(r_mid, ATM_PLANET_R);
         float r2_lut  = r_lut * r_lut;
 
@@ -108,16 +107,15 @@ vec4 ComputeSkyRadiance(vec3 view_dir) {
         float mu_mid = (cam_sun_dot + t_mid * cos_vs) / r_mid;
 #if defined(WORLD_END)
         vec4 trans_mid = SampleTransmittance(utex_end_transmittance, r_lut, r2_lut, mu_mid);
-        vec4 ms_mid = SampleMultiScatter(utex_end_mslut, r_mid, mu_mid);
-#else
-        // Fetch order deliberate: mslut between the tslut fetches (mirrored-mu driver note in cloud/composite.glsl).
-        vec2 tslut_uv;
-        vec2 tslut_uv_moon;
-        GetTransmittanceLUTUVPair(r_lut, r2_lut, mu_mid, tslut_uv, tslut_uv_moon);
-        // u > 1: planet-occluded light; clamp-to-edge would read the mu = -1 corner cell (SampleTransmittance contract).
-        vec4 trans_mid = tslut_uv.x <= 1.0 ? textureLod(utex_tslut, tslut_uv, 0.0) : vec4(0.0);
+        vec4 ms_mid = SampleMultiScatter(utex_end_mslut, r_lut, mu_mid);
+#elif defined(WORLD_OVERWORLD)
+        // Keep the MS fetch between mirrored lookups to prevent driver merging.
+        float rho = sqrt(r2_lut - ATM_PLANET_R2);
+        float light_b = r_lut * mu_mid;
+        vec3 tslut_uv = GetTransmittanceLUTUV(r_lut, r2_lut, light_b, rho);
+        vec4 trans_mid = light_b >= -rho ? textureLod(utex_tslut, tslut_uv.xy, 0.0) : vec4(0.0);
         vec4 ms_mid = SampleMultiScatter(utex_mslut, r_mid, mu_mid);
-        vec4 ts_moon_mid = tslut_uv_moon.x <= 1.0 ? textureLod(utex_tslut, tslut_uv_moon, 0.0) : vec4(0.0);
+        vec4 ts_moon_mid = light_b <= rho ? textureLod(utex_tslut, tslut_uv.zy, 0.0) : vec4(0.0);
 #endif // defined(WORLD_END)
 
         vec4 rs_mid      = trans_mid * media.sigma_s_ray;

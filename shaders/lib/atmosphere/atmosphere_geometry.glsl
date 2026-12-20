@@ -16,7 +16,6 @@ const float ATM_ATMO_R = 6480.0;
 const float ATM_PLANET_R2 = ATM_PLANET_R * ATM_PLANET_R;
 const float ATM_ATMO_R2 = ATM_ATMO_R * ATM_ATMO_R;
 const float ATM_H = sqrt(ATM_ATMO_R2 - ATM_PLANET_R2);
-const float ATM_RCP_H = 1.0 / ATM_H;
 const float ATM_ATMO_MINUS_P = ATM_ATMO_R - ATM_PLANET_R;
 
 // The embedded response spans 0.1 to 100 km; the void retains the surface profile.

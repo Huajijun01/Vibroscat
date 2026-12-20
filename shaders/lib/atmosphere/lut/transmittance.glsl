@@ -7,70 +7,69 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/color/color_conversion.glsl"
 
-// MS LUT bake depth is a property of the asset, not ATM_HORIZON_DIP_SCALE.
+// Height knots concentrate rows where the extinction profile changes fastest.
 #if defined(WORLD_OVERWORLD)
-const float ATM_MS_BAKE_DIP_KM = 8.0;
-#elif defined(DIM_NETHER_OR_END)
-const float ATM_MS_BAKE_DIP_KM = 0.0;
+const float ATM_TRANS_KNOT_KM = 3.0;
+const float ATM_TRANS_KNOT_ROW = 21.0;
+#elif defined(WORLD_END)
+const float ATM_TRANS_KNOT_KM = 36.0;
+const float ATM_TRANS_KNOT_ROW = 42.0;
 #endif // defined(WORLD_OVERWORLD)
-const float ATM_MS_SPAN_KM = ATM_ATMO_MINUS_P + ATM_MS_BAKE_DIP_KM;
-const float ATM_MS_RCP_SPAN = 1.0 / ATM_MS_SPAN_KM;
-
-// MS LUT: raw 4-wave radiance in RGBA16F (32x32), no per-channel normalization; sampled values are
-// absolute spectral radiance. The u axis is horizon-concentrated (see GetMultiScatterLUTUV).
+const float ATM_TRANS_KNOT_RHO = sqrt(ATM_TRANS_KNOT_KM * (2.0 * ATM_PLANET_R + ATM_TRANS_KNOT_KM));
+const float ATM_TRANS_LOWER_SLOPE = ATM_TRANS_KNOT_ROW / (64.0 * ATM_TRANS_KNOT_RHO);
+const float ATM_TRANS_UPPER_SLOPE = (63.0 - ATM_TRANS_KNOT_ROW) / (64.0 * (ATM_H - ATM_TRANS_KNOT_RHO));
+const float ATM_TRANS_UPPER_BIAS = 63.5 / 64.0 - ATM_H * ATM_TRANS_UPPER_SLOPE;
 
 // Parameterization ported from UE SkyAtmosphere (github.com/sebh/UnrealEngineSkyAtmosphere, MIT;
 // licenses/THIRD_PARTY_NOTICES.md section 5).
-
-vec2 GetTransmittanceLUTUV(float r, float r2, float mu) {
-    float rho = sqrt(r2 - ATM_PLANET_R2);
-    float discriminant = r2 * (mu * mu - 1.0) + ATM_ATMO_R2;
-    float d = max(0.0, (-r * mu + sqrt(max(discriminant, 0.0))));
+// b = r * mu. The xy and zy pairs address opposite directions at the same radius.
+// Test b against -rho separately because even the tangent maps inside the texture.
+vec3 GetTransmittanceLUTUV(float r, float r2, float b, float rho) {
     float d_min = ATM_ATMO_R - r;
-    float d_max = rho + ATM_H;
-    float x_mu = (d - d_min) / max(d_max - d_min, 1.0e-5);
-    float x_r  = rho * ATM_RCP_H;
-    x_mu = x_mu * x_mu;  // square remap -> more resolution near horizon
-    return vec2(x_mu, x_r);
+    float d_base = sqrt(max(b * b + (ATM_ATMO_R2 - r2), 0.0)) - d_min;
+    float span = rho + (ATM_H - d_min);
+    vec2 offset_km = d_base + vec2(-b, b);
+#if defined(WORLD_END)
+    // Reserve the last 80 intervals for the outer eighth of the chord range.
+    vec2 x = offset_km / span;
+    vec2 u = max((200.0 / 256.0) * x + 0.5 / 256.0, (640.0 / 256.0) * x - 384.5 / 256.0);
+#elif defined(WORLD_OVERWORLD)
+    vec2 u = offset_km * ((255.0 / 256.0) / span) + 0.5 / 256.0;
+#endif // defined(WORLD_END)
+    float v = min(rho * ATM_TRANS_LOWER_SLOPE + 0.5 / 64.0, rho * ATM_TRANS_UPPER_SLOPE + ATM_TRANS_UPPER_BIAS);
+    return vec3(u.x, v, u.y);
 }
 
-// Mirrored-mu pair (sun and moon share the extinction path); each output is bit-identical to
-// GetTransmittanceLUTUV at the matching sign.
-void GetTransmittanceLUTUVPair(float r, float r2, float mu, out vec2 uv_pos, out vec2 uv_neg) {
-    float rho = sqrt(r2 - ATM_PLANET_R2);
-    float mu2 = mu * mu;
-    float sq = sqrt(max(r2 * (mu2 - 1.0) + ATM_ATMO_R2, 0.0));
-    float d_min = ATM_ATMO_R - r;
-    float d_max = rho + ATM_H;
-    float x_r  = rho * ATM_RCP_H;
-    // One shared reciprocal keeps the mirrored outputs bit-identical.
-    float inv_range = 1.0 / max(d_max - d_min, 1.0e-5);
-
-    float d_pos = max(0.0, -r * mu + sq);
-    float x_mu_pos = (d_pos - d_min) * inv_range;
-    uv_pos = vec2(x_mu_pos * x_mu_pos, x_r);
-
-    float d_neg = max(0.0, r * mu + sq);
-    float x_mu_neg = (d_neg - d_min) * inv_range;
-    uv_neg = vec2(x_mu_neg * x_mu_neg, x_r);
-}
-
-// Bake contract: u = 0.5 + (31/64) * mu * (0.5 + 4 / (1 + 7*abs(mu))), knots at edge texel centers,
-// no half-texel remap. V takes the real signed radius (see ATM_MS_BAKE_DIP_KM).
 vec2 GetMultiScatterLUTUV(float r, float mu) {
-    float den = saturate(0.875 * abs(mu) + 0.125);
-    float inv_den = 1.0 / den;
-    float gain = 0.2421875 * inv_den + 0.2421875;
-    float u = mu * gain + 0.5;
-    return vec2(u, saturate((r - ATM_PLANET_R + ATM_MS_BAKE_DIP_KM) * ATM_MS_RCP_SPAN));
+    float height_km = r - ATM_PLANET_R;
+#if defined(WORLD_OVERWORLD)
+    // The two rational branches meet at mu = -0.1. Map their endpoints to columns 0 and 31.
+    const float t_min = -9.0 / 82.0;
+    const float t_max = 22.0 / 53.0;
+    const float scale = (31.0 / 32.0) / (t_max - t_min);
+    float t = (mu + 0.1) / max(1.15 + 1.5 * mu, 0.2 - 8.0 * mu);
+    float u = t * scale + (0.5 / 32.0 - t_min * scale);
+
+    // The signed bake spans -8 to 120 km, with one row per km up to +2 km.
+    const float middle_slope = 14.0 / (46.0 * 32.0);
+    const float upper_slope = 7.0 / (72.0 * 32.0);
+    float middle = height_km * middle_slope + (10.5 / 32.0 - 2.0 * middle_slope);
+    float upper = height_km * upper_slope + (24.5 / 32.0 - 48.0 * upper_slope);
+    float v = min(height_km * (1.0 / 32.0) + 8.5 / 32.0, min(middle, upper));
+#elif defined(WORLD_END)
+    // Rows 0 through 22 coincide with the quadratic height ladder of the environment response.
+    float u = (15.5 / 32.0) * mu + 0.5;
+    float s = sqrt(height_km) * (1.0 / sqrt(ATM_ATMO_MINUS_P));
+    float v = min((55.0 / 32.0) * s + 0.5 / 32.0, (15.0 / 32.0) * s + 16.5 / 32.0);
+#endif // defined(WORLD_OVERWORLD)
+    return vec2(u, v);
 }
 
 vec4 SampleTransmittance(sampler2D lut_tex, float r, float r2, float mu) {
-    vec2 uv = GetTransmittanceLUTUV(r, r2, mu);
-    if (uv.x > 1.0) {
-        return vec4(0.0);
-    }
-    return textureLod(lut_tex, uv, 0.0);
+    float rho = sqrt(r2 - ATM_PLANET_R2);
+    float b = r * mu;
+    if (b < -rho) return vec4(0.0);
+    return textureLod(lut_tex, GetTransmittanceLUTUV(r, r2, b, rho).xy, 0.0);
 }
 
 vec4 SampleMultiScatter(sampler2D lut_tex, float r, float mu) {

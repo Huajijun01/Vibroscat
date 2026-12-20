@@ -297,7 +297,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 
 #define WATER_SSR
 
-#define SSR_QUARTER_DEPTH // trace both SSR paths with width/4, height/4 R16F depth
+#define SSR_QUARTER_DEPTH // trace both SSR paths with width/4, height/4 R16 depth
 
 // Correct the hit once against the sampled surface depth inside its accepted bracket.
 #define SSR_INTERPOLATION

@@ -129,7 +129,7 @@ uniform sampler2D usam_epipolar_term; // RGBA16F: air E or underwater additive r
 uniform sampler2D usam_skylut;        // sky view LUT (128x128 RGBA16F, linear AP1 RGB)
 uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F, linear AP1 RGB)
 #if defined(SSR_DEPTH_ACTIVE)
-uniform sampler2D usam_ssr_depth;     // squared linear depth at quarter or full size, clip endpoint = sky
+uniform sampler2D usam_ssr_depth;     // normalized log view depth (R16), top code = sky
 #endif // defined(SSR_DEPTH_ACTIVE)
 #if defined(VOLUMETRIC_CLOUDS)
 uniform sampler2D usam_clouds_age;     // cloud pixel age (R8); 255 marks no-data texels
@@ -184,8 +184,13 @@ uniform vec4 u_ssr_previous_delta_y;
 uniform vec4 u_ssr_previous_delta_z;
 uniform bool u_ssr_history_static; // identical camera/projection, independent of TAA
 uniform float u_inv_clip_depth;   // gbufferProjectionInverse[2][3] + [3][3]
-uniform float u_squared_depth_decode; // SQUARED_DEPTH_HALF_RCP_SQRT / u_inv_clip_depth
+uniform float u_squared_depth_decode; // SQUARED_DEPTH_HALF_RCP_SQRT / u_inv_clip_depth, AO history only
 uniform float u_clip_far_distance; // 1 / u_inv_clip_depth
+#if defined(SSR_DEPTH_ACTIVE)
+uniform float u_ssr_depth_log2_near; // log2(inverse clip near depth)
+uniform float u_ssr_depth_encode_scale; // 1 / log2(clip far / clip near)
+uniform float u_ssr_depth_decode_scale; // (65535 / 65534) * log2(clip far / clip near)
+#endif // defined(SSR_DEPTH_ACTIVE)
 uniform float u_camera_radius_km;   // 6360.0 + u_cam_altitude
 uniform float u_camera_radius_sq;   // u_camera_radius_km^2
 uniform float u_sky_lut_horizon_theta; // asin(R / (R + alt)) - pi/2

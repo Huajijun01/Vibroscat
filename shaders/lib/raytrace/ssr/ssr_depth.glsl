@@ -23,7 +23,7 @@ const float SSR_DEPTH_IMAGE_SCALE = 1.0;
 
 float EncodeSquaredDepth(float view_depth_m) {
     // Iris 'far' is render distance, not the clipping plane; the unified
-    // inverse clip far never truncates visible native or DH geometry.
+    // inverse clip far covers the common native, DH and Voxy interval.
     float normalized_depth = saturate(view_depth_m * u_inv_clip_depth);
     return max(SQUARED_DEPTH_HALF_MIN, SQUARED_DEPTH_HALF_MAX * normalized_depth * normalized_depth);
 }
@@ -55,11 +55,11 @@ bool DepthSampleIsSky(float inverse_view_depth) {
 }
 
 float SSRRayInverseDepth(float ray_depth) {
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     return ray_depth;
 #else
     return SceneInverseViewDepth(ray_depth, false);
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
 }
 
 bool DepthSampleBeforeRay(float surface_inverse_view_depth, float ray_inverse_view_depth) {

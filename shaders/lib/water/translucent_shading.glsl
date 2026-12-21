@@ -468,7 +468,7 @@ void ShadeTranslucentSurface(
     if (frameCounter > 0 && trace_hit && ScreenUVInside(trace_pos.xy)) {
         // Hand over the hit pixel must not contribute its color; sky hits keep
         // the far-plane reprojection depth so nearer current-frame water is skipped.
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
         vec2 hit_scene_uv = trace_pos.xy;
 #if defined(TAAU_ACTIVE)
         hit_scene_uv = SceneTextureUV(hit_scene_uv);
@@ -495,7 +495,7 @@ void ShadeTranslucentSurface(
             prev_coord = ToPrevious(vec3(trace_pos.xy, trace_scene_depth));
             history_hit = ScreenUVInside(prev_coord.xy);
         }
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     }
 
     vec3 reflect_color;

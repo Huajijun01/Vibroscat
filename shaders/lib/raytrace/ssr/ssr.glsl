@@ -25,7 +25,7 @@ bool ScreenUVInside(vec2 uv) {
     return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
 }
 
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
 // All SSR hits carry UV and reciprocal view depth, independent of the receiver.
 vec3 SSRHitViewPosition(vec3 hit_screen) {
     return ViewFromNDCDepth(hit_screen.xy * 2.0 - 1.0, 1.0 / hit_screen.z, gbufferProjection);
@@ -38,7 +38,7 @@ vec3 SSRHitToPrevious(vec3 hit_screen, bool apply_camera_delta) {
     vec4 clip = gbufferPreviousProjection * (gbufferPreviousModelView * vec4(world_pos, 1.0));
     return vec3(clip.xy / clip.w * 0.5 + 0.5, clip.w);
 }
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
 
 #if defined(SSR_DEPTH_ACTIVE)
 // One clip-space projection of origin and direction: moving a view-space
@@ -70,23 +70,23 @@ void ComputeSSRChord(
     vec2 edge_far_t = ClipRayScreenCoordT(origin_clip, direction_clip, -1.0, u_clip_far_distance * 4.0);
     float trace_length = min(min(edge_near_t.x, edge_near_t.y), min(edge_far_t.x, edge_far_t.y));
     // The far exit is behind toward-eye rays; they cross the near boundary instead.
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     // Use the same clip range as the shared SSR depth texture.
     float depth_delta = toward_eye ? origin_clip.w - exp2(-u_ssr_depth_log2_near) : u_clip_far_distance - origin_clip.w;
     float depth_plane_t = depth_delta / abs(view_dir.z);
 #else
     float depth_plane = toward_eye ? -1.0 : 1.0;
     float depth_plane_t = (depth_plane * origin_clip.w - origin_clip.z) / (direction_clip.z - depth_plane * direction_clip.w);
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     trace_length = min(trace_length, depth_plane_t);
 
     vec4 exit_clip = origin_clip + direction_clip * trace_length;
     chord_span = exit_clip.xyz / exit_clip.w * 0.5 + 0.5 - chord_start_pos;
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     // 1/w is affine in screen space and retains precision beyond the native far plane.
     chord_start_pos.z = 1.0 / origin_clip.w;
     chord_span.z = 1.0 / exit_clip.w - chord_start_pos.z;
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     chord_exit_on_far_plane = !toward_eye && trace_length == depth_plane_t;
 }
 
@@ -138,13 +138,13 @@ void RefineSSR(
 #endif // SSR_INTERPOLATION
     float hit_surface_inverse_depth = ReadInverseViewDepthSample(hit_pos.xy);
     hit_sky = DepthSampleIsSky(hit_surface_inverse_depth);
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     bool before_far_plane = hit_pos.z > u_inv_clip_depth;
     float hit_ray_inverse_depth = max(hit_pos.z, u_inv_clip_depth);
 #else
     bool before_far_plane = hit_pos.z < 1.0;
     float hit_ray_inverse_depth = SSRRayInverseDepth(saturate(hit_pos.z));
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     if (hit_sky && before_far_plane) {
         MissSSRHit(hit_screen, hit_valid, hit_sky);
         return;
@@ -159,11 +159,11 @@ void RefineSSR(
         return;
     }
 
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     hit_screen = vec3(hit_pos.xy, hit_ray_inverse_depth);
 #else
     hit_screen = vec3(hit_pos.xy, hit_sky ? 1.0 : hit_pos.z);
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     hit_valid = true;
 }
 
@@ -171,11 +171,11 @@ void RefineSSR(
 // march endpoint, so the sky sample does not inherit the trace dither.
 // The caller owns the far-plane decision.
 void SkyEndpointHit(vec2 exit_uv, out vec3 hit_screen, out bool hit_valid, out bool hit_sky) {
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     hit_screen = vec3(exit_uv, u_inv_clip_depth);
 #else
     hit_screen = vec3(exit_uv, 1.0);
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     hit_valid = true;
     hit_sky = true;
 }

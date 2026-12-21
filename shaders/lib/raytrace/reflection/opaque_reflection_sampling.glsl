@@ -52,13 +52,13 @@ vec3 OpaqueReflectionDirection(vec3 normal_world, vec3 view_dir, float perceptua
 float OpaqueHistoryLod(vec3 hit_screen, bool hit_sky, vec3 previous_hit, vec3 trace_origin, float roughness) {
 #if OPAQUE_SSR_COLOR_MIPS == 2
     if (hit_sky) return 0.0;
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     vec3 hit_view = SSRHitViewPosition(hit_screen);
     float previous_depth = previous_hit.z;
 #else
     vec3 hit_view = SceneNDCToView(hit_screen * 2.0 - 1.0, false);
     float previous_depth = -ScenePreviousScreenToView(previous_hit, false).z;
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     float ray_length = length(hit_view - trace_origin);
     vec2 history_size = vec2(textureSize(colortex5, 0));
     vec2 focal_pixels = 0.5 * history_size * abs(vec2(gbufferPreviousProjection[0][0], gbufferPreviousProjection[1][1]));
@@ -78,12 +78,12 @@ bool SampleOpaqueHistory(vec3 hit_screen, bool hit_valid, bool hit_sky, vec3 tra
     if (!hit_valid || frameCounter < 1) return false;
     if (!ScreenUVInside(hit_screen.xy)) return false;
 
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     bool apply_camera_delta = hit_screen.z <= InverseViewDepthFromScreenDepth(HAND_SCREEN_DEPTH_THRESHOLD);
     vec3 previous_hit = SSRHitToPrevious(hit_screen, apply_camera_delta);
 #else
     vec3 previous_hit = SceneToPrevious(hit_screen, false, !IsHandDepth(hit_screen.z));
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     if (!ScreenUVInside(previous_hit.xy)) return false;
 
     float lod = OpaqueHistoryLod(hit_screen, hit_sky, previous_hit, trace_origin, roughness);

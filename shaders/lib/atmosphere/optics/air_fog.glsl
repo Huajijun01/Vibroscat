@@ -125,10 +125,12 @@ float AirFogSegmentLength(float depth_distance_m, float radius_m) {
     return min(depth_distance_m, radius_m);
 }
 
-// Air-fog integration radius; Distant Horizons replaces the vanilla render distance.
+// Air-fog integration radius; Distant Horizons or Voxy replaces the vanilla render distance.
 float AirFogRange() {
 #if defined(DISTANT_HORIZONS)
     return float(dhRenderDistance);
+#elif defined(VOXY_ACTIVE)
+    return float(vxRenderDistance) * 16.0;
 #else
     return far;
 #endif // defined(DISTANT_HORIZONS)

@@ -46,11 +46,11 @@ float DofSceneInverseDepth(ivec2 texel) {
     float native_depth;
     bool is_distant;
     bool is_sky;
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     float screen_depth = FetchVisibleSceneDepth(texel, native_depth, is_distant, is_sky);
 #else
     float screen_depth = FetchSceneDepth(texel, native_depth, is_distant, is_sky);
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     if (IsHandDepth(native_depth)) return -1.0;
     if (is_sky) return 0.0;
     return SceneInverseViewDepth(screen_depth, is_distant);

@@ -1,0 +1,21 @@
+#include "/lib/contract/settings.glsl"
+#include "/lib/core/math_scalar.glsl"
+#include "/lib/core/packing.glsl"
+#include "/lib/material/surface_packing.glsl"
+#include "/lib/material/dh_material.glsl"
+#include "/lib/material/voxy_surface.glsl"
+
+layout(location = 0) out vec4 out_albedo_material;
+layout(location = 1) out vec4 out_geometry;
+layout(location = 2) out vec4 out_surface;
+
+void voxy_emitFragment(VoxyFragmentParameters parameters) {
+    vec3 albedo_srgb = saturate(parameters.sampledColour.rgb * parameters.tinting.rgb);
+    vec3 face_normal_world = VoxyFaceNormal(parameters.face);
+    vec2 normal_oct = EncodeOctahedralNormal(face_normal_world);
+    vec2 light_levels = vec2(VoxyLightLevels(parameters.lightMap)) / 15.0;
+    vec4 material = DhTerrainMaterial(VoxyTerrainClass(parameters.customId), albedo_srgb);
+    out_albedo_material = vec4(albedo_srgb, material.a / 255.0);
+    out_geometry = vec4(normal_oct, light_levels);
+    out_surface = PackOpaqueSurface(normal_oct, vec4(material.rgb, 1.0));
+}

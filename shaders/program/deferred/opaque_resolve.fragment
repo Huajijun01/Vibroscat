@@ -224,14 +224,14 @@ void main() {
 #if defined(VOLUMETRIC_CLOUDS)
             float volumetric_transmittance = cloud_data.z;
             if (volumetric_transmittance > 1.0 / 255.0) {
-                sky += RenderCelestialDiscs(dir) * transmittance_rgb * cloud_transmittance;
+                sky += RenderCelestialDiscs(dir, view_transmittance) * cloud_transmittance;
             }
             float night_fade = u_star_night_fade;
             if (volumetric_transmittance > 1.0 / 255.0 && night_fade > 1.0 / 255.0) {
                 sky += RenderStarMap(dir) * transmittance_rgb * night_fade * cloud_transmittance;
             }
 #else
-            sky += RenderCelestialDiscs(dir) * transmittance_rgb * cloud_transmittance;
+            sky += RenderCelestialDiscs(dir, view_transmittance) * cloud_transmittance;
             float night_fade = u_star_night_fade;
             if (night_fade > 1.0 / 255.0) {
                 sky += RenderStarMap(dir) * transmittance_rgb * night_fade * cloud_transmittance;

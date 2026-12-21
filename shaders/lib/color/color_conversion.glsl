@@ -1,6 +1,7 @@
 #ifndef LIB_COLOR_COLOR_CONVERSION_GLSL
 #define LIB_COLOR_COLOR_CONVERSION_GLSL
 
+#include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
 
 // Transfer-only fits of the sRGB (IEC 61966-2-1) curve, not exact; they apply
@@ -79,32 +80,26 @@ vec3 HSVToRGB(vec3 hsv) {
     return hsv.z * mix(vec3(1.0), primary, hsv.y);
 }
 
-// Spectral -> linear sRGB over quadrature nodes 450/510/580/650 nm;
-// weights refitted for the pack's display fit.
-vec3 SpectralToLinearSRGB(vec4 spectral_radiance) {
-    return vec3(dot(spectral_radiance, vec4(7.75104809, -60.9972992, 88.8918533, 53.3156281)),
-        dot(spectral_radiance, vec4(-9.50318718, 69.8496323, 40.5499535, -5.23501587)),
-        dot(spectral_radiance, vec4(98.9764709, 4.83470011, -6.79986143, -0.428102016)));
-}
-
-// Display white balance: each channel gained by Y(solar) / S(solar) (Rec.709 luminance), not a
-// Bradford adaptation; normalizing to Y = 175.79 keeps the ATM_EXPOSURE lighting calibration.
-const vec3 SRGB_WHITE_BALANCE = vec3(1.19774342, 0.963369071, 0.901317656);
-
-// Spectral -> linear AP1, rows precomposed so each projection is three dot products;
-// outputs are signed linear values, clamped only by the caller.
+#if defined(DIM_OVERWORLD_OR_END)
+// Band order is 450/510/580/650 nm. AP1 output stays signed until the caller clips it.
 vec3 SpectralToLinearAP1(vec4 spectral_radiance) {
+#if defined(WORLD_OVERWORLD)
+    // Interpolate radiance / D65 linearly with constant tails. Weights integrate the result
+    // against D65 and CIE 1931 2-degree XYZ at 1 nm, with Bradford adaptation to ACES white.
+    return vec3(
+        dot(spectral_radiance, vec4(3.6077186275, 0.2684454896, 67.2091273427, 45.9618887079)),
+        dot(spectral_radiance, vec4(-2.1635691812, 51.1215846323, 53.3408304848, 2.4968639598)),
+        dot(spectral_radiance, vec4(72.4574454664, 18.5592784295, 0.7286885383, 0.2305969612)));
+#elif defined(WORLD_END)
+    // The remnant spectrum and absolute multiple-scattering bake share this basis.
     return vec3(dot(spectral_radiance, vec4(6.2150463339, -13.4526533357, 67.9448384385, 30.8899807983)),
         dot(spectral_radiance, vec4(-6.8327365913, 59.7903923298, 43.3062828201, -1.0604636962)),
         dot(spectral_radiance, vec4(85.2097132186, 10.6012057712, 0.3609884736, 0.1531643845)));
+#endif // defined(WORLD_OVERWORLD)
 }
 
-// Calibrated projector: the white-balance diagonal composed between the spectral matrix and the
-// AP1 primary transform; keeps the ATM_EXPOSURE lighting calibration.
-vec3 SpectralToLinearAP1WhiteBalanced(vec4 spectral_radiance) {
-    return vec3(dot(spectral_radiance, vec4(6.8101778143, -21.7390484698, 78.2492002611, 37.4208628106)),
-        dot(spectral_radiance, vec4(-6.5375495525, 56.5926753382, 43.1880234933, -0.1441327576)),
-        dot(spectral_radiance, vec4(76.7837738019, 9.6572046937, 1.1442802563, 0.4282685266)));
+vec3 SpectralToLinearSRGB(vec4 spectral_radiance) {
+    return LINEAR_AP1_TO_REC709 * SpectralToLinearAP1(spectral_radiance);
 }
 
 // T = 1 maps to white under the incident light spectrum; pass equal-energy for unknown light.
@@ -121,11 +116,11 @@ vec3 TransmittanceToLinearAP1(vec4 t, vec4 light) {
     return saturate(SpectralToLinearAP1(saturate(t) * safe_light) / max(white, vec3(1.0e-4)));
 }
 
-// Neutral spectrum maps to white (same convention as TransmittanceToLinearAP1); the matrix
-// white point is folded into per-channel reciprocal multiplies. The caller owns saturation.
+// A wavelength-independent fraction must retain its value in all three channels.
 vec3 SpectralFractionToLinearAP1(vec4 x) {
-    return SpectralToLinearAP1(saturate(x)) * vec3(0.0109173628280, 0.0105038182844, 0.0103815131493);
+    return SpectralToLinearAP1(saturate(x)) / SpectralToLinearAP1(vec4(1.0));
 }
+#endif // defined(DIM_OVERWORLD_OR_END)
 
 // History-space compression, not a display transform; fitted to the default AgX gray response.
 // FastTonemap and FastInvTonemap must keep identical constants to stay exact inverses.

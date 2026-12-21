@@ -124,24 +124,28 @@ vec3 RenderMilkyWayGlow(vec3 view_dir) {
     return LINEAR_REC709_TO_AP1 * StarMapGrade(glow_color) * STAR_MAP_INTENSITY;
 }
 
-// Raw disc radiance; the caller applies the view transmittance, the horizon cull and cloud occlusion.
-vec3 RenderCelestialDiscs(vec3 view_dir) {
+#if defined(WORLD_OVERWORLD)
+// Atmospheric attenuation acts on each wavelength before projection. The caller handles horizon and cloud occlusion.
+vec3 RenderCelestialDiscs(vec3 view_dir, vec4 view_transmittance) {
     vec3 contribution = vec3(0.0);
 
     float sun_cos = dot(view_dir, u_world_sun_dir);
     if (sun_cos > cos(SUN_GLOW_RADIUS)) {
-        vec3 sun_radiance = SpectralToLinearSRGB(ATM_SOLAR) / (PI * SUN_DISC_RADIUS * SUN_DISC_RADIUS) * ATM_EXPOSURE * BRIGHTNESS_FACT;
+        vec3 sun_radiance = SpectralToLinearAP1(view_transmittance * ATM_SOLAR)
+            * (ATM_EXPOSURE * BRIGHTNESS_FACT / (PI * SUN_DISC_RADIUS * SUN_DISC_RADIUS));
         contribution += sun_radiance * CelestialAngularMask(sun_cos, SUN_DISC_RADIUS, SUN_GLOW_RADIUS);
     }
 
     // Host moon dir is the exact negation of the sun dir: bit-identical to dot(view_dir, moon_dir).
     float moon_cos = -sun_cos;
     if (moon_cos > cos(MOON_GLOW_RADIUS)) {
-        vec3 moon_radiance = SpectralToLinearSRGB(ATM_MOON_IRR) / (PI * MOON_DISC_RADIUS * MOON_DISC_RADIUS) * ATM_EXPOSURE * BRIGHTNESS_FACT;
+        vec3 moon_radiance = SpectralToLinearAP1(view_transmittance * ATM_MOON_IRR)
+            * (ATM_EXPOSURE * BRIGHTNESS_FACT / (PI * MOON_DISC_RADIUS * MOON_DISC_RADIUS));
         contribution += moon_radiance * CelestialAngularMask(moon_cos, MOON_DISC_RADIUS, MOON_GLOW_RADIUS);
     }
 
-    return LINEAR_REC709_TO_AP1 * (contribution * SRGB_WHITE_BALANCE);
+    return contribution;
 }
+#endif // defined(WORLD_OVERWORLD)
 
 #endif // LIB_ATMOSPHERE_SKY_CELESTIAL_GLSL

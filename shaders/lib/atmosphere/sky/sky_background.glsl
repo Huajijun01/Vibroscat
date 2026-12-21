@@ -33,11 +33,11 @@ vec3 SampleSkyBackground(vec3 direction_world) {
         vec4 view_transmittance = SampleTransmittance(utex_tslut, camera_radius_km,
             AtmosphereCameraRadiusSquaredKm2(),
             dot(AtmosphereCameraPosition(), direction_world) / camera_radius_km);
-        vec3 transmittance_rgb = TransmittanceToLinearAP1(view_transmittance, vec4(1.0));
         if (u_star_night_fade > 0.0) {
+            vec3 transmittance_rgb = TransmittanceToLinearAP1(view_transmittance, vec4(1.0));
             sky_color += RenderStarMap(direction_world) * transmittance_rgb * u_star_night_fade;
         }
-        sky_color += RenderCelestialDiscs(direction_world) * transmittance_rgb;
+        sky_color += RenderCelestialDiscs(direction_world, view_transmittance);
     }
     return sky_color;
 #endif // defined(WORLD_NETHER)

@@ -1,0 +1,26 @@
+#if defined(VOXY) && VOXY == 2 && !defined(DISTANT_HORIZONS)
+#define VOXY_CONFIG_ONLY
+#include "/lib/contract/settings.glsl"
+#undef VOXY_CONFIG_ONLY
+{
+    "version": 1,
+    "opaqueDrawBuffers": [1, 4, 11],
+    "translucentDrawBuffers": [2, 13],
+    "blending": "off",
+    "excludeLodsFromVanillaDepth": true,
+    "useViewportDims": true,
+#if defined(TAA) && defined(TAAU)
+    "renderScale": [TAAU_RENDER_SCALE],
+#else
+    "renderScale": [1.0],
+#endif // defined(TAA) && defined(TAAU)
+#if defined(TAA)
+    "uniforms": ["u_taa_offset"],
+    "taaOffset": "{return u_taa_offset;}",
+#else
+    "uniforms": [],
+#endif // defined(TAA)
+    "samplers": {},
+    "ssbos": {}
+}
+#endif // defined(VOXY) && VOXY == 2 && !defined(DISTANT_HORIZONS)

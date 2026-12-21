@@ -343,9 +343,9 @@ vec3 TraceGI(
     vec4 projected_direction = vec4(projection_diag * ray_direction, -ray_direction.z);
     projected_direction.xy += projection[2].xy * ray_direction.z;
     float trace_fallback_length = far + 32.0;
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     trace_fallback_length = u_clip_far_distance + 32.0;
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     // The unified clip far + 32.0 bounds rays that never cross a screen edge forward.
     float trace_length = ClipRayScreenExitT(origin_proj, projected_direction, trace_fallback_length);
     vec2 origin_coord = origin_proj.xy * (0.5 / origin_proj.w) + 0.5;

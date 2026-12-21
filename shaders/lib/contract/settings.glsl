@@ -439,6 +439,10 @@ const vec3 PURKINJE_TINT = vec3(0.5439633275, 0.6406695950, 0.9503120034);
 
 // 11. DERIVED STATE - internal pass toggles computed from the options above
 
+#if defined(PROGRAM_DH_WATER) || defined(PROGRAM_VOXY_TRANSLUCENT_RESOLVE)
+#define DISTANT_SURFACE_ACTIVE
+#endif // defined(PROGRAM_DH_WATER) || defined(PROGRAM_VOXY_TRANSLUCENT_RESOLVE)
+
 // Canonical dimension sets; content guards use these instead of raw set tests.
 #if defined(WORLD_OVERWORLD) || defined(WORLD_END)
 #define DIM_OVERWORLD_OR_END

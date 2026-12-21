@@ -34,11 +34,11 @@ void main() {
     float native_depth;
     bool is_distant;
     bool is_sky;
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     float scene_depth = FetchVisibleSceneDepth(sample_texel, native_depth, is_distant, is_sky);
 #else
     float scene_depth = FetchSceneDepth(sample_texel, native_depth, is_distant, is_sky);
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     vec2 scene_uv = (vec2(sample_texel) + 0.5) * u_render_pixel_size;
     vec3 previous_pos = SceneToPrevious(vec3(scene_uv, scene_depth), is_distant, !is_sky);
     vec2 velocity = previous_pos.xy - scene_uv;

@@ -238,10 +238,10 @@ void TraceSubsurfaceShadowProjected(
         bool sample_is_sky;
         float screen_depth = FetchSceneDepth(sample_texel, native_sample_depth, sample_is_distant, sample_is_sky);
         float gap_m = SceneLinearDepth(sample_screen.z, receiver_is_distant) - SceneLinearDepth(screen_depth, sample_is_distant);
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
         // Sky ends the initial segment even when the ray is beyond the native far plane.
         if (sample_is_sky) gap_m = 0.0;
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
         if (initial_segment) {
             if (gap_m > 0.0 && gap_m < SUBSURFACE_SCREEN_INITIAL_MAX_GAP_M) {
                 sample_visibility = 0.0;
@@ -392,8 +392,8 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
         valid.z = valid.y && valid.z;
         valid.w = valid.z && valid.w;
         if (!valid.x) break;
-        // In deferred, the scene-depth helper resolves the current native/DH depth
-        // before translucent geometry; it includes the held hand.
+        // In deferred, the scene-depth helper resolves the current native and selected
+        // distant source before translucent geometry; it includes the held hand.
         vec2 sample_uv_0 = vec2(sample_u.x, sample_v.x);
         vec2 sample_uv_1 = vec2(sample_u.y, sample_v.y);
         vec2 sample_uv_2 = vec2(sample_u.z, sample_v.z);
@@ -432,9 +432,9 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
             SceneLinearDepth(sample_z.z, sample_is_distant_2),
             SceneLinearDepth(sample_z.w, sample_is_distant_3));
         vec4 gap = ray_depth - sample_linear;
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
         gap = mix(gap, vec4(0.0), greaterThanEqual(sample_z, vec4(1.0)));
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
         // valid.x is guaranteed by the guard above; the other lanes mask a ray
         // that already left the screen or crossed the near plane.
         bvec4 hit = bvec4(

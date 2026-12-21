@@ -52,9 +52,9 @@ void main() {
 #endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
     // Native and DH terrain stay below the cloud shell; ground texels carry no cloud.
     float native_depth;
-    bool is_dh;
+    bool is_distant;
     bool is_sky;
-    FetchSceneDepth(sample_pos_i, native_depth, is_dh, is_sky);
+    FetchSceneDepth(sample_pos_i, native_depth, is_distant, is_sky);
     if (!is_sky) {
         imageStore(colorimg12, id, vec4(0.0, 0.0, 1.0, 0.0));
         return;

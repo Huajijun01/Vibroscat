@@ -41,9 +41,9 @@ void main() {
 
     ivec2 tx = ivec2(gl_FragCoord.xy);
     float native_depth;
-    bool is_dh;
+    bool is_distant;
     bool is_sky;
-    float scene_depth = FetchSceneDepth(tx, native_depth, is_dh, is_sky);
+    float scene_depth = FetchSceneDepth(tx, native_depth, is_distant, is_sky);
     if (is_sky) return;
 
     vec4 surface = texelFetch(colortex11, tx, 0);
@@ -65,7 +65,7 @@ void main() {
 #endif // TAA
     float ndc_depth = scene_depth * 2.0 - 1.0;
     if (is_hand) ndc_depth /= MC_HAND_DEPTH;
-    vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, ndc_depth), is_dh);
+    vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, ndc_depth), is_distant);
     vec3 world_pos = ViewToWorldSpace(view_pos);
     vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
 

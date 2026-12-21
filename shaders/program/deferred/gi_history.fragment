@@ -312,7 +312,7 @@ uint VisibilityMaskFromRange(vec2 range01) {
 vec3 TraceGI(
         vec3 origin_view_position,
         vec3 origin_normal_view,
-        bool origin_is_dh,
+        bool origin_is_distant,
         vec3 stbn_noise,
         out float coverage,
         out float second_moment
@@ -334,7 +334,7 @@ vec3 TraceGI(
     vec2 slice_direction = SampleSliceDirection(normal_view, stbn_noise.x);
     vec3 ray_direction = RotateSliceDirectionByQuaternion(slice_direction, q_to_view);
 
-    mat4 projection = SceneProjectionMatrix(origin_is_dh);
+    mat4 projection = SceneProjectionMatrix(origin_is_distant);
     vec3 projection_diag = vec3(projection[0].x, projection[1].y, projection[2].z);
     vec4 origin_proj = vec4(projection_diag * origin_view_position + projection[3].xyz, -origin_view_position.z);
 #ifdef TAA
@@ -395,9 +395,9 @@ vec3 TraceGI(
     fetch_uv = SceneTextureUV(fetch_uv);
 #endif // defined(TAAU_ACTIVE)
     float sample_fetch_native_depth;
-    bool sample_fetch_is_dh;
+    bool sample_fetch_is_distant;
     bool sample_fetch_is_sky;
-    float sample_fetch = FetchSceneDepthUV(fetch_uv, sample_fetch_native_depth, sample_fetch_is_dh, sample_fetch_is_sky);
+    float sample_fetch = FetchSceneDepthUV(fetch_uv, sample_fetch_native_depth, sample_fetch_is_distant, sample_fetch_is_sky);
     for (int i = 0; i < SSGI_STEPS; ++i) {
         if (any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)))) break;
         vec2 next_uv = origin_coord + step_dir * step_size;
@@ -407,22 +407,22 @@ vec3 TraceGI(
         next_fetch_uv = SceneTextureUV(next_fetch_uv);
 #endif // defined(TAAU_ACTIVE)
         float next_fetch_native_depth;
-        bool next_fetch_is_dh;
+        bool next_fetch_is_distant;
         bool next_fetch_is_sky;
-        float next_fetch = FetchSceneDepthUV(next_fetch_uv, next_fetch_native_depth, next_fetch_is_dh, next_fetch_is_sky);
+        float next_fetch = FetchSceneDepthUV(next_fetch_uv, next_fetch_native_depth, next_fetch_is_distant, next_fetch_is_sky);
         float sample_depth = sample_fetch;
         float sample_native_depth = sample_fetch_native_depth;
-        bool sample_is_dh = sample_fetch_is_dh;
+        bool sample_is_distant = sample_fetch_is_distant;
         bool sample_is_sky = sample_fetch_is_sky;
         sample_fetch = next_fetch;
         sample_fetch_native_depth = next_fetch_native_depth;
-        sample_fetch_is_dh = next_fetch_is_dh;
+        sample_fetch_is_distant = next_fetch_is_distant;
         sample_fetch_is_sky = next_fetch_is_sky;
         if (sample_is_sky) {
             sample_uv = next_uv;
             continue;
         }
-        mat4 sample_inverse = SceneProjectionInverseMatrix(sample_is_dh);
+        mat4 sample_inverse = SceneProjectionInverseMatrix(sample_is_distant);
         vec3 sample_view = vec3(sample_uv * 2.0 - 1.0, 1.0);
 #ifdef TAA
         sample_view.xy -= u_taa_offset;
@@ -455,7 +455,7 @@ vec3 TraceGI(
 #ifdef SSGI_RECURSIVE_BOUNCE
                 // The resolved previous frame shares this display grid; a hit
                 // reprojected outside it still occludes, but yields no radiance.
-                vec2 previous_uv = SceneToPrevious(vec3(sample_uv, sample_depth), sample_is_dh, true).xy;
+                vec2 previous_uv = SceneToPrevious(vec3(sample_uv, sample_depth), sample_is_distant, true).xy;
                 bool source_visible = all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThan(previous_uv, vec2(1.0)));
 #else
                 bool source_visible = true;
@@ -515,22 +515,22 @@ void main() {
     out_gi_metadata = vec4(0.0);
     ivec2 tx = ivec2(0);
     float scene_depth = 1.0;
-    bool selected_is_dh = false;
+    bool selected_is_distant = false;
     float closest_view_depth = 1.0e30;
     int offset_code = 0;
     // One real receiver per block; hand pixels stay on deferred5's full-res SH path.
     for (int i = 0; i < 4; ++i) {
         ivec2 sample_texel = ivec2(RepresentativePixelUV(gi_texel, i) * u_render_res);
         float native_sample_depth;
-        bool sample_is_dh;
+        bool sample_is_distant;
         bool sample_is_sky;
-        float sample_depth = FetchSceneDepth(sample_texel, native_sample_depth, sample_is_dh, sample_is_sky);
+        float sample_depth = FetchSceneDepth(sample_texel, native_sample_depth, sample_is_distant, sample_is_sky);
         if (sample_is_sky || IsHandDepth(native_sample_depth)) continue;
-        float sample_view_depth = SceneLinearDepth(sample_depth, sample_is_dh);
+        float sample_view_depth = SceneLinearDepth(sample_depth, sample_is_distant);
         if (sample_view_depth >= closest_view_depth) continue;
         closest_view_depth = sample_view_depth;
         scene_depth = sample_depth;
-        selected_is_dh = sample_is_dh;
+        selected_is_distant = sample_is_distant;
         tx = sample_texel;
         offset_code = i;
     }
@@ -544,7 +544,7 @@ void main() {
 #ifdef TAA
     reconstruction_uv -= u_taa_offset * 0.5;
 #endif // TAA
-    vec3 receiver_view = SceneNDCToView(vec3(reconstruction_uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0), selected_is_dh);
+    vec3 receiver_view = SceneNDCToView(vec3(reconstruction_uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0), selected_is_distant);
 #if ACTIVE_GI_MODE == 2
     vec3 receiver_world = ViewToWorldSpace(receiver_view);
 #endif // ACTIVE_GI_MODE == 2
@@ -560,12 +560,12 @@ void main() {
     // GI takes raw geometric sky visibility, not the artistic AO response.
     float sky_ao;
     vec3 visible_sky;
-    ComputeGTAOSkyFromGeometry(uv, scene_depth, selected_is_dh, geometry_data.xy, ao_noise, sky_normal, sky_ao, visible_sky);
+    ComputeGTAOSkyFromGeometry(uv, scene_depth, selected_is_distant, geometry_data.xy, ao_noise, sky_normal, sky_ao, visible_sky);
     vec3 ambient_ao = vec3(sky_ao);
     fallback = AmbientLightWithSkyVisibility(visible_sky, sky_ao, geometry_data.w);
 #else
 #if AO_MODE == 1
-    float screen_ao = ComputeGTAOFromGeometry(uv, scene_depth, selected_is_dh, geometry_data.xy, ao_noise);
+    float screen_ao = ComputeGTAOFromGeometry(uv, scene_depth, selected_is_distant, geometry_data.xy, ao_noise);
 #else
     float screen_ao = surface_data.a;
 #endif // AO_MODE == 1
@@ -573,7 +573,7 @@ void main() {
     fallback = AmbientLight(sky_normal, ambient_ao, geometry_data.w);
 #endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     // GI owns its temporal reconstruction, independently of the final TAA.
-    if (selected_is_dh) {
+    if (selected_is_distant) {
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
         raw_gi = fallback;
 #else
@@ -590,7 +590,7 @@ void main() {
 #if defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
     vec3 sky_direction_moment_view;
     vec3 sky_l2_band = EvalSkyLightL2(fallback_normal);
-    raw_gi = TraceGI(receiver_view + normal_view * 0.003, normal_view, selected_is_dh, gi_noise, coverage, second_moment, sky_direction_moment_view);
+    raw_gi = TraceGI(receiver_view + normal_view * 0.003, normal_view, selected_is_distant, gi_noise, coverage, second_moment, sky_direction_moment_view);
     ApplySSGIBounceStrength(raw_gi, second_moment);
     // Directional fallback: occluders tint the sky ambient by the directions they block.
     // sample_sigma stays 0 here (no consumer; a full-sky fallback would double the sky evaluation).
@@ -601,7 +601,7 @@ void main() {
     sample_sigma = 0.0;
 #else
     fallback = AmbientLight(fallback_normal, vec3(1.0), geometry_data.w);
-    raw_gi = TraceGI(receiver_view + normal_view * 0.003, normal_view, selected_is_dh, gi_noise, coverage, second_moment);
+    raw_gi = TraceGI(receiver_view + normal_view * 0.003, normal_view, selected_is_distant, gi_noise, coverage, second_moment);
     ApplySSGIBounceStrength(raw_gi, second_moment);
     float miss_fraction = 1.0 - coverage;
     raw_gi += fallback * miss_fraction;

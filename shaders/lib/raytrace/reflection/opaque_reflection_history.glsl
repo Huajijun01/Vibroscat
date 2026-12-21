@@ -101,9 +101,9 @@ float OpaqueHistoryTapWeight(
     // and normal; reuse the same proxy with no additional GBuffer reads.
     if (all(equal(current_texel, receiver_texel))) return plane_weight;
     float current_native_depth;
-    bool current_is_dh;
+    bool current_is_distant;
     bool current_is_sky;
-    float current_depth = FetchSceneDepth(current_texel, current_native_depth, current_is_dh, current_is_sky);
+    float current_depth = FetchSceneDepth(current_texel, current_native_depth, current_is_distant, current_is_sky);
     if (current_is_sky) return 0.0;
     // Depth first: sky does not write the opaque surface packet.
     vec4 proxy = texelFetch(colortex11, current_texel, 0);
@@ -111,7 +111,7 @@ float OpaqueHistoryTapWeight(
     if (abs(current_material.x - material.x) > 0.025 || abs(current_material.y - material.y) > 1.5 / 255.0) return 0.0;
     if (IsHandDepth(current_native_depth)) return 0.0;
     vec2 center_uv = (vec2(current_texel) + 0.5) * u_render_pixel_size;
-    float visible_z = -SceneLinearDepth(current_depth, current_is_dh);
+    float visible_z = -SceneLinearDepth(current_depth, current_is_distant);
     vec2 ray_xy = (center_uv * 2.0 - 1.0) * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
     float ray_plane_rate = dot(geo_view.xy, ray_xy) - geo_view.z;
     float ray_plane = -visible_z * ray_plane_rate;

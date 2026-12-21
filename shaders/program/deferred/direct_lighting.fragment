@@ -199,14 +199,14 @@ void TraceSubsurfaceShadowProjected(
         vec2 jitter_uv,
         float dither,
         float maximum_reach_m,
-        bool receiver_is_dh,
+        bool receiver_is_distant,
         out float sample_visibility,
         out float sample_transport_m,
         out bool sample_blocked) {
     sample_visibility = 1.0;
     sample_transport_m = 0.0;
     sample_blocked = false;
-    mat4 projection = SceneProjectionMatrix(receiver_is_dh);
+    mat4 projection = SceneProjectionMatrix(receiver_is_distant);
     vec4 origin_clip = ViewToClip(projection, receiver_view);
     vec3 origin_ndc = origin_clip.xyz / origin_clip.w;
     vec4 light_clip = projection * vec4(light_view, 0.0);
@@ -234,10 +234,10 @@ void TraceSubsurfaceShadowProjected(
                 || any(greaterThanEqual(vec3(sample_uv, sample_screen.z), vec3(1.0)))) break;
         ivec2 sample_texel = ivec2(sample_uv * u_render_res);
         float native_sample_depth;
-        bool sample_is_dh;
+        bool sample_is_distant;
         bool sample_is_sky;
-        float screen_depth = FetchSceneDepth(sample_texel, native_sample_depth, sample_is_dh, sample_is_sky);
-        float gap_m = SceneLinearDepth(sample_screen.z, receiver_is_dh) - SceneLinearDepth(screen_depth, sample_is_dh);
+        float screen_depth = FetchSceneDepth(sample_texel, native_sample_depth, sample_is_distant, sample_is_sky);
+        float gap_m = SceneLinearDepth(sample_screen.z, receiver_is_distant) - SceneLinearDepth(screen_depth, sample_is_distant);
 #if defined(DISTANT_HORIZONS)
         // Sky ends the initial segment even when the ray is beyond the native far plane.
         if (sample_is_sky) gap_m = 0.0;
@@ -246,7 +246,7 @@ void TraceSubsurfaceShadowProjected(
             if (gap_m > 0.0 && gap_m < SUBSURFACE_SCREEN_INITIAL_MAX_GAP_M) {
                 sample_visibility = 0.0;
             } else {
-                vec3 exit_view = SceneNDCToView(sample_screen * 2.0 - 1.0, receiver_is_dh);
+                vec3 exit_view = SceneNDCToView(sample_screen * 2.0 - 1.0, receiver_is_distant);
                 sample_transport_m = 0.2 * distance(receiver_view, exit_view);
                 initial_segment = false;
             }
@@ -332,7 +332,7 @@ const float CONTACT_SHADOW_NORMAL_BIAS_SCALE = 0.75;
 const float CONTACT_SHADOW_THICKNESS_GROWTH_PER_METER = 0.0125;
 
 // Ordinary opaque contact shadows; plants use the transmittance estimator instead.
-float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl, float dither, bool receiver_is_dh) {
+float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl, float dither, bool receiver_is_distant) {
     float receiver_distance = -receiver_view.z;
 
     float pixel_world_size = receiver_distance / u_pixel_world_scale;
@@ -354,7 +354,7 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
 
     // Projection is linear before the perspective divide: hoist the origin and
     // stride projections, then reconstruct clip XY per sample with one divide.
-    mat4 projection = SceneProjectionMatrix(receiver_is_dh);
+    mat4 projection = SceneProjectionMatrix(receiver_is_distant);
     vec4 clip_row_x = vec4(projection[0][0], projection[1][0], projection[2][0], projection[3][0]);
     vec4 clip_row_y = vec4(projection[0][1], projection[1][1], projection[2][1], projection[3][1]);
     vec3 ray_step = ViewLightDir() * step_scale;
@@ -406,31 +406,31 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
 #endif // defined(TAAU_ACTIVE)
         float sample_native_depth;
         bool sample_is_sky;
-        bool sample_is_dh_0 = false;
-        bool sample_is_dh_1 = false;
-        bool sample_is_dh_2 = false;
-        bool sample_is_dh_3 = false;
-        float sample_depth_0 = FetchSceneDepthUV(sample_uv_0, sample_native_depth, sample_is_dh_0, sample_is_sky);
-        float sample_depth_1 = FetchSceneDepthUV(sample_uv_1, sample_native_depth, sample_is_dh_1, sample_is_sky);
+        bool sample_is_distant_0 = false;
+        bool sample_is_distant_1 = false;
+        bool sample_is_distant_2 = false;
+        bool sample_is_distant_3 = false;
+        float sample_depth_0 = FetchSceneDepthUV(sample_uv_0, sample_native_depth, sample_is_distant_0, sample_is_sky);
+        float sample_depth_1 = FetchSceneDepthUV(sample_uv_1, sample_native_depth, sample_is_distant_1, sample_is_sky);
         float sample_depth_2 = 1.0;
         float sample_depth_3 = 1.0;
 #if CONTACT_SHADOW_STEPS % 4 == 0
-        sample_depth_2 = FetchSceneDepthUV(sample_uv_2, sample_native_depth, sample_is_dh_2, sample_is_sky);
-        sample_depth_3 = FetchSceneDepthUV(sample_uv_3, sample_native_depth, sample_is_dh_3, sample_is_sky);
+        sample_depth_2 = FetchSceneDepthUV(sample_uv_2, sample_native_depth, sample_is_distant_2, sample_is_sky);
+        sample_depth_3 = FetchSceneDepthUV(sample_uv_3, sample_native_depth, sample_is_distant_3, sample_is_sky);
 #else
         // The six-step option has only two samples in its final batch.
         if (i + 2 < CONTACT_SHADOW_STEPS) {
-            sample_depth_2 = FetchSceneDepthUV(sample_uv_2, sample_native_depth, sample_is_dh_2, sample_is_sky);
-            sample_depth_3 = FetchSceneDepthUV(sample_uv_3, sample_native_depth, sample_is_dh_3, sample_is_sky);
+            sample_depth_2 = FetchSceneDepthUV(sample_uv_2, sample_native_depth, sample_is_distant_2, sample_is_sky);
+            sample_depth_3 = FetchSceneDepthUV(sample_uv_3, sample_native_depth, sample_is_distant_3, sample_is_sky);
         }
 #endif // CONTACT_SHADOW_STEPS % 4 == 0
         vec4 sample_z = vec4(sample_depth_0, sample_depth_1, sample_depth_2, sample_depth_3);
         // The slab comparison is precision-sensitive; do not reassociate.
         vec4 sample_linear = vec4(
-            SceneLinearDepth(sample_z.x, sample_is_dh_0),
-            SceneLinearDepth(sample_z.y, sample_is_dh_1),
-            SceneLinearDepth(sample_z.z, sample_is_dh_2),
-            SceneLinearDepth(sample_z.w, sample_is_dh_3));
+            SceneLinearDepth(sample_z.x, sample_is_distant_0),
+            SceneLinearDepth(sample_z.y, sample_is_distant_1),
+            SceneLinearDepth(sample_z.z, sample_is_distant_2),
+            SceneLinearDepth(sample_z.w, sample_is_distant_3));
         vec4 gap = ray_depth - sample_linear;
 #if defined(DISTANT_HORIZONS)
         gap = mix(gap, vec4(0.0), greaterThanEqual(sample_z, vec4(1.0)));
@@ -461,9 +461,9 @@ void main() {
 #endif // defined(TAAU_ACTIVE)
     ivec2 texel = ivec2(gl_FragCoord.xy);
     float native_depth;
-    bool is_dh;
+    bool is_distant;
     bool is_sky;
-    float scene_depth = FetchSceneDepth(texel, native_depth, is_dh, is_sky);
+    float scene_depth = FetchSceneDepth(texel, native_depth, is_distant, is_sky);
     if (is_sky) {
         discard;
     }
@@ -486,7 +486,7 @@ void main() {
 #endif // TAA
     float ndc_depth = scene_depth * 2.0 - 1.0;
     if (IsHandDepth(native_depth)) ndc_depth /= MC_HAND_DEPTH;
-    vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, ndc_depth), is_dh);
+    vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, ndc_depth), is_distant);
     vec3 world_pos = ViewToWorldSpace(view_pos);
     vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
     float ndotv = saturate(dot(normal_world, view_to_eye));
@@ -533,7 +533,7 @@ void main() {
 #if defined(CONTACT_SHADOW)
         if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0) {
             vec3 geo_view_normal = normalize(mat3(gbufferModelView) * geo_normal);
-            shadow_mask *= ContactShadowVisibility(view_pos, geo_view_normal, dot(geo_normal, light_world), dither, is_dh);
+            shadow_mask *= ContactShadowVisibility(view_pos, geo_view_normal, dot(geo_normal, light_world), dither, is_distant);
         }
 #endif // defined(CONTACT_SHADOW)
         vec3 direct_brdf = vec3(0.0);
@@ -581,7 +581,7 @@ void main() {
                     jitter_uv,
                     dither,
                     SHADOW_SSS_SCREEN_DISTANCE,
-                    is_dh,
+                    is_distant,
                     screen_visibility,
                     screen_transport_m,
                     screen_blocked);

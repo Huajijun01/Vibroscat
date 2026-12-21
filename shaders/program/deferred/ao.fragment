@@ -90,7 +90,7 @@ float AOAccumulate(float fresh_ao, float hist_ao, float hist_age, float rejectio
 }
 
 // Only generation reads the previous side; lighting reconstruction stays out of feedback.
-vec3 ReprojectAOHistory(ivec2 texel, float scene_depth, vec2 normal_oct, bool is_dh) {
+vec3 ReprojectAOHistory(ivec2 texel, float scene_depth, vec2 normal_oct, bool is_distant) {
 #if defined(AO_TEMPORAL_ENABLED)
     if (scene_depth < 1.0 && frameCounter > 0) {
         vec2 uv = (vec2(texel) + 0.5) * u_render_pixel_size;
@@ -98,7 +98,7 @@ vec3 ReprojectAOHistory(ivec2 texel, float scene_depth, vec2 normal_oct, bool is
         uv -= u_taa_offset * 0.5;
 #endif // TAA
         vec3 receiver_view;
-        vec3 world_pos = SceneDepthToWorldPosView(uv, scene_depth, is_dh, receiver_view);
+        vec3 world_pos = SceneDepthToWorldPosView(uv, scene_depth, is_distant, receiver_view);
         vec2 history_uv;
         vec3 receiver_prev_view;
         if (AOReprojectToPrevious(world_pos, history_uv, receiver_prev_view)) {
@@ -125,16 +125,16 @@ void main() {
     if (any(greaterThanEqual(half_texel, ivec2(u_ao_half_res)))) discard;
     ivec2 sample_pixel = half_texel * 2;
     float native_depth;
-    bool is_dh;
+    bool is_distant;
     bool is_sky;
-    float scene_depth = FetchSceneDepth(sample_pixel, native_depth, is_dh, is_sky);
+    float scene_depth = FetchSceneDepth(sample_pixel, native_depth, is_distant, is_sky);
     if (is_sky) discard;
 
     vec2 normal_oct = texelFetch(colortex4, sample_pixel, 0).xy;
     vec2 uv = (vec2(sample_pixel) + 0.5) * u_render_pixel_size;
     vec2 stbn_noise = SampleSTBNPair(half_texel, frameCounter, STBN_STREAM_3, ivec2(0));
-    float ao = ComputeGTAOFromGeometry(uv, scene_depth, is_dh, normal_oct, stbn_noise);
-    vec3 history = ReprojectAOHistory(sample_pixel, scene_depth, normal_oct, is_dh);
+    float ao = ComputeGTAOFromGeometry(uv, scene_depth, is_distant, normal_oct, stbn_noise);
+    vec3 history = ReprojectAOHistory(sample_pixel, scene_depth, normal_oct, is_distant);
     vec2 accumulated = ResolveTemporalAO(history, ao);
-    out_ao_history = EncodeAOHistory(accumulated, SceneLinearDepth(scene_depth, is_dh));
+    out_ao_history = EncodeAOHistory(accumulated, SceneLinearDepth(scene_depth, is_distant));
 }

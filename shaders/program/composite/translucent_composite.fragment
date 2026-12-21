@@ -153,9 +153,9 @@ void main() {
     vec3 scene_color = texelFetch(colortex0, tx, 0).rgb;
 
     float native_frag_depth;
-    bool is_dh;
+    bool is_distant;
     bool is_sky;
-    float frag_depth = FetchSceneDepth(tx, native_frag_depth, is_dh, is_sky);
+    float frag_depth = FetchSceneDepth(tx, native_frag_depth, is_distant, is_sky);
 
     vec4 trans_color = texelFetch(colortex12, tx, 0);
     vec4 refraction_data = texelFetch(colortex2, tx, 0);
@@ -163,11 +163,11 @@ void main() {
     vec4 dh_surface = texelFetch(colortex1, tx, 0);
     if (dh_surface.a > 0.0) {
         // Only water needs its own interface depth behind a nearer native overlay.
-        float dh_depth = is_dh ? frag_depth : texelFetch(dhDepthTex0, tx, 0).r;
-        if (UnpackTranslucentId(dh_surface) == TRANSLUCENT_ID_WATER || is_dh
+        float dh_depth = is_distant ? frag_depth : texelFetch(dhDepthTex0, tx, 0).r;
+        if (UnpackTranslucentId(dh_surface) == TRANSLUCENT_ID_WATER || is_distant
                 || SceneInverseViewDepth(dh_depth, true) > SceneInverseViewDepth(native_frag_depth, false)) {
             frag_depth = dh_depth;
-            is_dh = true;
+            is_distant = true;
             is_sky = false;
             refraction_data = dh_surface;
         }
@@ -191,7 +191,7 @@ void main() {
     float fog_skylight = 0.0;
     vec3 fog_ambient_color = vec3(0.0);
     if (water_shading) {
-        view_pos0 = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0), is_dh);
+        view_pos0 = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0), is_distant);
         view_len0 = length(view_pos0);
         water_path_per_metre = WaterLightPathPerMetre();
         // Above water the fog follows the water surface's own sky lightmap; underwater the eye column drives it.
@@ -206,14 +206,14 @@ void main() {
         vec3 view_pos1 = vec3(0.0);
 
         if (is_water) {
-            bool frag1_is_dh;
+            bool frag1_is_distant;
             bool frag1_is_sky;
-            float frag_depth1 = FetchSolidSceneDepth(tx, frag1_is_dh, frag1_is_sky);
-            bool frag1_source_dh = frag1_is_dh;
+            float frag_depth1 = FetchSolidSceneDepth(tx, frag1_is_distant, frag1_is_sky);
+            bool frag1_source_distant = frag1_is_distant;
             if (frag1_is_sky) {
-                frag1_source_dh = is_dh;
+                frag1_source_distant = is_distant;
             }
-            view_pos1 = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth1 * 2.0 - 1.0), frag1_source_dh);
+            view_pos1 = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth1 * 2.0 - 1.0), frag1_source_distant);
             uvec2 refraction_bytes = uvec2(refraction_data.rg * 255.0 + 0.5);
             vec2 refraction_normal_xy = UnpackTranslucentNormalXY(refraction_bytes);
 
@@ -228,14 +228,14 @@ void main() {
 #endif // defined(TAAU_ACTIVE)
             comp_color = textureLod(colortex0, refract_scene_uv, 0.0).rgb;
 
-            bool refract_is_dh;
+            bool refract_is_distant;
             bool refract_is_sky;
-            float refract_d = FetchSolidSceneDepthUV(refract_scene_uv, refract_is_dh, refract_is_sky);
-            bool refract_source_dh = refract_is_dh;
+            float refract_d = FetchSolidSceneDepthUV(refract_scene_uv, refract_is_distant, refract_is_sky);
+            bool refract_source_distant = refract_is_distant;
             if (refract_is_sky) {
-                refract_source_dh = is_dh;
+                refract_source_distant = is_distant;
             }
-            vec3 view_pos_refr = SceneNDCToView(vec3(refract_coord * 2.0 - 1.0, refract_d * 2.0 - 1.0), refract_source_dh);
+            vec3 view_pos_refr = SceneNDCToView(vec3(refract_coord * 2.0 - 1.0, refract_d * 2.0 - 1.0), refract_source_distant);
 #if defined(DIM_OVERWORLD_OR_END)
             // Caustics are sun-driven and need an opaque receiver: refracted sky texels are
             // skipped (no receiver, colortex5 unwritten at sky).
@@ -311,15 +311,15 @@ void main() {
         } else {
             // Nonzero ID or layer coverage gates the depthtex1 read; the depth comparison still decides the fog.
             if (isEyeInWater == 0 && is_ice) {
-                bool opaque_is_dh;
+                bool opaque_is_distant;
                 bool opaque_is_sky;
-                float opaque_depth = FetchSolidSceneDepth(tx, opaque_is_dh, opaque_is_sky);
-                bool opaque_source_dh = opaque_is_dh;
+                float opaque_depth = FetchSolidSceneDepth(tx, opaque_is_distant, opaque_is_sky);
+                bool opaque_source_distant = opaque_is_distant;
                 if (opaque_is_sky) {
-                    opaque_source_dh = is_dh;
+                    opaque_source_distant = is_distant;
                 }
-                if (SceneLinearDepth(opaque_depth, opaque_source_dh) > SceneLinearDepth(frag_depth, is_dh)) {
-                    vec3 opaque_view_pos = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0), opaque_source_dh);
+                if (SceneLinearDepth(opaque_depth, opaque_source_distant) > SceneLinearDepth(frag_depth, is_distant)) {
+                    vec3 opaque_view_pos = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0), opaque_source_distant);
                     float fog_length_m = max(length(opaque_view_pos) - view_len0, 0.0);
                     vec3 fog_dir_world = normalize(mat3(gbufferModelViewInverse) * (opaque_view_pos - view_pos0));
                     FastWaterFogRender(comp_color, fog_length_m, 0.0, fog_dir_world.y,
@@ -328,16 +328,16 @@ void main() {
             }
 #if defined(WORLD_NETHER)
             if (isEyeInWater == 0 && !is_water && !is_ice && has_translucent_presence) {
-                bool opaque_is_dh;
+                bool opaque_is_distant;
                 bool opaque_is_sky;
-                float opaque_depth = FetchSolidSceneDepth(tx, opaque_is_dh, opaque_is_sky);
-                bool opaque_source_dh = opaque_is_dh;
+                float opaque_depth = FetchSolidSceneDepth(tx, opaque_is_distant, opaque_is_sky);
+                bool opaque_source_distant = opaque_is_distant;
                 if (opaque_is_sky) {
-                    opaque_source_dh = is_dh;
+                    opaque_source_distant = is_distant;
                 }
-                if (SceneLinearDepth(opaque_depth, opaque_source_dh) > SceneLinearDepth(frag_depth, is_dh)) {
-                    vec3 opaque_view_pos = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0), opaque_source_dh);
-                    vec3 surface_view_pos = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0), is_dh);
+                if (SceneLinearDepth(opaque_depth, opaque_source_distant) > SceneLinearDepth(frag_depth, is_distant)) {
+                    vec3 opaque_view_pos = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0), opaque_source_distant);
+                    vec3 surface_view_pos = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0), is_distant);
                     // Homogeneous medium: the view-space path between the two surfaces is the fog length.
                     float gap_transmittance = NetherFogTransmittance(opaque_view_pos - surface_view_pos);
                     comp_color = comp_color * gap_transmittance + NetherFogRadiance() * (1.0 - gap_transmittance);
@@ -345,19 +345,19 @@ void main() {
             }
 #elif defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
             if (isEyeInWater == 0 && !is_water && !is_ice && has_translucent_presence) {
-                bool opaque_is_dh;
+                bool opaque_is_distant;
                 bool opaque_is_sky;
-                float opaque_depth = FetchSolidSceneDepth(tx, opaque_is_dh, opaque_is_sky);
-                bool opaque_source_dh = opaque_is_dh;
+                float opaque_depth = FetchSolidSceneDepth(tx, opaque_is_distant, opaque_is_sky);
+                bool opaque_source_distant = opaque_is_distant;
                 if (opaque_is_sky) {
-                    opaque_source_dh = is_dh;
+                    opaque_source_distant = is_distant;
                 }
-                if (SceneLinearDepth(opaque_depth, opaque_source_dh) > SceneLinearDepth(frag_depth, is_dh)) {
+                if (SceneLinearDepth(opaque_depth, opaque_source_distant) > SceneLinearDepth(frag_depth, is_distant)) {
                     vec3 translucent_eye_delta_world = ViewToWorldSpace(
-                            SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0), is_dh))
+                            SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0), is_distant))
                         - EyePositionWorldSpace();
                     vec3 opaque_eye_delta_world = ViewToWorldSpace(
-                            SceneNDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0), opaque_source_dh))
+                            SceneNDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0), opaque_source_distant))
                         - EyePositionWorldSpace();
                     float translucent_distance_m = length(translucent_eye_delta_world);
                     AirFogDensityProfile gap_profile = AirFogProfile();

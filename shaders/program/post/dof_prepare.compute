@@ -18,12 +18,12 @@ void main() {
 
     // Previous/current slots stay disjoint in this dispatch; every invocation derives the same focus, only (0,0) publishes.
     int focus_slot = frameCounter & 1;
-    bool focus_is_dh;
+    bool focus_is_distant;
     bool focus_is_sky;
-    float focus_depth = FetchFocusSceneDepth(ivec2(u_render_res * 0.5), focus_is_dh, focus_is_sky);
+    float focus_depth = FetchFocusSceneDepth(ivec2(u_render_res * 0.5), focus_is_distant, focus_is_sky);
     float target_inverse_m = 0.0;
     if (!focus_is_sky) {
-        target_inverse_m = SceneInverseViewDepth(focus_depth, focus_is_dh);
+        target_inverse_m = SceneInverseViewDepth(focus_depth, focus_is_distant);
     }
     float previous_inverse_m = dof_focus_inverse_m[focus_slot ^ 1];
     if (frameCounter <= 1) previous_inverse_m = target_inverse_m;

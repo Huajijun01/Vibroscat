@@ -48,7 +48,7 @@
 #endif // defined(GTAO)
 
 #if defined(GTAO)
-float ReconstructAO(ivec2 texel, float scene_depth, bool is_dh, vec2 normal_oct) {
+float ReconstructAO(ivec2 texel, float scene_depth, bool is_distant, vec2 normal_oct) {
     ivec2 half_size = ivec2(u_ao_half_res);
     ivec2 full_max = ivec2(u_render_res) - 1;
     ivec2 base_texel = min(texel / 2, half_size - 1);
@@ -66,7 +66,7 @@ float ReconstructAO(ivec2 texel, float scene_depth, bool is_dh, vec2 normal_oct)
     }
     vec3 normal_world = DecodeOctahedralNormal(normal_oct);
     vec3 normal_view = mat3(gbufferModelView) * normal_world;
-    float receiver_depth_m = SceneLinearDepth(scene_depth, is_dh);
+    float receiver_depth_m = SceneLinearDepth(scene_depth, is_distant);
     vec2 plane_xy = normal_view.xy * vec2(gbufferProjectionInverse[0][0], gbufferProjectionInverse[1][1]);
     vec2 receiver_ndc = (vec2(texel) + 0.5) * u_render_pixel_size * 2.0 - 1.0;
 #ifdef TAA
@@ -122,10 +122,10 @@ vec3 ApplySurfaceAO(float screen_ao, vec3 albedo) {
 // One surface AO for every indirect term: reconstructed GTAO when active,
 // vanilla vertex AO otherwise. GI replaces only its own ambient term's
 // visibility; the fallback ambient and torch light keep this AO.
-vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, bool is_dh, vec2 normal_oct, vec3 albedo, float vertex_ao, bool is_hand) {
+vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, bool is_distant, vec2 normal_oct, vec3 albedo, float vertex_ao, bool is_hand) {
     if (is_hand) return vec3(1.0);
 #if defined(GTAO)
-    return ApplySurfaceAO(ReconstructAO(texel, scene_depth, is_dh, normal_oct), albedo);
+    return ApplySurfaceAO(ReconstructAO(texel, scene_depth, is_distant, normal_oct), albedo);
 #elif defined(VANILLA_AO_MULTIBOUNCE) && AO_MODE == 0
     return ApplyMultibounceAO(vertex_ao, albedo);
 #else
@@ -167,9 +167,9 @@ void main() {
 #endif // defined(TAAU_ACTIVE)
     ivec2 tx = ivec2(gl_FragCoord.xy);
     float native_depth;
-    bool is_dh;
+    bool is_distant;
     bool is_sky;
-    float scene_depth = FetchSceneDepth(tx, native_depth, is_dh, is_sky);
+    float scene_depth = FetchSceneDepth(tx, native_depth, is_distant, is_sky);
     out_gbuf_clear = vec4(0.0);
     out_translucent_clear = vec4(0.0);
 #if defined(DISTANT_HORIZONS)
@@ -272,7 +272,7 @@ void main() {
     vec3 normal_world = DecodeOctahedralNormal(surface.rg);
     // g2.a: vanilla/material vertex AO; fallback ambient and torch occlusion
     // whenever GTAO does not supply them.
-    vec3 ao_effective = ResolveSurfaceAO(tx, scene_depth, is_dh, geometry_data.xy, albedo, g2.a, is_hand);
+    vec3 ao_effective = ResolveSurfaceAO(tx, scene_depth, is_distant, geometry_data.xy, albedo, g2.a, is_hand);
     // colortex4 carries the world-space geometric normal (octahedral RG).
     vec3 geo_normal = DecodeOctahedralNormal(geometry_data.xy);
     // geometry_data.zw: (blockLight, skyLight).
@@ -283,7 +283,7 @@ void main() {
     // Iris scales hand clip Z by MC_HAND_DEPTH; undo it in NDC before reconstructing the receiver.
     float ndc_depth = scene_depth * 2.0 - 1.0;
     if (is_hand) ndc_depth /= MC_HAND_DEPTH;
-    vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, ndc_depth), is_dh);
+    vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, ndc_depth), is_distant);
 #if ACTIVE_GI_MODE == 2
     vec3 gi_ambient;
     if (is_hand) {

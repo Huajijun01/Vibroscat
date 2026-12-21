@@ -20,9 +20,9 @@ void main() {
 #endif // defined(TAAU_ACTIVE)
     ivec2 texel = ivec2(gl_FragCoord.xy);
     float native_depth;
-    bool is_dh;
+    bool is_distant;
     bool is_sky;
-    FetchSceneDepth(texel, native_depth, is_dh, is_sky);
+    FetchSceneDepth(texel, native_depth, is_distant, is_sky);
     if (is_sky) {
         discard;
     }

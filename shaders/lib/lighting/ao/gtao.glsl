@@ -86,20 +86,20 @@ vec3 IntegrateSkyBlockedArcPairMoments(float ndotv, float ndott, vec2 horizon_co
 
 
 // center_ndc: caller-provided hoisted ViewToNDC(center_view).xy.
-vec2 ScreenDir(vec3 tangent_view, vec3 center_view, vec2 center_ndc, bool center_is_dh, out float radius_px) {
+vec2 ScreenDir(vec3 tangent_view, vec3 center_view, vec2 center_ndc, bool center_is_distant, out float radius_px) {
     vec3 end_view = center_view + tangent_view * GTAO_RADIUS;
-    vec2 end_ndc = SceneViewToNDC(end_view, center_is_dh).xy;
+    vec2 end_ndc = SceneViewToNDC(end_view, center_is_distant).xy;
     vec2 delta = (end_ndc - center_ndc) * 0.5 * u_render_res;
     // No screen-fraction cap: the search length is the projected radius.
     radius_px = max(length(delta), 1.0e-5);
     return delta / radius_px;
 }
 
-float UpdateHorizon(vec2 sample_uv, float sample_depth, bool sample_is_dh, vec3 center_view, float center_depth, vec3 view_axis, float horizon_cos) {
+float UpdateHorizon(vec2 sample_uv, float sample_depth, bool sample_is_distant, vec3 center_view, float center_depth, vec3 view_axis, float horizon_cos) {
     float result = horizon_cos;
     // Same-surface and sky samples do not update the horizon.
     if (!(sample_depth >= 1.0 || abs(sample_depth - center_depth) < 3.0e-7)) {
-        vec3 sample_view = SceneNDCToViewSparse(sample_uv * 2.0 - 1.0, sample_depth * 2.0 - 1.0, sample_is_dh);
+        vec3 sample_view = SceneNDCToViewSparse(sample_uv * 2.0 - 1.0, sample_depth * 2.0 - 1.0, sample_is_distant);
         vec3 offset = sample_view - center_view;
         float offset_len_sq = dot(offset, offset);
         if (!(offset_len_sq < 1.0e-6)) {
@@ -143,8 +143,8 @@ vec2 SearchHorizons(
         }
         float sample_depth_pos = 1.0;
         float sample_depth_neg = 1.0;
-        bool sample_is_dh_pos = false;
-        bool sample_is_dh_neg = false;
+        bool sample_is_distant_pos = false;
+        bool sample_is_distant_neg = false;
         if (active_pos) {
             vec2 sample_uv = sample_uv_pos;
 #if defined(TAAU_ACTIVE)
@@ -152,7 +152,7 @@ vec2 SearchHorizons(
 #endif // defined(TAAU_ACTIVE)
             float native_depth;
             bool sample_is_sky;
-            sample_depth_pos = FetchSceneDepthUV(sample_uv, native_depth, sample_is_dh_pos, sample_is_sky);
+            sample_depth_pos = FetchSceneDepthUV(sample_uv, native_depth, sample_is_distant_pos, sample_is_sky);
         }
         if (active_neg) {
             vec2 sample_uv = sample_uv_neg;
@@ -161,10 +161,10 @@ vec2 SearchHorizons(
 #endif // defined(TAAU_ACTIVE)
             float native_depth;
             bool sample_is_sky;
-            sample_depth_neg = FetchSceneDepthUV(sample_uv, native_depth, sample_is_dh_neg, sample_is_sky);
+            sample_depth_neg = FetchSceneDepthUV(sample_uv, native_depth, sample_is_distant_neg, sample_is_sky);
         }
-        horizon_cos.x = UpdateHorizon(sample_uv_pos, sample_depth_pos, sample_is_dh_pos, center_view, center_depth, view_axis, horizon_cos.x);
-        horizon_cos.y = UpdateHorizon(sample_uv_neg, sample_depth_neg, sample_is_dh_neg, center_view, center_depth, view_axis, horizon_cos.y);
+        horizon_cos.x = UpdateHorizon(sample_uv_pos, sample_depth_pos, sample_is_distant_pos, center_view, center_depth, view_axis, horizon_cos.x);
+        horizon_cos.y = UpdateHorizon(sample_uv_neg, sample_depth_neg, sample_is_distant_neg, center_view, center_depth, view_axis, horizon_cos.y);
     }
     return clamp(horizon_cos, vec2(-1.0), vec2(1.0));
 }
@@ -195,7 +195,7 @@ float BlockedArc(float a, float b, float normal_angle, float inv_normal_length, 
 void ComputeGTAOSkyFromGeometry(
         vec2 uv,
         float center_depth,
-        bool center_is_dh,
+        bool center_is_distant,
         vec2 normal_oct,
         vec2 stbn_noise,
         vec3 sky_normal_world,
@@ -205,7 +205,7 @@ void ComputeGTAOSkyFromGeometry(
     vec3 open_sky = EvalSkyLight(sky_normal_world);
     visible_sky = open_sky;
 #else
-float ComputeGTAOFromGeometry(vec2 uv, float center_depth, bool center_is_dh, vec2 normal_oct, vec2 stbn_noise) {
+float ComputeGTAOFromGeometry(vec2 uv, float center_depth, bool center_is_distant, vec2 normal_oct, vec2 stbn_noise) {
 #endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     if (center_depth >= 1.0) {
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
@@ -214,7 +214,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth, bool center_is_dh, ve
         return 1.0;
 #endif // defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     }
-    vec3 center_view = SceneNDCToViewSparse(uv * 2.0 - 1.0, center_depth * 2.0 - 1.0, center_is_dh);
+    vec3 center_view = SceneNDCToViewSparse(uv * 2.0 - 1.0, center_depth * 2.0 - 1.0, center_is_distant);
     vec3 view_axis = normalize(-center_view);
     // colortex4 carries the world-space geometric normal; the decode returns a
     // unit vector and the camera rotation preserves its length.
@@ -225,7 +225,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth, bool center_is_dh, ve
     vec3 slice_b = cross(view_axis, slice_t);
     float slice_angle_base = stbn_noise.x * PI;
     float ndotv = dot(normal_view, view_axis);
-    vec2 center_ndc = SceneViewToNDC(center_view, center_is_dh).xy;
+    vec2 center_ndc = SceneViewToNDC(center_view, center_is_distant).xy;
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
     // n dot (R*u) = (transpose(R)*n) dot u.
     vec3 sky_normal_view = transpose(mat3(gbufferModelViewInverse)) * sky_normal_world;
@@ -276,7 +276,7 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth, bool center_is_dh, ve
 
         vec2 screen_dir;
         float radius_px;
-        screen_dir = ScreenDir(tangent, center_view, center_ndc, center_is_dh, radius_px);
+        screen_dir = ScreenDir(tangent, center_view, center_ndc, center_is_distant, radius_px);
 
         vec2 horizons = SearchHorizons(uv, center_view, screen_dir, radius_px, center_depth, view_axis, stbn_noise.y);
 #if defined(RSM_DIRECTIONAL_SKY_ACTIVE)
@@ -315,12 +315,12 @@ float ComputeGTAOFromGeometry(vec2 uv, float center_depth, bool center_is_dh, ve
 float ComputeGTAO(vec2 uv, vec2 texel, vec2 stbn_noise) {
     ivec2 center_texel = ivec2(texel);
     float native_depth;
-    bool center_is_dh;
+    bool center_is_distant;
     bool center_is_sky;
-    float center_depth = FetchSceneDepth(center_texel, native_depth, center_is_dh, center_is_sky);
+    float center_depth = FetchSceneDepth(center_texel, native_depth, center_is_distant, center_is_sky);
     if (center_depth >= 1.0) return 1.0;
     vec2 normal_oct = texelFetch(colortex4, center_texel, 0).xy;
-    return ComputeGTAOFromGeometry(uv, center_depth, center_is_dh, normal_oct, stbn_noise);
+    return ComputeGTAOFromGeometry(uv, center_depth, center_is_distant, normal_oct, stbn_noise);
 }
 #endif // !defined(RSM_DIRECTIONAL_SKY_ACTIVE)
 

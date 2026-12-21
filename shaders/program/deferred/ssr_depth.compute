@@ -28,9 +28,9 @@ void main() {
     ivec2 source_size = ivec2(u_render_res);
     ivec2 source_texel = ivec2((vec2(depth_texel) + 0.5) * vec2(source_size) / vec2(depth_size));
     float native_depth;
-    bool is_dh;
+    bool is_distant;
     bool is_sky;
-    float screen_depth = FetchSceneDepth(source_texel, native_depth, is_dh, is_sky);
-    imageStore(uimg_ssr_depth, depth_texel, vec4(EncodeSSRDepth(screen_depth, is_dh), 0.0, 0.0, 1.0));
+    float screen_depth = FetchSceneDepth(source_texel, native_depth, is_distant, is_sky);
+    imageStore(uimg_ssr_depth, depth_texel, vec4(EncodeSSRDepth(screen_depth, is_distant), 0.0, 0.0, 1.0));
 #endif // defined(SSR_DEPTH_ACTIVE)
 }

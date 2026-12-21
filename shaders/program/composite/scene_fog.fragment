@@ -86,14 +86,14 @@ void main() {
     ivec2 tx = ivec2(gl_FragCoord.xy);
     vec3 scene = texelFetch(colortex0, tx, 0).rgb;
     float native_depth;
-    bool is_dh;
+    bool is_distant;
     bool is_sky;
 #if defined(DISTANT_HORIZONS)
-    float scene_depth = FetchVisibleSceneDepth(tx, native_depth, is_dh, is_sky);
+    float scene_depth = FetchVisibleSceneDepth(tx, native_depth, is_distant, is_sky);
 #else
-    float scene_depth = FetchSceneDepth(tx, native_depth, is_dh, is_sky);
+    float scene_depth = FetchSceneDepth(tx, native_depth, is_distant, is_sky);
 #endif // defined(DISTANT_HORIZONS)
-    vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0), is_dh);
+    vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0), is_distant);
     float status_distance_m = far;
     if (!is_sky) {
         status_distance_m = length(view_pos);
@@ -124,7 +124,7 @@ void main() {
     if (isEyeInWater == 1) {
 #if defined(WATER_EPIPOLAR_ACTIVE)
         vec3 shafts = SampleEpipolarTerm(uv * 2.0 - 1.0,
-            SceneLinearDepth(scene_depth, is_dh) * u_epipolar_key_scale, vec3(0.0));
+            SceneLinearDepth(scene_depth, is_distant) * u_epipolar_key_scale, vec3(0.0));
         scene += shafts;
 #endif // defined(WATER_EPIPOLAR_ACTIVE)
         out_color = ApplyStatusFog(scene, status_distance_m);
@@ -180,7 +180,7 @@ void main() {
     float length_m = AirFogSegmentLength(distance_m, fog_range_m);
 #if defined(AIR_EPIPOLAR_ACTIVE)
     AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium(),
-        SampleEpipolarTerm(uv * 2.0 - 1.0, SceneLinearDepth(scene_depth, is_dh) * u_epipolar_key_scale, vec3(1.0)));
+        SampleEpipolarTerm(uv * 2.0 - 1.0, SceneLinearDepth(scene_depth, is_distant) * u_epipolar_key_scale, vec3(1.0)));
 #else
     AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium());
 #endif // defined(AIR_EPIPOLAR_ACTIVE)

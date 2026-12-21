@@ -32,8 +32,8 @@ float EncodeSquaredDepth(float view_depth_m) {
 const float SSR_DEPTH_GEOMETRY_CODES = 65534.0;
 const float SSR_DEPTH_CODE_MAX = 65535.0;
 
-float EncodeSSRDepth(float screen_depth, bool is_dh) {
-    float inverse_view_depth = SceneInverseViewDepth(screen_depth, is_dh);
+float EncodeSSRDepth(float screen_depth, bool is_distant) {
+    float inverse_view_depth = SceneInverseViewDepth(screen_depth, is_distant);
     float normalized_log_depth = saturate((u_ssr_depth_log2_near - log2(inverse_view_depth)) * u_ssr_depth_encode_scale);
     float geometry_code = normalized_log_depth * (SSR_DEPTH_GEOMETRY_CODES / SSR_DEPTH_CODE_MAX);
     return mix(geometry_code, 1.0, step(1.0, screen_depth));

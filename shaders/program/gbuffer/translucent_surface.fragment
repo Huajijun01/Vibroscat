@@ -509,13 +509,13 @@ void main() {
 #if defined(TAAU_ACTIVE)
         hit_scene_uv = SceneTextureUV(hit_scene_uv);
 #endif // defined(TAAU_ACTIVE)
-        bool hit_is_dh;
+        bool hit_is_distant;
         bool hit_is_sky;
         // Match the pre-translucent SSR trace. A coarse hit can fall on sky at full resolution.
-        float hit_scene_depth = FetchSolidSceneDepthUV(hit_scene_uv, hit_is_dh, hit_is_sky);
-        if (hit_is_dh || !IsHandDepth(hit_scene_depth)) {
+        float hit_scene_depth = FetchSolidSceneDepthUV(hit_scene_uv, hit_is_distant, hit_is_sky);
+        if (hit_is_distant || !IsHandDepth(hit_scene_depth)) {
             if (!trace_hit_sky && !hit_is_sky) {
-                trace_pos.z = SceneInverseViewDepth(hit_scene_depth, hit_is_dh);
+                trace_pos.z = SceneInverseViewDepth(hit_scene_depth, hit_is_distant);
             }
             prev_coord = SSRHitToPrevious(trace_pos, true);
             history_hit = ScreenUVInside(prev_coord.xy);

@@ -32,15 +32,15 @@ void main() {
     // matrices. Sky keeps the camera delta suppressed, matching the encoded path.
     ivec2 sample_texel = clamp(ivec2((vec2(tx) + 0.5) * u_render_scale), ivec2(0), ivec2(u_render_res) - 1);
     float native_depth;
-    bool is_dh;
+    bool is_distant;
     bool is_sky;
 #if defined(DISTANT_HORIZONS)
-    float scene_depth = FetchVisibleSceneDepth(sample_texel, native_depth, is_dh, is_sky);
+    float scene_depth = FetchVisibleSceneDepth(sample_texel, native_depth, is_distant, is_sky);
 #else
-    float scene_depth = FetchSceneDepth(sample_texel, native_depth, is_dh, is_sky);
+    float scene_depth = FetchSceneDepth(sample_texel, native_depth, is_distant, is_sky);
 #endif // defined(DISTANT_HORIZONS)
     vec2 scene_uv = (vec2(sample_texel) + 0.5) * u_render_pixel_size;
-    vec3 previous_pos = SceneToPrevious(vec3(scene_uv, scene_depth), is_dh, !is_sky);
+    vec3 previous_pos = SceneToPrevious(vec3(scene_uv, scene_depth), is_distant, !is_sky);
     vec2 velocity = previous_pos.xy - scene_uv;
 #endif // TAA
     vec3 scene = texelFetch(colortex5, tx, 0).rgb;

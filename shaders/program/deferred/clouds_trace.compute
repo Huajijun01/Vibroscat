@@ -50,7 +50,7 @@ void main() {
     vec2 sample_pos = CloudCurrentSamplePosition(id);
     ivec2 sample_pos_i = clamp(ivec2(floor(sample_pos)), ivec2(0), ivec2(u_render_res) - ivec2(1));
 #endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
-    // Native and DH terrain stay below the cloud shell; ground texels carry no cloud.
+    // Native and distant-source terrain stay below the cloud shell; ground texels carry no cloud.
     float native_depth;
     bool is_distant;
     bool is_sky;

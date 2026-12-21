@@ -6,7 +6,7 @@
 #include "/lib/raytrace/ssr/ssr_depth.glsl"
 
 // RG16 UNORM: R packs AO10/age6; G carries the squared-depth FP16 bit pattern
-// normalized by the unified native+DH range. Age zero invalidates allocation
+// normalized by the unified native plus selected distant source range. Age zero invalidates allocation
 // clears and sky. Decode before filtering.
 vec2 EncodeAOHistory(vec2 accumulated, float view_depth_m) {
     float ao_code = floor(saturate(accumulated.x) * 1023.0);

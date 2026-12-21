@@ -1,6 +1,12 @@
 #ifndef LIB_CONTRACT_SETTINGS_GLSL
 #define LIB_CONTRACT_SETTINGS_GLSL
 
+#define TAA
+//#define TAAU
+#define TAAU_RENDER_SCALE 0.75 // [0.50 0.59 0.67 0.75 0.85]
+
+#if !defined(VOXY_CONFIG_ONLY)
+
 // Toggles are bare defines, sliders carry `// [values] description`; Iris
 // recognizes toggles through the registration block at the end of this file.
 
@@ -386,9 +392,6 @@ const vec3 PURKINJE_TINT = vec3(0.5439633275, 0.6406695950, 0.9503120034);
 //#define MOTION_BLUR
 #define MB_STRENGTH 1.0 // [0.0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.95 1.0]
 
-#define TAA
-//#define TAAU
-#define TAAU_RENDER_SCALE 0.75 // [0.50 0.59 0.67 0.75 0.85]
 #define TAA_RECONSTRUCTION 0 // [0 1] 0=Bilinear 1=Cubic
 #define TAA_JITTER 0 // [0 1] 0=Halton8 1=R2
 #define TAA_HISTORY_WEIGHT 0.90 // [0.70 0.75 0.80 0.85 0.90 0.95 0.97]
@@ -439,6 +442,12 @@ const vec3 PURKINJE_TINT = vec3(0.5439633275, 0.6406695950, 0.9503120034);
 
 // 11. DERIVED STATE - internal pass toggles computed from the options above
 
+#if defined(VOXY) && VOXY == 2 && !defined(DISTANT_HORIZONS)
+#define VOXY_ACTIVE
+#endif // defined(VOXY) && VOXY == 2 && !defined(DISTANT_HORIZONS)
+#if defined(DISTANT_HORIZONS) || defined(VOXY_ACTIVE)
+#define DISTANT_SCENE_ACTIVE
+#endif // defined(DISTANT_HORIZONS) || defined(VOXY_ACTIVE)
 #if defined(PROGRAM_DH_WATER) || defined(PROGRAM_VOXY_TRANSLUCENT_RESOLVE)
 #define DISTANT_SURFACE_ACTIVE
 #endif // defined(PROGRAM_DH_WATER) || defined(PROGRAM_VOXY_TRANSLUCENT_RESOLVE)
@@ -746,5 +755,7 @@ const vec3 PURKINJE_TINT = vec3(0.5439633275, 0.6406695950, 0.9503120034);
 #endif // BUILTIN_PBR_COLOR_NORMALS
 #ifdef BUILTIN_PBR_METALS
 #endif // BUILTIN_PBR_METALS
+
+#endif // !defined(VOXY_CONFIG_ONLY)
 
 #endif // LIB_CONTRACT_SETTINGS_GLSL

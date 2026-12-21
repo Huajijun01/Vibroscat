@@ -28,6 +28,11 @@ uniform int dhRenderDistance;
 uniform sampler2D dhDepthTex0;
 uniform sampler2D dhDepthTex1;
 #endif // defined(DISTANT_HORIZONS)
+#if defined(VOXY_ACTIVE)
+uniform sampler2D vxDepthTexOpaque;
+uniform sampler2D vxDepthTexTrans;
+uniform int vxRenderDistance;
+#endif // defined(VOXY_ACTIVE)
 
 // -- Alpha test (effective reference of the current draw) --
 uniform float alphaTestRef;
@@ -193,12 +198,15 @@ uniform vec4 u_ssr_previous_delta_x; // rows of M_previous - M_current, + R_prev
 uniform vec4 u_ssr_previous_delta_y;
 uniform vec4 u_ssr_previous_delta_z;
 uniform bool u_ssr_history_static; // identical camera/projection, independent of TAA
-uniform float u_inv_clip_depth;   // min(native, DH) inverse clip far depth
+uniform float u_inv_clip_depth;   // min(native, DH, Voxy) inverse clip far depth
+#if defined(VOXY_ACTIVE)
+uniform vec2 u_voxy_inverse_clip; // X inverse near, Y inverse far
+#endif // defined(VOXY_ACTIVE)
 uniform float u_squared_depth_decode; // SQUARED_DEPTH_HALF_RCP_SQRT / u_inv_clip_depth, AO history only
 uniform float u_clip_far_distance; // 1 / u_inv_clip_depth
 uniform float u_epipolar_key_scale; // FP16-safe view-depth key scale
 #if defined(SSR_DEPTH_ACTIVE)
-uniform float u_ssr_depth_log2_near; // log2(max(native, DH) inverse clip near depth)
+uniform float u_ssr_depth_log2_near; // log2(max(native, DH, Voxy) inverse clip near depth)
 uniform float u_ssr_depth_encode_scale; // 1 / log2(unified clip far / near)
 uniform float u_ssr_depth_decode_scale; // (65535 / 65534) * log2(unified clip far / near)
 #endif // defined(SSR_DEPTH_ACTIVE)

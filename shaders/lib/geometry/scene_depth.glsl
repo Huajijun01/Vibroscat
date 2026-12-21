@@ -5,8 +5,9 @@
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 
-// Opaque shading follows native GBuffer ownership. Post-translucent readers
-// also test the surviving DH translucent layer. Hand classification stays native.
+// Opaque shading follows native GBuffer ownership with the selected distant
+// source as fallback. Post-translucent readers also test the surviving
+// translucent layer. Hand classification stays native.
 
 float FetchSceneDepth(ivec2 texel, out float native_depth, out bool is_distant, out bool is_sky) {
     native_depth = texelFetch(depthtex0, texel, 0).r;
@@ -22,6 +23,13 @@ float FetchSceneDepth(ivec2 texel, out float native_depth, out bool is_distant, 
         return dh_depth;
     }
 #endif // defined(DISTANT_HORIZONS)
+#if defined(VOXY_ACTIVE)
+    float voxy_depth = texelFetch(vxDepthTexOpaque, texel, 0).r;
+    if (voxy_depth < 1.0) {
+        is_distant = true;
+        return voxy_depth;
+    }
+#endif // defined(VOXY_ACTIVE)
     is_sky = true;
     return 1.0;
 }
@@ -40,6 +48,17 @@ float FetchSceneDepthUV(vec2 uv, out float native_depth, out bool is_distant, ou
         return dh_depth;
     }
 #endif // defined(DISTANT_HORIZONS)
+#if defined(VOXY_ACTIVE)
+    ivec2 voxy_texel = clamp(
+        ivec2(floor(uv * vec2(textureSize(depthtex0, 0)))),
+        ivec2(0),
+        ivec2(textureSize(vxDepthTexOpaque, 0)) - 1);
+    float voxy_depth = texelFetch(vxDepthTexOpaque, voxy_texel, 0).r;
+    if (voxy_depth < 1.0) {
+        is_distant = true;
+        return voxy_depth;
+    }
+#endif // defined(VOXY_ACTIVE)
     is_sky = true;
     return 1.0;
 }
@@ -58,6 +77,13 @@ float FetchSolidSceneDepth(ivec2 texel, out bool is_distant, out bool is_sky) {
         return dh_depth;
     }
 #endif // defined(DISTANT_HORIZONS)
+#if defined(VOXY_ACTIVE)
+    float voxy_depth = texelFetch(vxDepthTexOpaque, texel, 0).r;
+    if (voxy_depth < 1.0) {
+        is_distant = true;
+        return voxy_depth;
+    }
+#endif // defined(VOXY_ACTIVE)
     is_sky = true;
     return 1.0;
 }
@@ -76,6 +102,17 @@ float FetchSolidSceneDepthUV(vec2 uv, out bool is_distant, out bool is_sky) {
         return dh_depth;
     }
 #endif // defined(DISTANT_HORIZONS)
+#if defined(VOXY_ACTIVE)
+    ivec2 voxy_texel = clamp(
+        ivec2(floor(uv * vec2(textureSize(depthtex1, 0)))),
+        ivec2(0),
+        ivec2(textureSize(vxDepthTexOpaque, 0)) - 1);
+    float voxy_depth = texelFetch(vxDepthTexOpaque, voxy_texel, 0).r;
+    if (voxy_depth < 1.0) {
+        is_distant = true;
+        return voxy_depth;
+    }
+#endif // defined(VOXY_ACTIVE)
     is_sky = true;
     return 1.0;
 }
@@ -94,9 +131,29 @@ float FetchFocusSceneDepth(ivec2 texel, out bool is_distant, out bool is_sky) {
         return dh_depth;
     }
 #endif // defined(DISTANT_HORIZONS)
+#if defined(VOXY_ACTIVE)
+    float voxy_depth = texelFetch(vxDepthTexOpaque, texel, 0).r;
+    if (voxy_depth < 1.0) {
+        is_distant = true;
+        return voxy_depth;
+    }
+#endif // defined(VOXY_ACTIVE)
     is_sky = true;
     return 1.0;
 }
+
+#if defined(VOXY_ACTIVE)
+mat4 VoxySceneProjection(mat4 base_projection) {
+    float p = u_voxy_inverse_clip.x;
+    float q = u_voxy_inverse_clip.y;
+    mat4 projection = base_projection;
+    projection[2][2] = -(p + q) / (p - q);
+    projection[3][2] = -2.0 / (p - q);
+    projection[2][3] = -1.0;
+    projection[3][3] = 0.0;
+    return projection;
+}
+#endif // defined(VOXY_ACTIVE)
 
 mat4 SceneProjectionMatrix(bool is_distant) {
 #if defined(DISTANT_HORIZONS)
@@ -104,6 +161,11 @@ mat4 SceneProjectionMatrix(bool is_distant) {
         return dhProjection;
     }
 #endif // defined(DISTANT_HORIZONS)
+#if defined(VOXY_ACTIVE)
+    if (is_distant) {
+        return VoxySceneProjection(gbufferProjection);
+    }
+#endif // defined(VOXY_ACTIVE)
     return gbufferProjection;
 }
 
@@ -113,6 +175,18 @@ mat4 SceneProjectionInverseMatrix(bool is_distant) {
         return dhProjectionInverse;
     }
 #endif // defined(DISTANT_HORIZONS)
+#if defined(VOXY_ACTIVE)
+    if (is_distant) {
+        float p = u_voxy_inverse_clip.x;
+        float q = u_voxy_inverse_clip.y;
+        mat4 inverse_projection = gbufferProjectionInverse;
+        inverse_projection[2][2] = 0.0;
+        inverse_projection[3][2] = -1.0;
+        inverse_projection[2][3] = (q - p) * 0.5;
+        inverse_projection[3][3] = (p + q) * 0.5;
+        return inverse_projection;
+    }
+#endif // defined(VOXY_ACTIVE)
     return gbufferProjectionInverse;
 }
 
@@ -122,6 +196,11 @@ mat4 ScenePreviousProjectionMatrix(bool is_distant) {
         return dhPreviousProjection;
     }
 #endif // defined(DISTANT_HORIZONS)
+#if defined(VOXY_ACTIVE)
+    if (is_distant) {
+        return VoxySceneProjection(gbufferPreviousProjection);
+    }
+#endif // defined(VOXY_ACTIVE)
     return gbufferPreviousProjection;
 }
 
@@ -172,11 +251,12 @@ vec4 SceneLinearDepth(vec4 screen_depth, bool is_distant) {
     return 1.0 / SceneInverseViewDepth(screen_depth, is_distant);
 }
 
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
 // Only after translucent geometry: colortex1.a is zero under native water,
 // even when another translucent fragment has replaced its material ID.
 float FetchVisibleSceneDepth(ivec2 texel, out float native_depth, out bool is_distant, out bool is_sky) {
     float depth = FetchSceneDepth(texel, native_depth, is_distant, is_sky);
+#if defined(DISTANT_HORIZONS)
     if (native_depth < 1.0 && texelFetch(colortex1, texel, 0).a > 0.0) {
         float dh_depth = texelFetch(dhDepthTex0, texel, 0).r;
         if (SceneInverseViewDepth(dh_depth, true) > SceneInverseViewDepth(native_depth, false)) {
@@ -184,9 +264,23 @@ float FetchVisibleSceneDepth(ivec2 texel, out float native_depth, out bool is_di
             return dh_depth;
         }
     }
+#elif defined(VOXY_ACTIVE)
+    if (texelFetch(colortex1, texel, 0).a > 0.0) {
+        float voxy_depth = texelFetch(vxDepthTexTrans, texel, 0).r;
+        if (voxy_depth < 1.0) {
+            float candidate_inverse = SceneInverseViewDepth(depth, is_distant);
+            float interface_inverse = SceneInverseViewDepth(voxy_depth, true);
+            if (is_sky || (is_distant ? interface_inverse >= candidate_inverse : interface_inverse > candidate_inverse)) {
+                is_distant = true;
+                is_sky = false;
+                return voxy_depth;
+            }
+        }
+    }
+#endif // defined(DISTANT_HORIZONS)
     return depth;
 }
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
 
 vec3 SceneDepthToWorldPos(vec2 uv, float screen_depth, bool is_distant) {
     vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, screen_depth * 2.0 - 1.0), is_distant);

@@ -83,8 +83,8 @@ uniform ivec2 atlasSize;          // bound atlas dimensions in base-level texels
 uniform sampler2D normals;        // LabPBR normal atlas (1x1 fallback = none)
 uniform sampler2D specular;       // LabPBR specular atlas (1x1 fallback = none)
 uniform sampler2D colortex0;      // deferred1 direct RGB + emission, then scene color
-uniform sampler2D colortex1;      // GBuffer albedo sRGB / aux byte, then DH water normal, translucent sky lightmap and material ID
-uniform sampler2D colortex2;      // water tangent normal XY, translucent sky lightmap and material ID
+uniform sampler2D colortex1;      // GBuffer albedo sRGB / aux byte, then distant surface packet (normal, sky lightmap, material ID)
+uniform sampler2D colortex2;      // Voxy capture color before deferred6, then water tangent normal XY, translucent sky lightmap and material ID
 uniform sampler2D colortex3;      // direct demodulated temporal RGB mean
 uniform sampler2D colortex4;      // geometric normal/lightmap main; weather alt
 uniform sampler2D colortex5;      // TAA history; the deferred1 direct fragment writes the caustic BRDF to the opposite side
@@ -97,8 +97,11 @@ uniform sampler2D colortex7;      // half-res RG16 AO/age/depth history
 uniform sampler2D colortex8;      // cloud history (flip pair)
 uniform sampler2D colortex9;      // half-res unblurred temporal GI irradiance
 uniform sampler2D colortex10;     // half-res GI receiver geometry and age
-uniform sampler2D colortex11;     // opaque normal/material, then DH translucent color, then fog transmittance in R
+uniform sampler2D colortex11;     // opaque normal/material, then distant translucent color, then fog transmittance in R
 uniform sampler2D colortex12;     // cloud scratch, translucent and post workspace
+#if defined(VOXY_ACTIVE)
+uniform sampler2D colortex13;     // Voxy translucent capture metadata (RG8; expires after deferred6)
+#endif // defined(VOXY_ACTIVE)
 
 // -- Shadow bindings and transforms --
 uniform mat4 shadowModelView;

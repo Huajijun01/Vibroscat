@@ -12,14 +12,17 @@
 //                                completed scene AP1 color; with CAS,
 //                                composite22 writes the tonemapped display-linear
 //                                Rec.709 color
-//   colortex1   RGBA8            GBuffer: albedo sRGB / aux byte. With DH,
-//                                deferred5 clears the other side for DH translucency.
-//                                A is 16 for water, 255 for other surfaces.
-//                                Native water clears A.
-//   colortex2   RGBA8            Water tangent normal XY as signed-square-root
-//                                8-bit codes in RG, B dithered sky lightmap for
-//                                every translucent surface, A raw translucent
-//                                material ID (0 = none, 16 = water, 17 = ice)
+//   colortex1   RGBA8            GBuffer: albedo sRGB / aux byte. With a distant
+//                                renderer, the other side carries the distant
+//                                surface packet after deferred5 (DH) or deferred6
+//                                (Voxy). A is 16 for water, 255 for other
+//                                surfaces. Native water clears A.
+//   colortex2   RGBA8            Voxy translucent capture: straight sRGB color
+//                                and opacity before deferred6. Afterwards: water
+//                                tangent normal XY as signed-square-root 8-bit
+//                                codes in RG, B dithered sky lightmap for every
+//                                translucent surface, A raw translucent material
+//                                ID (0 = none, 16 = water, 17 = ice)
 //   colortex3   R11F_G11F_B10F   Unblurred demodulated reflection mean, direct RGB
 //                                in scene basis
 //   colortex4   RGBA8            Main: geometric world normal RG + lightmap BA;
@@ -32,7 +35,7 @@
 //                                log-variance16; no historical normal or M
 //   colortex7   RG16             Half-res AO history: R packs AO10/age6;
 //                                G stores squared-depth FP16 bits normalized by
-//                                the unified native+DH range; deferred4 flip
+//                                the unified native, DH and Voxy range; deferred4 flip
 //   colortex8   RGB16F           Cloud history frame (primary, sky, T)
 //                                on sky pixels; uimg_clouds_age = 255 marks every
 //                                texel without cloud data; deferred5 accumulates and composes
@@ -44,8 +47,9 @@
 //                                packed real age/receiver selector/source
 //   colortex11  RGBA16          Opaque surface: RG oct8 world shading normal;
 //                                B rough8/selector8, A emission8/AO8, UNORM16 pairs.
-//                                DH translucency writes premultiplied FP16 RGB bits
-//                                and UNORM16 opacity after deferred5 until composite1.
+//                                DH and Voxy translucency write premultiplied FP16 RGB
+//                                bits and UNORM16 opacity (DH after deferred5, Voxy in
+//                                deferred6) until composite1.
 //                                after composite2 R carries the grayscale fog
 //                                transmittance that display bloom mixing reads
 //   colortex12  RGBA16F          Sequential workspace:
@@ -59,6 +63,10 @@
 //                                   composite2 still reads A for underwater sky fog coverage
 //                                2. optional DOF (scene-basis HDR RGB, 1/z; hand=-1)
 //                                3. bloom pyramid workspace, then the half-resolution combine into mip 1 (scene-basis RGB)
+//   colortex13  RG8              Voxy translucent capture metadata: R high nibble
+//                                block light, low nibble sky light; G 0 empty, 1-6
+//                                water face+1, 7-12 generic face+7. Cleared every
+//                                frame and expires after deferred6.
 //
 // TAAU uses a cropped lower-left scene rectangle through composite3, then
 // composite4 restores display-sized colortex0/5.
@@ -82,6 +90,11 @@ const int colortex11Format = RGBA16;          // normalized opaque surface packe
 const int colortex12Format = RGBA16F;
 const int shadowcolor0Format = RGBA8;
 */
+#if defined(VOXY_ACTIVE)
+/*
+const int colortex13Format = RG8;
+*/
+#endif // defined(VOXY_ACTIVE)
 
 // -- Clear flags --
 // true = cleared each frame before shader writes. false = carry data across frames.
@@ -100,5 +113,9 @@ const bool colortex11Clear = false;
 // colortex12 hands one buffer forward through the frame; every reader overwrites
 // its region first, and Iris still clears on allocation and resize.
 const bool colortex12Clear = false;
+#if defined(VOXY_ACTIVE)
+const bool colortex13Clear = true;
+const vec4 colortex13ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
+#endif // defined(VOXY_ACTIVE)
 
 #endif // LIB_CONTRACT_RESOURCES_GLSL

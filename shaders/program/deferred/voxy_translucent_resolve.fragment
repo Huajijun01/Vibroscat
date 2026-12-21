@@ -1,0 +1,67 @@
+/* RENDERTARGETS: 11,1 */
+
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/core/render_scale.glsl"
+#include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/scene_depth.glsl"
+#include "/lib/material/surface_packing.glsl"
+#include "/lib/material/voxy_surface.glsl"
+#include "/lib/water/translucent_shading.glsl"
+
+layout(location = 0) out vec4 out_layer_color;
+layout(location = 1) out vec4 out_surface_data;
+
+void main() {
+#if defined(TAAU_ACTIVE)
+    if (OutsideSceneRender(gl_FragCoord.xy)) discard;
+#endif // defined(TAAU_ACTIVE)
+    out_layer_color = vec4(0.0);
+    out_surface_data = vec4(0.0);
+    ivec2 texel = ivec2(gl_FragCoord.xy);
+
+    vec2 metadata = texelFetch(colortex13, texel, 0).rg;
+    uvec2 bytes = uvec2(round(metadata * 255.0));
+    uint face_code = bytes.g;
+    if (face_code == 0u) return;
+    bool is_water = face_code <= 6u;
+    uint face = is_water ? face_code - 1u : face_code - 7u;
+    uint light_code = bytes.r;
+    vec2 light_levels = vec2(float(light_code >> 4u), float(light_code & 15u)) / 15.0;
+
+    vec4 surface_color = vec4(1.0);
+    int translucent_id = TRANSLUCENT_ID_WATER;
+    if (!is_water) {
+        surface_color = texelFetch(colortex2, texel, 0);
+        if (surface_color.a <= 0.0) return;
+        translucent_id = TRANSLUCENT_ID_MAX;
+    }
+
+    float interface_depth = texelFetch(vxDepthTexTrans, texel, 0).r;
+    if (interface_depth >= 1.0) return;
+    float native_depth = texelFetch(depthtex0, texel, 0).r;
+    if (native_depth < 1.0 && InverseViewDepthFromScreenDepth(native_depth) >= SceneInverseViewDepth(interface_depth, true)) {
+        return;
+    }
+
+    float interface_linear_depth = SceneLinearDepth(interface_depth, true);
+    vec3 view_pos = ReconstructGbufferViewRay(gl_FragCoord.xy) * interface_linear_depth;
+    vec3 surface_world_pos = ViewToWorldSpace(view_pos);
+    vec3 world_view_dir = normalize(surface_world_pos - EyePositionWorldSpace());
+    vec3 view_to_eye_world = -world_view_dir;
+    vec3 face_normal_world = VoxyFaceNormal(face);
+
+    ShadeTranslucentSurface(
+        view_pos,
+        surface_world_pos,
+        world_view_dir,
+        view_to_eye_world,
+        is_water,
+        false,
+        translucent_id,
+        vec4(0.0, 0.0, light_levels),
+        surface_color,
+        face_normal_world,
+        out_layer_color,
+        out_surface_data);
+}

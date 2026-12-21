@@ -1,12 +1,13 @@
+#include "/lib/contract/settings.glsl"
+
 #if defined(PROGRAM_DH_WATER)
 /* RENDERTARGETS: 11,1 */
-#elif defined(DISTANT_HORIZONS)
+#elif defined(PROGRAM_GBUFFERS_WATER) && defined(DISTANT_SCENE_ACTIVE)
 /* RENDERTARGETS: 12,2,1 */
 #else
 /* RENDERTARGETS: 12,2 */
 #endif // defined(PROGRAM_DH_WATER)
 
-#include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/geometry/coordinates.glsl"
@@ -37,9 +38,9 @@ in vec4 v_texcoord;
 
 layout(location = 0) out vec4 out_layer_color;
 layout(location = 1) out vec4 out_surface_data;
-#if defined(DISTANT_HORIZONS) && defined(PROGRAM_GBUFFERS_WATER)
+#if defined(DISTANT_SCENE_ACTIVE) && defined(PROGRAM_GBUFFERS_WATER)
 layout(location = 2) out vec4 out_native_water_mask;
-#endif // defined(DISTANT_HORIZONS) && defined(PROGRAM_GBUFFERS_WATER)
+#endif // defined(DISTANT_SCENE_ACTIVE) && defined(PROGRAM_GBUFFERS_WATER)
 
 void main() {
     // View position feeds SSR, depth, and history; every shading direction uses the world position.
@@ -75,9 +76,9 @@ void main() {
 #else
     bool is_water = (v_surface_flags & 1) != 0;
     bool is_glass = (v_surface_flags & 2) != 0;
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     out_native_water_mask = vec4(0.0, 0.0, 0.0, is_water ? 1.0 : 0.0);
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
 #endif // defined(PROGRAM_DH_WATER)
 #if defined(PROGRAM_DH_WATER)
     vec4 surface_color = v_color;

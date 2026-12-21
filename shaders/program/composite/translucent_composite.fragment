@@ -159,24 +159,39 @@ void main() {
 
     vec4 trans_color = texelFetch(colortex12, tx, 0);
     vec4 refraction_data = texelFetch(colortex2, tx, 0);
-#if defined(DISTANT_HORIZONS)
-    vec4 dh_surface = texelFetch(colortex1, tx, 0);
-    if (dh_surface.a > 0.0) {
+#if defined(DISTANT_SCENE_ACTIVE)
+    vec4 distant_surface = texelFetch(colortex1, tx, 0);
+    if (distant_surface.a > 0.0) {
         // Only water needs its own interface depth behind a nearer native overlay.
-        float dh_depth = is_distant ? frag_depth : texelFetch(dhDepthTex0, tx, 0).r;
-        if (UnpackTranslucentId(dh_surface) == TRANSLUCENT_ID_WATER || is_distant
-                || SceneInverseViewDepth(dh_depth, true) > SceneInverseViewDepth(native_frag_depth, false)) {
-            frag_depth = dh_depth;
+        bool select_interface;
+#if defined(DISTANT_HORIZONS)
+        float interface_depth = is_distant ? frag_depth : texelFetch(dhDepthTex0, tx, 0).r;
+        select_interface = UnpackTranslucentId(distant_surface) == TRANSLUCENT_ID_WATER || is_distant
+            || SceneInverseViewDepth(interface_depth, true) > SceneInverseViewDepth(native_frag_depth, false);
+#else
+        float interface_depth = texelFetch(vxDepthTexTrans, tx, 0).r;
+        if (UnpackTranslucentId(distant_surface) == TRANSLUCENT_ID_WATER) {
+            select_interface = true;
+        } else if (is_sky) {
+            select_interface = true;
+        } else if (is_distant) {
+            select_interface = SceneInverseViewDepth(interface_depth, true) >= SceneInverseViewDepth(frag_depth, true);
+        } else {
+            select_interface = SceneInverseViewDepth(interface_depth, true) > SceneInverseViewDepth(native_frag_depth, false);
+        }
+#endif // defined(DISTANT_HORIZONS)
+        if (select_interface) {
+            frag_depth = interface_depth;
             is_distant = true;
             is_sky = false;
-            refraction_data = dh_surface;
+            refraction_data = distant_surface;
         }
-        vec4 dh_layer = texelFetch(colortex11, tx, 0);
-        uvec3 bits = uvec3(round(dh_layer.rgb * 65535.0));
-        dh_layer.rgb = vec3(unpackHalf2x16(bits.r | (bits.g << 16)), unpackHalf2x16(bits.b).x);
-        trans_color += dh_layer * (1.0 - trans_color.a);
+        vec4 distant_layer = texelFetch(colortex11, tx, 0);
+        uvec3 bits = uvec3(round(distant_layer.rgb * 65535.0));
+        distant_layer.rgb = vec3(unpackHalf2x16(bits.r | (bits.g << 16)), unpackHalf2x16(bits.b).x);
+        trans_color += distant_layer * (1.0 - trans_color.a);
     }
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     int translucent_id = UnpackTranslucentId(refraction_data);
     bool is_water = translucent_id == TRANSLUCENT_ID_WATER;
     bool is_ice = translucent_id == TRANSLUCENT_ID_ICE;

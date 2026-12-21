@@ -10,9 +10,9 @@
 #include "/lib/lighting/lights/lightmap.glsl"
 #include "/lib/lighting/brdf/brdf.glsl"
 #include "/lib/lighting/lights/held_item_light.glsl"
+#include "/lib/lighting/lights/sunlight.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/surface_material.glsl"
-#include "/lib/cloud/volumetric/shadow.glsl"
 
 in vec3 v_ambient_col;
 #if defined(DIM_OVERWORLD_OR_END)
@@ -55,11 +55,7 @@ void main() {
         surface_normal_world, -world_view_dir, WorldLightDir());
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material_f0, material_metalness);
 
-    float sunlight_gate = SunlightLeakGate(v_texcoord.w);
-    float shadow = 0.0;
-    if (sunlight_gate > 0.0) {
-        shadow = sunlight_gate * SampleForwardShadowPCF(v_shadow_proj_pos, surface_world_pos);
-    }
+    float shadow = ForwardSunlightVisibility(surface_world_pos, v_texcoord.w, v_shadow_proj_pos, true);
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow + ambient_brdf * v_ambient_col
              + (ambient_diffuse_color + metal_environment_fresnel) * VANILLA_LIGHT_COLOR * torch_light;

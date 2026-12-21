@@ -5,6 +5,7 @@
 #include "/lib/contract/ssbo/dof_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/scene_depth.glsl"
 
 // Radius scale and cap in display pixels, specified at 1080p; sources order by an
 // uncapped affine inverse-depth coordinate, independent of the blur cap.
@@ -34,16 +35,25 @@ const float DOF_SEARCH_RADII[12] = float[](0.204124145, 0.353553391, 0.456435465
 const float DOF_GATHER_RADII[24] = float[](0.144337567, 0.250000000, 0.322748612, 0.381881308, 0.433012702, 0.478713554, 0.520416500, 0.559016994, 0.595119036, 0.629152870, 0.661437828, 0.692218655, 0.721687836, 0.750000000, 0.777281588, 0.803637563, 0.829156198, 0.853912564, 0.877971146, 0.901387819, 0.924211376, 0.946484724, 0.968245837, 0.989528507);
 #endif // DOF_QUALITY == 0
 
-float DofInverseDepth(float screen_depth) {
+float DofInverseDepth(float screen_depth, bool is_dh) {
     // Sky has no finite distance; hand depth is tagged by the caller, never decoded here.
-    return screen_depth == 1.0 ? 0.0 : InverseViewDepthFromScreenDepth(screen_depth);
+    if (screen_depth == 1.0) return 0.0;
+    return SceneInverseViewDepth(screen_depth, is_dh);
 }
 
 // Encoding: negative = sharp-hand tag, zero = sky, positive = axial 1/m.
 float DofSceneInverseDepth(ivec2 texel) {
-    float screen_depth = texelFetch(depthtex0, texel, 0).r;
-    bool hand = IsHandDepth(screen_depth);
-    return hand ? -1.0 : DofInverseDepth(screen_depth);
+    float native_depth;
+    bool is_dh;
+    bool is_sky;
+#if defined(DISTANT_HORIZONS)
+    float screen_depth = FetchVisibleSceneDepth(texel, native_depth, is_dh, is_sky);
+#else
+    float screen_depth = FetchSceneDepth(texel, native_depth, is_dh, is_sky);
+#endif // defined(DISTANT_HORIZONS)
+    if (IsHandDepth(native_depth)) return -1.0;
+    if (is_sky) return 0.0;
+    return SceneInverseViewDepth(screen_depth, is_dh);
 }
 
 #endif // LIB_POST_DOF_PARAMETERS_GLSL

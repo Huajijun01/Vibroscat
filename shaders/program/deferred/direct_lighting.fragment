@@ -7,14 +7,15 @@
 #include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/scene_depth.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/core/packing.glsl"
 #include "/lib/core/render_scale.glsl"
 #include "/lib/color/color_conversion.glsl"
-#include "/lib/cloud/volumetric/shadow.glsl"
 #include "/lib/lighting/brdf/brdf.glsl"
 #include "/lib/lighting/lights/lightmap.glsl"
+#include "/lib/lighting/lights/sunlight.glsl"
 #include "/lib/material/material_decode.glsl"
 #include "/lib/material/surface_material.glsl"
 #include "/lib/material/surface_packing.glsl"
@@ -198,15 +199,17 @@ void TraceSubsurfaceShadowProjected(
         vec2 jitter_uv,
         float dither,
         float maximum_reach_m,
+        bool receiver_is_dh,
         out float sample_visibility,
         out float sample_transport_m,
         out bool sample_blocked) {
     sample_visibility = 1.0;
     sample_transport_m = 0.0;
     sample_blocked = false;
-    vec4 origin_clip = ViewToClip(gbufferProjection, receiver_view);
+    mat4 projection = SceneProjectionMatrix(receiver_is_dh);
+    vec4 origin_clip = ViewToClip(projection, receiver_view);
     vec3 origin_ndc = origin_clip.xyz / origin_clip.w;
-    vec4 light_clip = gbufferProjection * vec4(light_view, 0.0);
+    vec4 light_clip = projection * vec4(light_view, 0.0);
     vec3 direction = normalize(light_clip.xyz - origin_ndc * light_clip.w);
     vec3 origin_screen = origin_ndc * 0.5 + 0.5;
     vec3 boundary = step(vec3(0.0), direction);
@@ -229,13 +232,21 @@ void TraceSubsurfaceShadowProjected(
         vec2 sample_uv = sample_screen.xy + jitter_uv;
         if (any(lessThan(vec3(sample_uv, sample_screen.z), vec3(0.0)))
                 || any(greaterThanEqual(vec3(sample_uv, sample_screen.z), vec3(1.0)))) break;
-        float screen_depth = texelFetch(depthtex0, ivec2(sample_uv * u_render_res), 0).r;
-        float gap_m = LinearDepthFromScreenDepth(sample_screen.z) - LinearDepthFromScreenDepth(screen_depth);
+        ivec2 sample_texel = ivec2(sample_uv * u_render_res);
+        float native_sample_depth;
+        bool sample_is_dh;
+        bool sample_is_sky;
+        float screen_depth = FetchSceneDepth(sample_texel, native_sample_depth, sample_is_dh, sample_is_sky);
+        float gap_m = SceneLinearDepth(sample_screen.z, receiver_is_dh) - SceneLinearDepth(screen_depth, sample_is_dh);
+#if defined(DISTANT_HORIZONS)
+        // Sky ends the initial segment even when the ray is beyond the native far plane.
+        if (sample_is_sky) gap_m = 0.0;
+#endif // defined(DISTANT_HORIZONS)
         if (initial_segment) {
             if (gap_m > 0.0 && gap_m < SUBSURFACE_SCREEN_INITIAL_MAX_GAP_M) {
                 sample_visibility = 0.0;
             } else {
-                vec3 exit_view = NDCToView(sample_screen * 2.0 - 1.0);
+                vec3 exit_view = SceneNDCToView(sample_screen * 2.0 - 1.0, receiver_is_dh);
                 sample_transport_m = 0.2 * distance(receiver_view, exit_view);
                 initial_segment = false;
             }
@@ -321,7 +332,7 @@ const float CONTACT_SHADOW_NORMAL_BIAS_SCALE = 0.75;
 const float CONTACT_SHADOW_THICKNESS_GROWTH_PER_METER = 0.0125;
 
 // Ordinary opaque contact shadows; plants use the transmittance estimator instead.
-float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl, float dither) {
+float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl, float dither, bool receiver_is_dh) {
     float receiver_distance = -receiver_view.z;
 
     float pixel_world_size = receiver_distance / u_pixel_world_scale;
@@ -343,8 +354,9 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
 
     // Projection is linear before the perspective divide: hoist the origin and
     // stride projections, then reconstruct clip XY per sample with one divide.
-    vec4 clip_row_x = vec4(gbufferProjection[0][0], gbufferProjection[1][0], gbufferProjection[2][0], gbufferProjection[3][0]);
-    vec4 clip_row_y = vec4(gbufferProjection[0][1], gbufferProjection[1][1], gbufferProjection[2][1], gbufferProjection[3][1]);
+    mat4 projection = SceneProjectionMatrix(receiver_is_dh);
+    vec4 clip_row_x = vec4(projection[0][0], projection[1][0], projection[2][0], projection[3][0]);
+    vec4 clip_row_y = vec4(projection[0][1], projection[1][1], projection[2][1], projection[3][1]);
     vec3 ray_step = ViewLightDir() * step_scale;
     vec2 clip_origin = vec2(dot(clip_row_x, vec4(ray_origin, 1.0)), dot(clip_row_y, vec4(ray_origin, 1.0)));
     vec2 clip_step = vec2(dot(clip_row_x, vec4(ray_step, 0.0)), dot(clip_row_y, vec4(ray_step, 0.0)));
@@ -380,8 +392,8 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
         valid.z = valid.y && valid.z;
         valid.w = valid.z && valid.w;
         if (!valid.x) break;
-        // In deferred, depthtex0 holds the current scene depth before translucent
-        // geometry; it includes the held hand and serves every deferred1 depth read.
+        // In deferred, the scene-depth helper resolves the current native/DH depth
+        // before translucent geometry; it includes the held hand.
         vec2 sample_uv_0 = vec2(sample_u.x, sample_v.x);
         vec2 sample_uv_1 = vec2(sample_u.y, sample_v.y);
         vec2 sample_uv_2 = vec2(sample_u.z, sample_v.z);
@@ -392,23 +404,37 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
         sample_uv_2 = SceneTextureUV(sample_uv_2);
         sample_uv_3 = SceneTextureUV(sample_uv_3);
 #endif // defined(TAAU_ACTIVE)
+        float sample_native_depth;
+        bool sample_is_sky;
+        bool sample_is_dh_0 = false;
+        bool sample_is_dh_1 = false;
+        bool sample_is_dh_2 = false;
+        bool sample_is_dh_3 = false;
+        float sample_depth_0 = FetchSceneDepthUV(sample_uv_0, sample_native_depth, sample_is_dh_0, sample_is_sky);
+        float sample_depth_1 = FetchSceneDepthUV(sample_uv_1, sample_native_depth, sample_is_dh_1, sample_is_sky);
+        float sample_depth_2 = 1.0;
+        float sample_depth_3 = 1.0;
 #if CONTACT_SHADOW_STEPS % 4 == 0
-        vec4 sample_z = vec4(
-            textureLod(depthtex0, sample_uv_0, 0.0).r,
-            textureLod(depthtex0, sample_uv_1, 0.0).r,
-            textureLod(depthtex0, sample_uv_2, 0.0).r,
-            textureLod(depthtex0, sample_uv_3, 0.0).r);
+        sample_depth_2 = FetchSceneDepthUV(sample_uv_2, sample_native_depth, sample_is_dh_2, sample_is_sky);
+        sample_depth_3 = FetchSceneDepthUV(sample_uv_3, sample_native_depth, sample_is_dh_3, sample_is_sky);
 #else
         // The six-step option has only two samples in its final batch.
-        vec4 sample_z = vec4(textureLod(depthtex0, sample_uv_0, 0.0).r, textureLod(depthtex0, sample_uv_1, 0.0).r, 1.0, 1.0);
         if (i + 2 < CONTACT_SHADOW_STEPS) {
-            sample_z.z = textureLod(depthtex0, sample_uv_2, 0.0).r;
-            sample_z.w = textureLod(depthtex0, sample_uv_3, 0.0).r;
+            sample_depth_2 = FetchSceneDepthUV(sample_uv_2, sample_native_depth, sample_is_dh_2, sample_is_sky);
+            sample_depth_3 = FetchSceneDepthUV(sample_uv_3, sample_native_depth, sample_is_dh_3, sample_is_sky);
         }
 #endif // CONTACT_SHADOW_STEPS % 4 == 0
+        vec4 sample_z = vec4(sample_depth_0, sample_depth_1, sample_depth_2, sample_depth_3);
         // The slab comparison is precision-sensitive; do not reassociate.
-        vec4 sample_linear = LinearDepthFromScreenDepth(sample_z);
+        vec4 sample_linear = vec4(
+            SceneLinearDepth(sample_z.x, sample_is_dh_0),
+            SceneLinearDepth(sample_z.y, sample_is_dh_1),
+            SceneLinearDepth(sample_z.z, sample_is_dh_2),
+            SceneLinearDepth(sample_z.w, sample_is_dh_3));
         vec4 gap = ray_depth - sample_linear;
+#if defined(DISTANT_HORIZONS)
+        gap = mix(gap, vec4(0.0), greaterThanEqual(sample_z, vec4(1.0)));
+#endif // defined(DISTANT_HORIZONS)
         // valid.x is guaranteed by the guard above; the other lanes mask a ray
         // that already left the screen or crossed the near plane.
         bvec4 hit = bvec4(
@@ -434,8 +460,11 @@ void main() {
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
     ivec2 texel = ivec2(gl_FragCoord.xy);
-    float scene_depth = texelFetch(depthtex0, texel, 0).r;
-    if (scene_depth >= 1.0) {
+    float native_depth;
+    bool is_dh;
+    bool is_sky;
+    float scene_depth = FetchSceneDepth(texel, native_depth, is_dh, is_sky);
+    if (is_sky) {
         discard;
     }
 
@@ -456,8 +485,8 @@ void main() {
     uv -= u_taa_offset * 0.5;
 #endif // TAA
     float ndc_depth = scene_depth * 2.0 - 1.0;
-    if (IsHandDepth(scene_depth)) ndc_depth /= MC_HAND_DEPTH;
-    vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, ndc_depth));
+    if (IsHandDepth(native_depth)) ndc_depth /= MC_HAND_DEPTH;
+    vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, ndc_depth), is_dh);
     vec3 world_pos = ViewToWorldSpace(view_pos);
     vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
     float ndotv = saturate(dot(normal_world, view_to_eye));
@@ -478,6 +507,7 @@ void main() {
     float material_metalness;
     ResolveSurfaceMaterial(albedo, material_data.g, material_f0, material_metalness);
     vec3 total = vec3(0.0);
+    float shadow_mask = SurfaceSunlightTransmittance(world_pos, lm_sky);
     // With SHADOW_SSS off the preprocessor strips the branch tokens below and
     // the opaque block runs unconditionally.
 #if defined(SHADOW_SSS)
@@ -489,13 +519,6 @@ void main() {
     if (sss_amount <= 0.0)
 #endif // defined(SHADOW_SSS)
     {
-        float shadow_mask = 1.0;
-#if defined(UNDERGROUND_LEAK_FIX)
-        shadow_mask *= SunlightLeakGate(lm_sky);
-#endif // defined(UNDERGROUND_LEAK_FIX)
-#if defined(CLOUD_SHADOW_ACTIVE)
-        shadow_mask *= CloudShadowTransmittance(world_pos);
-#endif // defined(CLOUD_SHADOW_ACTIVE)
         vec3 shadow_proj;
         vec3 shadow_clip;
         ProjectToShadowPair(world_pos, shadow_proj, shadow_clip);
@@ -510,7 +533,7 @@ void main() {
 #if defined(CONTACT_SHADOW)
         if (shadow_mask > 1.0 / 255.0 && ndotl > 1.0 / 255.0) {
             vec3 geo_view_normal = normalize(mat3(gbufferModelView) * geo_normal);
-            shadow_mask *= ContactShadowVisibility(view_pos, geo_view_normal, dot(geo_normal, light_world), dither);
+            shadow_mask *= ContactShadowVisibility(view_pos, geo_view_normal, dot(geo_normal, light_world), dither, is_dh);
         }
 #endif // defined(CONTACT_SHADOW)
         vec3 direct_brdf = vec3(0.0);
@@ -523,13 +546,6 @@ void main() {
     }
 #if defined(SHADOW_SSS)
     else {
-        float shadow_mask = 1.0;
-#if defined(UNDERGROUND_LEAK_FIX)
-        shadow_mask *= SunlightLeakGate(lm_sky);
-#endif // defined(UNDERGROUND_LEAK_FIX)
-#if defined(CLOUD_SHADOW_ACTIVE)
-        shadow_mask *= CloudShadowTransmittance(world_pos);
-#endif // defined(CLOUD_SHADOW_ACTIVE)
         if (shadow_mask > 1.0 / 255.0) {
             vec3 shadow_proj;
             vec3 shadow_clip;
@@ -565,6 +581,7 @@ void main() {
                     jitter_uv,
                     dither,
                     SHADOW_SSS_SCREEN_DISTANCE,
+                    is_dh,
                     screen_visibility,
                     screen_transport_m,
                     screen_blocked);

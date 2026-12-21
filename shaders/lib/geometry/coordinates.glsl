@@ -257,11 +257,17 @@ vec2 DistortShadowClip(vec2 clip_pos) {
 
 // Only dimensions with a shadow pass compile this; the Nether has none.
 #if defined(DIM_OVERWORLD_OR_END)
-vec3 ProjectForwardShadowPosition(vec3 world_pos, vec3 normal) {
+vec3 ProjectForwardShadowPosition(vec3 world_pos, vec3 normal, out bool in_shadow_map) {
     vec3 shadow_clip = ProjectToShadowClip(world_pos + normal * 0.025);
+    in_shadow_map = all(lessThanEqual(abs(shadow_clip), vec3(1.0)));
     vec2 shadow_ndc_xy = DistortShadowClip(shadow_clip.xy);
     float shadow_ndc_z = shadow_clip.z * 0.5 + 0.5 - 0.0001;
     return vec3(shadow_ndc_xy, ProtectShadowDepth(shadow_ndc_z));
+}
+
+vec3 ProjectForwardShadowPosition(vec3 world_pos, vec3 normal) {
+    bool in_shadow_map;
+    return ProjectForwardShadowPosition(world_pos, normal, in_shadow_map);
 }
 #endif // defined(DIM_OVERWORLD_OR_END)
 

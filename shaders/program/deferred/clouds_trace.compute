@@ -1,6 +1,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/scene_depth.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/cloud/volumetric/temporal/grid.glsl"
 #include "/lib/cloud/volumetric/march/geometry.glsl"
@@ -49,8 +50,12 @@ void main() {
     vec2 sample_pos = CloudCurrentSamplePosition(id);
     ivec2 sample_pos_i = clamp(ivec2(floor(sample_pos)), ivec2(0), ivec2(u_render_res) - ivec2(1));
 #endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
-    // Vanilla terrain stays below the cloud shell; ground texels carry no cloud.
-    if (texelFetch(depthtex0, sample_pos_i, 0).r < 1.0) {
+    // Native and DH terrain stay below the cloud shell; ground texels carry no cloud.
+    float native_depth;
+    bool is_dh;
+    bool is_sky;
+    FetchSceneDepth(sample_pos_i, native_depth, is_dh, is_sky);
+    if (!is_sky) {
         imageStore(colorimg12, id, vec4(0.0, 0.0, 1.0, 0.0));
         return;
     }

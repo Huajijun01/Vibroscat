@@ -6,6 +6,7 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/geometry/scene_depth.glsl"
 #include "/lib/color/color_conversion.glsl"
 #include "/lib/material/surface_packing.glsl"
 #include "/lib/core/render_scale.glsl"
@@ -18,8 +19,11 @@ void main() {
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
     ivec2 texel = ivec2(gl_FragCoord.xy);
-    float scene_depth = texelFetch(depthtex0, texel, 0).r;
-    if (scene_depth >= 1.0) {
+    float native_depth;
+    bool is_dh;
+    bool is_sky;
+    FetchSceneDepth(texel, native_depth, is_dh, is_sky);
+    if (is_sky) {
         discard;
     }
     vec3 albedo = DecodeSRGBToScene(texelFetch(colortex1, texel, 0).rgb);

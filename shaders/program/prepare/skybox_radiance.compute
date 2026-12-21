@@ -119,7 +119,7 @@ void main() {
         }
         // The bake feeds the SH probe; fog here keeps ambient and reflections on the same field.
 #if defined(WORLD_OVERWORLD) && defined(AIR_FOG)
-        AirFogResult fog = AirFogRender(view_dir, far, AirFogProfile(), AirFogReferenceMedium()
+        AirFogResult fog = AirFogRender(view_dir, AirFogRange(), AirFogProfile(), AirFogReferenceMedium()
 #if defined(AIR_EPIPOLAR_ACTIVE)
             , vec3(1.0)
 #endif // defined(AIR_EPIPOLAR_ACTIVE)

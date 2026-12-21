@@ -4,6 +4,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/scene_depth.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/core/render_scale.glsl"
 
@@ -20,10 +21,10 @@ const float SSR_DEPTH_IMAGE_SCALE = 0.25;
 const float SSR_DEPTH_IMAGE_SCALE = 1.0;
 #endif // defined(SSR_QUARTER_DEPTH_ACTIVE)
 
-float EncodeSquaredDepth(float screen_depth) {
-    // Iris 'far' is render distance, not the clipping plane; the inverse
-    // projection at screen depth 1 never truncates visible geometry.
-    float normalized_depth = saturate(LinearDepthFromScreenDepth(screen_depth) * u_inv_clip_depth);
+float EncodeSquaredDepth(float view_depth_m) {
+    // Iris 'far' is render distance, not the clipping plane; the unified
+    // inverse clip far never truncates visible native or DH geometry.
+    float normalized_depth = saturate(view_depth_m * u_inv_clip_depth);
     return max(SQUARED_DEPTH_HALF_MIN, SQUARED_DEPTH_HALF_MAX * normalized_depth * normalized_depth);
 }
 
@@ -31,8 +32,8 @@ float EncodeSquaredDepth(float screen_depth) {
 const float SSR_DEPTH_GEOMETRY_CODES = 65534.0;
 const float SSR_DEPTH_CODE_MAX = 65535.0;
 
-float EncodeSSRDepth(float screen_depth) {
-    float inverse_view_depth = InverseViewDepthFromScreenDepth(screen_depth);
+float EncodeSSRDepth(float screen_depth, bool is_dh) {
+    float inverse_view_depth = SceneInverseViewDepth(screen_depth, is_dh);
     float normalized_log_depth = saturate((u_ssr_depth_log2_near - log2(inverse_view_depth)) * u_ssr_depth_encode_scale);
     float geometry_code = normalized_log_depth * (SSR_DEPTH_GEOMETRY_CODES / SSR_DEPTH_CODE_MAX);
     return mix(geometry_code, 1.0, step(1.0, screen_depth));
@@ -53,10 +54,12 @@ bool DepthSampleIsSky(float inverse_view_depth) {
     return inverse_view_depth <= u_inv_clip_depth;
 }
 
-float RayInverseViewDepthFromScreen(float screen_depth) {
-    // Reciprocal view depth stays affine even when the jittered final step
-    // extends beyond the far plane; linear depth would cross its pole.
-    return InverseViewDepthFromScreenDepth(screen_depth);
+float SSRRayInverseDepth(float ray_depth) {
+#if defined(DISTANT_HORIZONS)
+    return ray_depth;
+#else
+    return SceneInverseViewDepth(ray_depth, false);
+#endif // defined(DISTANT_HORIZONS)
 }
 
 bool DepthSampleBeforeRay(float surface_inverse_view_depth, float ray_inverse_view_depth) {

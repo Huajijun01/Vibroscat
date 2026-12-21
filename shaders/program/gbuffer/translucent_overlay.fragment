@@ -10,10 +10,10 @@
 #include "/lib/lighting/lights/lightmap.glsl"
 #include "/lib/lighting/brdf/brdf.glsl"
 #include "/lib/lighting/lights/held_item_light.glsl"
+#include "/lib/lighting/lights/sunlight.glsl"
 #include "/lib/material/alpha_test.glsl"
 #include "/lib/material/material_decode.glsl"
 #include "/lib/material/surface_material.glsl"
-#include "/lib/cloud/volumetric/shadow.glsl"
 
 #if !defined(PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT)
 flat in vec3 v_world_normal;
@@ -91,11 +91,7 @@ void main() {
     vec3 direct_lighting = EvaluateDirectBRDF(base_color, material_f0, material_roughness, material_metalness,
         surface_normal_world, view_to_eye_world, WorldLightDir());
     vec3 diffuse_reflectance = EvaluateDiffuseReflectance(base_color, material_f0, material_metalness);
-    float sunlight_gate = SunlightLeakGate(v_texcoord.w);
-    float shadow = 0.0;
-    if (sunlight_gate > 0.0) {
-        shadow = sunlight_gate * SampleForwardShadowPCF(v_shadow_proj_pos, surface_world_pos);
-    }
+    float shadow = ForwardSunlightVisibility(surface_world_pos, v_texcoord.w, v_shadow_proj_pos, true);
     float torch_light = BlockLightFromLm(v_texcoord.z);
     vec3 lit = direct_lighting * ground_light.rgb * shadow
              + ambient_brdf * v_ambient_col

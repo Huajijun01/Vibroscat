@@ -10,6 +10,7 @@
 
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/scene_depth.glsl"
 #include "/lib/core/catmull_rom.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/color/color_conversion.glsl"
@@ -35,16 +36,43 @@ vec3 FetchColorClamped(sampler2D color, ivec2 texel) {
     return texelFetch(color, sample_texel, 0).rgb;
 }
 
-float GetClosestToCamera(sampler2D depth, ivec2 tx, ivec2 depth_size, out ivec2 closest_texel) {
+float GetClosestToCamera(ivec2 tx, ivec2 depth_size, out float closest_native_depth, out bool closest_is_dh, out bool closest_is_sky, out ivec2 closest_texel) {
     const ivec2 offsets[4] = ivec2[4](ivec2(-2, -2), ivec2(2, 2), ivec2(2, -2), ivec2(-2, 2));
     closest_texel = tx;
-    float closest_depth = texelFetch(depth, tx, 0).r;
+    float center_native_depth;
+    bool center_is_dh;
+    bool center_is_sky;
+#if defined(DISTANT_HORIZONS)
+    float closest_depth = FetchVisibleSceneDepth(tx, center_native_depth, center_is_dh, center_is_sky);
+#else
+    float closest_depth = FetchSceneDepth(tx, center_native_depth, center_is_dh, center_is_sky);
+#endif // defined(DISTANT_HORIZONS)
+    closest_native_depth = center_native_depth;
+    closest_is_dh = center_is_dh;
+    closest_is_sky = center_is_sky;
+    float closest_view_depth = 1.0e30;
+    if (!closest_is_sky) {
+        closest_view_depth = SceneLinearDepth(closest_depth, closest_is_dh);
+    }
     for (int i = 0; i < 4; ++i) {
         ivec2 sample_texel = ClampTexel(tx + offsets[i], depth_size);
-        float sample_depth = texelFetch(depth, sample_texel, 0).r;
-        if (sample_depth < closest_depth) {
+        float sample_native_depth;
+        bool sample_is_dh;
+        bool sample_is_sky;
+#if defined(DISTANT_HORIZONS)
+        float sample_depth = FetchVisibleSceneDepth(sample_texel, sample_native_depth, sample_is_dh, sample_is_sky);
+#else
+        float sample_depth = FetchSceneDepth(sample_texel, sample_native_depth, sample_is_dh, sample_is_sky);
+#endif // defined(DISTANT_HORIZONS)
+        if (sample_is_sky) continue;
+        float sample_view_depth = SceneLinearDepth(sample_depth, sample_is_dh);
+        if (sample_view_depth < closest_view_depth) {
             closest_texel = sample_texel;
             closest_depth = sample_depth;
+            closest_native_depth = sample_native_depth;
+            closest_is_dh = sample_is_dh;
+            closest_is_sky = sample_is_sky;
+            closest_view_depth = sample_view_depth;
         }
     }
     return closest_depth;
@@ -81,13 +109,16 @@ void main() {
 
     ivec2 depth_size = ivec2(u_render_res);
     ivec2 closest_texel;
-    float closest_depth = GetClosestToCamera(depthtex0, tx, depth_size, closest_texel);
+    float closest_native_depth;
+    bool closest_is_dh;
+    bool closest_is_sky;
+    float closest_depth = GetClosestToCamera(tx, depth_size, closest_native_depth, closest_is_dh, closest_is_sky, closest_texel);
     // Current depth is jittered on the scene grid; history UVs live on the display grid.
     vec3 closest_to_camera = vec3((vec2(closest_texel) + 0.5) * (1.0 / vec2(depth_size)), closest_depth);
-    bool hand = IsHandDepth(closest_depth);
+    bool hand = IsHandDepth(closest_native_depth);
     closest_to_camera.xy -= 0.5 * u_taa_offset;
-    // Reprojection runs unconditionally; the depth-based ToPrevious path suppresses the camera delta for hand and sky.
-    vec3 position = ToPrevious(closest_to_camera, closest_to_camera.z < 1.0);
+    // Reprojection runs unconditionally; geometry applies the camera delta, sky does not.
+    vec3 position = SceneToPrevious(closest_to_camera, closest_is_dh, !closest_is_sky);
 
     vec2 velocity = position.xy - closest_to_camera.xy;
     if (hand) velocity = vec2(0.0);

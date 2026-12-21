@@ -125,6 +125,15 @@ float AirFogSegmentLength(float depth_distance_m, float radius_m) {
     return min(depth_distance_m, radius_m);
 }
 
+// Air-fog integration radius; Distant Horizons replaces the vanilla render distance.
+float AirFogRange() {
+#if defined(DISTANT_HORIZONS)
+    return float(dhRenderDistance);
+#else
+    return far;
+#endif // defined(DISTANT_HORIZONS)
+}
+
 struct AirFogResult {
     vec3 transmittance;
     vec3 in_scattering;

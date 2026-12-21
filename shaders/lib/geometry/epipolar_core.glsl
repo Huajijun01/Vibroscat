@@ -100,7 +100,7 @@ void SelectKey(
         inout float closest_scale,
         inout ivec2 closest_texel) {
     vec4 distance_z = abs(vec4(pixel_key) - keys);
-    vec4 scale_z = max(vec4(pixel_key), max(keys, vec4(1.0)));
+    vec4 scale_z = max(vec4(pixel_key), max(keys, vec4(u_epipolar_key_scale)));
     distance_z = mix(vec4(1e30), distance_z, greaterThan(keys, vec4(0.0)));
     int corner = 0;
     float candidate_distance = distance_z.x;
@@ -174,7 +174,7 @@ vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
     vec2 blend = vec2(fract(slice_f), sample_f - float(row));
     vec4 keys = GatherKeys(slice0, row);
     vec4 distance_z = abs(vec4(pixel_key) - keys);
-    vec4 tolerance_z = EPIPOLAR_DEPTH_TOLERANCE * max(vec4(pixel_key), max(keys, vec4(1.0)));
+    vec4 tolerance_z = EPIPOLAR_DEPTH_TOLERANCE * max(vec4(pixel_key), max(keys, vec4(u_epipolar_key_scale)));
     vec2 uv = vec2((slice_f + 0.5) / float(EPIPOLAR_SLICES), (sample_f + 0.5) / float(EPIPOLAR_SAMPLES));
     if (slice0 < SliceCount() - 1 && all(greaterThan(keys, vec4(0.0))) && all(lessThanEqual(distance_z, tolerance_z))) {
         return textureLod(usam_epipolar_term, uv, 0.0).rgb;

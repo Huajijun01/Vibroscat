@@ -5,12 +5,13 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/raytrace/ssr/ssr_depth.glsl"
 
-// RG16 UNORM: R packs AO10/age6; G carries the squared-depth FP16 bit pattern.
-// Age zero invalidates allocation clears and sky. Decode before filtering.
-vec2 EncodeAOHistory(vec2 accumulated, float scene_depth) {
+// RG16 UNORM: R packs AO10/age6; G carries the squared-depth FP16 bit pattern
+// normalized by the unified native+DH range. Age zero invalidates allocation
+// clears and sky. Decode before filtering.
+vec2 EncodeAOHistory(vec2 accumulated, float view_depth_m) {
     float ao_code = floor(saturate(accumulated.x) * 1023.0);
     float age_code = round(accumulated.y);
-    uint depth_code = packHalf2x16(vec2(EncodeSquaredDepth(scene_depth), 0.0)) & 65535u;
+    uint depth_code = packHalf2x16(vec2(EncodeSquaredDepth(view_depth_m), 0.0)) & 65535u;
     return vec2(age_code * 1024.0 + ao_code, float(depth_code)) * (1.0 / 65535.0);
 }
 

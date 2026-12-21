@@ -1,0 +1,43 @@
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/geometry/coordinates.glsl"
+#include "/lib/core/render_scale.glsl"
+#include "/lib/material/surface_packing.glsl"
+
+out vec4 v_color;
+#if defined(PROGRAM_DH_TERRAIN)
+out vec3 v_view_pos;
+out vec2 v_lmcoord;
+flat out int v_dh_material_id;
+#endif // defined(PROGRAM_DH_TERRAIN)
+#if defined(PROGRAM_DH_WATER)
+// colortex1.a reserves zero for an absent DH layer.
+const int TRANSLUCENT_ID_DH_GENERIC = 255;
+out vec4 v_texcoord;
+flat out int v_translucent_id;
+#endif // defined(PROGRAM_DH_WATER)
+
+void main() {
+    vec3 view_pos = (gl_ModelViewMatrix * gl_Vertex).xyz;
+    gl_Position = dhProjection * vec4(view_pos, 1.0);
+#ifdef TAA
+    gl_Position.xy += u_taa_offset * gl_Position.w;
+#endif // TAA
+#if defined(TAAU_ACTIVE)
+    gl_Position = ScaleSceneClipPosition(gl_Position);
+#endif // defined(TAAU_ACTIVE)
+
+    vec2 lmcoord = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
+    lmcoord = lmcoord * 1.0666667 - 0.033333334;
+
+    v_color = gl_Color;
+#if defined(PROGRAM_DH_TERRAIN)
+    v_view_pos = view_pos;
+    v_lmcoord = lmcoord;
+    v_dh_material_id = dhMaterialId;
+#endif // defined(PROGRAM_DH_TERRAIN)
+#if defined(PROGRAM_DH_WATER)
+    v_texcoord = vec4(0.0, 0.0, lmcoord);
+    v_translucent_id = dhMaterialId == DH_BLOCK_WATER ? TRANSLUCENT_ID_WATER : TRANSLUCENT_ID_DH_GENERIC;
+#endif // defined(PROGRAM_DH_WATER)
+}

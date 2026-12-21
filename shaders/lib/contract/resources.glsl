@@ -12,7 +12,10 @@
 //                                completed scene AP1 color; with CAS,
 //                                composite22 writes the tonemapped display-linear
 //                                Rec.709 color
-//   colortex1   RGBA8            GBuffer: albedo sRGB / aux byte
+//   colortex1   RGBA8            GBuffer: albedo sRGB / aux byte. With DH,
+//                                deferred5 clears the other side for DH translucency.
+//                                A is 16 for water, 255 for other surfaces.
+//                                Native water clears A.
 //   colortex2   RGBA8            Water tangent normal XY as signed-square-root
 //                                8-bit codes in RG, B dithered sky lightmap for
 //                                every translucent surface, A raw translucent
@@ -28,7 +31,8 @@
 //   colortex6   RGBA16UI         SSR depth16/rough8/selector8/unused8/age5/state3/
 //                                log-variance16; no historical normal or M
 //   colortex7   RG16             Half-res AO history: R packs AO10/age6;
-//                                G stores squared-depth FP16 bits; deferred4 flip
+//                                G stores squared-depth FP16 bits normalized by
+//                                the unified native+DH range; deferred4 flip
 //   colortex8   RGB16F           Cloud history frame (primary, sky, T)
 //                                on sky pixels; uimg_clouds_age = 255 marks every
 //                                texel without cloud data; deferred5 accumulates and composes
@@ -39,7 +43,9 @@
 //                                luminance second moment, view depth,
 //                                packed real age/receiver selector/source
 //   colortex11  RGBA16          Opaque surface: RG oct8 world shading normal;
-//                                B rough8/selector8, A emission8/AO8, UNORM16 pairs;
+//                                B rough8/selector8, A emission8/AO8, UNORM16 pairs.
+//                                DH translucency writes premultiplied FP16 RGB bits
+//                                and UNORM16 opacity after deferred5 until composite1.
 //                                after composite2 R carries the grayscale fog
 //                                transmittance that display bloom mixing reads
 //   colortex12  RGBA16F          Sequential workspace:
@@ -48,7 +54,7 @@
 //                                between deferred_pre and deferred5's default flip;
 //                                deferred5 consumes it and clears its draw-buffer
 //                                side for translucency; translucent premultiplied-over
-//                                color + alpha (scene RGB) lives on that side, then
+//                                native color + alpha (scene RGB) lives there, then
 //                                1. composite1 refracts, fogs and composites translucency;
 //                                   composite2 still reads A for underwater sky fog coverage
 //                                2. optional DOF (scene-basis HDR RGB, 1/z; hand=-1)

@@ -1,6 +1,7 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/ssbo/dof_data.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/geometry/scene_depth.glsl"
 #include "/lib/post/dof_parameters.glsl"
 
 layout(local_size_x = 8, local_size_y = 8) in;
@@ -17,7 +18,13 @@ void main() {
 
     // Previous/current slots stay disjoint in this dispatch; every invocation derives the same focus, only (0,0) publishes.
     int focus_slot = frameCounter & 1;
-    float target_inverse_m = DofInverseDepth(texelFetch(depthtex2, ivec2(u_render_res * 0.5), 0).r);
+    bool focus_is_dh;
+    bool focus_is_sky;
+    float focus_depth = FetchFocusSceneDepth(ivec2(u_render_res * 0.5), focus_is_dh, focus_is_sky);
+    float target_inverse_m = 0.0;
+    if (!focus_is_sky) {
+        target_inverse_m = SceneInverseViewDepth(focus_depth, focus_is_dh);
+    }
     float previous_inverse_m = dof_focus_inverse_m[focus_slot ^ 1];
     if (frameCounter <= 1) previous_inverse_m = target_inverse_m;
     float focus_inverse_m = mix(target_inverse_m, previous_inverse_m, exp2(-frameTime / DOF_FOCUS_HALFLIFE_SECONDS));

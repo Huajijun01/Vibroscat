@@ -18,6 +18,16 @@ uniform mat4 gbufferModelView;
 uniform mat4 gbufferModelViewInverse;
 uniform mat4 gbufferProjection;
 uniform mat4 gbufferProjectionInverse;
+#if defined(DISTANT_HORIZONS)
+uniform mat4 dhProjection;
+uniform mat4 dhProjectionInverse;
+uniform mat4 dhPreviousProjection;
+uniform float dhNearPlane;
+uniform float dhFarPlane;
+uniform int dhRenderDistance;
+uniform sampler2D dhDepthTex0;
+uniform sampler2D dhDepthTex1;
+#endif // defined(DISTANT_HORIZONS)
 
 // -- Alpha test (effective reference of the current draw) --
 uniform float alphaTestRef;
@@ -68,7 +78,7 @@ uniform ivec2 atlasSize;          // bound atlas dimensions in base-level texels
 uniform sampler2D normals;        // LabPBR normal atlas (1x1 fallback = none)
 uniform sampler2D specular;       // LabPBR specular atlas (1x1 fallback = none)
 uniform sampler2D colortex0;      // deferred1 direct RGB + emission, then scene color
-uniform sampler2D colortex1;      // GBuffer albedo sRGB / aux byte (LabPBR B, built-in material SSS, plant fallback, or particle prior)
+uniform sampler2D colortex1;      // GBuffer albedo sRGB / aux byte, then DH water normal, translucent sky lightmap and material ID
 uniform sampler2D colortex2;      // water tangent normal XY, translucent sky lightmap and material ID
 uniform sampler2D colortex3;      // direct demodulated temporal RGB mean
 uniform sampler2D colortex4;      // geometric normal/lightmap main; weather alt
@@ -82,7 +92,7 @@ uniform sampler2D colortex7;      // half-res RG16 AO/age/depth history
 uniform sampler2D colortex8;      // cloud history (flip pair)
 uniform sampler2D colortex9;      // half-res unblurred temporal GI irradiance
 uniform sampler2D colortex10;     // half-res GI receiver geometry and age
-uniform sampler2D colortex11;    // RGBA16 opaque normal/material packet; R = fog transmittance after composite2
+uniform sampler2D colortex11;     // opaque normal/material, then DH translucent color, then fog transmittance in R
 uniform sampler2D colortex12;     // cloud scratch, translucent and post workspace
 
 // -- Shadow bindings and transforms --
@@ -183,13 +193,14 @@ uniform vec4 u_ssr_previous_delta_x; // rows of M_previous - M_current, + R_prev
 uniform vec4 u_ssr_previous_delta_y;
 uniform vec4 u_ssr_previous_delta_z;
 uniform bool u_ssr_history_static; // identical camera/projection, independent of TAA
-uniform float u_inv_clip_depth;   // gbufferProjectionInverse[2][3] + [3][3]
+uniform float u_inv_clip_depth;   // min(native, DH) inverse clip far depth
 uniform float u_squared_depth_decode; // SQUARED_DEPTH_HALF_RCP_SQRT / u_inv_clip_depth, AO history only
 uniform float u_clip_far_distance; // 1 / u_inv_clip_depth
+uniform float u_epipolar_key_scale; // FP16-safe view-depth key scale
 #if defined(SSR_DEPTH_ACTIVE)
-uniform float u_ssr_depth_log2_near; // log2(inverse clip near depth)
-uniform float u_ssr_depth_encode_scale; // 1 / log2(clip far / clip near)
-uniform float u_ssr_depth_decode_scale; // (65535 / 65534) * log2(clip far / clip near)
+uniform float u_ssr_depth_log2_near; // log2(max(native, DH) inverse clip near depth)
+uniform float u_ssr_depth_encode_scale; // 1 / log2(unified clip far / near)
+uniform float u_ssr_depth_decode_scale; // (65535 / 65534) * log2(unified clip far / near)
 #endif // defined(SSR_DEPTH_ACTIVE)
 uniform float u_camera_radius_km;   // 6360.0 + u_cam_altitude
 uniform float u_camera_radius_sq;   // u_camera_radius_km^2

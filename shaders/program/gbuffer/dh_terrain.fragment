@@ -1,0 +1,68 @@
+/* RENDERTARGETS: 1,4,11 */
+
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+#include "/lib/geometry/coordinates.glsl"
+#include "/lib/core/math_scalar.glsl"
+#include "/lib/core/render_scale.glsl"
+#include "/lib/core/noise.glsl"
+#include "/lib/core/packing.glsl"
+#include "/lib/material/shading_normal.glsl"
+#include "/lib/material/surface_packing.glsl"
+#include "/lib/material/dh_material.glsl"
+
+in vec3 v_view_pos;
+in vec4 v_color;
+in vec2 v_lmcoord;
+flat in int v_dh_material_id;
+
+layout(location = 0) out vec4 out_albedo_material;
+layout(location = 1) out vec4 out_geometry;
+layout(location = 2) out vec4 out_surface;
+
+void main() {
+    vec3 surface_world_pos = ViewToWorldSpace(v_view_pos);
+    vec3 surface_world_dx = dFdx(surface_world_pos);
+    vec3 surface_world_dy = dFdy(surface_world_pos);
+    vec3 albedo_srgb = v_color.rgb;
+#if defined(DISTANT_HORIZONS_TEXTURES)
+    // The atlas encodes a color ratio with neutral gray. Sample before divergent coverage tests.
+    if (dh_hasTexture()) {
+        vec4 tile = dh_sampleTexture();
+        albedo_srgb = mix(albedo_srgb, saturate(2.0 * tile.rgb * albedo_srgb), tile.a);
+    }
+#endif // defined(DISTANT_HORIZONS_TEXTURES)
+#if defined(TAAU_ACTIVE)
+    if (OutsideSceneRender(gl_FragCoord.xy)) discard;
+#endif // defined(TAAU_ACTIVE)
+
+#ifdef TAA
+    int noise_frame = STBNFrame();
+#else
+    int noise_frame = 0;
+#endif // TAA
+    // DH renders first. Leave one chunk fully covered inside the native radius
+    // and shorten both bands together at low render distances.
+    float band_m = min(16.0, far * 0.25);
+    float fade_end_m = far - band_m;
+    float fade_start_m = fade_end_m - band_m;
+    float distance_m = length(v_view_pos);
+    if (distance_m <= fade_start_m) discard;
+    if (distance_m < fade_end_m) {
+        float coverage = smoothstep(fade_start_m, fade_end_m, distance_m);
+        float noise = SampleSTBN(ivec2(gl_FragCoord.xy), noise_frame + STBN_STREAM_1);
+        if (coverage < (noise * 255.0 + 0.5) / 256.0) discard;
+    }
+
+    vec3 geo_normal_world = ComputeDerivativeSurfaceNormalWorld(surface_world_dx, surface_world_dy);
+    if (dot(geo_normal_world, EyePositionWorldSpace() - surface_world_pos) < 0.0) {
+        geo_normal_world = -geo_normal_world;
+    }
+    vec2 normal_oct = EncodeOctahedralNormal(geo_normal_world);
+    float lmcoord_dither = SampleSTBN(ivec2(gl_FragCoord.xy), noise_frame);
+    vec2 lmcoord_stored = saturate(v_lmcoord + (lmcoord_dither - 0.5) * (1.0 / 255.0));
+    vec4 material = DhTerrainMaterial(v_dh_material_id, albedo_srgb);
+    out_albedo_material = vec4(albedo_srgb, material.a / 255.0);
+    out_geometry = vec4(normal_oct, lmcoord_stored);
+    out_surface = PackOpaqueSurface(normal_oct, vec4(material.rgb, 1.0));
+}

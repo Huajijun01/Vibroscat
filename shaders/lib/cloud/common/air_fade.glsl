@@ -10,14 +10,14 @@
 vec3 CloudAirExtinctionFromAbove(float camera_altitude_km, float layer_km, float entry_km) {
     float drop_km = camera_altitude_km - layer_km;
     float sag_km = Pow2(entry_km) / (2.0 * ATM_PLANET_R);
-    float gas = exp2(-0.19236 * layer_km) * (1.0 + 0.02935 * drop_km)
-        / (1.0 + drop_km * (0.09664 + 0.004148 * drop_km - 0.003859 * sag_km));
-    float ozone_span = 40.0 - 0.807 * layer_km;
-    float ozone = (min(22.0, camera_altitude_km) + layer_km - 1.2) * ozone_span / max(drop_km, ozone_span);
-    float aerosol = Pow2(max(2.36 - layer_km, 0.0)) / (1.0 + 3.495 * drop_km - sag_km);
-    return vec3(0.019071181, 0.027400836, 0.050404038) * gas
-        + vec3(0.000057766, 0.000042841, 0.000004706) * ozone
-        + vec3(0.040880375, 0.046382510, 0.056609561) * aerosol;
+    float gas = exp2(-0.167911604 * layer_km) * (1.0 + 0.0249009518 * drop_km)
+        / (1.0 + drop_km * (0.0777554602 + 0.00355861801 * drop_km - 0.00307176045 * sag_km));
+    float ozone_span = 44.7376934 - 2.26518893 * layer_km;
+    float ozone = (min(25.6934857, camera_altitude_km) + layer_km - 2.7) * ozone_span / max(drop_km, ozone_span);
+    float aerosol = Pow2(max(2.04995765 - layer_km, 0.0)) / (1.0 + 4.2065548 * drop_km - sag_km);
+    return vec3(0.0195531843, 0.0269769258, 0.0497914301) * gas
+        + vec3(0.0000442487434, 0.0000386649342, 0.0) * ozone
+        + vec3(0.118273005, 0.129933495, 0.15825997) * aerosol;
 }
 
 // Piecewise fit to four-band transport for the volumetric cloud shell.
@@ -46,11 +46,20 @@ void FitCloudAir(
         + u_cloud_air_coef_sl * sun_lobe
         + u_cloud_air_coef_ml * moon_lobe
         + horizon * (u_cloud_air_coef_h + sun_cos * u_cloud_air_coef_hsc);
+    // The cloud base is a shader option, so these polynomials are constant per variant.
+    float base_offset = bottom_km - 1.4;
     vec3 extinction_log2 = u_cloud_air_ext_base
-        + vec3(-0.022957643, -0.026550765, -0.033172462) * (bottom_km - 1.4)
-        + vec3(1.0445443e-07, 3.8957431e-07, -1.0845103e-07) * (entry_km * entry_km);
+        + base_offset * (vec3(-0.0194180605, -0.0223449351, -0.0287837492)
+        + base_offset * (vec3(-0.010796799, -0.0123557707, -0.015505589)
+        + base_offset * vec3(0.00526022845, 0.0060052748, 0.00755649345)))
+        + (vec3(-0.000000224713208, -0.000000273522414, -0.000000407537175)
+        + base_offset * vec3(0.000000448123449, 0.000000531639263, 0.000000572695135)) * (entry_km * entry_km);
     air_transmittance = exp2(-entry_km * extinction_log2);
-    vec3 front = (1.0 + 8.05 * yp) * (1.0 - air_transmittance);
+    vec2 front_scale = vec2(1.0, 8.05)
+        + base_offset * (vec2(-0.0962048637, 4.08257498)
+        + base_offset * (vec2(0.121700791, -1.75566471)
+        + base_offset * vec2(-0.110184522, -0.890951626)));
+    vec3 front = (front_scale.x + front_scale.y * yp) * (1.0 - air_transmittance);
     sky_fraction = front / (front + air_transmittance * exp2(correction));
 }
 #endif // defined(VOLUMETRIC_CLOUDS)

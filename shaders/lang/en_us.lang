@@ -5,99 +5,113 @@ profile.LOW = §aPerformance
 profile.MEDIUM = §eBalanced (Recommended)
 profile.HIGH = §eQuality
 profile.ULTRA = §4Ultra
-profile.comment = Quality presets change the performance-related options together - shadows, clouds, antialiasing, reflections, GI/AO and volumetric light - and leave your other custom settings alone. The lowest tier sits close to the "turn expensive effects off" baseline.
+profile.comment = Performance favors frame rate. Balanced is a good starting point. Quality adds finer shadows, more detailed clouds and material reflections. Ultra raises sample counts and enables SSGI. Switching presets overwrites the settings they cover.
 
 #Screens
+screen.INFORMATION = Information
+screen.INFORMATION.comment = License, quality presets and menu help.
 screen.DISPLAY = Visuals
-screen.DISPLAY.comment = Picture brightness, antialiasing and lens effects.
-screen.DISPLAY_COLOR = Color & Exposure
-screen.DISPLAY_COLOR.comment = Tone, auto exposure and low-light color fade.
+screen.DISPLAY.comment = Adjust brightness, color, anti-aliasing and lens effects.
+screen.DISPLAY_COLOR = Color & Grading
+screen.DISPLAY_COLOR.comment = Choose a tone mapper and color grade, or soften visible bands in gradients.
 screen.DISPLAY_LOOK = AgX Color Grading
-screen.DISPLAY_LOOK.comment = Shared grading switch and preset for AgX.
+screen.DISPLAY_LOOK.comment = Choose a look for AgX or create your own.
 screen.DISPLAY_LOOK_CUSTOM = Custom AgX Color Grading
-screen.DISPLAY_LOOK_CUSTOM.comment = Per-channel lift and gain, plus overall contrast and saturation for the Custom preset.
+screen.DISPLAY_LOOK_CUSTOM.comment = Adjust contrast and saturation, then fine-tune the offset and gain for red, green and blue.
 screen.DISPLAY_OPENDRT = OpenDRT Presets
-screen.DISPLAY_OPENDRT.comment = Official look and tonescale presets for OpenDRT tone mapping.
-screen.DISPLAY_LENS = Lens Effects
-screen.DISPLAY_LENS.comment = Glow, depth of field and motion blur.
-screen.DISPLAY_TEMPORAL = Temporal Stability
-screen.DISPLAY_TEMPORAL.comment = Sampling and history for antialiasing and temporal super-resolution.
+screen.DISPLAY_OPENDRT.comment = Choose an overall look and tone curve for OpenDRT.
+screen.DISPLAY_EXPOSURE = Exposure & Low Light
+screen.DISPLAY_EXPOSURE.comment = Control how much the image adapts to light and how colors fade in the dark.
+screen.DISPLAY_LENS = Lens Settings
+screen.DISPLAY_LENS.comment = Fine-tune bloom, depth of field and motion blur.
+screen.DISPLAY_TEMPORAL = TAA Settings
+screen.DISPLAY_TEMPORAL.comment = Fine-tune TAA and TAAU to balance a stable image against clarity in motion.
 screen.LIGHTING = Lighting
-screen.LIGHTING.comment = Shadows, bounced light, ambient occlusion, particle shading and light brightness.
-screen.LIGHTING_SHADOW = Shadows
-screen.LIGHTING_SHADOW.comment = Soft shadow shape, subsurface scattering and leak fixes.
+screen.LIGHTING.comment = Adjust shadows, global illumination, ambient occlusion and light sources.
+screen.LIGHTING_SHADOW = Shadow Settings
+screen.LIGHTING_SHADOW.comment = Adjust the sun path and soft shadows, or address light leaks in caves and missing shadows in the End.
 screen.LIGHTING_PCSS_QUALITY = Soft Shadow Quality
-screen.LIGHTING_PCSS_QUALITY.comment = Sampling settings for soft shadows and SSS blockers.
-screen.LIGHTING_PLANT_QUALITY = SSS Shadows
-screen.LIGHTING_PLANT_QUALITY.comment = Blocker thickness, transition and distant tracing for SSS shadows.
-screen.LIGHTING_CONTACT_QUALITY = Contact Shadows
-screen.LIGHTING_CONTACT_QUALITY.comment = Contact shadow switch, distance limit, steps and thickness.
-screen.LIGHTING_GI = Global Illumination
-screen.LIGHTING_GI.comment = Bounce light from screen-space tracing (SSGI) or the sun shadow map (RSM).
+screen.LIGHTING_PCSS_QUALITY.comment = Adjust how many samples PCSS uses to smooth shadow edges.
+screen.LIGHTING_PLANT_QUALITY = SSS Settings
+screen.LIGHTING_PLANT_QUALITY.comment = Adjust how much light passes through thin materials and how their shadows look up close and at a distance.
+screen.LIGHTING_CONTACT_QUALITY = Contact Shadow Settings
+screen.LIGHTING_CONTACT_QUALITY.comment = Adjust how far contact shadows reach and how they handle thin objects.
+screen.LIGHTING_GI = GI Settings
+screen.LIGHTING_GI.comment = Fine-tune SSGI or RSM. Choose the active GI mode under Lighting.
 screen.LIGHTING_SSGI = SSGI (Screen Space)
 screen.LIGHTING_SSGI.comment = Bounce strength, tracing steps and distance, thickness and brightness limit for screen-space global illumination.
 screen.LIGHTING_RSM = RSM (Shadow Map)
 screen.LIGHTING_RSM.comment = Bounce strength, directional sky light, gather radius and samples for reflective shadow map global illumination.
-screen.LIGHTING_AO = Ambient Occlusion
-screen.LIGHTING_AO.comment = Ambient occlusion strength, radius and cross-frame smoothing.
+screen.LIGHTING_AO = AO Settings
+screen.LIGHTING_AO.comment = Adjust corner lighting and GTAO. SSGI handles its own occlusion. RSM can use GTAO for sky visibility, but skips GTAO strength, corner fill and temporal smoothing.
+screen.LIGHTING_AO_TEMPORAL = Temporal Smoothing
+screen.LIGHTING_AO_TEMPORAL.comment = Blend several frames to smooth out grain in shaded areas. Only applies when GTAO is active without GI.
 screen.LIGHTING_AMBIENT = Ambient & Light Sources
-screen.LIGHTING_AMBIENT.comment = Sky light, minimum brightness, block light, held light, night vision and Nether ambient light.
-screen.LIGHTING_VANILLA = Vanilla Light
-screen.LIGHTING_VANILLA.comment = Brightness and RGB tint of torches, lanterns, glowstone, lava and other vanilla block lights.
-screen.MATERIALS = Materials & Reflections
-screen.MATERIALS.comment = Map formats, material options, and the material and water reflection switches.
-screen.MATERIALS_TERRAIN_PARALLAX = Terrain Relief
-screen.MATERIALS_TERRAIN_PARALLAX.comment = Choose the parameter page for Smooth Parallax or Voxel Stepping.
+screen.LIGHTING_AMBIENT.comment = Adjust sky light, minimum ambient light, block lights, held lights and night vision.
+screen.LIGHTING_VANILLA = Block Light Settings
+screen.LIGHTING_VANILLA.comment = Adjust the brightness and color of light from torches, lanterns, glowstone and other blocks.
+screen.NETHER = Nether Lighting & Fog
+screen.NETHER.comment = Adjust ambient light, lava fill light, biome colors and fog in the Nether.
+screen.MATERIALS = Materials
+screen.MATERIALS.comment = Choose a resource pack format and adjust built-in materials, terrain parallax and glass.
+screen.MATERIALS_TERRAIN_PARALLAX = Parallax Settings
+screen.MATERIALS_TERRAIN_PARALLAX.comment = Fine-tune depth, quality and surface detail for Smooth Parallax and Voxel Stepping.
 screen.MATERIALS_TERRAIN_PARALLAX_SMOOTH = Smooth Parallax
-screen.MATERIALS_TERRAIN_PARALLAX_SMOOTH.comment = Height Scale, march, bisection, interpolation and normal source for Smooth Parallax.
+screen.MATERIALS_TERRAIN_PARALLAX_SMOOTH.comment = Adjust parallax depth, tracing quality and the source of surface normals for Smooth Parallax.
 screen.MATERIALS_TERRAIN_PARALLAX_VOXEL = Voxel Stepping
-screen.MATERIALS_TERRAIN_PARALLAX_VOXEL.comment = Height Scale, boundary budget and normal mode for Voxel Stepping.
+screen.MATERIALS_TERRAIN_PARALLAX_VOXEL.comment = Adjust the depth, tracing steps and shading of the steps in Voxel Stepping.
+screen.MATERIALS_BUILTIN_PBR = Built-in Materials
+screen.MATERIALS_BUILTIN_PBR.comment = Adjust metals and glowing ores in Built-in PBR. Both Built-in PBR and No PBR can add surface detail from texture colors.
+screen.MATERIALS_SHADING = Advanced Shading
+screen.MATERIALS_SHADING.comment = Choose how to calculate surface normals for terrain, water and entities, and how to light particles.
+screen.REFLECTIONS = Reflections
+screen.REFLECTIONS.comment = Set up material reflections separately from screen-space reflections (SSR) on water, ice and glass.
 screen.MATERIALS_REFLECTION_LOOK = Reflection Appearance
-screen.MATERIALS_REFLECTION_LOOK.comment = Reflection roughness, blending and brightness.
-screen.MATERIALS_REFLECTION_SAMPLING = Reflection Sampling
-screen.MATERIALS_REFLECTION_SAMPLING.comment = Precision of reflection tracing and history filtering.
-screen.MATERIALS_BUILTIN_PBR = Built-in PBR
-screen.MATERIALS_BUILTIN_PBR.comment = Auto-generated material normals for vanilla blocks in Built-in PBR and No PBR, and ore emission in Built-in PBR only.
+screen.MATERIALS_REFLECTION_LOOK.comment = Adjust how material reflections fade on rough surfaces and limit bright highlights.
+screen.REFLECTION_FILTER = Denoising & Blur
+screen.REFLECTION_FILTER.comment = Preserve material detail and adjust blur on rough surfaces. Requires Environment + SSR for material reflections.
+screen.MATERIALS_REFLECTION_SAMPLING = SSR Tracing
+screen.MATERIALS_REFLECTION_SAMPLING.comment = Set separate step counts for materials and for water, ice and glass. Both use the same tracing refinements.
 screen.SKY = Sky & Clouds
-screen.SKY.comment = Clouds, stars, the End sky and the horizon.
+screen.SKY.comment = Adjust volumetric clouds, cirrus and stars in the Overworld, and the sky in the End.
 screen.SKY_ATMOSPHERE = Stars
 screen.SKY_ATMOSPHERE.comment = Star brightness, contrast, bright stars and point smoothing.
 screen.SKY_END = End Sky
 screen.SKY_END.comment = End panorama brightness and rotation speed.
+screen.SKY_CIRRUS = Cirrus Settings
+screen.SKY_CIRRUS.comment = Adjust how fast high clouds drift and how bright they look. Cirrus works even with volumetric clouds off.
 screen.SKY_CLOUD_SHAPE = Cloud Shape
 screen.SKY_CLOUD_SHAPE.comment = Cloud height, thickness, density, wind and detail. Requires Volumetric Clouds.
 screen.SKY_CLOUD_LIGHTING = Cloud Lighting
-screen.SKY_CLOUD_LIGHTING.comment = Sky light strength, sunlight steps, trace distance and phase G. Requires Volumetric Clouds.
+screen.SKY_CLOUD_LIGHTING.comment = Adjust the shading inside volumetric clouds and the silver lining around sunlit edges.
 screen.SKY_CLOUD_QUALITY = Cloud Quality
-screen.SKY_CLOUD_QUALITY.comment = Cloud history length and sampling steps. Requires Volumetric Clouds.
+screen.SKY_CLOUD_QUALITY.comment = Adjust how volumetric clouds are reconstructed and smoothed over time, and how many samples they use.
 screen.SKY_CLOUD_ADVANCED = Multiple Scattering
 screen.SKY_CLOUD_ADVANCED.comment = Advanced parameters for light bouncing inside clouds. Requires Volumetric Clouds.
 screen.WATER = Water
-screen.WATER.comment = Water surface, waves and underwater light.
-screen.WATER_WAVES = Wave Shape
-screen.WATER_WAVES.comment = Height of small and large waves.
-screen.WATER_SURFACE_DETAIL = Water Surface Detail
-screen.WATER_SURFACE_DETAIL.comment = Precision of wave-parallax sampling.
-screen.WATER_UNDERWATER = Underwater Volumetric Light
-screen.WATER_UNDERWATER.comment = Volumetric light brightness, distance and sampling.
+screen.WATER.comment = Adjust waves, water fog, reflections and underwater lighting.
 screen.WATER_FOG = Water Fog
 screen.WATER_FOG.comment = Choose the Ocean, River, or Lake preset, or edit the Custom Water Fog sliders.
 screen.WATER_FOG_CUSTOM = Custom Water Fog
-screen.WATER_FOG_CUSTOM.comment = Scattering and extinction coefficients used when Water Fog Preset is Custom.
+screen.WATER_FOG_CUSTOM.comment = Adjust the color of the haze and how far each color of light travels in water. Choose Custom under Water Fog Preset to see the changes.
+screen.WATER_WAVES = Wave Height
+screen.WATER_WAVES.comment = Set the height of each wave style. Only the selected style affects the water.
+screen.WATER_SURFACE_DETAIL = Parallax Quality
+screen.WATER_SURFACE_DETAIL.comment = Adjust how closely water parallax follows the shape of the waves.
+screen.WATER_UNDERWATER = Light Shaft Settings
+screen.WATER_UNDERWATER.comment = Adjust the brightness, reach and smoothness of light shafts while diving in the Overworld.
 screen.WEATHER = Weather & Fog
-screen.WEATHER.comment = Rain, air fog, world edge fog, Nether haze and volumetric light.
+screen.WEATHER.comment = Adjust rain effects on land and water, fog in each dimension and volumetric lighting.
 screen.RAIN_DETAIL = Rain Details
 screen.RAIN_DETAIL.comment = Puddles and ripples.
-screen.AIR_FOG_DETAIL = Air Fog
-screen.AIR_FOG_DETAIL.comment = Fog density by time of day and vertical falloff.
-screen.BOUNDARY_FOG_DETAIL = World Edge Fog
-screen.BOUNDARY_FOG_DETAIL.comment = World edge fog density and height fade.
-screen.VOLUME_QUALITY = Volumetric Quality
-screen.VOLUME_QUALITY.comment = Slice and sample settings for volumetric light.
+screen.AIR_FOG_DETAIL = Air Fog Settings
+screen.AIR_FOG_DETAIL.comment = Adjust fog brightness and how density changes with time, weather and altitude.
+screen.BOUNDARY_FOG_DETAIL = Distance Fog Settings
+screen.BOUNDARY_FOG_DETAIL.comment = Adjust where distant terrain starts to fade, how dense the fog looks and how quickly it clears overhead.
+screen.VOLUME_QUALITY = Volumetric Sampling
+screen.VOLUME_QUALITY.comment = The first four settings affect light shafts in air and underwater. The last only affects shadows in air.
 screen.WORLDS = Worlds
 screen.WORLDS.comment = Plant wind sway and its shadows.
-screen.INFORMATION = Information
-screen.INFORMATION.comment = License, quality presets and menu help.
 
 #About / information (display-only pseudo options)
 option.ABOUT = Vibroscat Beta V0.2.14
@@ -107,37 +121,37 @@ option.INFO_LICENSE = License
 option.INFO_LICENSE.comment = Vibroscat is released under GNU GPL-3.0: share and modify it under the same license. See the bundled LICENSE and third-party notices.
 value.INFO_LICENSE.0 = GNU GPL-3.0
 option.INFO_PROFILE = About Profiles
-option.INFO_PROFILE.comment = The quality button on the first page switches between four tiers; switching overwrites the options a preset covers and leaves the rest alone.
+option.INFO_PROFILE.comment = Choose from four quality presets on the main page. Switching presets leaves any settings outside the preset unchanged.
 value.INFO_PROFILE.0 = Performance - Ultra
 option.INFO_TOOLTIPS = Using This Menu
-option.INFO_TOOLTIPS.comment = Hover the mouse over any setting or category to read its description; each page has a back button at the bottom.
+option.INFO_TOOLTIPS.comment = Hover over a setting or category to read its description. Use Back at the top of a page to return to the previous menu.
 value.INFO_TOOLTIPS.0 = Hover any setting
 
 #Display
-option.TONEMAP_EXPOSURE = Display Brightness
+option.TONEMAP_EXPOSURE = Exposure Compensation
 suffix.TONEMAP_EXPOSURE = \ EV
-option.TONEMAP_EXPOSURE.comment = Overall brightness offset in stops (EV): +1 doubles brightness, -1 halves it. Applied before auto exposure.
-option.AE = Auto Exposure (AE)
-option.AE.comment = Brightness adapts to the environment: caves brighten slowly, sunlight dims the picture. Off keeps brightness fixed.
-option.TAA = Antialiasing (TAA)
-option.TAA.comment = TAA (temporal antialiasing) blends multiple frames to remove jagged edges and smooth noise from other effects. Costs performance; fast movement can leave trails.
-option.TAAU = Temporal Super-Resolution (TAAU)
-option.TAAU.comment = TAAU (temporal upscaling) requires antialiasing. Renders at the lower resolution set by TAAU Render Scale, then rebuilds full resolution: higher frame rate, slightly less detail.
-option.TAAU_RENDER_SCALE = TAAU Render Scale
-option.TAAU_RENDER_SCALE.comment = Render scale for temporal super-resolution: 50% shades only a quarter of the pixels. For native resolution, turn temporal super-resolution off. Requires TAAU.
+option.TONEMAP_EXPOSURE.comment = Adjust overall brightness. Increasing exposure by 1 EV doubles it. Decreasing it by 1 EV halves it. Works with Auto Exposure on or off.
+option.AE = Auto Exposure
+option.AE.comment = The image gradually brightens as you enter a cave and quickly dims when you return to sunlight. Turn this off to control brightness manually with Exposure Compensation.
+option.TAA = Temporal AA (TAA)
+option.TAA.comment = Blends several frames to smooth jagged edges and reduce shimmer and noise. Fast movement can leave trails.
+option.TAAU = Temporal Upscaling (TAAU)
+option.TAAU.comment = Renders at a lower resolution and uses previous frames to restore detail. This can improve frame rate, though fine details may look softer. Requires TAA.
+option.TAAU_RENDER_SCALE = Render Scale
+option.TAAU_RENDER_SCALE.comment = Sets the render resolution for TAAU. At 50%, both dimensions are halved, leaving a quarter of the pixels. Turn off TAAU for native resolution.
 value.TAAU_RENDER_SCALE.0.50 = 50%
 value.TAAU_RENDER_SCALE.0.59 = 59%
 value.TAAU_RENDER_SCALE.0.67 = 67%
 value.TAAU_RENDER_SCALE.0.75 = 75%
 value.TAAU_RENDER_SCALE.0.85 = 85%
-option.CAS = Image Sharpening (CAS)
-option.CAS.comment = Light sharpening at the end (AMD FidelityFX CAS) that restores crispness lost to antialiasing and temporal super-resolution.
+option.CAS = Sharpening (CAS)
+option.CAS.comment = Uses AMD FidelityFX CAS to bring out detail softened by anti-aliasing and upscaling.
 option.CAS_SHARPNESS = Sharpening Strength
-option.CAS_SHARPNESS.comment = Sharpening strength: higher values sharpen more; too high shows bright halos on edges. Requires CAS.
+option.CAS_SHARPNESS.comment = Higher values bring out fine details but can leave bright halos along edges. Requires CAS.
 
 #Display: color and exposure
-option.TONEMAP_MODE = Tone Mapping Curve
-option.TONEMAP_MODE.comment = Tone mapping curve: maps scene brightness onto the display; can be understood as the filter style of the final image.
+option.TONEMAP_MODE = Tone Mapping
+option.TONEMAP_MODE.comment = Changes how the image handles color and contrast from deep shadows to bright highlights. AgX and OpenDRT offer extra looks on their own pages.
 value.TONEMAP_MODE.3 = OpenDRT
 value.TONEMAP_MODE.4 = AMD LPM
 value.TONEMAP_MODE.5 = GT7
@@ -147,31 +161,31 @@ value.TONEMAP_MODE.8 = ACESFilmic
 value.TONEMAP_MODE.10 = Hejl2015
 value.TONEMAP_MODE.13 = AgX
 option.AGX_LOOK = AgX Color Grading
-option.AGX_LOOK.comment = Applies an ASC-CDL grade after the AgX curve and before the output transform: lift, gain, gamma and saturation. Only affects AgX tone mapping.
+option.AGX_LOOK.comment = Apply a look to AgX. Choose a preset or adjust color, contrast and saturation yourself. Only affects AgX.
 option.AGX_LOOK_PRESET = Grading Preset
-option.AGX_LOOK_PRESET.comment = Default applies no grade, Golden is warm and muted, Punchy raises contrast and saturation, and Custom uses the sliders in the Custom AgX Color Grading screen.
+option.AGX_LOOK_PRESET.comment = Default keeps the original AgX look. Golden is warm and muted. Punchy boosts contrast and saturation. Custom uses your own sliders. Requires AgX Color Grading.
 value.AGX_LOOK_PRESET.0 = Default
 value.AGX_LOOK_PRESET.1 = Golden
 value.AGX_LOOK_PRESET.2 = Punchy
 value.AGX_LOOK_PRESET.3 = Custom
-option.AGX_LOOK_OFFSET_R = Red Lift
-option.AGX_LOOK_OFFSET_R.comment = Shifts red at every brightness; negative lowers it. Requires the Custom grading preset.
-option.AGX_LOOK_OFFSET_G = Green Lift
-option.AGX_LOOK_OFFSET_G.comment = Shifts green at every brightness; negative lowers it. Requires the Custom grading preset.
-option.AGX_LOOK_OFFSET_B = Blue Lift
-option.AGX_LOOK_OFFSET_B.comment = Shifts blue at every brightness; negative lowers it. Requires the Custom grading preset.
+option.AGX_LOOK_OFFSET_R = Red Offset
+option.AGX_LOOK_OFFSET_R.comment = Add or remove red across the image. Zero leaves it unchanged. Requires the Custom grading preset.
+option.AGX_LOOK_OFFSET_G = Green Offset
+option.AGX_LOOK_OFFSET_G.comment = Add or remove green across the image. Zero leaves it unchanged. Requires the Custom grading preset.
+option.AGX_LOOK_OFFSET_B = Blue Offset
+option.AGX_LOOK_OFFSET_B.comment = Add or remove blue across the image. Zero leaves it unchanged. Requires the Custom grading preset.
 option.AGX_LOOK_SLOPE_R = Red Gain
-option.AGX_LOOK_SLOPE_R.comment = Multiplies red before gamma; higher brightens midtones. Requires the Custom grading preset.
+option.AGX_LOOK_SLOPE_R.comment = Scale the amount of red in the image. A value of 1 leaves it unchanged. The effect is stronger in bright areas. Requires the Custom grading preset.
 option.AGX_LOOK_SLOPE_G = Green Gain
-option.AGX_LOOK_SLOPE_G.comment = Multiplies green before gamma; higher brightens midtones. Requires the Custom grading preset.
+option.AGX_LOOK_SLOPE_G.comment = Scale the amount of green in the image. A value of 1 leaves it unchanged. The effect is stronger in bright areas. Requires the Custom grading preset.
 option.AGX_LOOK_SLOPE_B = Blue Gain
-option.AGX_LOOK_SLOPE_B.comment = Multiplies blue before gamma; higher brightens midtones. Requires the Custom grading preset.
-option.AGX_LOOK_CONTRAST = Grading Contrast
-option.AGX_LOOK_CONTRAST.comment = Gamma applied equally to all channels: above 1 adds contrast, below 1 lifts shadows. Requires the Custom grading preset.
-option.AGX_LOOK_SATURATION = Grading Saturation
-option.AGX_LOOK_SATURATION.comment = 0 = greyscale, 1 = unchanged, above 1 more saturated. Requires the Custom grading preset.
-option.TONEMAP_ODT_LOOK = OpenDRT Look
-option.TONEMAP_ODT_LOOK.comment = Official OpenDRT v1.1.0 look preset: sets the tone curve, hue shifts, purity and creative white. Only affects OpenDRT tone mapping.
+option.AGX_LOOK_SLOPE_B.comment = Scale the amount of blue in the image. A value of 1 leaves it unchanged. The effect is stronger in bright areas. Requires the Custom grading preset.
+option.AGX_LOOK_CONTRAST = Contrast
+option.AGX_LOOK_CONTRAST.comment = Raise this for more contrast or lower it below 1 to lift shadows. Requires the Custom grading preset.
+option.AGX_LOOK_SATURATION = Saturation
+option.AGX_LOOK_SATURATION.comment = Set this to 0 for grayscale or 1 for the original colors. Higher values make colors more vivid. Requires the Custom grading preset.
+option.TONEMAP_ODT_LOOK = Look Preset
+option.TONEMAP_ODT_LOOK.comment = Choose an OpenDRT look to change contrast, hue and color intensity together. Only affects OpenDRT.
 value.TONEMAP_ODT_LOOK.0 = Standard
 value.TONEMAP_ODT_LOOK.1 = Arriba
 value.TONEMAP_ODT_LOOK.2 = Sylvan
@@ -179,9 +193,9 @@ value.TONEMAP_ODT_LOOK.3 = Colorful
 value.TONEMAP_ODT_LOOK.4 = Aery
 value.TONEMAP_ODT_LOOK.5 = Dystopic
 value.TONEMAP_ODT_LOOK.6 = Umbra
-option.TONEMAP_ODT_TONESCALE = OpenDRT Tonescale
-option.TONEMAP_ODT_TONESCALE.comment = Replaces the selected look's tone curve with another official OpenDRT preset. USE LOOK PRESET keeps the look's own curve. Only affects OpenDRT tone mapping.
-value.TONEMAP_ODT_TONESCALE.0 = USE LOOK PRESET
+option.TONEMAP_ODT_TONESCALE = Tone Curve
+option.TONEMAP_ODT_TONESCALE.comment = Choose a different tone curve for the current OpenDRT look. Follow Look uses the curve that comes with the selected look.
+value.TONEMAP_ODT_TONESCALE.0 = Follow Look
 value.TONEMAP_ODT_TONESCALE.1 = Low Contrast
 value.TONEMAP_ODT_TONESCALE.2 = Medium Contrast
 value.TONEMAP_ODT_TONESCALE.3 = High Contrast
@@ -197,18 +211,18 @@ value.TONEMAP_ODT_TONESCALE.12 = Marvelous Tonescape
 value.TONEMAP_ODT_TONESCALE.13 = DaGrinchi ToneGroan
 option.COLOR_DITHER = Debanding Dither
 option.COLOR_DITHER.comment = Adds very fine grain that hides banding in sky, fog and shadow gradients.
-option.COLOR_DITHER_STRENGTH = Debanding Grain Strength
-option.COLOR_DITHER_STRENGTH.comment = 0.5 subtle, 1.0 moderate, 2.0 strongest debanding with visible grain. Requires Debanding Dither.
-option.AE_TARGET_LUMINANCE = Auto Exposure Target
-option.AE_TARGET_LUMINANCE.comment = Average brightness auto exposure aims for: lower = darker, higher = brighter. 0.18 corresponds to middle grey. Requires Auto Exposure.
-option.AE_ADAPTATION_STRENGTH = Auto Exposure Adaptation
-option.AE_ADAPTATION_STRENGTH.comment = How much exposure follows the scene: 0 fixed, 1 pulls every scene to a similar brightness and flattens contrast; in-between keeps some contrast. Requires Auto Exposure.
-option.AE_MAX_EXPOSURE = Auto Exposure Max Multiplier
-option.AE_MAX_EXPOSURE.comment = Maximum exposure multiplier auto exposure may apply in dark scenes: lower keeps nights and caves darker, higher brightens them. Requires Auto Exposure.
-option.PURKINJE_EFFECT = Low-Light Color Fade (Purkinje)
-option.PURKINJE_EFFECT.comment = Purkinje effect: mimics human low-light vision, where colors fade toward blue-grey in darkness. Requires Auto Exposure.
-option.PURKINJE_STRENGTH = Low-Light Color Fade Strength
-option.PURKINJE_STRENGTH.comment = Effect strength in the darkest scenes: 1 = full. Requires Low-Light Color Fade.
+option.COLOR_DITHER_STRENGTH = Dither Strength
+option.COLOR_DITHER_STRENGTH.comment = Raise this to hide more banding at the cost of more visible grain. Requires Debanding Dither.
+option.AE_TARGET_LUMINANCE = Target Brightness
+option.AE_TARGET_LUMINANCE.comment = Sets the brightness Auto Exposure aims for. Higher values brighten the image. 0.18 corresponds to middle gray.
+option.AE_ADAPTATION_STRENGTH = Adaptation Strength
+option.AE_ADAPTATION_STRENGTH.comment = Higher values bring cave and daylight brightness closer together. At zero, bright highlights can still reduce exposure. Turn off Auto Exposure to keep it fixed.
+option.AE_MAX_EXPOSURE = Exposure Limit
+option.AE_MAX_EXPOSURE.comment = Limits how much Auto Exposure can brighten dark scenes. Lower it for darker nights and caves.
+option.PURKINJE_EFFECT = Low-Light Color Fade
+option.PURKINJE_EFFECT.comment = Simulates the Purkinje effect. As light fades, colors become muted and shift toward blue-gray. Requires Auto Exposure.
+option.PURKINJE_STRENGTH = Fade Strength
+option.PURKINJE_STRENGTH.comment = Raise this to mute colors more strongly in the dark. Requires Auto Exposure and Low-Light Color Fade.
 
 #Display: lens
 option.BLOOM = Bloom
@@ -221,10 +235,10 @@ option.BLOOMY_FOG_STRENGTH = Bloomy Fog Strength
 option.BLOOMY_FOG_STRENGTH.comment = How strongly fog and underwater scenes blend into the bloom. Requires Bloom and Bloomy Fog.
 option.DOF = Depth of Field (DOF)
 option.DOF.comment = The plane under the crosshair stays sharp, near and far objects blur, and the held item stays sharp. Costs performance.
-option.DOF_STRENGTH = Depth of Field Strength
-option.DOF_STRENGTH.comment = Amount of blur: higher values enlarge the blur radius; the maximum radius is about 8 pixels at 1080p, scaled with resolution. Requires Depth of Field.
+option.DOF_STRENGTH = DOF Strength
+option.DOF_STRENGTH.comment = Increase this for stronger blur in front of and behind the focus point. Requires Depth of Field.
 option.DOF_QUALITY = Bokeh Quality
-option.DOF_QUALITY.comment = Bokeh quality: blur sampling quality, Low/Medium/High. Higher is smoother with less noise and costs more. Requires Depth of Field.
+option.DOF_QUALITY.comment = Low uses fewer samples, Medium balances quality and frame rate, and High gives smoother blur with less grain. Requires Depth of Field.
 value.DOF_QUALITY.0 = Low
 value.DOF_QUALITY.1 = Medium
 value.DOF_QUALITY.2 = High
@@ -234,47 +248,45 @@ option.MB_STRENGTH = Motion Blur Strength
 option.MB_STRENGTH.comment = 0 = barely visible, 1 = strong trails. Requires Motion Blur.
 
 #Display: temporal
-option.TAA_RECONSTRUCTION = TAA Reconstruction Filter
-option.TAA_RECONSTRUCTION.comment = Bilinear is faster; Catmull-Rom is sharper. Requires TAA.
+option.TAA_RECONSTRUCTION = Reconstruction Filter
+option.TAA_RECONSTRUCTION.comment = Bilinear uses fewer samples. Catmull-Rom keeps fine details sharper. Requires TAA.
 value.TAA_RECONSTRUCTION.0 = Bilinear (Fast)
 value.TAA_RECONSTRUCTION.1 = Catmull-Rom (Sharp)
-option.TAA_JITTER = TAA Jitter Pattern
-option.TAA_JITTER.comment = Sample sequence shared by temporal effects: Halton 8 repeats every 8 frames and converges quickly; R2 never repeats, converges slowly but evenly. Requires TAA.
+option.TAA_JITTER = Jitter Pattern
+option.TAA_JITTER.comment = Changes where TAA samples each frame. Halton 8 repeats every eight frames. R2 moves through a longer sequence of sample positions.
 value.TAA_JITTER.0 = Halton 8
 value.TAA_JITTER.1 = R2
-option.TAA_HISTORY_WEIGHT = TAA History Weight
-option.TAA_HISTORY_WEIGHT.comment = How much the previous frame may contribute: higher = steadier, more visible trails when turning. Requires TAA.
-option.TAA_MOTION_REJECTION = TAA Motion Trail Removal
-option.TAA_MOTION_REJECTION.comment = How quickly fast-moving pixels drop old frames: higher = faster response, less smoothing in motion. Requires TAA.
-option.TAA_REACTIVE_STRENGTH = TAA Color Ghosting Removal
-option.TAA_REACTIVE_STRENGTH.comment = How strongly old frames are dropped when colors change: higher shows new content sooner with less smoothing; too low leaves trails. Requires TAA.
+option.TAA_HISTORY_WEIGHT = History Weight
+option.TAA_HISTORY_WEIGHT.comment = Higher values give the previous frame more weight. The image looks steadier, but turning can leave more visible trails. Requires TAA.
+option.TAA_MOTION_REJECTION = Motion Ghosting Reduction
+option.TAA_MOTION_REJECTION.comment = Higher values reduce trails behind moving objects but can make edges shimmer more in motion. Requires TAA.
+option.TAA_REACTIVE_STRENGTH = Color Ghosting Reduction
+option.TAA_REACTIVE_STRENGTH.comment = Higher values let new colors replace old ones faster when the image changes abruptly, with less smoothing. Requires TAA.
 
 #Lighting
 option.shadowMapResolution = Shadow Resolution
 option.shadowMapResolution.comment = Higher = sharper shadow edges that stay crisp farther away, at a higher cost.
 option.shadowDistance = Shadow Distance
 suffix.shadowDistance = \ blocks
-option.shadowDistance.comment = Radius around the player covered by shadows (blocks): larger = distant terrain keeps shadows, at a higher cost.
+option.shadowDistance.comment = Sets how far shadows extend around you. Increasing the distance keeps shadows visible farther away and costs more.
 option.SHADOW_PCSS = Soft Shadows (PCSS)
-option.SHADOW_PCSS.comment = PCSS (percentage-closer soft shadows): the farther an object is above the ground, the blurrier its shadow edge, like real sunlight. Off = hard edges.
+option.SHADOW_PCSS.comment = The farther an object is from the surface below it, the softer its shadow becomes. Turn this off for harder shadow edges.
 option.sunPathRotation = Sun Path Tilt
 suffix.sunPathRotation = °
-option.sunPathRotation.comment = Angle of the sun and moon path away from overhead (degrees): 0 crosses overhead at noon, larger absolute values slant the path.
+option.sunPathRotation.comment = Tilts the path of the sun and moon. At zero, the sun is directly overhead at noon. Values farther from zero tilt the path more.
 option.GI_MODE = Global Illumination (GI)
-option.GI_MODE.comment = GI (global illumination) bounce light: light landing on a surface lights its surroundings, like a red carpet glowing onto a wall. SSGI (screen-space global illumination) works on screen, RSM (reflective shadow map) estimates from the sun shadow map; Off = no bounce light. The Nether does not support RSM.
+option.GI_MODE.comment = Light can bounce off a red carpet and tint a nearby wall. SSGI uses objects visible on screen. RSM estimates bounced sunlight from the shadow map and has no effect in the Nether. Off disables this bounce light.
 value.GI_MODE.0 = Off
-value.GI_MODE.1 = SSGI (Screen Space)
-value.GI_MODE.2 = RSM (Shadow Map)
+value.GI_MODE.1 = SSGI
+value.GI_MODE.2 = RSM
 option.AO_MODE = Ambient Occlusion (AO)
-option.AO_MODE.comment = AO (ambient occlusion): soft darkening in corners, crevices and where objects meet the ground. GTAO (screen-space horizon-based ambient occlusion) is computed in real time and looks better at a higher cost; Vanilla keeps only the game's per-vertex darkening.
-value.AO_MODE.0 = Vanilla (Vertex AO)
-value.AO_MODE.1 = GTAO (Screen Space)
-option.PARTICLE_FORWARD = Particle Forward Rendering
-option.PARTICLE_FORWARD.comment = Opaque particles are shaded forward and skip the deferred G-buffer. Rendering order and which particle types take this path depend on the Iris version.
+option.AO_MODE.comment = Darkens corners, crevices and points of contact. Vanilla uses Minecraft's built-in shading. GTAO adds finer shading based on nearby surfaces. SSGI handles occlusion for its own indirect light.
+value.AO_MODE.0 = Vanilla
+value.AO_MODE.1 = GTAO
 
 #Lighting: shadows
-option.SHADOW_SUN_ANGULAR_RADIUS = PCSS Light Angular Width
-option.SHADOW_SUN_ANGULAR_RADIUS.comment = Assumed angular width of the light used for PCSS (degrees): larger = softer shadow edges. Ordinary surfaces only. Requires PCSS.
+option.SHADOW_SUN_ANGULAR_RADIUS = Light Angular Radius
+option.SHADOW_SUN_ANGULAR_RADIUS.comment = Sets the apparent size of the light source for PCSS. Larger values soften shadow edges. This also affects highlights on water, ice and glass in the End.
 value.SHADOW_SUN_ANGULAR_RADIUS.0.01 = 0.57°
 value.SHADOW_SUN_ANGULAR_RADIUS.0.02 = 1.15°
 value.SHADOW_SUN_ANGULAR_RADIUS.0.03 = 1.72°
@@ -285,87 +297,87 @@ value.SHADOW_SUN_ANGULAR_RADIUS.0.08 = 4.58°
 value.SHADOW_SUN_ANGULAR_RADIUS.0.10 = 5.73°
 value.SHADOW_SUN_ANGULAR_RADIUS.0.12 = 6.88°
 value.SHADOW_SUN_ANGULAR_RADIUS.0.15 = 8.59°
-option.SHADOW_BLOCKER_SEARCH_RADIUS = PCSS Search Radius
+option.SHADOW_BLOCKER_SEARCH_RADIUS = Search Radius
 suffix.SHADOW_BLOCKER_SEARCH_RADIUS = \ blocks
-option.SHADOW_BLOCKER_SEARCH_RADIUS.comment = Search range for blocker height (blocks): larger = wider soft shadows, slower. Ordinary surfaces only. Requires PCSS.
-option.SHADOW_PENUMBRA_CAP_BOOST = PCSS Max Width
-option.SHADOW_PENUMBRA_CAP_BOOST.comment = Upper limit multiplier for soft shadow width, the same at every sun height: higher lets the widest shadows grow wider, slower. Ordinary surfaces only. Requires PCSS.
+option.SHADOW_BLOCKER_SEARCH_RADIUS.comment = Widen the area PCSS searches for objects that cast shadows. This lets more distant objects affect the softness of the edges.
+option.SHADOW_PENUMBRA_CAP_BOOST = Penumbra Limit
+option.SHADOW_PENUMBRA_CAP_BOOST.comment = Sets how wide the soft edge of a shadow can become. Raise it to let the softest PCSS shadows spread farther.
 option.SHADOW_SSS = Subsurface Scattering (SSS)
-option.SHADOW_SSS.comment = SSS (subsurface scattering): sunlight passes through thin dielectric surfaces, brightening backlit edges. Built-in PBR assigns one SSS strength per terrain material. LabPBR resource packs can use the specular blue channel (65-255). No PBR and oldPBR use the plant SSS fallback. Off shades SSS surfaces as ordinary opaque receivers.
+option.SHADOW_SSS.comment = Lets sunlight shine through thin materials such as leaves, making their edges glow when backlit. Built-in PBR and LabPBR can give other materials this effect too.
 option.SHADOW_SSS_TRANSMISSION = SSS Strength
-option.SHADOW_SSS_TRANSMISSION.comment = Brightness of the transmitted light and backlit sheen: 0 keeps ordinary shading but no SSS. Requires Subsurface Scattering (SSS).
+option.SHADOW_SSS_TRANSMISSION.comment = Adjusts the brightness of light shining through a surface and the glow along its edges. Zero keeps only regular shading. Requires SSS.
 option.SHADOW_SSS_SCREEN = Distant SSS Shadows
-option.SHADOW_SSS_SCREEN.comment = Supplements shadow-map SSS with screen-space occlusion near and beyond the map boundary. Independent of contact shadows. Requires Subsurface Scattering (SSS).
+option.SHADOW_SSS_SCREEN.comment = Uses objects on screen to fill in distant shadows on translucent materials. Requires SSS and works even with Contact Shadows off.
 option.UNDERGROUND_LEAK_FIX = Cave Light Leak Fix
 option.UNDERGROUND_LEAK_FIX.comment = Skips direct sunlight where sky light is zero, preventing leaks underground. Overworld only.
-option.END_SHADOW_CULLING_FIX = End Shadow Disappearance Fix
-option.END_SHADOW_CULLING_FIX.comment = Controls the shadow-culling strategy. With shadow culling enabled, the End's custom light position makes some shadows suddenly disappear; enable this if that is unacceptable while playing there. Iris cannot vary shaders.properties per dimension, so this stays a manual option. Do not enable it in the Overworld: depending on the GPU, it can cause a clearly noticeable performance drop of varying magnitude.
+option.END_SHADOW_CULLING_FIX = End Shadow Fix
+option.END_SHADOW_CULLING_FIX.comment = Try this if shadows suddenly disappear in the End. It also affects other dimensions and can noticeably lower frame rates in the Overworld. Turn it off when you leave the End.
 
 #Lighting: soft shadow quality
-option.SHADOW_BLOCKER_SAMPLES = PCSS Blocker Samples
-option.SHADOW_BLOCKER_SAMPLES.comment = Samples used to measure blocker height: higher = smoother soft shadows, slower. Ordinary surfaces only. Requires PCSS.
-option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M = PCSS Occlusion Error
+option.SHADOW_BLOCKER_SAMPLES = Blocker Samples
+option.SHADOW_BLOCKER_SAMPLES.comment = More samples help shadow softness change smoothly across a surface at a higher cost. Requires PCSS.
+option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M = Blocker Tolerance
 suffix.SHADOW_BLOCKER_DEPTH_TOLERANCE_M = \ blocks
-option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M.comment = Treats nearly equal heights as the same ground (blocks): reduces shadow speckle on stairs and fences; too high leaks shadows. 0 = strictest. Requires PCSS or Subsurface Scattering (SSS).
-option.SHADOW_PCF_MIN_SAMPLES = PCSS Sample Min
-option.SHADOW_PCF_MIN_SAMPLES.comment = Smoothness of narrow, sharp shadow edges (small penumbra): higher = less grain, slower. Ordinary surfaces only. Requires PCSS.
-option.SHADOW_PCF_MAX_SAMPLES = PCSS Sample Max
-option.SHADOW_PCF_MAX_SAMPLES.comment = Smoothness of the softest shadow areas: higher = cleaner large soft shadows, slower. Ordinary surfaces only. Requires PCSS.
-option.SHADOW_PCF_GAIN = PCSS Sample Growth
-option.SHADOW_PCF_GAIN.comment = How fast sample count grows as shadows soften: higher = better soft shadows, higher cost. Ordinary surfaces only. Requires PCSS.
+option.SHADOW_BLOCKER_DEPTH_TOLERANCE_M.comment = Raise this to reduce shadow speckles on stairs and fences. Too much can remove small shadows. Shared by PCSS and SSS.
+option.SHADOW_PCF_MIN_SAMPLES = Minimum Samples
+option.SHADOW_PCF_MIN_SAMPLES.comment = Sets the minimum sampling effort for sharper shadow edges. More samples reduce grain at a higher cost.
+option.SHADOW_PCF_MAX_SAMPLES = Maximum Samples
+option.SHADOW_PCF_MAX_SAMPLES.comment = Sets the sample limit for the softest shadows. More samples smooth out broad shadow edges at a higher cost.
+option.SHADOW_PCF_GAIN = Sample Growth
+option.SHADOW_PCF_GAIN.comment = Controls how quickly the sample count grows as shadow edges widen. Higher values smooth soft shadows at a higher cost.
 
-#Lighting: plant shadow quality
-option.SHADOW_PLANT_BLOCKER_RADIUS_M = SSS Blocker Radius
+#Lighting: SSS shadows
+option.SHADOW_PLANT_BLOCKER_RADIUS_M = Blocker Radius
 suffix.SHADOW_PLANT_BLOCKER_RADIUS_M = \ blocks
-option.SHADOW_PLANT_BLOCKER_RADIUS_M.comment = World-space search radius in blocks. Larger values sample a wider area. Requires Subsurface Scattering (SSS).
-option.SHADOW_PLANT_BLOCKER_SAMPLES = SSS Blocker Samples
-option.SHADOW_PLANT_BLOCKER_SAMPLES.comment = Samples used to estimate SSS thickness: higher = smoother SSS shadows, slower. Requires Subsurface Scattering (SSS).
-option.SHADOW_SSS_SCREEN_DISTANCE = SSS Shadow Trace Limit
+option.SHADOW_PLANT_BLOCKER_RADIUS_M.comment = Sets how far to look for nearby shadows when estimating how much light gets through a surface. Requires SSS.
+option.SHADOW_PLANT_BLOCKER_SAMPLES = Blocker Samples
+option.SHADOW_PLANT_BLOCKER_SAMPLES.comment = More samples smooth shadows on materials that let light through, at a higher cost. Requires SSS.
+option.SHADOW_SSS_SCREEN_DISTANCE = Distant Trace Distance
 suffix.SHADOW_SSS_SCREEN_DISTANCE = \ blocks
-option.SHADOW_SSS_SCREEN_DISTANCE.comment = Maximum distance distant SSS shadows are traced toward the light (blocks). Requires Distant SSS Shadows.
-option.SHADOW_SSS_FADE_START = SSS Shadow Transition Position
-option.SHADOW_SSS_FADE_START.comment = Fraction of the shadow-map range where screen-space attenuation starts to blend in. Lower values add it earlier without shortening shadow-map coverage. Requires Distant SSS Shadows.
+option.SHADOW_SSS_SCREEN_DISTANCE.comment = Sets how far to trace toward the light for shadows on distant surfaces. Requires Distant SSS Shadows.
+option.SHADOW_SSS_FADE_START = Distant Shadow Fade Start
+option.SHADOW_SSS_FADE_START.comment = Lower values bring in Distant SSS Shadows closer to you without changing the range of regular shadows.
 
 #Lighting: contact shadow quality
 option.CONTACT_SHADOW = Contact Shadows
 option.CONTACT_SHADOW.comment = Short shadows where objects meet the ground or a wall, closing the gap the shadow map leaves. Overworld and End only.
-option.CONTACT_SHADOW_MAX_DISTANCE = Contact Shadow Distance Limit
+option.CONTACT_SHADOW_MAX_DISTANCE = Trace Distance Limit
 suffix.CONTACT_SHADOW_MAX_DISTANCE = \ blocks
-option.CONTACT_SHADOW_MAX_DISTANCE.comment = Maximum contact shadow reach (blocks); it also scales with view distance. Requires Contact Shadows.
-option.CONTACT_SHADOW_STEPS = Contact Shadow Steps
-option.CONTACT_SHADOW_STEPS.comment = Higher = fewer missing shadows and less noise, slower. Requires Contact Shadows.
-option.CONTACT_SHADOW_THICKNESS = Contact Shadow Thickness
+option.CONTACT_SHADOW_MAX_DISTANCE.comment = Limits how far contact shadows can trace toward the light. Nearby objects use shorter traces. Requires Contact Shadows.
+option.CONTACT_SHADOW_STEPS = Trace Steps
+option.CONTACT_SHADOW_STEPS.comment = More steps reduce gaps and grain in contact shadows at a higher cost. Requires Contact Shadows.
+option.CONTACT_SHADOW_THICKNESS = Object Thickness
 suffix.CONTACT_SHADOW_THICKNESS = \ blocks
-option.CONTACT_SHADOW_THICKNESS.comment = Assumed object thickness (blocks): higher = softer; lower = sharper but may miss thin objects; it also widens with view distance. Requires Contact Shadows.
+option.CONTACT_SHADOW_THICKNESS.comment = Sets the thickness assumed by contact shadows. Lower values sharpen shadows but can miss thin objects.
 
 #Lighting: global illumination
-option.SSGI_STRENGTH = SSGI Bounce Strength
-option.SSGI_STRENGTH.comment = Strength of SSGI bounce light; direct sunlight and sky light are unchanged. Ignored by SSGI Recursive Bounce. SSGI only.
-option.SSGI_RECURSIVE_BOUNCE = SSGI Recursive Bounce
-option.SSGI_RECURSIVE_BOUNCE.comment = Uses the previous frame's resolved scene color as the bounce source, so indirect light keeps bouncing across frames; SSGI Bounce Strength is bypassed to preserve energy. SSGI only.
-option.SSGI_DIRECTIONAL_SKY = SSGI Directional Sky Light
-option.SSGI_DIRECTIONAL_SKY.comment = Nearby walls and overhangs tint the sky color in bounce light by their blocking direction, so interiors are not lit uniformly. Requires SSGI; extra cost.
-option.SSGI_STEPS = SSGI Steps
-option.SSGI_STEPS.comment = Bounce-tracing steps per half-resolution GI pixel: higher = better detail, slower. SSGI only.
-option.SSGI_MARCH_PIXELS = SSGI Distance
+option.SSGI_STRENGTH = Bounce Strength
+option.SSGI_STRENGTH.comment = Adjusts bounced light without changing direct sunlight or sky light. Has no effect while Recursive Bounce is on.
+option.SSGI_RECURSIVE_BOUNCE = Recursive Bounce
+option.SSGI_RECURSIVE_BOUNCE.comment = Lets indirect light keep bouncing over the next few frames. While this is on, Bounce Strength has no effect.
+option.SSGI_DIRECTIONAL_SKY = Directional Sky Light
+option.SSGI_DIRECTIONAL_SKY.comment = Walls and overhangs block light from different parts of the sky, giving indoor surfaces more varied colors.
+option.SSGI_STEPS = Trace Steps
+option.SSGI_STEPS.comment = More steps help pick up light bouncing off small objects, at a higher cost.
+option.SSGI_MARCH_PIXELS = Trace Distance
 suffix.SSGI_MARCH_PIXELS = \ px
-option.SSGI_MARCH_PIXELS.comment = Maximum screen distance of the bounce ray (pixels): higher = light reaches farther, slower. Ignored by SSGI Screen Edge March. SSGI only.
-option.SSGI_SCREEN_EDGE_MARCH = SSGI Screen Edge March
-option.SSGI_SCREEN_EDGE_MARCH.comment = Ignores SSGI Distance and traces each bounce ray to the screen edge: farther reach, slower. SSGI only.
-option.SSGI_THICKNESS = SSGI Thickness
+option.SSGI_MARCH_PIXELS.comment = Limits how far to search for bounced light on screen. Has no effect while Trace to Screen Edge is on.
+option.SSGI_SCREEN_EDGE_MARCH = Trace to Screen Edge
+option.SSGI_SCREEN_EDGE_MARCH.comment = Traces bounced light all the way to the edge of the screen, ignoring the Trace Distance limit.
+option.SSGI_THICKNESS = Object Thickness
 suffix.SSGI_THICKNESS = \ blocks
-option.SSGI_THICKNESS.comment = Assumed object thickness (blocks): higher lets thin objects block bounce light (less leak); lower lets light pass through. SSGI only.
-option.SSGI_RADIANCE_LIMIT = SSGI Brightness Limit
-option.SSGI_RADIANCE_LIMIT.comment = Caps the unscaled bounce radiance before bounce strength and sky light are added; reduces bright sparkle. SSGI only.
-option.RSM_STRENGTH = RSM Bounce Strength
-option.RSM_STRENGTH.comment = RSM (reflective shadow map) bounced sunlight strength; direct sunlight and sky light are unchanged. RSM only.
-option.RSM_DIRECTIONAL_SKY = RSM Directional Sky Light
-option.RSM_DIRECTIONAL_SKY.comment = Nearby walls and overhangs change which sky color a surface receives. Requires RSM global illumination and GTAO.
-option.RSM_RADIUS = RSM Radius
+option.SSGI_THICKNESS.comment = Raise this to help thin walls and other narrow objects block bounced light and reduce light leaks.
+option.SSGI_RADIANCE_LIMIT = Brightness Limit
+option.SSGI_RADIANCE_LIMIT.comment = Lower this to reduce flickering bright spots in bounced light. Sky light stays unchanged.
+option.RSM_STRENGTH = Bounce Strength
+option.RSM_STRENGTH.comment = Adjusts the brightness of bounced sunlight in RSM. Direct sunlight and sky light stay unchanged.
+option.RSM_DIRECTIONAL_SKY = Directional Sky Light
+option.RSM_DIRECTIONAL_SKY.comment = Walls and overhangs block light from parts of the sky, changing the color of nearby surfaces. Requires both RSM and GTAO.
+option.RSM_RADIUS = Bounce Radius
 suffix.RSM_RADIUS = \ blocks
-option.RSM_RADIUS.comment = Radius each pixel gathers bounce light from (blocks): larger = wider, softer color spread. RSM only.
-option.RSM_SAMPLES = RSM Samples
-option.RSM_SAMPLES.comment = Bounce samples per half-resolution GI pixel per frame: higher = better quality in newly visible areas, slower. RSM only.
+option.RSM_RADIUS.comment = Higher values spread bounced color farther and soften the transition. RSM only.
+option.RSM_SAMPLES = Samples
+option.RSM_SAMPLES.comment = More samples smooth out newly visible areas as you turn, at a higher cost. RSM only.
 value.RSM_SAMPLES.8 = 8
 value.RSM_SAMPLES.16 = 16
 value.RSM_SAMPLES.32 = 32
@@ -373,171 +385,186 @@ value.RSM_SAMPLES.64 = 64
 
 #Lighting: ambient occlusion
 option.GTAO_STRENGTH = GTAO Strength
-option.GTAO_STRENGTH.comment = GTAO (screen-space horizon-based ambient occlusion) strength: 1.0 is linear; higher makes corners darker with sharper falloff. GTAO only.
+option.GTAO_STRENGTH.comment = Higher values darken corners and crevices. Only applies when GTAO is active without GI.
 option.GTAO_RADIUS = GTAO Radius
 suffix.GTAO_RADIUS = \ blocks
-option.GTAO_RADIUS.comment = View-space search radius (blocks), projected to the screen: larger catches occlusion farther away, slightly slower. GTAO only.
+option.GTAO_RADIUS.comment = Higher values let more distant objects cast ambient shadows. Applies to GTAO alone or with RSM.
 option.GTAO_MULTIBOUNCE = GTAO Corner Fill
-option.GTAO_MULTIBOUNCE.comment = Bright surfaces bounce a little light into corners, giving them ambient color instead of black. GTAO only.
+option.GTAO_MULTIBOUNCE.comment = Uses surface colors to soften dark corners. Only applies when GTAO is active without GI.
 option.VANILLA_AO_MULTIBOUNCE = Vanilla AO Corner Fill
 option.VANILLA_AO_MULTIBOUNCE.comment = Bright surfaces bounce a little light into corners, giving them ambient color instead of black. Vanilla AO only.
-option.AO_TEMPORAL = AO Smoothing
-option.AO_TEMPORAL.comment = Smooths occlusion noise across frames. Off = grainier but responds faster. GTAO only.
-option.GTAO_SLICES = GTAO Scan Directions
-option.GTAO_SLICES.comment = Scan directions per pixel: higher = smoother and more accurate, slower. GTAO only.
-option.GTAO_HORIZON_STEPS = GTAO Scan Steps
-option.GTAO_HORIZON_STEPS.comment = Steps per direction: higher = catches larger nearby objects, slower. GTAO only.
-option.GTAO_FALLOFF_START = GTAO Falloff Start
-option.GTAO_FALLOFF_START.comment = Where darkening starts to fade within the radius: lower = tighter contact lines, higher = more even. GTAO only.
-option.AO_HISTORY_FRAMES = AO History Length
-option.AO_HISTORY_FRAMES.comment = Frame cap for occlusion history: higher = smoother, slower to react. Requires GTAO and AO Smoothing.
-option.AO_HISTORY_DISTANCE_LIMIT = AO History Distance Tolerance
+option.AO_TEMPORAL = Temporal Smoothing
+option.AO_TEMPORAL.comment = Blends several frames to reduce grain. Turning it off responds faster to changes but leaves more noise. Only applies to GTAO without GI.
+option.GTAO_SLICES = Scan Directions
+option.GTAO_SLICES.comment = Scan more directions for smoother shading at a higher cost. Applies to GTAO alone or with RSM.
+option.GTAO_HORIZON_STEPS = Scan Steps
+option.GTAO_HORIZON_STEPS.comment = Take more samples in each direction for finer shading detail. Applies to GTAO alone or with RSM.
+option.GTAO_FALLOFF_START = Falloff Start
+option.GTAO_FALLOFF_START.comment = Lower values concentrate shading near contact points. Higher values spread it more evenly. Applies to GTAO alone or with RSM.
+option.AO_HISTORY_FRAMES = Smoothing Frames
+option.AO_HISTORY_FRAMES.comment = Sets how many frames to blend. Higher values smooth shadows but take longer to respond to changes. Requires Temporal Smoothing.
+option.AO_HISTORY_DISTANCE_LIMIT = Distance Tolerance
 suffix.AO_HISTORY_DISTANCE_LIMIT = \ blocks
-option.AO_HISTORY_DISTANCE_LIMIT.comment = Allowed position difference when reusing history (blocks): lower = less bleeding across surfaces, possibly grainier. Requires GTAO and AO Smoothing.
-option.AO_HISTORY_NORMAL_DOT_FLOOR = AO Ghosting Removal
-option.AO_HISTORY_NORMAL_DOT_FLOOR.comment = How closely surface facing must match to reuse history (cosine; 0.866 ≈ 30°): higher = fewer smears when turning, possibly grainier. Requires GTAO and AO Smoothing.
+option.AO_HISTORY_DISTANCE_LIMIT.comment = Lower values reduce shadow bleeding between surfaces but can leave more grain. Requires Temporal Smoothing.
+option.AO_HISTORY_NORMAL_DOT_FLOOR = Ghosting Reduction
+option.AO_HISTORY_NORMAL_DOT_FLOOR.comment = Higher values reduce trails when turning but can make shadows grainier. Requires Temporal Smoothing.
 
 #Lighting: ambient and light sources
 option.SKY_AMBIENT_STRENGTH = Sky Light Brightness
-option.SKY_AMBIENT_STRENGTH.comment = Sky ambient light on surfaces: lowering it dims sky ambient on all surfaces; direct sunlight is unchanged.
-option.AMBIENT_FLOOR = Ambient Minimum Brightness
-option.AMBIENT_FLOOR.comment = Guaranteed brightness on every surface so unlit caves stay barely visible. 0 = fully realistic darkness.
-option.VANILLA_LIGHT = Vanilla Light
-option.VANILLA_LIGHT.comment = Enables vanilla block light from torches, lanterns, glowstone, lava and all other vanilla light sources. Disable it when SSGI alone should light interiors.
-option.VANILLA_LIGHT_BRIGHTNESS = Vanilla Light Brightness
-option.VANILLA_LIGHT_BRIGHTNESS.comment = Scene-linear brightness of all vanilla block light; the RGB tint multiplies it.
-option.VANILLA_LIGHT_COLOR_R = Vanilla Light Red
-option.VANILLA_LIGHT_COLOR_R.comment = Red channel of the vanilla block light tint, 0-1.
-option.VANILLA_LIGHT_COLOR_G = Vanilla Light Green
-option.VANILLA_LIGHT_COLOR_G.comment = Green channel of the vanilla block light tint, 0-1.
-option.VANILLA_LIGHT_COLOR_B = Vanilla Light Blue
-option.VANILLA_LIGHT_COLOR_B.comment = Blue channel of the vanilla block light tint, 0-1.
+option.SKY_AMBIENT_STRENGTH.comment = Changes how much sky light reaches surfaces. Direct sunlight and Nether ambient light stay unchanged.
+option.AMBIENT_FLOOR = Minimum Ambient Light
+option.AMBIENT_FLOOR.comment = Keeps some detail visible in unlit caves. Set this to zero to remove the extra light.
+option.VANILLA_LIGHT = Vanilla Block Light
+option.VANILLA_LIGHT.comment = Controls the light that torches, lanterns, glowstone, lava and other blocks cast on their surroundings.
+option.VANILLA_LIGHT_BRIGHTNESS = Brightness
+option.VANILLA_LIGHT_BRIGHTNESS.comment = Adjusts the brightness of all vanilla block lights. Use the three sliders below to fine-tune their color.
+option.VANILLA_LIGHT_COLOR_R = Red
+option.VANILLA_LIGHT_COLOR_R.comment = Raise this to add more red to vanilla block light.
+option.VANILLA_LIGHT_COLOR_G = Green
+option.VANILLA_LIGHT_COLOR_G.comment = Raise this to add more green to vanilla block light.
+option.VANILLA_LIGHT_COLOR_B = Blue
+option.VANILLA_LIGHT_COLOR_B.comment = Raise this to add more blue to vanilla block light.
 option.HELD_ITEM_LIGHT = Held Item Light
 option.HELD_ITEM_LIGHT.comment = A held glowing item lights nearby surfaces, with color and range following the item (torch, soul torch, froglight, amethyst and more). Main and offhand add up; no shadows.
 option.NIGHT_VISION_BRIGHTNESS = Night Vision Brightness
 option.NIGHT_VISION_BRIGHTNESS.comment = Ambient light added at full night vision; scales with the potion and respects ambient occlusion and GI.
-option.NETHER_AMBIENT_STRENGTH = Nether Ambient Brightness
-option.NETHER_AMBIENT_STRENGTH.comment = Nether ambient light brightness; block light is unchanged.
-option.NETHER_VIRTUAL_LAVA_DIFFUSE = Virtual Lava Ambient Light
-option.NETHER_VIRTUAL_LAVA_DIFFUSE.comment = Assumes an infinite lava sea below every object and adds the resulting extra ambient contribution. Affected by ambient occlusion and GI.
-option.NETHER_VIRTUAL_LAVA_STRENGTH = Virtual Lava Ambient Strength
-option.NETHER_VIRTUAL_LAVA_STRENGTH.comment = Brightness multiplier of the virtual lava ambient light. Requires Virtual Lava Ambient Light.
+
+#Nether
+option.NETHER_AMBIENT_STRENGTH = Ambient Brightness
+option.NETHER_AMBIENT_STRENGTH.comment = Adjusts ambient light in the Nether without changing block light.
+option.NETHER_VIRTUAL_LAVA_DIFFUSE = Lava Fill Light
+option.NETHER_VIRTUAL_LAVA_DIFFUSE.comment = Simulates light from a lava sea below you, brightening the undersides of objects even when there is no lava nearby. Nether only.
+option.NETHER_VIRTUAL_LAVA_STRENGTH = Lava Fill Strength
+option.NETHER_VIRTUAL_LAVA_STRENGTH.comment = Adjusts the brightness of the glow from below. Requires Lava Fill Light.
+option.NETHER_FOG_STRENGTH = Fog Brightness
+option.NETHER_FOG_STRENGTH.comment = Brightness of the Nether haze.
+option.NETHER_FOG_DISTANCE_M = Fog Distance
+suffix.NETHER_FOG_DISTANCE_M = \ blocks
+option.NETHER_FOG_DISTANCE_M.comment = Lower values bring the haze closer and hide distant scenery sooner. Higher values let you see farther.
+option.NETHER_BIOME_SATURATION = Biome Saturation
+option.NETHER_BIOME_SATURATION.comment = Raise this to bring out differences in ambient light and fog color between Nether biomes. Zero removes the biome tint.
 
 #Materials
 option.PBR_MODE = PBR Mode
-option.PBR_MODE.comment = PBR mode: selects how the pack's normal and specular maps are used. PBR Resource Pack: opaque surfaces and ice read the pack's normal and specular maps, and the first-person hand reads them only when Hand PBR is enabled; glass keeps its built-in smooth dielectric material and reads neither map; other translucent surfaces except water, glass and particles read only the specular map; water surfaces keep their procedural normals; particles carry no PBR data. Built-in PBR: the shader synthesizes terrain materials from vanilla textures, deriving the terrain normal from color only while Auto-Generated Material Normals is on. No PBR: neutral material and the plant SSS prior, with the same optional color-generated terrain normal. Resource-pack normal and specular maps are read only in PBR Resource Pack mode.
+option.PBR_MODE.comment = Choose PBR Resource Pack if your pack supports PBR. Built-in PBR adds effects like glowing ores and optional metallic surfaces to vanilla blocks. No PBR uses basic materials and still lets you generate normals from texture colors.
 value.PBR_MODE.0 = PBR Resource Pack
 value.PBR_MODE.1 = Built-in PBR
 value.PBR_MODE.2 = No PBR
-option.MATERIAL_FORMAT = Resource Pack PBR Format
-option.MATERIAL_FORMAT.comment = Standard used to read the pack's specular and normal maps in PBR Resource Pack mode: LabPBR is current, oldPBR (seusPBR) is the pre-1.14 standard. Pick what your pack uses. Outside PBR Resource Pack mode no atlas is read; the format only sets the dielectric F0 encoding of synthesized and neutral materials: LabPBR uses selector bytes (IOR-derived in the built-in fit, neutral byte 10 elsewhere), oldPBR the uniform 4% floor.
+option.MATERIAL_FORMAT = PBR Format
+option.MATERIAL_FORMAT.comment = Match this to your resource pack. Some older packs use oldPBR, also called seusPBR. If surfaces look unusually glossy or uneven, check whether the pack uses LabPBR or oldPBR.
 option.HAND_PBR = Hand PBR
-option.HAND_PBR.comment = The first-person hand reads its resource-pack normal and specular maps and participates in PBR reflections in PBR Resource Pack mode. Off keeps the neutral hand material.
+option.HAND_PBR.comment = Adds surface detail and reflections from your resource pack to the first-person hand. Requires PBR Resource Pack mode.
 value.MATERIAL_FORMAT.0 = LabPBR
 value.MATERIAL_FORMAT.1 = oldPBR
-option.GLASS_OPTICAL_DEPTH = Glass Optical Depth
-option.GLASS_OPTICAL_DEPTH.comment = Optical depth of the thin glass scattering layer at full texture alpha: 0 renders only the smooth dielectric surface, higher values make stained and frosted glass denser and more opaque.
-option.BUILTIN_PBR_COLOR_NORMALS = Auto-Generated Material Normals
-option.BUILTIN_PBR_COLOR_NORMALS.comment = Generates terrain normals from color differences in material textures in Built-in PBR and No PBR; resource-pack normal maps are read only in PBR Resource Pack mode.
-option.BUILTIN_PBR_METALS = Built-in PBR Metals
-option.BUILTIN_PBR_METALS.comment = Renders the built-in PBR metal blocks (iron, gold, netherite, raw metal blocks, copper and anvils) as metals. Off renders them as dielectric surfaces with the neutral F0 and keeps their fitted roughness. Built-in PBR only.
+option.GLASS_OPTICAL_DEPTH = Glass Density
+option.GLASS_OPTICAL_DEPTH.comment = Higher values make stained and frosted glass look denser and harder to see through. Zero leaves only the reflective surface.
+option.BUILTIN_PBR_COLOR_NORMALS = Auto-Generate Normals
+option.BUILTIN_PBR_COLOR_NORMALS.comment = Adds surface detail to terrain based on color changes in the texture. Works with Built-in PBR and No PBR. PBR Resource Pack mode uses the pack's normal maps instead.
+option.BUILTIN_PBR_METALS = Metallic Blocks
+option.BUILTIN_PBR_METALS.comment = Gives iron, gold, netherite, copper, raw metal blocks and anvils a metallic finish. Turning this off keeps each surface's roughness. Built-in PBR only.
 option.ORE_SPECKLE_EMISSION = Ore Glow Strength
 option.ORE_SPECKLE_EMISSION.comment = Adjusts the glow strength of the copper, iron, gold, diamond, emerald, lapis and redstone veins in Overworld ores. Built-in PBR only.
-option.OPAQUE_REFLECTION_MODE = PBR Material Reflections
-option.OPAQUE_REFLECTION_MODE.comment = Reflection source for PBR materials. None computes no environment reflection: all surfaces shade as diffuse albedo, and metals use their base color. Sky Only reflects the clouded sky environment. Full adds screen-space reflections with a sky fallback for misses. Full has a noticeable cost.
-value.OPAQUE_REFLECTION_MODE.0 = None
-value.OPAQUE_REFLECTION_MODE.1 = Sky Only
-value.OPAQUE_REFLECTION_MODE.2 = Full
-option.DERIVATIVE_TBN = Derivative-Reconstructed Normals
-option.DERIVATIVE_TBN.comment = Rebuilds surface normals per pixel from derivatives (dFdx/dFdy), reducing vertex-shader cost but possibly introducing precision artifacts. Off keeps flat per-face normals. Also reconstructs translucent water and ice normals and tangents and glass normals from derivatives; off keeps their vertex attributes.
-option.ENTITY_DERIVATIVE_TBN = Entity Derivative Normals
-option.ENTITY_DERIVATIVE_TBN.comment = Rebuilds opaque entity normals and tangents per pixel from derivatives (dFdx/dFdy), reducing vertex-shader cost but possibly introducing precision artifacts. Off keeps their vertex attributes.
-option.TERRAIN_PARALLAX_MODE = Terrain Parallax Mode
-option.TERRAIN_PARALLAX_MODE.comment = Smooth Parallax traces a filtered height field. Voxel Stepping traces discrete texel walls for low-resolution textures. Requires PBR Resource Pack mode and LabPBR.
+option.DERIVATIVE_TBN = Surface Normal Reconstruction
+option.DERIVATIVE_TBN.comment = Rebuilds surface normals for terrain, water, ice and glass from neighboring pixels. If lighting looks uneven, try turning this off to use the model's normals.
+option.ENTITY_DERIVATIVE_TBN = Entity Normal Reconstruction
+option.ENTITY_DERIVATIVE_TBN.comment = Rebuilds surface normals for opaque entities from neighboring pixels. Turn this off to use the model's normals.
+option.PARTICLE_FORWARD = Particle Forward Rendering
+option.PARTICLE_FORWARD.comment = Changes how opaque particles are lit. Which particles are affected and when they appear relative to other objects depend on your Iris version.
+option.TERRAIN_PARALLAX_MODE = Terrain Parallax
+option.TERRAIN_PARALLAX_MODE.comment = Smooth Parallax gives surfaces continuous relief. Voxel Stepping keeps the blocky edges of low-resolution textures. Off removes the depth effect. Requires PBR Resource Pack mode and LabPBR height maps.
 value.TERRAIN_PARALLAX_MODE.0 = Off
 value.TERRAIN_PARALLAX_MODE.1 = Smooth Parallax
 value.TERRAIN_PARALLAX_MODE.2 = Voxel Stepping
-option.TERRAIN_PARALLAX_SMOOTH_DEPTH = Height Scale
-option.TERRAIN_PARALLAX_SMOOTH_DEPTH.comment = Scales LabPBR height in Smooth Parallax. At 1.0 the maximum recess is 0.2 blocks.
-option.TERRAIN_PARALLAX_VOXEL_DEPTH = Height Scale
-option.TERRAIN_PARALLAX_VOXEL_DEPTH.comment = Scales LabPBR height in Voxel Stepping. At 1.0 the maximum recess is 0.2 blocks.
+option.TERRAIN_PARALLAX_SMOOTH_DEPTH = Parallax Depth
+option.TERRAIN_PARALLAX_SMOOTH_DEPTH.comment = Higher values make recesses look deeper in Smooth Parallax. At 1, the maximum depth is 0.2 blocks.
+option.TERRAIN_PARALLAX_VOXEL_DEPTH = Parallax Depth
+option.TERRAIN_PARALLAX_VOXEL_DEPTH.comment = Higher values make the steps in the texture look deeper. At 1, the maximum depth is 0.2 blocks.
 option.TERRAIN_PARALLAX_SMOOTH_NORMALS = Normal Mode
-option.TERRAIN_PARALLAX_SMOOTH_NORMALS.comment = Normal source at recessed Smooth Parallax hits. Height Gradient derives the normal from the height field; Resource Pack samples the normal map.
+option.TERRAIN_PARALLAX_SMOOTH_NORMALS.comment = Resource Pack uses the supplied normal map. Height Gradient derives the surface tilt from changes in the height map.
 value.TERRAIN_PARALLAX_SMOOTH_NORMALS.0 = Resource Pack
 value.TERRAIN_PARALLAX_SMOOTH_NORMALS.1 = Height Gradient
 option.TERRAIN_PARALLAX_VOXEL_NORMALS = Normal Mode
-option.TERRAIN_PARALLAX_VOXEL_NORMALS.comment = Normal source for Voxel Stepping hits. Resource Pack samples the normal map on every face. Top Map samples it on top faces and uses stepped side normals on side faces. Face Normals uses the flat top normal and stepped side normals.
+option.TERRAIN_PARALLAX_VOXEL_NORMALS.comment = Resource Pack uses the normal map on every face. Top Map keeps the detail on top and shades the sides as flat steps. Face Normals gives both tops and sides a flat, blocky look.
 value.TERRAIN_PARALLAX_VOXEL_NORMALS.0 = Resource Pack
 value.TERRAIN_PARALLAX_VOXEL_NORMALS.1 = Top Map
 value.TERRAIN_PARALLAX_VOXEL_NORMALS.2 = Face Normals
 option.TERRAIN_PARALLAX_STEPS = March Steps
 option.TERRAIN_PARALLAX_STEPS.comment = Coarse march steps in Smooth Parallax. More steps reduce missed relief edges and cost more.
-option.TERRAIN_PARALLAX_VOXEL_STEPS = Voxel Boundary Steps
-option.TERRAIN_PARALLAX_VOXEL_STEPS.comment = Caps DDA boundary iterations in Voxel Stepping. If the budget runs out before a hit, the material uses its original UV.
+option.TERRAIN_PARALLAX_VOXEL_STEPS = Maximum Trace Steps
+option.TERRAIN_PARALLAX_VOXEL_STEPS.comment = Limits how many texture pixels a ray can cross. If it runs out of steps, the original texture appears at that spot.
 option.TERRAIN_PARALLAX_BISECT_STEPS = Bisection Steps
-option.TERRAIN_PARALLAX_BISECT_STEPS.comment = Bisection iterations that narrow the hit bracket in Smooth Parallax. Requires Bisection.
+option.TERRAIN_PARALLAX_BISECT_STEPS.comment = More steps locate the surface more precisely at a higher cost. Requires Bisection.
 option.TERRAIN_PARALLAX_INTERPOLATION = Hit Interpolation
-option.TERRAIN_PARALLAX_INTERPOLATION.comment = In Smooth Parallax, places the hit between the two bracketing samples by linear interpolation. Off uses the sample inside the height field.
+option.TERRAIN_PARALLAX_INTERPOLATION.comment = Estimates the surface between two samples for a smoother depth transition. Off uses the sampled position directly.
 option.TERRAIN_PARALLAX_BISECT = Bisection
-option.TERRAIN_PARALLAX_BISECT.comment = In Smooth Parallax, narrows the hit bracket by bisection before interpolation. Off uses the coarse march bracket.
+option.TERRAIN_PARALLAX_BISECT.comment = Refines where the ray meets the surface by repeatedly narrowing the search. Off keeps the initial estimate.
+
+#Reflections
+option.OPAQUE_REFLECTION_MODE = Material Reflections
+option.OPAQUE_REFLECTION_MODE.comment = Off disables environment reflections. Environment reflects the sky or the Nether's ambient light. Environment + SSR also reflects objects on screen and falls back to the environment elsewhere. Water, ice and glass have a separate switch.
+value.OPAQUE_REFLECTION_MODE.0 = Off
+value.OPAQUE_REFLECTION_MODE.1 = Environment
+value.OPAQUE_REFLECTION_MODE.2 = Environment + SSR
 option.OPAQUE_SSR_FILTER = SSR Denoising
-option.OPAQUE_SSR_FILTER.comment = Temporal denoising independent of antialiasing: moving surfaces use shorter history, reducing sparkle. Requires PBR Material Reflections set to Full.
+option.OPAQUE_SSR_FILTER.comment = Temporal blends frames to reduce shimmer. Off skips this smoothing. Works without TAA and requires Environment + SSR for material reflections.
 value.OPAQUE_SSR_FILTER.0 = Off
 value.OPAQUE_SSR_FILTER.1 = Temporal
+option.WATER_SSR = Water, Ice & Glass SSR
+option.WATER_SSR.comment = Lets water, ice and glass reflect scenery visible on screen, such as trees and buildings. Turning this off keeps environment reflections. Works independently of Material Reflections.
 
-#Materials: reflection appearance
-option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD = Reflection Roughness Limit
-option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = Roughness at which the dielectric sheen fades and SSR hands over to the ambient term, diffuse for dielectrics and an analytic sky response for metals: higher = more surfaces reflect (more cost); lower = only near-mirrors. Metals keep their reflection response at every roughness. Requires PBR Material Reflections set to Sky Only or Full.
-option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION = Reflection-to-Sky Blend Width
-option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION.comment = Blend width over which SSR fades out, avoiding a hard switch. Requires PBR Material Reflections set to Full.
-option.OPAQUE_SSR_DEMODULATION = SSR Keep Material Detail
-option.OPAQUE_SSR_DEMODULATION.comment = Separates and restores material color and brightness around denoising, preserving metal colors and texture detail. Requires PBR Material Reflections set to Full.
-option.OPAQUE_SSR_RADIANCE_LIMIT = SSR Brightness Limit
-option.OPAQUE_SSR_RADIANCE_LIMIT.comment = Maximum reflection brightness: lower = fewer firefly sparkles, but dimmer sun highlights. Requires PBR Material Reflections set to Full.
+#Reflections: appearance
+option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD = Roughness Limit
+option.OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD.comment = Lower values favor glossy surfaces. Raise this to show reflections on rougher surfaces too. Metals still reflect their surroundings. Requires Material Reflections.
+option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION = Reflection Blend Width
+option.OPAQUE_REFLECTION_ROUGHNESS_TRANSITION.comment = As surfaces get rougher, reflections of objects on screen fade out. Higher values make the transition more gradual. Requires Environment + SSR.
+option.OPAQUE_SSR_RADIANCE_LIMIT = Brightness Limit
+option.OPAQUE_SSR_RADIANCE_LIMIT.comment = Lower values reduce flickering bright spots in reflections but also dim highlights. Requires Environment + SSR.
 
-#Materials: reflection sampling
-option.OPAQUE_SSR_STEPS = SSR Trace Steps
-option.OPAQUE_SSR_STEPS.comment = Depth samples along the reflection ray: higher = reflections reach farther, slower. Requires PBR Material Reflections set to Full.
-option.WATER_SSR_STEPS = Water & Glass SSR Steps
-option.WATER_SSR_STEPS.comment = Depth samples along the water and glass reflection ray: higher = farther reflections with fewer breaks, slower. Requires Water & Glass Reflections.
-option.SSR_BISECT = SSR Bisection
-option.SSR_BISECT.comment = Narrows the hit bracket by bisection: off uses the raw crossing sample. Shared by water and PBR material SSR.
-option.SSR_BISECT_STEPS = SSR Bisection Steps
-option.SSR_BISECT_STEPS.comment = Bisection iterations per hit: each halves the bracket; higher = more precise hits, slower. Shared by water and PBR material SSR.
-option.OPAQUE_SSR_COLOR_MIPS = SSR Frame Filtering
-option.OPAQUE_SSR_COLOR_MIPS.comment = Filters reflection history by roughness and hit distance: Off, Full Filter (Exp.). Filtering reduces sparkle but bright silhouettes may bleed color. Requires PBR Material Reflections set to Full.
+#Reflections: denoising and blur
+option.OPAQUE_SSR_DEMODULATION = Preserve Material Detail
+option.OPAQUE_SSR_DEMODULATION.comment = Keeps metallic colors and texture detail when smoothing reflections. Requires Environment + SSR and Temporal denoising.
+option.OPAQUE_SSR_COLOR_MIPS = Rough Reflection Filter
+option.OPAQUE_SSR_COLOR_MIPS.comment = Softens reflections based on roughness and distance. This can reduce shimmer but may spread color past bright edges. Off keeps more detail. Requires Environment + SSR.
 value.OPAQUE_SSR_COLOR_MIPS.0 = Off
 value.OPAQUE_SSR_COLOR_MIPS.2 = Full Filter (Exp.)
-option.OPAQUE_SSR_COLOR_MIP_SCALE = SSR Blur Range
-option.OPAQUE_SSR_COLOR_MIP_SCALE.comment = Larger = smoother reflections, more detail loss and silhouette bleed. Requires PBR Material Reflections set to Full.
-option.OPAQUE_SSR_COLOR_MIP_MAX = SSR Blur Levels
-option.OPAQUE_SSR_COLOR_MIP_MAX.comment = Maximum filter level for distant hits: higher = blurrier distant reflections. Requires PBR Material Reflections set to Full.
+option.OPAQUE_SSR_COLOR_MIP_SCALE = Blur Range
+option.OPAQUE_SSR_COLOR_MIP_SCALE.comment = Higher values smooth reflections but soften details and can spread color past edges. Requires Rough Reflection Filter.
+option.OPAQUE_SSR_COLOR_MIP_MAX = Blur Limit
+option.OPAQUE_SSR_COLOR_MIP_MAX.comment = Limits how blurry reflections on rough surfaces can become. Requires Rough Reflection Filter.
 value.OPAQUE_SSR_COLOR_MIP_MAX.2 = 2
 value.OPAQUE_SSR_COLOR_MIP_MAX.3 = 3
 value.OPAQUE_SSR_COLOR_MIP_MAX.4 = 4
 value.OPAQUE_SSR_COLOR_MIP_MAX.5 = 5
-option.SSR_INTERPOLATION = SSR Hit Interpolation
-option.SSR_INTERPOLATION.comment = Projects the sampled surface depth onto the reflection chord to place the hit; off uses the bisection endpoint or the raw march sample. Requires Water Reflections or PBR Material Reflections set to Full.
-option.SSR_QUARTER_DEPTH = SSR Low-Res Depth
-option.SSR_QUARTER_DEPTH.comment = Reflections use a quarter-resolution depth buffer: faster, but small silhouettes lose accuracy. Off = full depth. Requires Water Reflections or PBR Material Reflections set to Full.
+
+#Reflections: tracing
+option.OPAQUE_SSR_STEPS = Material SSR Steps
+option.OPAQUE_SSR_STEPS.comment = More steps help pick up details in material reflections at a higher cost. Requires Environment + SSR.
+option.WATER_SSR_STEPS = Water, Ice & Glass Steps
+option.WATER_SSR_STEPS.comment = More steps reduce gaps in reflections on water, ice and glass at a higher cost. Requires Water, Ice & Glass SSR.
+option.SSR_BISECT = Bisection
+option.SSR_BISECT.comment = Narrows the search for a more precise reflection. Off uses the initial estimate. Applies to all SSR.
+option.SSR_BISECT_STEPS = Bisection Steps
+option.SSR_BISECT_STEPS.comment = More steps refine the reflection position at a higher cost. Requires Bisection.
+option.SSR_INTERPOLATION = Hit Interpolation
+option.SSR_INTERPOLATION.comment = Uses surface depth to fine-tune where a reflection lands. Off keeps the traced position. Applies to all SSR.
+option.SSR_QUARTER_DEPTH = Low-Res SSR Tracing
+option.SSR_QUARTER_DEPTH.comment = Uses lower-resolution depth for faster tracing, which can miss thin outlines. Off uses full-resolution depth. Applies to all SSR.
 
 #Sky
 option.VOLUMETRIC_CLOUDS = Volumetric Clouds
-option.VOLUMETRIC_CLOUDS.comment = Replaces flat clouds with 3D clouds that have depth and are lit by the sun. One of the most expensive effects in the pack.
+option.VOLUMETRIC_CLOUDS.comment = Adds depth and sunlit detail to clouds. Try a lower Cloud Resolution if you want to keep volumetric clouds while improving frame rate.
 option.CLOUD_SHADOWS = Cloud Shadows
 option.CLOUD_SHADOWS.comment = Sunlight shadows cast on the ground as clouds move; also affects RSM bounce light. Requires volumetric clouds; fades out at low sun angles.
-option.CIRRUS = Cirrus Clouds
-option.CIRRUS.comment = A thin high-altitude cloud layer with silver-lining lighting. Much cheaper than volumetric clouds and independent of them.
 option.CLOUD_COVERAGE = Cloud Coverage
 option.CLOUD_COVERAGE.comment = How much of the sky is covered: higher = more connected clouds, lower = more scattered clouds and blue sky. Rain still turns the sky overcast. Requires Volumetric Clouds.
-option.CLOUD_TEMPORAL_UPSCALING = Cloud Temporal Upscaling
-option.CLOUD_TEMPORAL_UPSCALING.comment = Temporal upscaling (TAAU): full resolution is sharpest and slowest; 1/4 resolution is fastest and may smear slightly when turning quickly. Requires Volumetric Clouds.
-value.CLOUD_TEMPORAL_UPSCALING.1 = Full Res
-value.CLOUD_TEMPORAL_UPSCALING.2 = 1/2 Res
-value.CLOUD_TEMPORAL_UPSCALING.3 = 1/3 Res
-value.CLOUD_TEMPORAL_UPSCALING.4 = 1/4 Res
-option.CLOUD_RECONSTRUCTION_MODE = Cloud Reconstruction Method
-option.CLOUD_RECONSTRUCTION_MODE.comment = Continuous refreshes the whole cloud image every frame; checkerboard updates half the pixels and reuses history for the rest, at lower cost. Both support every resolution. Requires Volumetric Clouds.
+option.CLOUD_TEMPORAL_UPSCALING = Cloud Resolution
+option.CLOUD_TEMPORAL_UPSCALING.comment = Scales cloud width and height relative to the rendered scene. Full keeps the most detail. Half, third and quarter resolution use progressively fewer samples and can leave trails when turning. Works without TAAU.
+value.CLOUD_TEMPORAL_UPSCALING.1 = Full
+value.CLOUD_TEMPORAL_UPSCALING.2 = 1/2
+value.CLOUD_TEMPORAL_UPSCALING.3 = 1/3
+value.CLOUD_TEMPORAL_UPSCALING.4 = 1/4
+option.CLOUD_RECONSTRUCTION_MODE = Cloud Reconstruction
+option.CLOUD_RECONSTRUCTION_MODE.comment = Continuous rebuilds the cloud image every frame. Checkerboard updates different parts of the image in turn and reuses previous results where possible. Both work the same at full cloud resolution.
 value.CLOUD_RECONSTRUCTION_MODE.0 = Continuous
 value.CLOUD_RECONSTRUCTION_MODE.1 = Checkerboard
 
@@ -558,6 +585,15 @@ option.END_SKY_DRIFT_SPEED = End Sky Drift Speed
 suffix.END_SKY_DRIFT_SPEED = °/s
 option.END_SKY_DRIFT_SPEED.comment = Rotation speed of the End sky around the fixed light axis (deg/s): 0.3 is about one turn per Minecraft day, 0 = still.
 
+#Sky: cirrus
+option.CIRRUS = Cirrus Clouds
+option.CIRRUS.comment = Adds thin, high clouds with a silver lining near the sun. Cirrus remains visible even with Volumetric Clouds off.
+option.CIRRUS_WIND_SPEED = Cirrus Wind Speed
+suffix.CIRRUS_WIND_SPEED = \ km/s
+option.CIRRUS_WIND_SPEED.comment = How fast cirrus drifts (km/s): 0 = still. Requires Cirrus Clouds.
+option.CIRRUS_MS_ISOTROPIC = Cirrus Fill Light
+option.CIRRUS_MS_ISOTROPIC.comment = Raise this to make cirrus clouds look brighter and fuller. Requires Cirrus Clouds.
+
 #Sky: cloud shape
 option.CLOUD_BASE_ALTITUDE = Cloud Base Height
 suffix.CLOUD_BASE_ALTITUDE = \ km
@@ -566,82 +602,75 @@ option.CLOUD_THICKNESS_KM = Cloud Layer Thickness
 suffix.CLOUD_THICKNESS_KM = \ km
 option.CLOUD_THICKNESS_KM.comment = Vertical thickness of the cloud layer (km): higher = taller clouds with deeper inner shadows.
 option.CLOUD_ALPHA_EXTINCTION_SRGB_GRAY = Cloud Density
-option.CLOUD_ALPHA_EXTINCTION_SRGB_GRAY.comment = Extinction of the densest cloud: higher = denser clouds with deeper self-shadows.
+option.CLOUD_ALPHA_EXTINCTION_SRGB_GRAY.comment = Raise this for denser clouds and deeper shadows inside them.
 option.CLOUD_DISTRIBUTION_SCALE_KM = Cloud Mass Size
 suffix.CLOUD_DISTRIBUTION_SCALE_KM = \ km
 option.CLOUD_DISTRIBUTION_SCALE_KM.comment = Tiling size of the weather pattern (km): larger = bigger, more scattered cloud masses; smaller = more, denser ones.
 option.CLOUD_WIND_SPEED = Cloud Wind Speed
 suffix.CLOUD_WIND_SPEED = \ km/s
 option.CLOUD_WIND_SPEED.comment = How fast clouds drift across the sky (km/s).
-option.CIRRUS_WIND_SPEED = Cirrus Wind Speed
-suffix.CIRRUS_WIND_SPEED = \ km/s
-option.CIRRUS_WIND_SPEED.comment = How fast cirrus drifts (km/s): 0 = still. Requires Cirrus Clouds.
-option.CLOUD_FINE_EROSION_SCALE = Cloud Detail Scale
-option.CLOUD_FINE_EROSION_SCALE.comment = Scale of the fine erosion detail inside clouds: higher = smaller, denser cells.
+option.CLOUD_FINE_EROSION_SCALE = Cloud Detail Density
+option.CLOUD_FINE_EROSION_SCALE.comment = Higher values pack smaller details closer together. Lower values give clouds broader patterns.
 option.CLOUD_FINE_EROSION_STRENGTH = Cloud Edge Breakup
-option.CLOUD_FINE_EROSION_STRENGTH.comment = How strongly detail erodes cloud edges and sunlight: higher = more broken edges and finer light detail.
+option.CLOUD_FINE_EROSION_STRENGTH.comment = Higher values break up the edges of clouds and add finer patterns of light and shade.
 
 #Sky: cloud lighting
-option.CLOUD_AMBIENT_STRENGTH = Cloud Sky Light Strength
-option.CLOUD_AMBIENT_STRENGTH.comment = Average sky light received by volumetric clouds: higher = brighter shaded sides and bases.
-option.CLOUD_LIGHT_STEPS = Volumetric Cloud Light Steps
-option.CLOUD_LIGHT_STEPS.comment = Steps used to trace sunlight through clouds: higher = finer inner light and shadow, slower.
-option.CIRRUS_MS_ISOTROPIC = Cirrus Inner Brightening
-option.CIRRUS_MS_ISOTROPIC.comment = Multiple-scattering fill inside cirrus: higher = brighter, fuller clouds. Requires Cirrus Clouds.
+option.CLOUD_AMBIENT_STRENGTH = Sky Light Strength
+option.CLOUD_AMBIENT_STRENGTH.comment = Brightens the cloud base and the side facing away from the sun.
+option.CLOUD_LIGHT_STEPS = Light Trace Steps
+option.CLOUD_LIGHT_STEPS.comment = More steps bring out finer light and shadow inside clouds at a higher cost.
 option.CLOUD_LIGHT_START_OFFSET_KM = Cloud Self-Shadow Start
 suffix.CLOUD_LIGHT_START_OFFSET_KM = \ km
 option.CLOUD_LIGHT_START_OFFSET_KM.comment = Distance skipped toward the light when computing cloud self-shadow (km): larger = brighter backlit edges, less shadow detail near surfaces.
 option.CLOUD_LIGHT_MAX_DISTANCE_KM = Maximum Trace Distance
 suffix.CLOUD_LIGHT_MAX_DISTANCE_KM = \ km
 option.CLOUD_LIGHT_MAX_DISTANCE_KM.comment = Maximum distance sunlight is traced inside a cloud (km): higher = more accurate deep inside thick clouds, slower.
-option.CLOUD_PHASE_FORWARD_G = Forward Phase G
-option.CLOUD_PHASE_FORWARD_G.comment = Forward phase G of the cloud phase function: higher = brighter, tighter silver lining toward the sun.
-option.CLOUD_PHASE_BACKWARD_G = Backward Phase G
-option.CLOUD_PHASE_BACKWARD_G.comment = Backward phase G of the cloud phase function: higher = brighter clouds with the sun behind you.
+option.CLOUD_PHASE_FORWARD_G = Forward Scattering
+option.CLOUD_PHASE_FORWARD_G.comment = Raise this for a brighter, tighter silver lining when looking toward the sun.
+option.CLOUD_PHASE_BACKWARD_G = Backward Scattering
+option.CLOUD_PHASE_BACKWARD_G.comment = Raise this to brighten clouds when the sun is behind you.
 
 #Sky: cloud quality
-option.CLOUD_HISTORY_FRAMES = Cloud Smoothing Frames
-option.CLOUD_HISTORY_FRAMES.comment = Cloud history cap: higher = smoother, slower to react; checkerboard mode uses it as the decay horizon in rendered frames.
-option.CLOUD_VIEW_MIN_STEPS = Cloud Min Steps
-option.CLOUD_VIEW_MIN_STEPS.comment = Minimum steps for nearby clouds: higher = fewer holes on close edges, slower.
-option.CLOUD_VIEW_MAX_STEPS = Cloud Max Steps
-option.CLOUD_VIEW_MAX_STEPS.comment = Maximum steps for distant clouds: higher = detail holds farther toward the horizon, slower.
+option.CLOUD_HISTORY_FRAMES = Smoothing Frames
+option.CLOUD_HISTORY_FRAMES.comment = Higher values smooth the clouds over more frames but make them slower to respond to changes.
+option.CLOUD_VIEW_MIN_STEPS = Minimum Steps
+option.CLOUD_VIEW_MIN_STEPS.comment = More samples help fill gaps along nearby cloud edges at a higher cost.
+option.CLOUD_VIEW_MAX_STEPS = Maximum Steps
+option.CLOUD_VIEW_MAX_STEPS.comment = A higher sample limit preserves more detail in clouds near the horizon at a higher cost.
 
 #Sky: multiple scattering
-option.CLOUD_MS_ATTENUATION = Cloud Inner Bounce Decay
-option.CLOUD_MS_ATTENUATION.comment = Per-octave optical-depth multiplier: higher = higher scattering orders fade faster, darker shadowed interiors; lower = deeper penetration, brighter and softer shadows.
-option.CLOUD_MS_CONTRIBUTION = Cloud Inner Bounce Brightening
-option.CLOUD_MS_CONTRIBUTION.comment = Energy added by each bounce: higher = brighter, whiter clouds.
-option.CLOUD_MS_ECCENTRICITY = Cloud Inner Scatter Directionality
-option.CLOUD_MS_ECCENTRICITY.comment = How strongly the bounced light concentrates into the forward and backward lobes: higher = a tighter glow around the sun and a stronger bright area opposite it.
-option.CLOUD_MS_SAT_ALBEDO = Cloud Multiscatter Albedo
-option.CLOUD_MS_SAT_ALBEDO.comment = Albedo cap of multiple scattering: higher = brighter, whiter cloud interiors.
-option.CLOUD_MS_ISOTROPIC = Cloud Multiscatter Multiplier
-option.CLOUD_MS_ISOTROPIC.comment = Multiplier on the direction-independent multiple-scattering fill: higher = brighter cloud cores.
+option.CLOUD_MS_ATTENUATION = Bounce Attenuation
+option.CLOUD_MS_ATTENUATION.comment = Higher values let light fade faster inside clouds, deepening shadows. Lower values let light travel farther and soften shadows.
+option.CLOUD_MS_CONTRIBUTION = Bounce Brightness
+option.CLOUD_MS_CONTRIBUTION.comment = Raise this to make clouds look brighter and whiter as light bounces inside them.
+option.CLOUD_MS_ECCENTRICITY = Scattering Directionality
+option.CLOUD_MS_ECCENTRICITY.comment = Higher values accentuate silver linings near the sun and bright areas on the opposite side of the sky.
+option.CLOUD_MS_SAT_ALBEDO = Scattering Albedo Limit
+option.CLOUD_MS_SAT_ALBEDO.comment = Raise this to keep more light inside the clouds for brighter, whiter interiors.
+option.CLOUD_MS_ISOTROPIC = Cloud Fill Strength
+option.CLOUD_MS_ISOTROPIC.comment = Adds soft light from all directions. Raise this to brighten the centers of clouds.
 
 #Water
-option.WATER_SURFACE_QUALITY = Water Surface Quality
-option.WATER_SURFACE_QUALITY.comment = Gentle Waves: small, calm ripples; Rich Waves: larger wave shapes and finer surface detail at a higher cost.
+option.WATER_SURFACE_QUALITY = Wave Style
+option.WATER_SURFACE_QUALITY.comment = Gentle Waves gives the water small, calm ripples. Rich Waves adds larger swells and finer surface detail at a higher cost.
 value.WATER_SURFACE_QUALITY.0 = Gentle Waves
 value.WATER_SURFACE_QUALITY.1 = Rich Waves
-option.WATER_SSR = Water & Glass Reflections (SSR)
-option.WATER_SSR.comment = SSR (screen-space reflections): water and glass reflect the real scene in front of them (hills, buildings, trees), not just the sky.
 option.WATER_POM = Water Parallax (POM)
-option.WATER_POM.comment = POM (parallax occlusion mapping): gives waves real 3D relief that visibly rises as you move past. Off = flat water with painted-on waves.
+option.WATER_POM.comment = Simulates raised waves, especially when you look across the water from a low angle. Ripples and reflections remain visible with this off.
 option.CAUSTIC_SAMPLING = Underwater Caustics
-option.CAUSTIC_SAMPLING.comment = Caustics: the shifting light patterns on the underwater floor. Low is fastest, Medium is smoother, High uses a larger texture with finer interpolation at a slightly higher cost.
+option.CAUSTIC_SAMPLING.comment = Controls the shifting patterns of light on the bottom. Low uses the least processing, Medium smooths the patterns and High adds finer detail.
 value.CAUSTIC_SAMPLING.0 = Low (Fast)
 value.CAUSTIC_SAMPLING.1 = Medium (Smooth)
 value.CAUSTIC_SAMPLING.2 = High (Fine)
-option.WATER_GODRAYS = Underwater Volumetric Light
-option.WATER_GODRAYS.comment = Underwater volumetric light: sunlight cast through surface caustics while submerged; independent of Air Fog.
+option.WATER_GODRAYS = Underwater Light Shafts
+option.WATER_GODRAYS.comment = Sunlight forms shafts beneath the water while you dive. Works even with Air Fog off. Overworld only.
 
 #Water: waves
-option.WATER_RIVER_GAIN = Small Wave Height
-option.WATER_RIVER_GAIN.comment = Small-wave gain at low surface quality: 1.0 = original wave height, 0 = flat; height and normals scale together.
-option.WATER_LARGE_POM_HEIGHT = Large Wave Height
+option.WATER_RIVER_GAIN = Gentle Wave Height
+option.WATER_RIVER_GAIN.comment = Only affects Gentle Waves. Use 1 for the original wave height or 0 for flat water.
+option.WATER_LARGE_POM_HEIGHT = Rich Wave Height
 suffix.WATER_LARGE_POM_HEIGHT = x
-option.WATER_LARGE_POM_HEIGHT.comment = Large-wave gain at high surface quality: 1.0 = original wave height, 0 = flat; height and normals scale together.
+option.WATER_LARGE_POM_HEIGHT.comment = Only affects Rich Waves. Use 1 for the original wave height or 0 for flat water.
 
 #Water: surface detail
 option.WATER_POM_COARSE_STEPS = POM Step Count
@@ -651,59 +680,59 @@ option.WATER_POM_BISECT_STEPS.comment = Bisection iterations that refine the wav
 
 #Water: fog
 option.WATER_FOG_PRESET = Water Fog Preset
-option.WATER_FOG_PRESET.comment = Ocean uses a clear Great Barrier Reef reef/lagoon anchor; River is the river baseline; Lake uses clear oligotrophic Lake Taupo absorption and scattering; Custom uses the Custom Water Fog sliders.
+option.WATER_FOG_PRESET.comment = Ocean offers the clearest water with a blue tint at a distance. River has thicker haze and shorter underwater visibility. Lake falls between the two. Custom lets you adjust the haze color and how quickly light fades underwater.
 value.WATER_FOG_PRESET.0 = Ocean
 value.WATER_FOG_PRESET.1 = River
 value.WATER_FOG_PRESET.2 = Lake
 value.WATER_FOG_PRESET.3 = Custom
-option.WATER_FOG_SCATTERING_BRIGHTNESS = Scattering Brightness
-option.WATER_FOG_SCATTERING_BRIGHTNESS.comment = Brightness of the water fog scattering coefficient (1/m) for the Custom preset; the RGB tint multiplies it. Higher = brighter haze in and under water.
+option.WATER_FOG_SCATTERING_BRIGHTNESS = Scattering Strength
+option.WATER_FOG_SCATTERING_BRIGHTNESS.comment = Raise this to brighten the haze in water. The three scattering sliders below set its color. Requires Custom water fog.
 option.WATER_FOG_SCATTERING_COLOR_R = Scattering Red
-option.WATER_FOG_SCATTERING_COLOR_R.comment = Red channel of the Custom scattering tint, 0-1.
+option.WATER_FOG_SCATTERING_COLOR_R.comment = Raise this to give underwater haze a stronger red tint. Requires Custom water fog.
 option.WATER_FOG_SCATTERING_COLOR_G = Scattering Green
-option.WATER_FOG_SCATTERING_COLOR_G.comment = Green channel of the Custom scattering tint, 0-1.
+option.WATER_FOG_SCATTERING_COLOR_G.comment = Raise this to give underwater haze a stronger green tint. Requires Custom water fog.
 option.WATER_FOG_SCATTERING_COLOR_B = Scattering Blue
-option.WATER_FOG_SCATTERING_COLOR_B.comment = Blue channel of the Custom scattering tint, 0-1.
-option.WATER_FOG_EXTINCTION_BRIGHTNESS = Extinction Brightness
-option.WATER_FOG_EXTINCTION_BRIGHTNESS.comment = Strength of the water fog extinction coefficient (1/m) for the Custom preset; the RGB tint multiplies it. Higher = light and visibility fade faster with depth.
+option.WATER_FOG_SCATTERING_COLOR_B.comment = Raise this to give underwater haze a stronger blue tint. Requires Custom water fog.
+option.WATER_FOG_EXTINCTION_BRIGHTNESS = Extinction Strength
+option.WATER_FOG_EXTINCTION_BRIGHTNESS.comment = Higher values make light fade faster in water, reducing visibility. Requires Custom water fog.
 option.WATER_FOG_EXTINCTION_COLOR_R = Extinction Red
-option.WATER_FOG_EXTINCTION_COLOR_R.comment = Red channel of the Custom extinction tint, 0.01-1.
+option.WATER_FOG_EXTINCTION_COLOR_R.comment = Raise this to make red light fade faster in water. Distant objects lose more of their red. Requires Custom water fog.
 option.WATER_FOG_EXTINCTION_COLOR_G = Extinction Green
-option.WATER_FOG_EXTINCTION_COLOR_G.comment = Green channel of the Custom extinction tint, 0.01-1.
+option.WATER_FOG_EXTINCTION_COLOR_G.comment = Raise this to make green light fade faster in water. Distant objects lose more of their green. Requires Custom water fog.
 option.WATER_FOG_EXTINCTION_COLOR_B = Extinction Blue
-option.WATER_FOG_EXTINCTION_COLOR_B.comment = Blue channel of the Custom extinction tint, 0.01-1.
+option.WATER_FOG_EXTINCTION_COLOR_B.comment = Raise this to make blue light fade faster in water. Distant objects lose more of their blue. Requires Custom water fog.
 
 #Water: underwater volumetric light
-option.WATER_GODRAYS_STRENGTH = Underwater Volumetric Strength
-option.WATER_GODRAYS_STRENGTH.comment = Brightness of the underwater volumetric light. Requires Underwater Volumetric Light.
-option.WATER_GODRAYS_DISTANCE_M = Underwater Volumetric Distance
+option.WATER_GODRAYS_STRENGTH = Shaft Brightness
+option.WATER_GODRAYS_STRENGTH.comment = Adjusts how bright the shafts of light look underwater. Requires Underwater Light Shafts.
+option.WATER_GODRAYS_DISTANCE_M = Shaft Distance
 suffix.WATER_GODRAYS_DISTANCE_M = \ blocks
-option.WATER_GODRAYS_DISTANCE_M.comment = Maximum distance the underwater volumetric light is traced (blocks): shorter concentrates samples near the camera. Requires Underwater Volumetric Light.
-option.WATER_GODRAYS_STEPS = Underwater Volumetric Samples
-option.WATER_GODRAYS_STEPS.comment = Samples per underwater volumetric light ray: higher = smoother, slower. Requires Underwater Volumetric Light.
+option.WATER_GODRAYS_DISTANCE_M.comment = Limits how far underwater light shafts are traced. Lower values concentrate samples closer to you. Requires Underwater Light Shafts.
+option.WATER_GODRAYS_STEPS = Shaft Samples
+option.WATER_GODRAYS_STEPS.comment = More samples give smoother shafts of light at a higher cost. Requires Underwater Light Shafts.
 
 #Weather
 option.RAIN_WETNESS = Rain Wetness
-option.RAIN_WETNESS.comment = Exposed ground gets wet in rain and dries gradually; Rain Ripples also requires it.
+option.RAIN_WETNESS.comment = Exposed ground in the Overworld gets wet in rain and dries gradually afterward. Puddles and rain ripples also need this setting.
 option.RAIN_PUDDLES = Rain Puddles
-option.RAIN_PUDDLES.comment = Only patterned puddles get wet; off = all exposed ground gets wet. Requires Rain Wetness.
+option.RAIN_PUDDLES.comment = Rain collects in patches when this is on. With it off, exposed ground gets wet evenly. Requires Rain Wetness.
 option.RAIN_RIPPLES = Rain Ripples
-option.RAIN_RIPPLES.comment = Raindrop rings on exposed ground and water; sheltered areas stay dry. Requires Rain Wetness.
+option.RAIN_RIPPLES.comment = Raindrops leave rings on exposed ground and water. Requires Rain Wetness.
 option.AIR_FOG = Air Fog
-option.AIR_FOG.comment = Air fog that varies with height and time of day in the Overworld; dust at matching altitude in the End; also the basis for volumetric light.
+option.AIR_FOG.comment = Adds fog that varies with height and time of day in the Overworld, and dusty haze in the End. Required for light shafts in the air.
 option.AIR_FOG_SHADOWS = Volumetric Light
 option.AIR_FOG_SHADOWS.comment = Objects cast shadows into the fog, so sunlight through canopies and windows forms volumetric light. Requires Air Fog; Overworld only.
-option.BOUNDARY_FOG = World Edge Fog
-option.BOUNDARY_FOG.comment = Fades distant terrain into the sky, hiding the loaded-chunk edge. Works in all dimensions.
-option.BOUNDARY_FOG_START = World Edge Fog Start
-option.BOUNDARY_FOG_START.comment = Where the fade begins as a fraction of view distance: higher = closer to the visible edge, lower = terrain fades earlier. Requires World Edge Fog.
+option.BOUNDARY_FOG = Distance Fog
+option.BOUNDARY_FOG.comment = Fades distant terrain into the sky to hide the edge of loaded chunks. Works in all dimensions.
+option.BOUNDARY_FOG_START = Fade Start
+option.BOUNDARY_FOG_START.comment = Sets where terrain starts to fade as a fraction of your render distance. Higher values move the fog farther away. Requires Distance Fog.
 
 #Weather: rain details
 option.RAIN_PUDDLE_COVERAGE = Puddle Coverage
 option.RAIN_PUDDLE_COVERAGE.comment = Ground fraction covered by puddles at full wetness. With Rain Puddles on, 0 disables ground wetness. Requires Rain Puddles.
 option.RAIN_PUDDLE_SCALE_M = Puddle Size
 suffix.RAIN_PUDDLE_SCALE_M = \ blocks
-option.RAIN_PUDDLE_SCALE_M.comment = Tiling size of the puddle pattern (blocks): larger = bigger puddles. Requires Rain Puddles.
+option.RAIN_PUDDLE_SCALE_M.comment = Higher values make individual puddles larger. Requires Rain Puddles.
 option.RAIN_RIPPLE_STRENGTH = Ripple Strength
 option.RAIN_RIPPLE_STRENGTH.comment = Strength of the rain ripples. Requires Rain Ripples.
 
@@ -727,45 +756,38 @@ option.AIR_FOG_SCALE_HEIGHT_M = Fog Falloff Height
 suffix.AIR_FOG_SCALE_HEIGHT_M = \ blocks
 option.AIR_FOG_SCALE_HEIGHT_M.comment = How quickly fog thins with altitude: density drops to about 37% per this height; larger = fog persists higher up. Requires Air Fog.
 
-#Weather: boundary fog
-option.BOUNDARY_FOG_STRENGTH = World Edge Fog Density
-option.BOUNDARY_FOG_STRENGTH.comment = Opacity of the edge haze. Requires World Edge Fog.
-option.BOUNDARY_FOG_HEIGHT_FADE = World Edge Fog Height Fade
-option.BOUNDARY_FOG_HEIGHT_FADE.comment = How much haze weakens upward in the Overworld and End, hiding the horizon without whitening the sky. The Nether is unaffected. Requires World Edge Fog.
+#Weather: distance fog
+option.BOUNDARY_FOG_STRENGTH = Fog Density
+option.BOUNDARY_FOG_STRENGTH.comment = Higher values hide more of the terrain near the edge of your render distance. Requires Distance Fog.
+option.BOUNDARY_FOG_HEIGHT_FADE = Height Fade
+option.BOUNDARY_FOG_HEIGHT_FADE.comment = Raise this to clear the sky overhead while keeping haze near the horizon. Affects Distance Fog in the Overworld and the End.
 
-#Weather: volumetric quality
-option.EPIPOLAR_SLICES = Epipolar Slice Count
-option.EPIPOLAR_SLICES.comment = Number of screen-space slices for volumetric light: more = smoother, higher cost. Requires Volumetric Light or Underwater Volumetric Light.
+#Volumetric sampling
+option.EPIPOLAR_SLICES = Slice Count
+option.EPIPOLAR_SLICES.comment = More slices make light shafts smoother at a higher cost. Underwater lighting uses at most 512 slices.
 value.EPIPOLAR_SLICES.256 = 256
 value.EPIPOLAR_SLICES.512 = 512
 value.EPIPOLAR_SLICES.1024 = 1024
 value.EPIPOLAR_SLICES.2048 = 2048
-option.EPIPOLAR_SAMPLES = Epipolar Samples per Slice
-option.EPIPOLAR_SAMPLES.comment = Air columns recorded per slice by depth: more = more accurate depth matching, higher cost. Requires Volumetric Light or Underwater Volumetric Light.
+option.EPIPOLAR_SAMPLES = Samples per Slice
+option.EPIPOLAR_SAMPLES.comment = More samples help separate light shafts around near and distant objects at a higher cost. Underwater lighting uses at most 256 samples per slice.
 value.EPIPOLAR_SAMPLES.128 = 128
 value.EPIPOLAR_SAMPLES.256 = 256
 value.EPIPOLAR_SAMPLES.512 = 512
 value.EPIPOLAR_SAMPLES.1024 = 1024
-option.AIR_EPIPOLAR_SHADOW_STEPS = Epipolar Shadow Steps
-option.AIR_EPIPOLAR_SHADOW_STEPS.comment = Shadow samples per air column: higher = cleaner volumetric light edges, slower. Requires Volumetric Light.
-option.EPIPOLAR_DEPTH_TOLERANCE = Epipolar Depth Tolerance
-option.EPIPOLAR_DEPTH_TOLERANCE.comment = Allowed depth error when rebuilding air columns: lower = sharper but may break up; higher = smoother but may leak light. Requires Volumetric Light or Underwater Volumetric Light.
-option.EPIPOLAR_EDGE_EXTEND = Epipolar Edge Gap Fill
-option.EPIPOLAR_EDGE_EXTEND.comment = How far to search for matching air columns near object edges: larger = more continuous volumetric light along silhouettes, slightly costlier. Requires Volumetric Light or Underwater Volumetric Light.
+option.AIR_EPIPOLAR_SHADOW_STEPS = Air Shadow Steps
+option.AIR_EPIPOLAR_SHADOW_STEPS.comment = More steps give light shafts in fog cleaner edges at a higher cost. Only affects volumetric light in air.
+option.EPIPOLAR_DEPTH_TOLERANCE = Depth Tolerance
+option.EPIPOLAR_DEPTH_TOLERANCE.comment = Lower values sharpen the edges of light shafts but can leave gaps. Higher values smooth the edges but may let light leak through objects.
+option.EPIPOLAR_EDGE_EXTEND = Edge Gap Fill
+option.EPIPOLAR_EDGE_EXTEND.comment = Higher values help fill gaps in light shafts along the edges of objects at a small extra cost.
 
 #Worlds
 option.PLANT_WIND = Wind-Swayed Plants
 option.PLANT_WIND.comment = Wind moves grass, flowers, crops and leaves, and their shadows follow. Sugar cane, bamboo and aquatic plants stay still; attached melon and pumpkin stems move.
 option.PLANT_WIND_STRENGTH = Plant Wind Strength
 option.PLANT_WIND_STRENGTH.comment = Overall wind force, stronger in rain. Requires Wind-Swayed Plants.
-option.PLANT_WIND_GRASS = Grass Flexibility
+option.PLANT_WIND_GRASS = Plant Flexibility
 option.PLANT_WIND_GRASS.comment = How soft grass, flowers, crops and saplings are: higher = more visible bending. Requires Wind-Swayed Plants.
 option.PLANT_WIND_LEAVES = Leaf Flexibility
 option.PLANT_WIND_LEAVES.comment = How soft leaf blocks are: higher = larger canopy sway, with corners kept in sync so the canopy does not tear. Requires Wind-Swayed Plants.
-option.NETHER_FOG_STRENGTH = Nether Haze Brightness
-option.NETHER_FOG_STRENGTH.comment = Brightness of the Nether haze.
-option.NETHER_FOG_DISTANCE_M = Nether Haze Distance
-suffix.NETHER_FOG_DISTANCE_M = \ blocks
-option.NETHER_FOG_DISTANCE_M.comment = Distance at which Nether air transmits 10% (blocks): smaller = thicker haze.
-option.NETHER_BIOME_SATURATION = Nether Biome Saturation
-option.NETHER_BIOME_SATURATION.comment = Saturation of Nether biome ambient and fog colors: 0 = no tint, higher = stronger biome differences.

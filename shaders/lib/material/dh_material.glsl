@@ -9,7 +9,7 @@
 #endif // defined(BUILTIN_PBR_ACTIVE)
 
 // RGB stores roughness, specular selector and emission. A is the unscaled aux byte.
-vec4 DhTerrainMaterial(int material_id, vec3 albedo_srgb) {
+vec4 DistantTerrainMaterial(int material_id, vec3 albedo_srgb) {
     vec4 material = vec4(0.85, DefaultSpecularSelector(), 0.0, 0.0);
     if (material_id == DH_BLOCK_LAVA || material_id == DH_BLOCK_ILLUMINATED) {
         material.b = 1.0;

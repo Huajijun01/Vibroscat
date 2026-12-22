@@ -26,6 +26,15 @@ const vec3 AIRFOG_MIE_PHASE_WEIGHT = vec3(
     0.05); // backward
 #endif // defined(WORLD_END)
 
+#if defined(WORLD_END)
+// End world y=0 is the 0.1 km altitude floor of AtmosphereCameraAltitudeKm(); the profile decays with the dust scale height.
+const float AIRFOG_PROFILE_REFERENCE_HEIGHT_M = 0.0;
+const float AIRFOG_PROFILE_SCALE_HEIGHT_M = END_DUST_SCALE_H_KM * 1000.0;
+#else
+const float AIRFOG_PROFILE_REFERENCE_HEIGHT_M = AIR_FOG_REFERENCE_HEIGHT_M;
+const float AIRFOG_PROFILE_SCALE_HEIGHT_M = AIR_FOG_SCALE_HEIGHT_M;
+#endif // defined(WORLD_END)
+
 const float AIR_FOG_MAX_HEIGHT_MULTIPLIER = 2.0;
 
 // Diagonal storm-rain absorption (0.40, 0.08, 0.01) expressed in the AP1 basis.
@@ -49,7 +58,7 @@ struct AirFogMedium {
 
 AirFogDensityProfile AirFogProfile() {
 #if defined(WORLD_END)
-    return AirFogDensityProfile(1.0, 0.0, cameraPosition.y);
+    return AirFogDensityProfile(1.0, 0.0, u_eye_height_m);
 #else
     float dark_density = mix(AIR_FOG_DENSITY_NIGHT, AIR_FOG_DENSITY_DUSK, u_airfog_twilight_weight);
     float clear_density = mix(dark_density, AIR_FOG_DENSITY_DAY, u_airfog_day_weight);
@@ -60,7 +69,7 @@ AirFogDensityProfile AirFogProfile() {
 
 AirFogMedium AirFogReferenceMedium() {
 #if defined(WORLD_END)
-    AtmosphereMedia reference = AtmosphereMediaAt(AtmosphereCameraRadiusKm());
+    AtmosphereMedia reference = AtmosphereMediaAt(ATM_PLANET_R + 0.1 + AIRFOG_PROFILE_REFERENCE_HEIGHT_M * 0.001);
 #else
     AtmosphereMedia reference = AtmosphereMediaAt(ATM_PLANET_R + 0.2 + AIR_FOG_REFERENCE_HEIGHT_M * 0.001);
 #endif // defined(WORLD_END)
@@ -76,39 +85,35 @@ AirFogMedium AirFogReferenceMedium() {
 
 // Profiles meet the reference height with matching value and slope; all exp arguments are nonpositive.
 float AirFogHeightColumn(float lower_height_m, float upper_height_m, float length_m) {
-    bool above_reference = lower_height_m >= AIR_FOG_REFERENCE_HEIGHT_M;
+    bool above_reference = lower_height_m >= AIRFOG_PROFILE_REFERENCE_HEIGHT_M;
     float lower_density_span = AIR_FOG_MAX_HEIGHT_MULTIPLIER - 1.0;
-    float scale_height_m = above_reference ? AIR_FOG_SCALE_HEIGHT_M : lower_density_span * AIR_FOG_SCALE_HEIGHT_M;
+    float scale_height_m = above_reference ? AIRFOG_PROFILE_SCALE_HEIGHT_M : lower_density_span * AIRFOG_PROFILE_SCALE_HEIGHT_M;
     float x = (upper_height_m - lower_height_m) / scale_height_m;
     float height_integral = (1.0 - exp(-x)) / x;
     float mean_density;
     if (above_reference) {
-        mean_density = exp((AIR_FOG_REFERENCE_HEIGHT_M - lower_height_m) / scale_height_m) * height_integral;
+        mean_density = exp((AIRFOG_PROFILE_REFERENCE_HEIGHT_M - lower_height_m) / scale_height_m) * height_integral;
     } else {
         mean_density = AIR_FOG_MAX_HEIGHT_MULTIPLIER - lower_density_span
-            * exp((upper_height_m - AIR_FOG_REFERENCE_HEIGHT_M) / scale_height_m) * height_integral;
+            * exp((upper_height_m - AIRFOG_PROFILE_REFERENCE_HEIGHT_M) / scale_height_m) * height_integral;
     }
     return length_m * mean_density;
 }
 
 // Crossing rays split at the reference plane so the two halves stay additive.
 float AirFogColumnDensity(AirFogDensityProfile profile, float direction_y, float length_m) {
-#if defined(WORLD_END)
-    return length_m;
-#else
     float height_delta = direction_y * length_m;
     float lower_height_m = profile.eye_height_m + min(height_delta, 0.0);
     float upper_height_m = profile.eye_height_m + max(height_delta, 0.0);
     float column;
-    if (lower_height_m < AIR_FOG_REFERENCE_HEIGHT_M && upper_height_m > AIR_FOG_REFERENCE_HEIGHT_M) {
-        float lower_length_m = length_m * (AIR_FOG_REFERENCE_HEIGHT_M - lower_height_m) / (upper_height_m - lower_height_m);
-        column = AirFogHeightColumn(lower_height_m, AIR_FOG_REFERENCE_HEIGHT_M, lower_length_m)
-            + AirFogHeightColumn(AIR_FOG_REFERENCE_HEIGHT_M, upper_height_m, length_m - lower_length_m);
+    if (lower_height_m < AIRFOG_PROFILE_REFERENCE_HEIGHT_M && upper_height_m > AIRFOG_PROFILE_REFERENCE_HEIGHT_M) {
+        float lower_length_m = length_m * (AIRFOG_PROFILE_REFERENCE_HEIGHT_M - lower_height_m) / (upper_height_m - lower_height_m);
+        column = AirFogHeightColumn(lower_height_m, AIRFOG_PROFILE_REFERENCE_HEIGHT_M, lower_length_m)
+            + AirFogHeightColumn(AIRFOG_PROFILE_REFERENCE_HEIGHT_M, upper_height_m, length_m - lower_length_m);
     } else {
         column = AirFogHeightColumn(lower_height_m, upper_height_m, length_m);
     }
     return profile.clear_density * column;
-#endif // defined(WORLD_END)
 }
 
 vec3 AirFogTau(AirFogMedium medium, float clear_column, float rain_tau) {

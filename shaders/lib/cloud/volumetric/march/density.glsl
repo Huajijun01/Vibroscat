@@ -31,7 +31,7 @@ float CloudBaseDensity(float distribution_density, float height_fraction) {
 }
 
 float CloudDistributionDensity(vec2 local_xz_km) {
-    float inv_coverage = mix(1.0 / CLOUD_COVERAGE, 1.0 / 1.2, rainStrength);
+    float inv_coverage = mix(1.0 / CLOUD_COVERAGE, 1.0 / 1.2, u_rain_strength);
     float distribution_fetch = textureLod(utex_cloud_distribution_tex, CloudDistributionUV(local_xz_km, CloudDistributionUvOffset()), 0.0).r;
     return smoothstep(0.0, 1.0, 1.0 - (1.0 - distribution_fetch) * inv_coverage);
 }

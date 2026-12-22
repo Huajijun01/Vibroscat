@@ -37,12 +37,6 @@ const float AIRFOG_PROFILE_SCALE_HEIGHT_M = AIR_FOG_SCALE_HEIGHT_M;
 
 const float AIR_FOG_MAX_HEIGHT_MULTIPLIER = 2.0;
 
-// Diagonal storm-rain absorption (0.40, 0.08, 0.01) expressed in the AP1 basis.
-const mat3 AIR_FOG_STORM_ABSORPTION = mat3(
-    vec3(0.4000247785, 0.0007162737, 0.0019154027),
-    vec3(-0.0062461745, 0.0799900588, 0.0016875993),
-    vec3(-0.0021976251, -0.0001688202, 0.0099851627));
-
 struct AirFogDensityProfile {
     float clear_density;
     float rain_density;
@@ -63,7 +57,7 @@ AirFogDensityProfile AirFogProfile() {
     float dark_density = mix(AIR_FOG_DENSITY_NIGHT, AIR_FOG_DENSITY_DUSK, u_airfog_twilight_weight);
     float clear_density = mix(dark_density, AIR_FOG_DENSITY_DAY, u_airfog_day_weight);
     // Absolute camera altitude avoids cameraPosition's feet-player offset (Iris contract).
-    return AirFogDensityProfile(clear_density, AIR_FOG_DENSITY_RAIN * saturate(rainStrength * u_rain_biome), u_eye_height_m);
+    return AirFogDensityProfile(clear_density, AIR_FOG_DENSITY_RAIN * saturate(u_rain_strength * u_rain_biome), u_eye_height_m);
 #endif // defined(WORLD_END)
 }
 
@@ -150,7 +144,6 @@ struct AirFogIntegral {
     vec3 transmittance;
     vec3 scattering_ray;
     vec3 scattering_mie;
-    vec3 scattering_rain;
 };
 
 struct AirFogSource {
@@ -172,7 +165,7 @@ AirFogIntegral IntegrateAirFogScattering(AirFogDensityProfile profile, AirFogMed
     vec3 removed = 1.0 - transmittance;
     vec3 inv_tau = 1.0 / max(tau, vec3(1e-20));
     AirFogSource source = AirFogSourceFunction(medium, clear_column, rain_tau, inv_tau);
-    return AirFogIntegral(transmittance, source.ray * removed, source.mie * removed, (rain_tau * inv_tau) * removed);
+    return AirFogIntegral(transmittance, source.ray * removed, source.mie * removed);
 }
 
 // SH phase moments: Rayleigh (1,0,0.1), HG (1,g,g^2); surface irradiance uses different moments.
@@ -213,14 +206,6 @@ AirFogResult AirFogRender(vec3 world_dir, float length_m, AirFogDensityProfile p
 #endif // defined(AIR_EPIPOLAR_ACTIVE)
     AirFogSource sky = AirFogSkySource(world_dir);
     vec3 ambient = (ray_rgb * sky.ray + mie_rgb * sky.mie) * AIR_FOG_SKY_STRENGTH;
-#if defined(WORLD_OVERWORLD)
-    float storm_weight = thunderStrength * u_airfog_twilight_weight;
-    if (storm_weight > 0.0) {
-        vec3 rain_ambient = integral.scattering_rain * AIR_FOG_INTENSITY * sky.mie * AIR_FOG_SKY_STRENGTH;
-        // Effective liquid-water absorption of diffuse light scattered by rain, already included in Mie.
-        ambient -= (AIR_FOG_STORM_ABSORPTION * rain_ambient) * storm_weight;
-    }
-#endif // defined(WORLD_OVERWORLD)
     return AirFogResult(integral.transmittance, direct + ambient);
 }
 

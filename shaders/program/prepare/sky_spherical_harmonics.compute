@@ -101,7 +101,9 @@ void main() {
             AtmosphereCameraRadiusSquaredKm2(),
             abs(u_world_sun_dir.y),
             u_world_sun_dir.y > 0.0 ? ATM_SOLAR : ATM_MOON_IRR);
-        ground_light.rgb = ground_color * (1.0 - rainStrength * 0.5 - thunderStrength * 0.5);
+        // AP1 transmittance of the (0.40, 0.08, 0.01) storm-rain absorption.
+        vec3 storm_tint = mix(vec3(1.0), vec3(0.60841902, 0.91946249, 0.98641184), u_thunder_strength);
+        ground_light.rgb = ground_color * (1.0 - u_rain_strength * 0.5 - u_thunder_strength * 0.4) * storm_tint;
         ground_light.a = 0.0;
 #endif // defined(WORLD_END)
     }

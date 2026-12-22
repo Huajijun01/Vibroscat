@@ -62,8 +62,6 @@ uniform mat4 gbufferPreviousModelView;
 uniform mat4 gbufferPreviousProjection;
 
 // -- World / weather --
-uniform float rainStrength;
-uniform float thunderStrength;
 uniform float wetness;
 
 // -- Status (Iris built-in) --
@@ -180,6 +178,8 @@ uniform vec2 u_taa_offset;        // NDC jitter applied by opaque GBuffer vertic
 uniform vec2 u_taa_offset_previous; // previous frame's NDC jitter for scene-grid history
 
 // -- Weather and biome weights --
+uniform float u_rain_strength; // CPU-smoothed rainStrength, [0, 1]
+uniform float u_thunder_strength; // CPU-smoothed thunderStrength, [0, 1]
 uniform float u_rain_biome; // smoothed rain eligibility of the camera biome, [0, 1]
 uniform float u_rain_ripple_time_uv; // CPU-corrected volume Z, including half-texel alignment
 uniform float u_rain_ripple_gain; // CPU-fitted subframe slope gain, [1, 1.534]
@@ -250,9 +250,9 @@ uniform vec3 u_view_sun_dir;          // gbufferModelView * u_world_sun_dir
 uniform vec3 u_shadow_light_dir;      // shadowModelView * u_world_light_dir
 uniform float u_light_disc_radius;    // sun or moon disc radius
 uniform float u_star_night_fade;
-uniform float u_wetness_weight;       // smooth(0, rainStrength, 10) * u_rain_biome
-uniform float u_rain_weight;          // rainStrength * u_rain_biome
-uniform float u_plant_weather_gain;   // 1 + 0.65 * rainStrength
+uniform float u_wetness_weight;       // smooth(0, u_rain_strength, 10) * u_rain_biome
+uniform float u_rain_weight;          // u_rain_strength * u_rain_biome
+uniform float u_plant_weather_gain;   // 1 + 0.65 * u_rain_strength
 uniform vec2 u_plant_wind_time;       // frameTimeCounter * (3.2, 2.4)
 uniform float u_caustic_time;         // fract(frameTimeCounter * 0.25)
 uniform vec3 u_godray_caustic_atlas;  // XY: tile origin, Z: time blend

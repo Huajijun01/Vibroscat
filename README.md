@@ -67,15 +67,16 @@ Vibroscat profile.
   subsurface scattering and a waxy sheen where a fitted SSS strength applies
 - LabPBR and oldPBR resource-pack materials
 - Screen-space reflections for solid surfaces with temporal denoising,
-  bisection refinement and roughness filtering, with None, Sky Only and Full
-  reflection modes
+  bisection refinement and roughness filtering. Choose Off, Environment
+  or Environment + SSR under Reflections. Water, ice and glass share a
+  separate SSR switch.
 
 ### Weather, plants, and worlds
 
 - Rain wetness on exposed ground, with optional puddles and raindrop ripples,
   drying after the rain
 - Exponential height fog with volumetric light and separate day, twilight,
-  night, and rain densities; world-edge fog; Nether haze; and camera and
+  night, and rain densities; distance fog; Nether haze; and camera and
   status fog for blindness, darkness, lava, and powder snow
 - Wind-swayed grass, flowers, crops, and leaves whose shadows move with them
 - Overworld, Nether, and End support
@@ -125,34 +126,34 @@ profile; if the frame rate is too low, select a lower profile.
 
 The default PBR Mode is Built-in PBR, which synthesizes terrain materials from
 the vanilla textures. To use a PBR resource pack, select PBR Resource Pack in
-PBR Mode on the main settings screen, then open Materials & Reflections and set
-Resource Pack PBR Format to LabPBR or oldPBR to match the pack. No PBR uses a
+PBR Mode on the main settings screen, then open Materials and set PBR Format
+to LabPBR or oldPBR to match your pack. No PBR uses a
 neutral reflectance and adds no synthesized emission. Resource-pack normal and
 specular maps are read only in PBR Resource Pack mode; Built-in PBR and No PBR
 sample neither. The first-person hand keeps the neutral material unless Hand PBR
-is enabled under Materials & Reflections in PBR Resource Pack mode, where it
+is enabled under Materials in PBR Resource Pack mode, where it
 reads its resource-pack normal and specular maps and participates in the
 selected reflection mode.
 
 The built-in PBR table covers the terrain blocks added in Minecraft 26.3 and
 26.4, including the new ice, snow, calcite, and poplar variants.
 
-Built-in PBR Metals is off by default. Enable it under Materials & Reflections
-to render iron, gold, netherite, raw metal blocks, copper and anvils with
-metalness; while off, those surfaces use a dielectric response.
+Metallic Blocks is off by default. In Built-in PBR mode, open Materials,
+then Built-in Materials, and enable Metallic Blocks to give iron, gold,
+netherite, raw metal blocks, copper and anvils a metallic finish.
 
 For terrain texture parallax, select PBR Resource Pack in PBR Mode. In
-Materials & Reflections, set Resource Pack PBR Format to LabPBR and choose
-Off, Smooth Parallax, or Voxel Stepping under Terrain Parallax Mode. All four
-quality profiles default to Off. Terrain Relief opens separate Smooth Parallax
-and Voxel Stepping pages; each page has its own Height Scale and Normal Mode.
+Materials, set PBR Format to LabPBR and choose Off, Smooth Parallax or Voxel
+Stepping under Terrain Parallax. The default is Off. Changing quality profiles
+leaves this choice alone. Parallax Settings opens separate Smooth Parallax
+and Voxel Stepping pages, each with its own Parallax Depth and Normal Mode.
 Smooth Parallax traces a continuous height field and can use the height
 gradient (the default) or the resource pack normal map. Voxel Stepping
 preserves individual texel walls on low-resolution textures; its Normal Mode
 chooses between the resource pack map on every face, the map on top faces with
 stepped side normals (the default), or face normals on every face. Both modes
-apply to solid and cutout terrain with resource-pack height maps, and a Height
-Scale of 1.0 on either page gives a maximum recess of 0.2 blocks. Settings
+apply to solid and cutout terrain with resource-pack height maps, and a
+Parallax Depth of 1.0 on either page gives a maximum recess of 0.2 blocks. Settings
 saved for the old shared Height Scale and height-normal toggle do not carry
 over; set the per-mode values once. If your saved settings enabled the old
 terrain parallax switch, select Smooth Parallax once to restore that mode.

@@ -88,11 +88,7 @@ void main() {
     float native_depth;
     bool is_distant;
     bool is_sky;
-#if defined(DISTANT_SCENE_ACTIVE)
     float scene_depth = FetchVisibleSceneDepth(tx, native_depth, is_distant, is_sky);
-#else
-    float scene_depth = FetchSceneDepth(tx, native_depth, is_distant, is_sky);
-#endif // defined(DISTANT_SCENE_ACTIVE)
     vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, scene_depth * 2.0 - 1.0), is_distant);
     float status_distance_m = far;
     if (!is_sky) {

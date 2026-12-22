@@ -57,7 +57,7 @@ float OpaqueHistoryLod(vec3 hit_screen, bool hit_sky, vec3 previous_hit, vec3 tr
     float previous_depth = previous_hit.z;
 #else
     vec3 hit_view = SceneNDCToView(hit_screen * 2.0 - 1.0, false);
-    float previous_depth = -ScenePreviousScreenToView(previous_hit, false).z;
+    float previous_depth = -PreviousScreenToView(previous_hit).z;
 #endif // defined(DISTANT_SCENE_ACTIVE)
     float ray_length = length(hit_view - trace_origin);
     vec2 history_size = vec2(textureSize(colortex5, 0));

@@ -12,17 +12,13 @@ const float COLOR_JITTER_SEED = 71.0;
 
 layout(location = 0) out vec3 out_color;
 
-bool IsHand(ivec2 texel) {
-    ivec2 sample_texel = clamp(ivec2((vec2(texel) + 0.5) * u_render_scale), ivec2(0), ivec2(u_render_res) - 1);
-    float scene_depth = texelFetch(depthtex0, sample_texel, 0).r;
-    return IsHandDepth(scene_depth);
-}
-
 void main() {
     ivec2 tx = ivec2(gl_FragCoord.xy);
     vec2 texcoord = (vec2(tx) + 0.5) * u_view_pixel_size;
+    ivec2 sample_texel = clamp(ivec2((vec2(tx) + 0.5) * u_render_scale), ivec2(0), ivec2(u_render_res) - 1);
 
 #ifdef TAA
+    float native_depth = texelFetch(depthtex0, sample_texel, 0).r;
     vec3 encoded_motion = texelFetch(colortex0, tx, 0).rgb;
     // RG hold the motion magnitude, B two sign bits (bit 0 = X, bit 1 = Y); both TAA paths share this encoding.
     int motion_sign = int(encoded_motion.b + 0.5);
@@ -30,23 +26,17 @@ void main() {
 #else
     // No TAA pass encodes motion; reproject the scene-grid center depth with the previous-frame
     // matrices. Sky keeps the camera delta suppressed, matching the encoded path.
-    ivec2 sample_texel = clamp(ivec2((vec2(tx) + 0.5) * u_render_scale), ivec2(0), ivec2(u_render_res) - 1);
     float native_depth;
     bool is_distant;
     bool is_sky;
-#if defined(DISTANT_SCENE_ACTIVE)
     float scene_depth = FetchVisibleSceneDepth(sample_texel, native_depth, is_distant, is_sky);
-#else
-    float scene_depth = FetchSceneDepth(sample_texel, native_depth, is_distant, is_sky);
-#endif // defined(DISTANT_SCENE_ACTIVE)
     vec2 scene_uv = (vec2(sample_texel) + 0.5) * u_render_pixel_size;
     vec3 previous_pos = SceneToPrevious(vec3(scene_uv, scene_depth), is_distant, !is_sky);
     vec2 velocity = previous_pos.xy - scene_uv;
 #endif // TAA
     vec3 scene = texelFetch(colortex5, tx, 0).rgb;
 
-    bool is_hand = IsHand(tx);
-    if (is_hand) {
+    if (IsHandDepth(native_depth)) {
         // The view-model has no world-space motion vector; keep it sharp.
 #ifdef COLOR_DITHER
         out_color = JitterR11G11B10F(scene, gl_FragCoord.xy, COLOR_JITTER_SEED);

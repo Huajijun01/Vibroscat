@@ -32,6 +32,9 @@ uniform sampler2D dhDepthTex1;
 uniform sampler2D vxDepthTexOpaque;
 uniform sampler2D vxDepthTexTrans;
 uniform int vxRenderDistance;
+uniform mat4 vxProj;
+uniform mat4 vxProjInv;
+uniform mat4 vxProjPrev;
 #endif // defined(VOXY_ACTIVE)
 
 // -- Alpha test (effective reference of the current draw) --

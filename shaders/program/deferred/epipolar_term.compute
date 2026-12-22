@@ -150,11 +150,7 @@ void main() {
                 float native_depth;
                 bool depth_is_distant;
                 bool depth_is_sky;
-#if defined(DISTANT_SCENE_ACTIVE)
                 float depth0 = FetchVisibleSceneDepth(texel, native_depth, depth_is_distant, depth_is_sky);
-#else
-                float depth0 = FetchSceneDepth(texel, native_depth, depth_is_distant, depth_is_sky);
-#endif // defined(DISTANT_SCENE_ACTIVE)
                 water_key = SceneLinearDepth(depth0, depth_is_distant) * u_epipolar_key_scale;
                 vec3 delta = SceneDepthToWorldPos(uv, depth0, depth_is_distant) - air_start;
                 float distance_m = length(delta);
@@ -179,11 +175,7 @@ void main() {
             float native_depth;
             bool depth_is_distant;
             bool depth_is_sky;
-#if defined(DISTANT_SCENE_ACTIVE)
             float depth0 = FetchVisibleSceneDepth(texel, native_depth, depth_is_distant, depth_is_sky);
-#else
-            float depth0 = FetchSceneDepth(texel, native_depth, depth_is_distant, depth_is_sky);
-#endif // defined(DISTANT_SCENE_ACTIVE)
             air_key = SceneLinearDepth(depth0, depth_is_distant) * u_epipolar_key_scale;
             vec3 delta = SceneDepthToWorldPos(uv, depth0, depth_is_distant) - air_start;
             float ray_distance_m = length(delta);

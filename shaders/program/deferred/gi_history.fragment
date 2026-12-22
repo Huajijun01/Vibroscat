@@ -516,7 +516,7 @@ void main() {
     ivec2 tx = ivec2(0);
     float scene_depth = 1.0;
     bool selected_is_distant = false;
-    float closest_view_depth = 1.0e30;
+    float closest_key = -1.0;
     int offset_code = 0;
     // One real receiver per block; hand pixels stay on deferred5's full-res SH path.
     for (int i = 0; i < 4; ++i) {
@@ -526,9 +526,9 @@ void main() {
         bool sample_is_sky;
         float sample_depth = FetchSceneDepth(sample_texel, native_sample_depth, sample_is_distant, sample_is_sky);
         if (sample_is_sky || IsHandDepth(native_sample_depth)) continue;
-        float sample_view_depth = SceneLinearDepth(sample_depth, sample_is_distant);
-        if (sample_view_depth >= closest_view_depth) continue;
-        closest_view_depth = sample_view_depth;
+        float sample_key = SceneDepthOrderKey(sample_depth, sample_is_distant);
+        if (sample_key <= closest_key) continue;
+        closest_key = sample_key;
         scene_depth = sample_depth;
         selected_is_distant = sample_is_distant;
         tx = sample_texel;

@@ -27,9 +27,9 @@ const vec3 AIRFOG_MIE_PHASE_WEIGHT = vec3(
 #endif // defined(WORLD_END)
 
 #if defined(WORLD_END)
-// End world y=0 is the 0.1 km altitude floor of AtmosphereCameraAltitudeKm(); the profile decays with the dust scale height.
-const float AIRFOG_PROFILE_REFERENCE_HEIGHT_M = 0.0;
-const float AIRFOG_PROFILE_SCALE_HEIGHT_M = END_DUST_SCALE_H_KM * 1000.0;
+// End reference height in metres (60 m = 0.16 km reference medium altitude); density falls by 1/e per scale height.
+const float AIRFOG_PROFILE_REFERENCE_HEIGHT_M = 60.0;
+const float AIRFOG_PROFILE_SCALE_HEIGHT_M = 16.0;
 #else
 const float AIRFOG_PROFILE_REFERENCE_HEIGHT_M = AIR_FOG_REFERENCE_HEIGHT_M;
 const float AIRFOG_PROFILE_SCALE_HEIGHT_M = AIR_FOG_SCALE_HEIGHT_M;

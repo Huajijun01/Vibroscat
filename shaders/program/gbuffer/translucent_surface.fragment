@@ -15,26 +15,23 @@
 #include "/lib/material/surface_packing.glsl"
 #include "/lib/water/translucent_shading.glsl"
 
-#if !defined(PROGRAM_DH_WATER)
-flat in int v_surface_flags;
-#endif // !defined(PROGRAM_DH_WATER)
 flat in int v_translucent_id;
-#if !defined(PROGRAM_DH_WATER) && !defined(DERIVATIVE_TBN_ACTIVE)
-flat in vec3 v_world_normal;
-#endif // !defined(PROGRAM_DH_WATER) && !defined(DERIVATIVE_TBN_ACTIVE)
-#if !defined(PROGRAM_DH_WATER) && defined(WATER_SURFACE_TANGENT_ACTIVE)
-flat in vec3 v_world_tangent;
-#endif // !defined(PROGRAM_DH_WATER) && defined(WATER_SURFACE_TANGENT_ACTIVE)
+in vec4 v_texcoord;
 #if defined(PROGRAM_DH_WATER)
 in vec4 v_color;
 #else
+#if !defined(DERIVATIVE_TBN_ACTIVE)
+flat in vec3 v_world_normal;
+#endif // !defined(DERIVATIVE_TBN_ACTIVE)
+#if defined(WATER_SURFACE_TANGENT_ACTIVE)
+flat in vec4 v_world_tangent;
+#endif // defined(WATER_SURFACE_TANGENT_ACTIVE)
+in vec3 v_color;
 in vec3 v_ambient_col;
 #if defined(DIM_OVERWORLD_OR_END)
 in vec3 v_shadow_proj_pos;
 #endif // defined(DIM_OVERWORLD_OR_END)
-in vec3 v_color;
 #endif // defined(PROGRAM_DH_WATER)
-in vec4 v_texcoord;
 
 layout(location = 0) out vec4 out_layer_color;
 layout(location = 1) out vec4 out_surface_data;
@@ -46,22 +43,17 @@ void main() {
     // View position feeds SSR, depth, and history; every shading direction uses the world position.
     vec3 view_pos = ReconstructGbufferViewPosition(gl_FragCoord);
     vec3 surface_world_pos = ViewToWorldSpace(view_pos);
-    vec3 world_view_dir = normalize(surface_world_pos - EyePositionWorldSpace());
-    vec3 view_to_eye_world = -world_view_dir;
-#if defined(PROGRAM_DH_WATER)
+#if defined(PROGRAM_DH_WATER) || defined(DERIVATIVE_TBN_ACTIVE)
     vec3 surface_world_dx = dFdx(surface_world_pos);
     vec3 surface_world_dy = dFdy(surface_world_pos);
-    vec3 translucent_normal_world = ComputeDerivativeSurfaceNormalWorld(surface_world_dx, surface_world_dy);
-    if (dot(translucent_normal_world, view_to_eye_world) < 0.0) {
-        translucent_normal_world = -translucent_normal_world;
-    }
-#elif defined(DERIVATIVE_TBN_ACTIVE)
-    vec3 surface_world_dx = dFdx(surface_world_pos);
-    vec3 surface_world_dy = dFdy(surface_world_pos);
+    vec3 geo_normal_world = ComputeDerivativeSurfaceNormalWorld(surface_world_dx, surface_world_dy);
+#else
+    vec3 geo_normal_world = normalize(v_world_normal);
+#endif // defined(PROGRAM_DH_WATER) || defined(DERIVATIVE_TBN_ACTIVE)
+#if defined(DERIVATIVE_TBN_ACTIVE)
     vec2 surface_uv_dx = dFdx(v_texcoord.xy);
     vec2 surface_uv_dy = dFdy(v_texcoord.xy);
-    vec3 translucent_normal_world = ComputeDerivativeSurfaceNormalWorld(surface_world_dx, surface_world_dy);
-#endif // defined(PROGRAM_DH_WATER)
+#endif // defined(DERIVATIVE_TBN_ACTIVE)
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
 #endif // defined(TAAU_ACTIVE)
@@ -70,53 +62,46 @@ void main() {
     float native_depth = texelFetch(depthtex0, ivec2(gl_FragCoord.xy), 0).r;
     if (native_depth < 1.0 && InverseViewDepthFromScreenDepth(native_depth) >= gl_FragCoord.w) discard;
 
-    bool is_water = v_translucent_id == TRANSLUCENT_ID_WATER;
-    const bool is_glass = false;
-    if (!is_water && v_color.a <= 0.0) discard;
+    if (v_translucent_id != TRANSLUCENT_ID_WATER && v_color.a <= 0.0) discard;
+    if (dot(geo_normal_world, EyePositionWorldSpace() - surface_world_pos) < 0.0) {
+        geo_normal_world = -geo_normal_world;
+    }
+    vec4 surface_color = v_color;
 #else
-    bool is_water = (v_surface_flags & 1) != 0;
-    bool is_glass = (v_surface_flags & 2) != 0;
+    bool is_water = v_translucent_id == TRANSLUCENT_ID_WATER;
 #if defined(DISTANT_SCENE_ACTIVE)
     out_native_water_mask = vec4(0.0, 0.0, 0.0, is_water ? 1.0 : 0.0);
 #endif // defined(DISTANT_SCENE_ACTIVE)
-#endif // defined(PROGRAM_DH_WATER)
-#if defined(PROGRAM_DH_WATER)
-    vec4 surface_color = v_color;
-#else
     vec4 surface_color = vec4(v_color, 1.0);
+    mat3 face_basis = mat3(0.0);
+    bool needs_basis = is_water && abs(geo_normal_world.y) <= WATER_HORIZONTAL_FACE_MIN_Y;
+#if defined(PBR_TEXTURES_ACTIVE)
+    needs_basis = needs_basis || UsesIceNormalMap(v_translucent_id);
+#endif // defined(PBR_TEXTURES_ACTIVE)
+    if (needs_basis) {
+#if defined(DERIVATIVE_TBN_ACTIVE)
+        face_basis = ComputeDerivativeTangentBasisWorld(surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, geo_normal_world);
+#elif defined(WATER_SURFACE_TANGENT_ACTIVE)
+        vec3 bitangent_world = cross(v_world_tangent.xyz, geo_normal_world) * v_world_tangent.w;
+        face_basis = mat3(v_world_tangent.xyz, bitangent_world, geo_normal_world);
+#endif // defined(DERIVATIVE_TBN_ACTIVE)
+    }
 #endif // defined(PROGRAM_DH_WATER)
+
     ShadeTranslucentSurface(
         view_pos,
         surface_world_pos,
-        world_view_dir,
-        view_to_eye_world,
-        is_water,
-        is_glass,
+        geo_normal_world,
         v_translucent_id,
         v_texcoord,
         surface_color,
-#if defined(DISTANT_SURFACE_ACTIVE) || defined(DERIVATIVE_TBN_ACTIVE)
-        translucent_normal_world,
-#endif // defined(DISTANT_SURFACE_ACTIVE) || defined(DERIVATIVE_TBN_ACTIVE)
-#if !defined(DISTANT_SURFACE_ACTIVE)
+#if !defined(PROGRAM_DH_WATER)
+        face_basis,
         v_ambient_col,
-        v_surface_flags,
-#endif // !defined(DISTANT_SURFACE_ACTIVE)
-#if !defined(DISTANT_SURFACE_ACTIVE) && defined(DIM_OVERWORLD_OR_END)
+#if defined(DIM_OVERWORLD_OR_END)
         v_shadow_proj_pos,
-#endif // !defined(DISTANT_SURFACE_ACTIVE) && defined(DIM_OVERWORLD_OR_END)
-#if !defined(DISTANT_SURFACE_ACTIVE) && defined(DERIVATIVE_TBN_ACTIVE)
-        surface_world_dx,
-        surface_world_dy,
-        surface_uv_dx,
-        surface_uv_dy,
-#endif // !defined(DISTANT_SURFACE_ACTIVE) && defined(DERIVATIVE_TBN_ACTIVE)
-#if !defined(DISTANT_SURFACE_ACTIVE) && !defined(DERIVATIVE_TBN_ACTIVE)
-        v_world_normal,
-#endif // !defined(DISTANT_SURFACE_ACTIVE) && !defined(DERIVATIVE_TBN_ACTIVE)
-#if !defined(DISTANT_SURFACE_ACTIVE) && defined(WATER_SURFACE_TANGENT_ACTIVE)
-        v_world_tangent,
-#endif // !defined(DISTANT_SURFACE_ACTIVE) && defined(WATER_SURFACE_TANGENT_ACTIVE)
+#endif // defined(DIM_OVERWORLD_OR_END)
+#endif // !defined(PROGRAM_DH_WATER)
         out_layer_color,
         out_surface_data);
 }

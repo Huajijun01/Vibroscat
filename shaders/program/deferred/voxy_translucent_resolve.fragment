@@ -44,24 +44,20 @@ void main() {
         return;
     }
 
-    float interface_linear_depth = SceneLinearDepth(interface_depth, true);
-    vec3 view_pos = ReconstructGbufferViewRay(gl_FragCoord.xy) * interface_linear_depth;
+    vec2 voxy_ndc = gl_FragCoord.xy * u_render_pixel_size * 2.0 - 1.0;
+#ifdef TAA
+    voxy_ndc -= u_taa_offset;
+#endif // TAA
+    vec3 view_pos = SceneNDCToViewSparse(voxy_ndc, interface_depth * 2.0 - 1.0, true);
     vec3 surface_world_pos = ViewToWorldSpace(view_pos);
-    vec3 world_view_dir = normalize(surface_world_pos - EyePositionWorldSpace());
-    vec3 view_to_eye_world = -world_view_dir;
-    vec3 face_normal_world = VoxyFaceNormal(face);
 
     ShadeTranslucentSurface(
         view_pos,
         surface_world_pos,
-        world_view_dir,
-        view_to_eye_world,
-        is_water,
-        false,
+        VoxyFaceNormal(face),
         translucent_id,
         vec4(0.0, 0.0, light_levels),
         surface_color,
-        face_normal_world,
         out_layer_color,
         out_surface_data);
 }

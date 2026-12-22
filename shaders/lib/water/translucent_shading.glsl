@@ -214,45 +214,144 @@ vec4 PackDistantLayerColor(vec3 premultiplied_color, float opacity) {
 }
 #endif // defined(DISTANT_SURFACE_ACTIVE)
 
+#if WATER_NORMAL_ENABLED
+vec3 HorizontalWaterNormal(
+        vec3 surface_world_pos,
+        vec3 geo_normal_world,
+        vec3 world_view_dir,
+        float sky_light,
+        out vec2 refraction_normal_xy) {
+    vec2 wave_absolute_xz = RiverTextureWarpPosition((surface_world_pos + cameraPosition).xz);
+#ifdef WATER_POM
+    wave_absolute_xz = OceanPOMOffsetBisection(wave_absolute_xz, world_view_dir, frameTimeCounter);
+#endif // WATER_POM
+    vec3 wave_normal_tangent = RiverTextureNormal(wave_absolute_xz, frameTimeCounter);
+    refraction_normal_xy = wave_normal_tangent.xy;
+#if defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
+    if (u_rain_weight > 0.001 && RAIN_RIPPLE_STRENGTH > 0.0 && geo_normal_world.y > WATER_HORIZONTAL_FACE_MIN_Y) {
+        float ripple_weight = u_rain_weight * RAIN_RIPPLE_STRENGTH * smoothstep(15.0 / 16.0, 1.0, sky_light);
+        if (ripple_weight > 0.001) {
+            vec2 slope = SampleRainRippleSlope(surface_world_pos.xz) * ripple_weight;
+            wave_normal_tangent.xy += slope * wave_normal_tangent.z;
+            refraction_normal_xy = normalize(wave_normal_tangent).xy;
+        }
+    }
+#endif // defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
+    // Keep the horizontal basis aligned to the wave field until the underwater inversion.
+    vec3 wave_up_world = geo_normal_world * sign(geo_normal_world.y);
+    vec3 wave_bitangent_world = normalize(cross(vec3(1.0, 0.0, 0.0), wave_up_world));
+    vec3 wave_tangent_world = cross(wave_up_world, wave_bitangent_world);
+    mat3 wave_basis = mat3(wave_tangent_world, wave_bitangent_world, wave_up_world);
+    return normalize(wave_basis * wave_normal_tangent);
+}
+#endif // WATER_NORMAL_ENABLED
+
+vec3 TranslucentReflection(
+        vec3 view_pos,
+        vec3 world_view_dir,
+        vec3 normal_world,
+        vec3 ambient_col,
+        float sky_light,
+        bool is_thin_glass,
+        out bool sun_glint_allowed) {
+    vec3 reflect_dir_world = reflect(world_view_dir, normal_world);
+    sun_glint_allowed = true;
+#ifdef WATER_SSR
+    // Zero fill is never consumed (read only behind trace_hit); it silences NVIDIA C7050 at pipeline link.
+    vec3 trace_pos = vec3(0.0);
+    bool trace_hit = false;
+    bool trace_hit_sky = false;
+
+    // The SSR march is a screen-space trace and keeps its view-space direction.
+    // Smooth glass uses a fixed mid-step start; water and ice keep the STBN dither.
+    float dither = 0.5;
+    if (!is_thin_glass) {
+#ifdef TAA
+        dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBNFrame());
+#else
+        dither = SampleSTBN(ivec2(gl_FragCoord.xy), 0);
+#endif // TAA
+    }
+    vec3 reflect_dir_view = normalize(mat3(gbufferModelView) * reflect_dir_world);
+    TraceSSR(view_pos, reflect_dir_view, dither, WATER_SSR_STEPS, false, trace_pos, trace_hit, trace_hit_sky);
+
+    vec3 prev_coord = vec3(0.0);
+    bool history_hit = false;
+    if (frameCounter > 0 && trace_hit && ScreenUVInside(trace_pos.xy)) {
+        // Hand over the hit pixel must not contribute its color; sky hits keep
+        // the far-plane reprojection depth so nearer current-frame water is skipped.
+        vec2 hit_scene_uv = trace_pos.xy;
+#if defined(TAAU_ACTIVE)
+        hit_scene_uv = SceneTextureUV(hit_scene_uv);
+#endif // defined(TAAU_ACTIVE)
+#if defined(DISTANT_SCENE_ACTIVE)
+        bool hit_is_distant;
+        bool hit_is_sky;
+        // Match the pre-translucent SSR trace. A coarse hit can fall on sky at full resolution.
+        float hit_scene_depth = FetchSolidSceneDepthUV(hit_scene_uv, hit_is_distant, hit_is_sky);
+        if (hit_is_distant || !IsHandDepth(hit_scene_depth)) {
+            if (!trace_hit_sky && !hit_is_sky) {
+                trace_pos.z = SceneInverseViewDepth(hit_scene_depth, hit_is_distant);
+            }
+            prev_coord = SSRHitToPrevious(trace_pos, true);
+            history_hit = ScreenUVInside(prev_coord.xy);
+        }
+#else
+        float hit_scene_depth = textureLod(depthtex0, hit_scene_uv, 0.0).r;
+        float trace_scene_depth = trace_hit_sky ? trace_pos.z : hit_scene_depth;
+        if (hit_scene_depth >= HAND_SCREEN_DEPTH_THRESHOLD) {
+            prev_coord = ToPrevious(vec3(trace_pos.xy, trace_scene_depth));
+            history_hit = ScreenUVInside(prev_coord.xy);
+        }
+#endif // defined(DISTANT_SCENE_ACTIVE)
+    }
+
+    if (history_hit) {
+        sun_glint_allowed = trace_hit_sky;
+        return textureLod(colortex5, prev_coord.xy, 0.0).rgb;
+    }
+#endif // WATER_SSR
+    if (isEyeInWater == 1) return WaterFogCol(world_view_dir, ambient_col);
+    return SampleReflectionEnvironment(reflect_dir_world, sky_light);
+}
+
+#if !defined(DISTANT_SURFACE_ACTIVE) && defined(PBR_TEXTURES_ACTIVE)
+bool UsesIceNormalMap(int translucent_id) {
+    return translucent_id == TRANSLUCENT_ID_ICE && any(notEqual(textureSize(normals, 0), ivec2(1)));
+}
+#endif // !defined(DISTANT_SURFACE_ACTIVE) && defined(PBR_TEXTURES_ACTIVE)
+
 void ShadeTranslucentSurface(
         vec3 view_pos,
         vec3 surface_world_pos,
-        vec3 world_view_dir,
-        vec3 view_to_eye_world,
-        bool is_water,
-        bool is_glass,
+        vec3 geo_normal_world,
         int translucent_id,
         vec4 surface_texcoord,
         vec4 surface_color,
-#if defined(DISTANT_SURFACE_ACTIVE) || defined(DERIVATIVE_TBN_ACTIVE)
-        vec3 translucent_normal_world,
-#endif // defined(DISTANT_SURFACE_ACTIVE) || defined(DERIVATIVE_TBN_ACTIVE)
 #if !defined(DISTANT_SURFACE_ACTIVE)
-        vec3 ambient_input,
-        int surface_flags,
-#endif // !defined(DISTANT_SURFACE_ACTIVE)
-#if !defined(DISTANT_SURFACE_ACTIVE) && defined(DIM_OVERWORLD_OR_END)
+        mat3 face_basis,
+        vec3 ambient_col,
+#if defined(DIM_OVERWORLD_OR_END)
         vec3 shadow_proj_pos,
-#endif // !defined(DISTANT_SURFACE_ACTIVE) && defined(DIM_OVERWORLD_OR_END)
-#if !defined(DISTANT_SURFACE_ACTIVE) && defined(DERIVATIVE_TBN_ACTIVE)
-        vec3 surface_world_dx,
-        vec3 surface_world_dy,
-        vec2 surface_uv_dx,
-        vec2 surface_uv_dy,
-#endif // !defined(DISTANT_SURFACE_ACTIVE) && defined(DERIVATIVE_TBN_ACTIVE)
-#if !defined(DISTANT_SURFACE_ACTIVE) && !defined(DERIVATIVE_TBN_ACTIVE)
-        vec3 world_normal,
-#endif // !defined(DISTANT_SURFACE_ACTIVE) && !defined(DERIVATIVE_TBN_ACTIVE)
-#if !defined(DISTANT_SURFACE_ACTIVE) && defined(WATER_SURFACE_TANGENT_ACTIVE)
-        vec3 world_tangent,
-#endif // !defined(DISTANT_SURFACE_ACTIVE) && defined(WATER_SURFACE_TANGENT_ACTIVE)
+#endif // defined(DIM_OVERWORLD_OR_END)
+#endif // !defined(DISTANT_SURFACE_ACTIVE)
         out vec4 layer_color,
         out vec4 surface_data) {
+    vec3 world_view_dir = normalize(surface_world_pos - EyePositionWorldSpace());
+    vec3 view_to_eye_world = -world_view_dir;
+    bool is_water = translucent_id == TRANSLUCENT_ID_WATER;
 #if defined(DISTANT_SURFACE_ACTIVE)
+    const bool is_glass = false;
+    const bool is_thin_glass = false;
     vec3 ambient_col = vec3(0.0);
+    if (!is_water || isEyeInWater == 1) {
+        ambient_col = AmbientLight(geo_normal_world, vec3(1.0), surface_texcoord.w);
+    }
 #else
-    vec3 ambient_col = ambient_input;
+    bool is_thin_glass = IsThinGlass(translucent_id);
+    bool is_glass = is_thin_glass || translucent_id == TRANSLUCENT_ID_ICE;
 #endif // defined(DISTANT_SURFACE_ACTIVE)
+
     // Water shades from the procedural wave field and never consumes the block texture.
     vec4 diffuse = vec4(0.0);
 #if !defined(DISTANT_SURFACE_ACTIVE)
@@ -265,7 +364,6 @@ void ShadeTranslucentSurface(
     if (!is_water && !is_glass) {
 #if defined(DISTANT_SURFACE_ACTIVE)
         diffuse = vec4(DecodeSRGBToScene(surface_color.rgb), surface_color.a);
-        ambient_col = AmbientLight(translucent_normal_world, vec3(1.0), surface_texcoord.w);
 #else
         DiscardBelowAlphaTest(diffuse.a, 0.001);
 #endif // defined(DISTANT_SURFACE_ACTIVE)
@@ -283,12 +381,7 @@ void ShadeTranslucentSurface(
         vec3 material_f0;
         float material_metalness;
         ResolveSurfaceMaterial(diffuse.rgb, material_selector, material_f0, material_metalness);
-#if defined(DISTANT_SURFACE_ACTIVE) || defined(DERIVATIVE_TBN_ACTIVE)
-        vec3 surface_normal_world = translucent_normal_world;
-#else
-        vec3 surface_normal_world = normalize(world_normal);
-#endif // defined(DISTANT_SURFACE_ACTIVE) || defined(DERIVATIVE_TBN_ACTIVE)
-        float ndotv = saturate(dot(surface_normal_world, view_to_eye_world));
+        float ndotv = saturate(dot(geo_normal_world, view_to_eye_world));
         vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(diffuse.rgb, material_metalness);
         vec3 metal_environment_fresnel = EvaluateEnvironmentFresnel(material_f0, material_roughness, material_metalness, ndotv);
         vec3 diffuse_and_fresnel = ambient_diffuse_color + metal_environment_fresnel;
@@ -296,9 +389,9 @@ void ShadeTranslucentSurface(
 #if defined(DIM_OVERWORLD_OR_END)
         // Same BRDF configuration as deferred5 (shared BRDF helper).
         vec3 direct_lighting = EvaluateDirectBRDF(diffuse.rgb, material_f0, material_roughness, material_metalness,
-            surface_normal_world, view_to_eye_world, WorldLightDir());
+            geo_normal_world, view_to_eye_world, WorldLightDir());
 #if defined(DISTANT_SURFACE_ACTIVE)
-        float shadow = DistantSunlightVisibility(surface_world_pos, surface_normal_world, surface_texcoord.w);
+        float shadow = DistantSunlightVisibility(surface_world_pos, geo_normal_world, surface_texcoord.w);
 #else
         float shadow = ForwardSunlightVisibility(surface_world_pos, surface_texcoord.w, shadow_proj_pos, true);
 #endif // defined(DISTANT_SURFACE_ACTIVE)
@@ -318,122 +411,38 @@ void ShadeTranslucentSurface(
         return;
     }
 
-#if defined(DISTANT_SURFACE_ACTIVE)
-    const bool is_thin_glass = false;
-#else
-    bool is_thin_glass = translucent_id == TRANSLUCENT_ID_CLEAR_GLASS
-        || translucent_id == TRANSLUCENT_ID_TINTED_GLASS
-        || translucent_id == TRANSLUCENT_ID_STAINED_GLASS;
-#endif // defined(DISTANT_SURFACE_ACTIVE)
     vec2 refraction_normal_xy = vec2(0.0);
-#if defined(DISTANT_SURFACE_ACTIVE)
-    vec3 current_normal_world = translucent_normal_world;
-    vec3 geo_n_world = translucent_normal_world;
-#else
-#if defined(DERIVATIVE_TBN_ACTIVE)
-    vec3 current_normal_world = translucent_normal_world;
-#else
-    vec3 current_normal_world = world_normal;
-#endif // defined(DERIVATIVE_TBN_ACTIVE)
-#endif // defined(DISTANT_SURFACE_ACTIVE)
+    vec3 current_normal_world = geo_normal_world;
     if (is_thin_glass && dot(current_normal_world, view_to_eye_world) < 0.0) {
         current_normal_world = -current_normal_world;
     }
     if (is_water) {
-#if !defined(DISTANT_SURFACE_ACTIVE)
-#if defined(DERIVATIVE_TBN_ACTIVE)
-        vec3 geo_n_world = translucent_normal_world;
-#else
-        vec3 geo_n_world = normalize(world_normal);
-#endif // defined(DERIVATIVE_TBN_ACTIVE)
-#endif // !defined(DISTANT_SURFACE_ACTIVE)
-#if defined(DISTANT_SURFACE_ACTIVE)
-        if (isEyeInWater == 1) {
-            ambient_col = AmbientLight(geo_n_world, vec3(1.0), surface_texcoord.w);
-        }
-#endif // defined(DISTANT_SURFACE_ACTIVE)
 #if WATER_NORMAL_ENABLED
-        bool horizontal_face = abs(geo_n_world.y) > WATER_HORIZONTAL_FACE_MIN_Y;
-        vec2 wave_absolute_xz = RiverTextureWarpPosition((surface_world_pos + cameraPosition).xz);
-#ifdef WATER_POM
-        if (horizontal_face) {
-            wave_absolute_xz = OceanPOMOffsetBisection(wave_absolute_xz, world_view_dir, frameTimeCounter);
+        if (abs(geo_normal_world.y) > WATER_HORIZONTAL_FACE_MIN_Y) {
+            current_normal_world = HorizontalWaterNormal(
+                surface_world_pos,
+                geo_normal_world,
+                world_view_dir,
+                surface_texcoord.w,
+                refraction_normal_xy);
         }
-#endif // WATER_POM
-        vec3 wave_normal_tangent = RiverTextureNormal(wave_absolute_xz, frameTimeCounter);
-        refraction_normal_xy = wave_normal_tangent.xy;
-        if (horizontal_face) {
-#if defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
-            if (u_rain_weight > 0.001 && RAIN_RIPPLE_STRENGTH > 0.0 && geo_n_world.y > WATER_HORIZONTAL_FACE_MIN_Y) {
-                float ripple_weight = u_rain_weight * RAIN_RIPPLE_STRENGTH * smoothstep(15.0 / 16.0, 1.0, surface_texcoord.w);
-                if (ripple_weight > 0.001) {
-                    vec2 slope = SampleRainRippleSlope(surface_world_pos.xz) * ripple_weight;
-                    wave_normal_tangent.xy += slope * wave_normal_tangent.z;
-                    refraction_normal_xy = normalize(wave_normal_tangent).xy;
-                }
-            }
-#endif // defined(WORLD_OVERWORLD) && defined(RAIN_WETNESS) && defined(RAIN_RIPPLES)
-            // Keep the horizontal basis aligned to the wave field until the underwater inversion.
-            vec3 wave_up_world = geo_n_world * sign(geo_n_world.y);
-            vec3 wave_bitangent_world = normalize(cross(vec3(1.0, 0.0, 0.0), wave_up_world));
-            vec3 wave_tangent_world = cross(wave_up_world, wave_bitangent_world);
-            mat3 wave_basis = mat3(wave_tangent_world, wave_bitangent_world, wave_up_world);
-            current_normal_world = normalize(wave_basis * wave_normal_tangent);
-        } else {
-#if defined(DISTANT_SURFACE_ACTIVE)
-            current_normal_world = geo_n_world;
-            refraction_normal_xy = vec2(0.0);
-#elif defined(DERIVATIVE_TBN_ACTIVE)
-            mat3 face_basis = ComputeDerivativeTangentBasisWorld(
-                surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, translucent_normal_world);
+#if defined(DERIVATIVE_TBN_ACTIVE) || defined(WATER_SURFACE_TANGENT_ACTIVE)
+        else {
+            vec2 wave_absolute_xz = RiverTextureWarpPosition((surface_world_pos + cameraPosition).xz);
+            vec3 wave_normal_tangent = RiverTextureNormal(wave_absolute_xz, frameTimeCounter);
+            refraction_normal_xy = wave_normal_tangent.xy;
             current_normal_world = normalize(face_basis * wave_normal_tangent);
-#elif defined(WATER_SURFACE_TANGENT_ACTIVE)
-            float tangent_handedness = (surface_flags & 4) != 0 ? -1.0 : 1.0;
-            vec3 bitangent_world = cross(world_tangent, geo_n_world) * tangent_handedness;
-            mat3 face_basis = mat3(world_tangent, bitangent_world, geo_n_world);
-            current_normal_world = normalize(face_basis * wave_normal_tangent);
-#else
-            current_normal_world = geo_n_world; // no tangent attribute: flat side face
-            refraction_normal_xy = vec2(0.0);
-#endif // defined(DISTANT_SURFACE_ACTIVE)
         }
+#endif // defined(DERIVATIVE_TBN_ACTIVE) || defined(WATER_SURFACE_TANGENT_ACTIVE)
 #endif // WATER_NORMAL_ENABLED
         if (isEyeInWater == 1) {
             // Lighting and Snell coverage follow the visible side of the surface.
             current_normal_world = -current_normal_world;
         }
-        float grazing_blend = (1.0 - Pow4(dot(view_to_eye_world, geo_n_world))) * 0.7;
-        current_normal_world = normalize(mix(current_normal_world, geo_n_world, grazing_blend));
+        float grazing_blend = (1.0 - Pow4(dot(view_to_eye_world, geo_normal_world))) * 0.7;
+        current_normal_world = normalize(mix(current_normal_world, geo_normal_world, grazing_blend));
         refraction_normal_xy *= 1.0 - grazing_blend;
-    }
 
-    float glass_material_ao = 1.0;
-#if !defined(DISTANT_SURFACE_ACTIVE)
-#if defined(PBR_TEXTURES_ACTIVE)
-    if (is_glass && !is_thin_glass && any(notEqual(textureSize(normals, 0), ivec2(1)))) {
-        vec4 glass_normal_tex = texture(normals, surface_texcoord.xy);
-        vec3 glass_ts_normal = DecodeMaterialNormal(glass_normal_tex.rgb);
-#if defined(DERIVATIVE_TBN_ACTIVE)
-        mat3 glass_derivative_basis = ComputeDerivativeTangentBasisWorld(
-            surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, translucent_normal_world);
-        vec3 glass_shading_normal_world = normalize(glass_derivative_basis * glass_ts_normal);
-        current_normal_world = SoftClampShadingNormalToView(glass_shading_normal_world, view_to_eye_world);
-#elif defined(WATER_SURFACE_TANGENT_ACTIVE)
-        vec3 glass_geo_normal_world = normalize(world_normal);
-        float glass_tangent_handedness = (surface_flags & 4) != 0 ? -1.0 : 1.0;
-        vec3 glass_bitangent_world = cross(world_tangent, glass_geo_normal_world) * glass_tangent_handedness;
-        mat3 glass_tbn = mat3(world_tangent, glass_bitangent_world, glass_geo_normal_world);
-        vec3 glass_shading_normal_world = normalize(glass_tbn * glass_ts_normal);
-        current_normal_world = SoftClampShadingNormalToView(glass_shading_normal_world, view_to_eye_world);
-#endif // defined(DERIVATIVE_TBN_ACTIVE)
-#if MATERIAL_FORMAT == 0
-        glass_material_ao = glass_normal_tex.b;
-#endif // MATERIAL_FORMAT == 0
-    }
-#endif // defined(PBR_TEXTURES_ACTIVE)
-#endif // !defined(DISTANT_SURFACE_ACTIVE)
-
-    if (is_water) {
         // Keep the shading normal above the eye-direction horizon.
         float water_ndotv = dot(current_normal_world, view_to_eye_world);
         if (water_ndotv < 0.0) {
@@ -442,73 +451,29 @@ void ShadeTranslucentSurface(
         }
     }
 
-    // Zero fill is never consumed (read only behind trace_hit); it silences NVIDIA C7050 at pipeline link.
-    vec3 trace_pos = vec3(0.0);
-    bool trace_hit = false;
-    bool trace_hit_sky = false;
-    vec3 reflect_dir_world = reflect(world_view_dir, current_normal_world);
-
-#ifdef WATER_SSR
-    // The SSR march is a screen-space trace and keeps its view-space direction.
-    // Smooth glass uses a fixed mid-step start; water and ice keep the STBN dither.
-    float dither = 0.5;
-    if (!is_thin_glass) {
-#ifdef TAA
-        dither = SampleSTBN(ivec2(gl_FragCoord.xy), STBNFrame());
-#else
-        dither = SampleSTBN(ivec2(gl_FragCoord.xy), 0);
-#endif // TAA
+    float glass_material_ao = 1.0;
+#if !defined(DISTANT_SURFACE_ACTIVE) && defined(PBR_TEXTURES_ACTIVE)
+    if (UsesIceNormalMap(translucent_id)) {
+        vec4 glass_normal_tex = texture(normals, surface_texcoord.xy);
+#if defined(DERIVATIVE_TBN_ACTIVE) || defined(WATER_SURFACE_TANGENT_ACTIVE)
+        vec3 glass_shading_normal_world = normalize(face_basis * DecodeMaterialNormal(glass_normal_tex.rgb));
+        current_normal_world = SoftClampShadingNormalToView(glass_shading_normal_world, view_to_eye_world);
+#endif // defined(DERIVATIVE_TBN_ACTIVE) || defined(WATER_SURFACE_TANGENT_ACTIVE)
+#if MATERIAL_FORMAT == 0
+        glass_material_ao = glass_normal_tex.b;
+#endif // MATERIAL_FORMAT == 0
     }
-    vec3 reflect_dir_view = normalize(mat3(gbufferModelView) * reflect_dir_world);
-    TraceSSR(view_pos, reflect_dir_view, dither, WATER_SSR_STEPS, false, trace_pos, trace_hit, trace_hit_sky);
-#endif // WATER_SSR
+#endif // !defined(DISTANT_SURFACE_ACTIVE) && defined(PBR_TEXTURES_ACTIVE)
 
-    vec3 prev_coord = vec3(0.0);
-    bool history_hit = false;
-    if (frameCounter > 0 && trace_hit && ScreenUVInside(trace_pos.xy)) {
-        // Hand over the hit pixel must not contribute its color; sky hits keep
-        // the far-plane reprojection depth so nearer current-frame water is skipped.
-#if defined(DISTANT_SCENE_ACTIVE)
-        vec2 hit_scene_uv = trace_pos.xy;
-#if defined(TAAU_ACTIVE)
-        hit_scene_uv = SceneTextureUV(hit_scene_uv);
-#endif // defined(TAAU_ACTIVE)
-        bool hit_is_distant;
-        bool hit_is_sky;
-        // Match the pre-translucent SSR trace. A coarse hit can fall on sky at full resolution.
-        float hit_scene_depth = FetchSolidSceneDepthUV(hit_scene_uv, hit_is_distant, hit_is_sky);
-        if (hit_is_distant || !IsHandDepth(hit_scene_depth)) {
-            if (!trace_hit_sky && !hit_is_sky) {
-                trace_pos.z = SceneInverseViewDepth(hit_scene_depth, hit_is_distant);
-            }
-            prev_coord = SSRHitToPrevious(trace_pos, true);
-            history_hit = ScreenUVInside(prev_coord.xy);
-        }
-#else
-#if defined(TAAU_ACTIVE)
-        float hit_scene_depth = textureLod(depthtex0, SceneTextureUV(trace_pos.xy), 0.0).x;
-#else
-        float hit_scene_depth = textureLod(depthtex0, trace_pos.xy, 0.0).x;
-#endif // defined(TAAU_ACTIVE)
-        float trace_scene_depth = trace_hit_sky ? trace_pos.z : hit_scene_depth;
-        if (hit_scene_depth >= HAND_SCREEN_DEPTH_THRESHOLD) {
-            prev_coord = ToPrevious(vec3(trace_pos.xy, trace_scene_depth));
-            history_hit = ScreenUVInside(prev_coord.xy);
-        }
-#endif // defined(DISTANT_SCENE_ACTIVE)
-    }
-
-    vec3 reflect_color;
-    if (history_hit) {
-        reflect_color = textureLod(colortex5, prev_coord.xy, 0.0).rgb;
-    } else if (isEyeInWater == 1) {
-        reflect_color = WaterFogCol(world_view_dir, ambient_col);
-    } else {
-        reflect_color = SampleReflectionEnvironment(reflect_dir_world, surface_texcoord.w);
-    }
-#if defined(DIM_OVERWORLD_OR_END)
-    bool sun_glint_allowed = !(history_hit && !trace_hit_sky);
-#endif // defined(DIM_OVERWORLD_OR_END)
+    bool sun_glint_allowed;
+    vec3 reflect_color = TranslucentReflection(
+        view_pos,
+        world_view_dir,
+        current_normal_world,
+        ambient_col,
+        surface_texcoord.w,
+        is_thin_glass,
+        sun_glint_allowed);
     float ndotv = saturate(dot(current_normal_world, view_to_eye_world));
 
 #if !defined(DISTANT_SURFACE_ACTIVE)
@@ -562,8 +527,7 @@ void ShadeTranslucentSurface(
     float glass_glint_alpha = 0.02;
     vec3 glass_surface_f0 = vec3(0.0);
     float glass_surface_metalness = 0.0;
-#if !defined(DISTANT_SURFACE_ACTIVE)
-#if defined(PBR_TEXTURES_ACTIVE)
+#if !defined(DISTANT_SURFACE_ACTIVE) && defined(PBR_TEXTURES_ACTIVE)
     if (is_glass && any(notEqual(textureSize(specular, 0), ivec2(1)))) {
         vec4 glass_spec_tex = texture(specular, surface_texcoord.xy);
         vec3 glass_spec_data = DecodeSpecularTexel(glass_spec_tex);
@@ -571,8 +535,7 @@ void ShadeTranslucentSurface(
         glass_glint_f0 = glass_surface_f0;
         glass_glint_alpha = GgxAlpha(glass_spec_data.r);
     }
-#endif // defined(PBR_TEXTURES_ACTIVE)
-#endif // !defined(DISTANT_SURFACE_ACTIVE)
+#endif // !defined(DISTANT_SURFACE_ACTIVE) && defined(PBR_TEXTURES_ACTIVE)
 
     vec3 sun_reflect = vec3(0.0);
 #if defined(DIM_OVERWORLD_OR_END)
@@ -584,7 +547,7 @@ void ShadeTranslucentSurface(
     float sun_alpha = is_water ? sun_roughness : glass_glint_alpha;
     if (sun_glint_allowed) {
 #if defined(DISTANT_SURFACE_ACTIVE)
-        float shadow = DistantSunlightVisibility(surface_world_pos, geo_n_world, surface_texcoord.w);
+        float shadow = DistantSunlightVisibility(surface_world_pos, geo_normal_world, surface_texcoord.w);
 #else
         float shadow = ForwardSunlightVisibility(surface_world_pos, surface_texcoord.w, shadow_proj_pos, true);
 #endif // defined(DISTANT_SURFACE_ACTIVE)

@@ -137,6 +137,72 @@ vec3 CausticLightContribution(
     return (brdf * ground_light.rgb) * attenuation * (1.0 + delta * fade) * transmission * step(0.01, light_dir.y);
 }
 
+float FetchCompositeDepth(ivec2 tx, inout vec4 trans_color, inout vec4 refraction_data, out bool is_distant, out bool is_sky) {
+    float native_depth = texelFetch(depthtex0, tx, 0).r;
+#if defined(DISTANT_SCENE_ACTIVE)
+    vec4 distant_surface = texelFetch(colortex1, tx, 0);
+    if (distant_surface.a > 0.0) {
+        bool water = UnpackTranslucentId(distant_surface) == TRANSLUCENT_ID_WATER;
+        float depth = FetchTaggedDepth(tx, native_depth, water, is_distant);
+        is_sky = false;
+        if (is_distant) refraction_data = distant_surface;
+
+        vec4 distant_layer = texelFetch(colortex11, tx, 0);
+        uvec3 bits = uvec3(round(distant_layer.rgb * 65535.0));
+        distant_layer.rgb = vec3(unpackHalf2x16(bits.r | (bits.g << 16)), unpackHalf2x16(bits.b).x);
+        trans_color += distant_layer * (1.0 - trans_color.a);
+        return depth;
+    }
+#endif // defined(DISTANT_SCENE_ACTIVE)
+    return ResolveSceneDepth(tx, native_depth, false, is_distant, is_sky);
+}
+
+void ApplyWaterGapFog(inout vec3 color, vec3 surface_view, vec3 receiver_view, float skylight) {
+    float length_m = max(length(receiver_view) - length(surface_view), 0.0);
+    vec3 dir_world = normalize(mat3(gbufferModelViewInverse) * (receiver_view - surface_view));
+    FastWaterFogRender(color, length_m, 0.0, dir_world.y, dot(dir_world, WorldLightDir()), skylight, ground_light.rgb, EvalSkyLightAverage());
+}
+
+void ApplyTranslucentGapFog(inout vec3 color, float surface_depth, bool surface_is_distant, bool is_ice, float skylight) {
+    bool receiver_is_distant;
+    bool receiver_is_sky;
+    float receiver_depth = FetchSolidSceneDepth(ivec2(gl_FragCoord.xy), receiver_is_distant, receiver_is_sky);
+    if (receiver_is_sky) receiver_is_distant = surface_is_distant;
+    if (SceneLinearDepth(receiver_depth, receiver_is_distant) <= SceneLinearDepth(surface_depth, surface_is_distant)) return;
+
+    vec2 ndc_xy = gl_FragCoord.xy * u_render_pixel_size * 2.0 - 1.0;
+    vec3 surface_view = SceneNDCToViewSparse(ndc_xy, surface_depth * 2.0 - 1.0, surface_is_distant);
+    vec3 receiver_view = SceneNDCToViewSparse(ndc_xy, receiver_depth * 2.0 - 1.0, receiver_is_distant);
+    if (is_ice) {
+        ApplyWaterGapFog(color, surface_view, receiver_view, skylight);
+        return;
+    }
+#if defined(WORLD_NETHER)
+    float transmittance = NetherFogTransmittance(receiver_view - surface_view);
+    color = color * transmittance + NetherFogRadiance() * (1.0 - transmittance);
+#elif defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
+    vec3 surface_world = ViewToWorldSpace(surface_view) - EyePositionWorldSpace();
+    float surface_distance_m = length(surface_world);
+    float range_m = AirFogRange();
+    float end_m = receiver_is_sky ? range_m : length(ViewToWorldSpace(receiver_view) - EyePositionWorldSpace());
+
+    // Continue composite2's fog from the surface height. Only the segment in front receives epipolar shadows.
+    AirFogDensityProfile profile = AirFogProfile();
+    profile.eye_height_m += surface_world.y;
+    AirFogResult fog = AirFogRender(
+        surface_world / surface_distance_m,
+        max(AirFogSegmentLength(end_m, range_m) - surface_distance_m, 0.0),
+        profile,
+        AirFogReferenceMedium()
+#if defined(AIR_EPIPOLAR_ACTIVE)
+        , vec3(1.0)
+#endif // defined(AIR_EPIPOLAR_ACTIVE)
+        );
+    vec3 transmittance = mix(vec3(1.0), fog.transmittance, u_eye_sky_access);
+    color = color * transmittance + fog.in_scattering * u_eye_sky_access;
+#endif // defined(WORLD_NETHER)
+}
+
 void main() {
 #if defined(TAAU_ACTIVE)
     if (OutsideSceneRender(gl_FragCoord.xy)) discard;
@@ -152,87 +218,36 @@ void main() {
 
     vec3 scene_color = texelFetch(colortex0, tx, 0).rgb;
 
-    float native_frag_depth;
-    bool is_distant;
-    bool is_sky;
-    float frag_depth = FetchSceneDepth(tx, native_frag_depth, is_distant, is_sky);
-
     vec4 trans_color = texelFetch(colortex12, tx, 0);
     vec4 refraction_data = texelFetch(colortex2, tx, 0);
-#if defined(DISTANT_SCENE_ACTIVE)
-    vec4 distant_surface = texelFetch(colortex1, tx, 0);
-    if (distant_surface.a > 0.0) {
-        // Only water needs its own interface depth behind a nearer native overlay.
-        bool select_interface;
-#if defined(DISTANT_HORIZONS)
-        float interface_depth = is_distant ? frag_depth : texelFetch(dhDepthTex0, tx, 0).r;
-        select_interface = UnpackTranslucentId(distant_surface) == TRANSLUCENT_ID_WATER || is_distant
-            || SceneInverseViewDepth(interface_depth, true) > SceneInverseViewDepth(native_frag_depth, false);
-#else
-        float interface_depth = texelFetch(vxDepthTexTrans, tx, 0).r;
-        if (UnpackTranslucentId(distant_surface) == TRANSLUCENT_ID_WATER) {
-            select_interface = true;
-        } else if (is_sky) {
-            select_interface = true;
-        } else if (is_distant) {
-            select_interface = SceneInverseViewDepth(interface_depth, true) >= SceneInverseViewDepth(frag_depth, true);
-        } else {
-            select_interface = SceneInverseViewDepth(interface_depth, true) > SceneInverseViewDepth(native_frag_depth, false);
-        }
-#endif // defined(DISTANT_HORIZONS)
-        if (select_interface) {
-            frag_depth = interface_depth;
-            is_distant = true;
-            is_sky = false;
-            refraction_data = distant_surface;
-        }
-        vec4 distant_layer = texelFetch(colortex11, tx, 0);
-        uvec3 bits = uvec3(round(distant_layer.rgb * 65535.0));
-        distant_layer.rgb = vec3(unpackHalf2x16(bits.r | (bits.g << 16)), unpackHalf2x16(bits.b).x);
-        trans_color += distant_layer * (1.0 - trans_color.a);
-    }
-#endif // defined(DISTANT_SCENE_ACTIVE)
+    bool is_distant;
+    bool is_sky;
+    float frag_depth = FetchCompositeDepth(tx, trans_color, refraction_data, is_distant, is_sky);
     int translucent_id = UnpackTranslucentId(refraction_data);
     bool is_water = translucent_id == TRANSLUCENT_ID_WATER;
     bool is_ice = translucent_id == TRANSLUCENT_ID_ICE;
-    bool has_translucent_presence = translucent_id != TRANSLUCENT_ID_NONE || trans_color.a > 0.0;
 
-    // The water-fog input group is consumed by the water/ice surface and underwater branches;
-    // sky pixels skip it, and land pixels rebuild views only for the fog behind a translucent surface.
-    bool water_shading = isEyeInWater == 1 || ((is_water || is_ice) && !is_sky);
-    vec3 view_pos0 = vec3(0.0);
-    float view_len0 = 0.0;
-    float water_path_per_metre = 0.0;
-    float fog_skylight = 0.0;
-    vec3 fog_ambient_color = vec3(0.0);
-    if (water_shading) {
-        view_pos0 = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0), is_distant);
-        view_len0 = length(view_pos0);
-        water_path_per_metre = WaterLightPathPerMetre();
-        // Above water the fog follows the water surface's own sky lightmap; underwater the eye column drives it.
-        fog_skylight = isEyeInWater == 1 ? u_water_skylight : refraction_data.b;
-        fog_ambient_color = EvalSkyLightAverage();
-    }
     vec3 color;
 
     if (!is_sky) {
         vec3 comp_color = scene_color;
-        vec2 refract_coord = texcoord;
+        vec3 view_pos0 = vec3(0.0);
+        float view_len0 = 0.0;
+        if (is_water || isEyeInWater == 1) {
+            view_pos0 = SceneNDCToViewSparse(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0, is_distant);
+            view_len0 = length(view_pos0);
+        }
         vec3 view_pos1 = vec3(0.0);
 
         if (is_water) {
             bool frag1_is_distant;
             bool frag1_is_sky;
             float frag_depth1 = FetchSolidSceneDepth(tx, frag1_is_distant, frag1_is_sky);
-            bool frag1_source_distant = frag1_is_distant;
-            if (frag1_is_sky) {
-                frag1_source_distant = is_distant;
-            }
-            view_pos1 = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth1 * 2.0 - 1.0), frag1_source_distant);
+            view_pos1 = SceneNDCToViewSparse(texcoord * 2.0 - 1.0, frag_depth1 * 2.0 - 1.0, frag1_is_sky ? is_distant : frag1_is_distant);
             uvec2 refraction_bytes = uvec2(refraction_data.rg * 255.0 + 0.5);
             vec2 refraction_normal_xy = UnpackTranslucentNormalXY(refraction_bytes);
 
-            refract_coord = -refraction_normal_xy;
+            vec2 refract_coord = -refraction_normal_xy;
             refract_coord *= saturate(length(view_pos1) - view_len0) * 0.5 / (view_len0 + 0.0001);
             refract_coord += texcoord;
 
@@ -246,11 +261,10 @@ void main() {
             bool refract_is_distant;
             bool refract_is_sky;
             float refract_d = FetchSolidSceneDepthUV(refract_scene_uv, refract_is_distant, refract_is_sky);
-            bool refract_source_distant = refract_is_distant;
-            if (refract_is_sky) {
-                refract_source_distant = is_distant;
-            }
-            vec3 view_pos_refr = SceneNDCToView(vec3(refract_coord * 2.0 - 1.0, refract_d * 2.0 - 1.0), refract_source_distant);
+            vec3 view_pos_refr = SceneNDCToViewSparse(
+                refract_coord * 2.0 - 1.0,
+                refract_d * 2.0 - 1.0,
+                refract_is_sky ? is_distant : refract_is_distant);
 #if defined(DIM_OVERWORLD_OR_END)
             // Caustics are sun-driven and need an opaque receiver: refracted sky texels are
             // skipped (no receiver, colortex5 unwritten at sky).
@@ -270,7 +284,7 @@ void main() {
                 comp_color -= caustic_brdf * ground_light.rgb;
                 comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf, vec3(1.0),
                     caustic_surface_absolute_pos.y, caustic_surface_absolute_pos.y,
-                    WorldLightDir(), water_path_per_metre, caustic_use_bspline);
+                    WorldLightDir(), WaterLightPathPerMetre(), caustic_use_bspline);
             }
 #endif // defined(DIM_OVERWORLD_OR_END)
 
@@ -278,10 +292,7 @@ void main() {
         }
 
         if (is_water && isEyeInWater == 0) {
-            float fog_length_m = max(length(view_pos1) - view_len0, 0.0);
-            vec3 fog_dir_world = normalize(mat3(gbufferModelViewInverse) * (view_pos1 - view_pos0));
-            FastWaterFogRender(comp_color, fog_length_m, 0.0, fog_dir_world.y,
-                dot(fog_dir_world, WorldLightDir()), fog_skylight, ground_light.rgb, fog_ambient_color);
+            ApplyWaterGapFog(comp_color, view_pos0, view_pos1, refraction_data.b);
             comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
         } else if (isEyeInWater == 1) {
 #if defined(DIM_OVERWORLD_OR_END)
@@ -314,90 +325,24 @@ void main() {
 #endif // CAUSTIC_BSPLINE_ENABLED
                 comp_color -= caustic_brdf * ground_light.rgb;
                 comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf, vec3(1.0),
-                    caustic_surface_fade_y, CAUSTIC_PLANE_Y, caustic_light_dir, water_path_per_metre,
+                    caustic_surface_fade_y, CAUSTIC_PLANE_Y, caustic_light_dir, WaterLightPathPerMetre(),
                     caustic_use_bspline);
             }
 #endif // defined(DIM_OVERWORLD_OR_END)
             comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
             vec3 fog_dir_world = normalize(ViewToWorldSpace(view_pos0) - EyePositionWorldSpace());
-            FastWaterFogRender(comp_color, view_len0, WaterFogColumnDepthMetres(fog_skylight),
-                fog_dir_world.y, dot(fog_dir_world, WorldLightDir()), fog_skylight,
-                ground_light.rgb, fog_ambient_color);
+            FastWaterFogRender(comp_color, view_len0, WaterFogColumnDepthMetres(u_water_skylight),
+                fog_dir_world.y, dot(fog_dir_world, WorldLightDir()), u_water_skylight,
+                ground_light.rgb, EvalSkyLightAverage());
         } else {
-            // Nonzero ID or layer coverage gates the depthtex1 read; the depth comparison still decides the fog.
-            if (isEyeInWater == 0 && is_ice) {
-                bool opaque_is_distant;
-                bool opaque_is_sky;
-                float opaque_depth = FetchSolidSceneDepth(tx, opaque_is_distant, opaque_is_sky);
-                bool opaque_source_distant = opaque_is_distant;
-                if (opaque_is_sky) {
-                    opaque_source_distant = is_distant;
-                }
-                if (SceneLinearDepth(opaque_depth, opaque_source_distant) > SceneLinearDepth(frag_depth, is_distant)) {
-                    vec3 opaque_view_pos = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0), opaque_source_distant);
-                    float fog_length_m = max(length(opaque_view_pos) - view_len0, 0.0);
-                    vec3 fog_dir_world = normalize(mat3(gbufferModelViewInverse) * (opaque_view_pos - view_pos0));
-                    FastWaterFogRender(comp_color, fog_length_m, 0.0, fog_dir_world.y,
-                        dot(fog_dir_world, WorldLightDir()), fog_skylight, ground_light.rgb, fog_ambient_color);
-                }
+#if defined(DIM_OVERWORLD_OR_END) && !defined(AIR_FOG)
+            bool fog_gap = is_ice;
+#else
+            bool fog_gap = translucent_id != TRANSLUCENT_ID_NONE || trans_color.a > 0.0;
+#endif // defined(DIM_OVERWORLD_OR_END) && !defined(AIR_FOG)
+            if (isEyeInWater == 0 && fog_gap) {
+                ApplyTranslucentGapFog(comp_color, frag_depth, is_distant, is_ice, refraction_data.b);
             }
-#if defined(WORLD_NETHER)
-            if (isEyeInWater == 0 && !is_water && !is_ice && has_translucent_presence) {
-                bool opaque_is_distant;
-                bool opaque_is_sky;
-                float opaque_depth = FetchSolidSceneDepth(tx, opaque_is_distant, opaque_is_sky);
-                bool opaque_source_distant = opaque_is_distant;
-                if (opaque_is_sky) {
-                    opaque_source_distant = is_distant;
-                }
-                if (SceneLinearDepth(opaque_depth, opaque_source_distant) > SceneLinearDepth(frag_depth, is_distant)) {
-                    vec3 opaque_view_pos = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0), opaque_source_distant);
-                    vec3 surface_view_pos = SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0), is_distant);
-                    // Homogeneous medium: the view-space path between the two surfaces is the fog length.
-                    float gap_transmittance = NetherFogTransmittance(opaque_view_pos - surface_view_pos);
-                    comp_color = comp_color * gap_transmittance + NetherFogRadiance() * (1.0 - gap_transmittance);
-                }
-            }
-#elif defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
-            if (isEyeInWater == 0 && !is_water && !is_ice && has_translucent_presence) {
-                bool opaque_is_distant;
-                bool opaque_is_sky;
-                float opaque_depth = FetchSolidSceneDepth(tx, opaque_is_distant, opaque_is_sky);
-                bool opaque_source_distant = opaque_is_distant;
-                if (opaque_is_sky) {
-                    opaque_source_distant = is_distant;
-                }
-                if (SceneLinearDepth(opaque_depth, opaque_source_distant) > SceneLinearDepth(frag_depth, is_distant)) {
-                    vec3 translucent_eye_delta_world = ViewToWorldSpace(
-                            SceneNDCToView(vec3(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0), is_distant))
-                        - EyePositionWorldSpace();
-                    vec3 opaque_eye_delta_world = ViewToWorldSpace(
-                            SceneNDCToView(vec3(texcoord * 2.0 - 1.0, opaque_depth * 2.0 - 1.0), opaque_source_distant))
-                        - EyePositionWorldSpace();
-                    float translucent_distance_m = length(translucent_eye_delta_world);
-                    AirFogDensityProfile gap_profile = AirFogProfile();
-                    gap_profile.eye_height_m += translucent_eye_delta_world.y;
-                    float fog_range_m = AirFogRange();
-                    float opaque_distance_m = length(opaque_eye_delta_world);
-                    if (opaque_is_sky) {
-                        opaque_distance_m = fog_range_m;
-                    }
-                    // Continues composite2's fog from the translucent surface's height and ends at the
-                    // air-fog range for a sky background; a surface farther than the range gets no gap,
-                    // as composite2 clamps its own length to the same range.
-                    // Unshadowed: the epipolar term is keyed to depthtex0.
-                    AirFogResult gap_fog = AirFogRender(translucent_eye_delta_world / translucent_distance_m,
-                        max(AirFogSegmentLength(opaque_distance_m, fog_range_m) - translucent_distance_m, 0.0),
-                        gap_profile, AirFogReferenceMedium()
-#if defined(AIR_EPIPOLAR_ACTIVE)
-                        , vec3(1.0)
-#endif // defined(AIR_EPIPOLAR_ACTIVE)
-                        );
-                    vec3 gap_transmittance = mix(vec3(1.0), gap_fog.transmittance, u_eye_sky_access);
-                    comp_color = comp_color * gap_transmittance + gap_fog.in_scattering * u_eye_sky_access;
-                }
-            }
-#endif // defined(WORLD_NETHER)
             comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
         }
 
@@ -406,9 +351,9 @@ void main() {
         color = scene_color;
         if (isEyeInWater == 1) {
             vec3 fog_dir_world = WorldRayFromScreenUV(texcoord);
-            FastWaterFogRender(color, far * 11.4514, WaterFogColumnDepthMetres(fog_skylight),
-                fog_dir_world.y, dot(fog_dir_world, WorldLightDir()), fog_skylight,
-                ground_light.rgb, fog_ambient_color);
+            FastWaterFogRender(color, far * 11.4514, WaterFogColumnDepthMetres(u_water_skylight),
+                fog_dir_world.y, dot(fog_dir_world, WorldLightDir()), u_water_skylight,
+                ground_light.rgb, EvalSkyLightAverage());
         }
         color = color * (1.0 - trans_color.a) + trans_color.rgb;
     }

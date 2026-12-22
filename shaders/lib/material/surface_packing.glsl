@@ -33,6 +33,12 @@ const int TRANSLUCENT_ID_TINTED_GLASS = 19;
 const int TRANSLUCENT_ID_STAINED_GLASS = 20;
 const int TRANSLUCENT_ID_MAX = 255;
 
+bool IsThinGlass(int translucent_id) {
+    return translucent_id == TRANSLUCENT_ID_CLEAR_GLASS
+        || translucent_id == TRANSLUCENT_ID_TINTED_GLASS
+        || translucent_id == TRANSLUCENT_ID_STAINED_GLASS;
+}
+
 // Dithered 8-bit sky lightmap byte shared by all translucent surfaces; sampling
 // strictly within the quantization step preserves exact skylight codes.
 float PackTranslucentSkylight(float lm_sky, float skylight_noise) {

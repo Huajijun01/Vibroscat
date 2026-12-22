@@ -330,11 +330,14 @@ void main() {
             OPAQUE_REFLECTION_ROUGHNESS_THRESHOLD,
             material_roughness);
         float metal_environment_weight = 1.0 - ssr_weight;
+        float metal_block_light_weight = metal_environment_weight;
 #else
         float metal_environment_weight = 0.0;
+        float metal_block_light_weight = 1.0;
 #endif // defined(OPAQUE_SSR)
         ambient_brdf += metal_environment_fresnel * metal_environment_weight * (1.0 / PI);
-        block_light_color += metal_environment_fresnel;
+        // Block light lights only the non-SSR part of the metal response.
+        block_light_color += metal_environment_fresnel * metal_block_light_weight;
         held_light_color += metal_environment_fresnel;
 #if ACTIVE_GI_MODE == 0
         // A metal's sky response follows its GGX lobe, so the sky SH is queried along the

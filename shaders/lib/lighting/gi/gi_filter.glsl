@@ -402,7 +402,12 @@ bool SampleGITap(
     valid = valid && !any(isnan(radiance)) && !any(isinf(radiance));
 #endif // ACTIVE_GI_MODE != 1
     vec2 spatial_delta = (sample_pixel - receiver_pixel) / block_scale;
+#if ACTIVE_GI_MODE == 1
+    // A flat slope at zero attenuates fluctuations from half-precision depth.
+    float plane_weight = 1.0 - plane_distance * plane_distance;
+#else
     float plane_weight = 1.0 - plane_distance;
+#endif // ACTIVE_GI_MODE == 1
     float confidence = saturate(sample_age / 64.0);
     confidence *= confidence;
     irradiance = valid ? radiance : vec3(0.0);

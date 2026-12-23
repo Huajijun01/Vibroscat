@@ -9,7 +9,7 @@
 #include "/lib/color/color_conversion.glsl"
 #include "/lib/geometry/coordinates.glsl"
 
-const float GI_HISTORY_LIMIT = ACTIVE_GI_MODE == 2 ? 128.0 : 64.0;
+const float GI_HISTORY_LIMIT = float(ACTIVE_GI_MODE == 2 ? RSM_HISTORY_FRAMES : SSGI_HISTORY_FRAMES);
 const float GI_RESPONSE_FRAMES = 8.0;
 const float GI_NORMAL_DOT_FLOOR = 0.95;
 

@@ -180,6 +180,9 @@ const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion gu
 //#define SSGI_SCREEN_EDGE_MARCH
 #define SSGI_THICKNESS 0.5 // [0.1 0.25 0.5 0.75 1.0 1.5 2.0] Sample geometry thickness in view-depth meters.
 #define SSGI_RADIANCE_LIMIT 32.0 // [16.0 32.0 64.0 128.0 256.0 512.0] Bounds the unscaled SSGI bounce before strength and sky are added.
+// GI history donors need 32 frames and the stored age occupies eight bits.
+#define SSGI_HISTORY_FRAMES 64 // [32 48 64 80 96 112 128 160 192 224 255]
+#define RSM_HISTORY_FRAMES 128 // [32 48 64 80 96 112 128 160 192 224 255]
 #define RSM_SAMPLES 8 // [4 8 16 32 64]
 #define RSM_RADIUS 8.0 // [2.0 4.0 8.0 12.0 16.0 24.0]
 #define RSM_STRENGTH 1.5 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0 2.5 3.0]

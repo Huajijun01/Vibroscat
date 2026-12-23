@@ -273,24 +273,17 @@ vec3 RotateSliceDirectionByQuaternion(vec2 slice_direction, vec4 quaternion) {
     return vec3(slice_direction, 0.0) + 2.0 * (basis * quaternion.yxw);
 }
 
-// Slice-relative CDF of the cosine-weighted distribution over the active
-// slice's usable span; endpoint inputs pass through unchanged.
-float SliceRelativeCDF(float x, float angle_normal, float cos_normal, float sin_normal, float cdf_inv_denominator) {
-    float result = x;
-    if (!(x <= 0.0 || x >= 1.0)) {
-        float phi = x * PI - PI * 0.5;
-        float numerator = 3.0 * cos_normal - cos(angle_normal - 2.0 * phi) + (4.0 * angle_normal - 2.0 * phi + PI) * sin_normal;
-        result = numerator * cdf_inv_denominator;
-    }
-    return result;
-}
-
-// Range-end guards keep fully covered spans exact (shift-by-32 is undefined).
-uint VisibilityMaskFromRange(vec2 range01) {
-    uvec2 range_bits = uvec2(floor(range01 * 32.0));
-    uint left = range_bits.x < 32u ? 0xFFFFFFFFu << range_bits.x : 0u;
-    uint right = range_bits.y != 0u ? 0xFFFFFFFFu >> (32u - range_bits.y) : 0u;
-    return left & right;
+// Keep the original angular domain until the last remap. Close to the
+// horizon, subtracting w0 magnifies rounding in a pre-scaled CDF.
+uint SliceVisibilityMask(vec2 x, float angle_normal, float cos_normal, float sin_normal,
+        float cdf_inv_denominator, float remap_mul, float remap_add, float jitter) {
+    vec2 phi = x * PI - PI * 0.5;
+    vec2 numerator = 3.0 * cos_normal - cos(angle_normal - 2.0 * phi)
+        + (4.0 * angle_normal - 2.0 * phi + PI) * sin_normal;
+    vec2 cdf = mix(numerator * cdf_inv_denominator, x, equal(x, floor(x)));
+    vec2 range01 = saturate(cdf * remap_mul + vec2(remap_add) + vec2(jitter));
+    ivec2 ends = ivec2(range01 * 32.0);
+    return bitfieldInsert(0u, 0xFFFFFFFFu, 0, ends.y) & ~bitfieldInsert(0u, 0xFFFFFFFFu, 0, ends.x);
 }
 
 vec3 TraceGI(
@@ -420,14 +413,10 @@ vec3 TraceGI(
         float front_inv_len = inversesqrt(front_dd);
         float front_cos = dot(delta_front, view_dir) * front_inv_len;
         float back_cos = dot(delta_back, view_dir) * inversesqrt(max(dot(delta_back, delta_back), 1.0e-6));
-        vec2 horizontal = vec2(FastAcos(front_cos), FastAcos(back_cos));
+        vec2 horizontal = FastAcos(vec2(front_cos, back_cos));
         vec2 horizontal01 = saturate((horizontal + angle_normal) / PI + 0.5);
-        horizontal01 = vec2(
-            SliceRelativeCDF(horizontal01.x, angle_normal, cos_normal, sin_normal, cdf_inv_denominator),
-            SliceRelativeCDF(horizontal01.y, angle_normal, cos_normal, sin_normal, cdf_inv_denominator));
-        horizontal01 = horizontal01 * remap_mul + vec2(remap_add);
-        horizontal01 = saturate(horizontal01 + vec2(stbn_noise.z * (1.0 / 32.0)));
-        uint sample_mask = VisibilityMaskFromRange(horizontal01);
+        uint sample_mask = SliceVisibilityMask(horizontal01, angle_normal, cos_normal, sin_normal,
+            cdf_inv_denominator, remap_mul, remap_add, stbn_noise.z * (1.0 / 32.0));
         uint visible = sample_mask & (~occupied);
         if (visible != 0u) {
             float visible_weight = float(bitCount(visible)) * (1.0 / 32.0);

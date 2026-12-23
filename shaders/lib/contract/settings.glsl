@@ -299,7 +299,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 // Opaque SSR march budget (McGuire & Mara 2014); more steps extend reach, not hit accuracy.
 #define OPAQUE_SSR_STEPS 12 // [8 12 16 20 24 32 40 48 64] opaque SSR march samples
 #define OPAQUE_SSR_RECURSION_DECAY 1.0
-#define OPAQUE_PBR_EMISSION_SCALE 3.0
+#define OPAQUE_PBR_EMISSION_SCALE 3.0 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0 2.5 3.0 4.0 5.0 6.0 8.0 10.0] PBR surface emission brightness multiplier.
 
 #define WATER_SSR
 

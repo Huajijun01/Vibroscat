@@ -363,100 +363,93 @@ vec3 TraceGI(
     uint occupied = 0u;
     vec3 gi = vec3(0.0);
     float hit_coverage = 0.0;
-    // next_uv must stay a pure size recurrence: the depth read is prefetched
-    // one step ahead of the sampled depth.
-    vec2 sample_uv = origin_coord + step_dir * step_size;
-    step_size *= step_scale;
-    vec2 fetch_uv = sample_uv;
+    // Issue the group's independent depth reads before resolving its sectors in order.
+    const int group_size = 4;
+    for (int i = 0; i < SSGI_STEPS; i += group_size) {
+        vec2 coords[group_size];
+        float depths[group_size];
+        float native_depths[group_size];
+        bool distant[group_size];
+        bool sky[group_size];
+        for (int j = 0; j < group_size; ++j) {
+            coords[j] = origin_coord + step_dir * step_size;
+            step_size *= step_scale;
+            vec2 fetch_uv = coords[j];
 #if defined(TAAU_ACTIVE)
-    fetch_uv = SceneTextureUV(fetch_uv);
+            fetch_uv = SceneTextureUV(fetch_uv);
 #endif // defined(TAAU_ACTIVE)
-    float sample_fetch_native_depth;
-    bool sample_fetch_is_distant;
-    bool sample_fetch_is_sky;
-    float sample_fetch = FetchSceneDepthUV(fetch_uv, sample_fetch_native_depth, sample_fetch_is_distant, sample_fetch_is_sky);
-    for (int i = 0; i < SSGI_STEPS; ++i) {
-        if (any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)))) break;
-        vec2 next_uv = origin_coord + step_dir * step_size;
-        step_size *= step_scale;
-        vec2 next_fetch_uv = next_uv;
-#if defined(TAAU_ACTIVE)
-        next_fetch_uv = SceneTextureUV(next_fetch_uv);
-#endif // defined(TAAU_ACTIVE)
-        float next_fetch_native_depth;
-        bool next_fetch_is_distant;
-        bool next_fetch_is_sky;
-        float next_fetch = FetchSceneDepthUV(next_fetch_uv, next_fetch_native_depth, next_fetch_is_distant, next_fetch_is_sky);
-        float sample_depth = sample_fetch;
-        float sample_native_depth = sample_fetch_native_depth;
-        bool sample_is_distant = sample_fetch_is_distant;
-        bool sample_is_sky = sample_fetch_is_sky;
-        sample_fetch = next_fetch;
-        sample_fetch_native_depth = next_fetch_native_depth;
-        sample_fetch_is_distant = next_fetch_is_distant;
-        sample_fetch_is_sky = next_fetch_is_sky;
-        if (sample_is_sky) {
-            sample_uv = next_uv;
-            continue;
+            depths[j] = FetchSceneDepthUV(fetch_uv, native_depths[j], distant[j], sky[j]);
         }
-        mat4 sample_inverse = SceneProjectionInverseMatrix(sample_is_distant);
-        vec3 sample_view = vec3(sample_uv * 2.0 - 1.0, 1.0);
+        bool done = false;
+        for (int j = 0; j < group_size; ++j) {
+            vec2 sample_uv = coords[j];
+            if (any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)))) {
+                done = true;
+                break;
+            }
+            if (sky[j]) continue;
+            float sample_depth = depths[j];
+            float sample_native_depth = native_depths[j];
+            bool sample_is_distant = distant[j];
+            mat4 sample_inverse = SceneProjectionInverseMatrix(sample_is_distant);
+            vec3 sample_view = vec3(sample_uv * 2.0 - 1.0, 1.0);
 #ifdef TAA
-        sample_view.xy -= u_taa_offset;
+            sample_view.xy -= u_taa_offset;
 #endif // TAA
-        sample_view.xy = vec2(sample_inverse[0].x, sample_inverse[1].y) * sample_view.xy + sample_inverse[3].xy;
-        sample_view.z = sample_inverse[3].z;
-        sample_view /= sample_inverse[2].w * (sample_depth * 2.0 - 1.0) + sample_inverse[3].w;
-        vec3 delta_front = sample_view - origin_view_position;
-        vec3 delta_back = delta_front + normalize(sample_view) * SSGI_THICKNESS;
-        float front_dd = max(dot(delta_front, delta_front), 1.0e-6);
-        float front_inv_len = inversesqrt(front_dd);
-        float front_cos = dot(delta_front, view_dir) * front_inv_len;
-        float back_cos = dot(delta_back, view_dir) * inversesqrt(max(dot(delta_back, delta_back), 1.0e-6));
-        vec2 horizontal = FastAcos(vec2(front_cos, back_cos));
-        vec2 horizontal01 = saturate((horizontal + angle_normal) / PI + 0.5);
-        uint sample_mask = SliceVisibilityMask(horizontal01, angle_normal, cos_normal, sin_normal,
-            cdf_inv_denominator, remap_mul, remap_add, stbn_noise.z * (1.0 / 32.0));
-        uint visible = sample_mask & (~occupied);
-        if (visible != 0u) {
-            float visible_weight = float(bitCount(visible)) * (1.0 / 32.0);
-            // Covered sectors occlude even when their radiance cannot be read back.
-            hit_coverage += visible_weight;
-            ivec2 source_texel = min(ivec2(sample_uv * u_render_res), ivec2(u_render_res) - 1);
-            // Hand samples hold hand shading, not world radiance.
-            if (!IsHandDepth(sample_native_depth)) {
+            sample_view.xy = vec2(sample_inverse[0].x, sample_inverse[1].y) * sample_view.xy + sample_inverse[3].xy;
+            sample_view.z = sample_inverse[3].z;
+            sample_view /= sample_inverse[2].w * (sample_depth * 2.0 - 1.0) + sample_inverse[3].w;
+            vec3 delta_front = sample_view - origin_view_position;
+            vec3 delta_back = delta_front + normalize(sample_view) * SSGI_THICKNESS;
+            float front_dd = max(dot(delta_front, delta_front), 1.0e-6);
+            float front_inv_len = inversesqrt(front_dd);
+            float front_cos = dot(delta_front, view_dir) * front_inv_len;
+            float back_cos = dot(delta_back, view_dir) * inversesqrt(max(dot(delta_back, delta_back), 1.0e-6));
+            vec2 horizontal = FastAcos(vec2(front_cos, back_cos));
+            vec2 horizontal01 = saturate((horizontal + angle_normal) / PI + 0.5);
+            uint sample_mask = SliceVisibilityMask(horizontal01, angle_normal, cos_normal, sin_normal,
+                cdf_inv_denominator, remap_mul, remap_add, stbn_noise.z * (1.0 / 32.0));
+            uint visible = sample_mask & (~occupied);
+            if (visible != 0u) {
+                float visible_weight = float(bitCount(visible)) * (1.0 / 32.0);
+                // Covered sectors occlude even when their radiance cannot be read back.
+                hit_coverage += visible_weight;
+                ivec2 source_texel = min(ivec2(sample_uv * u_render_res), ivec2(u_render_res) - 1);
+                // Hand samples hold hand shading, not world radiance.
+                if (!IsHandDepth(sample_native_depth)) {
 #ifdef SSGI_RECURSIVE_BOUNCE
-                // The resolved previous frame shares this display grid; a hit
-                // reprojected outside it still occludes, but yields no radiance.
-                // SceneToPrevious uses unjittered projection matrices on both sides.
-                vec2 previous_uv = sample_uv;
-                if (!u_ssr_history_static || sample_is_distant) {
-                    previous_uv = SceneToPrevious(vec3(sample_uv, sample_depth), sample_is_distant, true).xy;
-                }
-                bool source_visible = all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThan(previous_uv, vec2(1.0)));
+                    // The resolved previous frame shares this display grid; a hit
+                    // reprojected outside it still occludes, but yields no radiance.
+                    // SceneToPrevious uses unjittered projection matrices on both sides.
+                    vec2 previous_uv = sample_uv;
+                    if (!u_ssr_history_static || sample_is_distant) {
+                        previous_uv = SceneToPrevious(vec3(sample_uv, sample_depth), sample_is_distant, true).xy;
+                    }
+                    bool source_visible = all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThan(previous_uv, vec2(1.0)));
 #else
-                bool source_visible = true;
+                    bool source_visible = true;
 #endif // SSGI_RECURSIVE_BOUNCE
-                if (source_visible) {
-                    // Radiance x PI = irradiance, matching the unit AmbientLight() consumers read in deferred5.
+                    if (source_visible) {
+                        // Radiance x PI = irradiance, matching the unit AmbientLight() consumers read in deferred5.
 #ifdef SSGI_RECURSIVE_BOUNCE
-                    vec3 incident_irradiance = textureLod(colortex5, previous_uv, 0.0).rgb * PI;
+                        vec3 incident_irradiance = textureLod(colortex5, previous_uv, 0.0).rgb * PI;
 #else
-                    vec3 incident_irradiance = texelFetch(colortex0, source_texel, 0).rgb * PI;
+                        vec3 incident_irradiance = texelFetch(colortex0, source_texel, 0).rgb * PI;
 #endif // SSGI_RECURSIVE_BOUNCE
-                    gi += incident_irradiance * visible_weight;
+                        gi += incident_irradiance * visible_weight;
 #if !defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
-                    // Directional-sky main overwrites sample_sigma with 0; keeping this
-                    // live made the driver carry it through the whole march.
-                    float sample_luminance = Luminance(incident_irradiance);
-                    second_moment += sample_luminance * sample_luminance * visible_weight;
+                        // Directional-sky main overwrites sample_sigma with 0; keeping this
+                        // live made the driver carry it through the whole march.
+                        float sample_luminance = Luminance(incident_irradiance);
+                        second_moment += sample_luminance * sample_luminance * visible_weight;
 #endif // !defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
+                    }
                 }
             }
+            occupied |= sample_mask;
+            if (occupied == 0xFFFFFFFFu) break;
         }
-        occupied |= sample_mask;
-        if (occupied == 0xFFFFFFFFu) break;
-        sample_uv = next_uv;
+        if (done || occupied == 0xFFFFFFFFu) break;
     }
     coverage = saturate(hit_coverage);
 #if defined(SSGI_DIRECTIONAL_SKY_ACTIVE)

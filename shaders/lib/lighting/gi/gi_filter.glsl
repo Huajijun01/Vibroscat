@@ -398,8 +398,10 @@ bool SampleGITap(
         normal_dot = dot(normal_world, sample_normal);
     }
     bool valid = all(equal(sample_texel, address)) && sample_age >= 1.0
-        && normal_dot >= GI_NORMAL_DOT_FLOOR && plane_distance < 1.0
-        && !any(isnan(radiance)) && !any(isinf(radiance));
+        && normal_dot >= GI_NORMAL_DOT_FLOOR && plane_distance < 1.0;
+#if ACTIVE_GI_MODE != 1
+    valid = valid && !any(isnan(radiance)) && !any(isinf(radiance));
+#endif // ACTIVE_GI_MODE != 1
     vec2 spatial_delta = (sample_pixel - receiver_pixel) / block_scale;
     float plane_weight = 1.0 - plane_distance;
     float confidence = saturate(sample_age / 64.0);

@@ -599,13 +599,11 @@ void main() {
         history_change_count,
         history_second_moment);
     out_gi = QuantizeGIHistory(AccumulateGI(raw_gi, sample_sigma, history_irradiance, history_weight, history_age, history_change_count, history_second_moment), gi_texel, frameCounter);
-#if ACTIVE_GI_MODE == 1
     // Leave invalid receivers at age zero for every reconstruction tap.
     if (any(isnan(out_gi)) || any(isinf(out_gi))) {
         out_gi = vec3(0.0);
         return;
     }
-#endif // ACTIVE_GI_MODE == 1
     float stored_second_moment = QuantizeGISecondMoment(history_second_moment, gi_texel, frameCounter);
     out_gi_metadata = EncodeGIHistory(fallback_normal, -receiver_view.z, history_age, offset_code, stored_second_moment, history_change_count);
 }

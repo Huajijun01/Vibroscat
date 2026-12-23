@@ -398,9 +398,6 @@ bool SampleGITap(
         vec3 sample_normal = DecodeOctahedralNormal(vec2(payload & 63u, (payload >> 6) & 63u) * (1.0 / 63.0));
         valid = dot(normal_world, sample_normal) >= GI_NORMAL_DOT_FLOOR;
     }
-#if ACTIVE_GI_MODE != 1
-    valid = valid && !any(isnan(radiance)) && !any(isinf(radiance));
-#endif // ACTIVE_GI_MODE != 1
     vec2 spatial_delta = (sample_pixel - receiver_pixel) / block_scale;
     // A flat slope at zero attenuates fluctuations from half-precision depth.
     float plane_weight = 1.0 - plane_distance * plane_distance;
@@ -408,12 +405,8 @@ bool SampleGITap(
     confidence *= confidence;
     irradiance = valid ? radiance : vec3(0.0);
     age = valid ? sample_age : 0.0;
-#if ACTIVE_GI_MODE == 1
     float spatial_weight = recovery ? exp2(-0.04 * dot(spatial_delta, spatial_delta))
         : max(0.0625, 1.0 + dot(spatial_delta, phase));
-#else
-    float spatial_weight = exp2(-(recovery ? 0.04 : 0.25) * dot(spatial_delta, spatial_delta));
-#endif // ACTIVE_GI_MODE == 1
     weight = valid ? spatial_weight * plane_weight * plane_weight * confidence : 0.0;
     return valid;
 }

@@ -1,0 +1,36 @@
+#include "/lib/contract/settings.glsl"
+#include "/lib/contract/uniforms.glsl"
+
+#if ACTIVE_GI_MODE != 0
+flat out uvec3 v_gi_sequence;
+
+// Digitally shifted 3D Sobol net: GI must keep exploring after the 64-frame
+// STBN volume repeats. STBN slices only supply spatial shifts.
+uvec3 GISobolSequence(int frame) {
+    uint index = uint(frame) ^ (uint(frame) >> 1);
+    uint sequence_x = bitfieldReverse(index);
+    uvec2 sequence_yz = uvec2(0u);
+    uint direction_y = 0x80000000u;
+    uint direction_z = 0x80000000u;
+    uint previous_z = direction_z;
+    int bit_index = 0;
+    while (index != 0u) {
+        if ((index & 1u) != 0u) sequence_yz ^= uvec2(direction_y, direction_z);
+        index >>= 1;
+        direction_y ^= direction_y >> 1;
+        // Dimension three uses x^2+x+1 with initial odd numerators 1,1.
+        uint next_z = bit_index == 0 ? 0x40000000u : previous_z ^ (previous_z >> 2) ^ direction_z;
+        previous_z = direction_z;
+        direction_z = next_z;
+        ++bit_index;
+    }
+    return uvec3(sequence_x, sequence_yz);
+}
+#endif // ACTIVE_GI_MODE != 0
+
+void main() {
+    gl_Position = vec4(float(gl_VertexID == 1) * 4.0 - 1.0, float(gl_VertexID == 2) * 4.0 - 1.0, 0.0, 1.0);
+#if ACTIVE_GI_MODE != 0
+    v_gi_sequence = GISobolSequence(frameCounter);
+#endif // ACTIVE_GI_MODE != 0
+}

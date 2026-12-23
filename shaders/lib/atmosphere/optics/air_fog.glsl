@@ -37,6 +37,12 @@ const float AIRFOG_PROFILE_SCALE_HEIGHT_M = AIR_FOG_SCALE_HEIGHT_M;
 
 const float AIR_FOG_MAX_HEIGHT_MULTIPLIER = 2.0;
 
+// The epipolar step ceiling sits this many clear scale heights above max(reference, eye);
+// its worst clear tail weight fraction is exp(-K) / (1 - exp(-K)).
+const float AIR_FOG_EPIPOLAR_CEILING_SCALE_HEIGHTS = 8.0;
+const float AIR_FOG_EPIPOLAR_CLEAR_TAIL_WEIGHT = 0.0003356;
+const float AIR_FOG_EPIPOLAR_TAIL_TOLERANCE = 0.001;
+
 struct AirFogDensityProfile {
     float clear_density;
     float rain_density;
@@ -133,6 +139,25 @@ float AirFogRange() {
 #else
     return far;
 #endif // defined(DISTANT_HORIZONS)
+}
+
+// Clear-air tail beyond the ceiling plane stays below AIR_FOG_EPIPOLAR_CLEAR_TAIL_WEIGHT;
+// height-independent rain blends the endpoint back to the full length.
+float AirFogEpipolarStepLength(AirFogDensityProfile profile, AirFogMedium medium, float direction_y, float length_m) {
+    if (direction_y <= 0.0) return length_m;
+    float anchor_height_m = max(AIRFOG_PROFILE_REFERENCE_HEIGHT_M, profile.eye_height_m);
+    float ceiling_height_m = anchor_height_m + AIR_FOG_EPIPOLAR_CEILING_SCALE_HEIGHTS * AIRFOG_PROFILE_SCALE_HEIGHT_M;
+    float plane_length_m = (ceiling_height_m - profile.eye_height_m) / direction_y;
+    if (plane_length_m >= length_m) return length_m;
+    if (profile.rain_density <= 0.0) return plane_length_m;
+    vec3 tau_plane = AirFogOpticalDepth(profile, medium, direction_y, plane_length_m);
+    vec3 tau_full = AirFogOpticalDepth(profile, medium, direction_y, length_m);
+    vec3 transmittance_plane = exp(-tau_plane);
+    vec3 transmittance_full = exp(-tau_full);
+    vec3 tail_weight = (transmittance_plane - transmittance_full) / max(1.0 - transmittance_full, vec3(1e-20));
+    float tail_fraction = max(tail_weight.x, max(tail_weight.y, tail_weight.z));
+    float blend = smoothstep(AIR_FOG_EPIPOLAR_CLEAR_TAIL_WEIGHT, AIR_FOG_EPIPOLAR_TAIL_TOLERANCE, tail_fraction);
+    return mix(plane_length_m, length_m, blend);
 }
 
 struct AirFogResult {

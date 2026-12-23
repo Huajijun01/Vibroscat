@@ -554,7 +554,7 @@ option.SSR_QUARTER_DEPTH.comment = Uses lower-resolution depth for faster tracin
 option.VOLUMETRIC_CLOUDS = Volumetric Clouds
 option.VOLUMETRIC_CLOUDS.comment = Adds depth and sunlit detail to clouds. Try a lower Cloud Resolution if you want to keep volumetric clouds while improving frame rate.
 option.CLOUD_SHADOWS = Cloud Shadows
-option.CLOUD_SHADOWS.comment = Sunlight shadows cast on the ground and water fog seen from above the surface as clouds move; also affects RSM bounce light. Requires volumetric clouds; fades out at low sun angles.
+option.CLOUD_SHADOWS.comment = Sunlight shadows cast on the ground and air or water fog seen from above the surface as clouds move; also affects RSM bounce light. Requires volumetric clouds; fades out at low sun angles.
 option.CLOUD_COVERAGE = Cloud Coverage
 option.CLOUD_COVERAGE.comment = How much of the sky is covered: higher = more connected clouds, lower = more scattered clouds and blue sky. Rain still turns the sky overcast. Requires Volumetric Clouds.
 option.CLOUD_TEMPORAL_UPSCALING = Cloud Resolution

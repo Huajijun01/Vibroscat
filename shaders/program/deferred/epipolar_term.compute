@@ -5,6 +5,7 @@
 #include "/lib/geometry/scene_depth.glsl"
 #include "/lib/core/noise.glsl"
 #include "/lib/atmosphere/optics/air_fog.glsl"
+#include "/lib/cloud/volumetric/shadow.glsl"
 #include "/lib/geometry/epipolar_core.glsl"
 #include "/lib/atmosphere/optics/phase.glsl"
 #include "/lib/water/fog.glsl"
@@ -43,7 +44,11 @@ vec3 AirShadowRatio(vec3 start_world, vec3 end_world, AirFogDensityProfile profi
         vec3 bin_tau = AirFogOpticalDepth(bin_profile, medium, direction_y, bin_length);
         vec3 bin_transmittance = exp(-bin_tau);
         vec3 weight = prefix_transmittance * (1.0 - bin_transmittance);
-        numerator += weight * ShadowVisibility(shadow_start, shadow_end, u);
+        float visibility = ShadowVisibility(shadow_start, shadow_end, u);
+#if defined(CLOUD_SHADOW_ACTIVE)
+        visibility *= CloudShadowTransmittance(mix(start_world, end_world, u));
+#endif // defined(CLOUD_SHADOW_ACTIVE)
+        numerator += weight * visibility;
         denominator += weight;
         prefix_transmittance *= bin_transmittance;
     }
@@ -187,12 +192,13 @@ void main() {
                     distance_m = fog_range_m;
                 }
                 float length_m = AirFogSegmentLength(distance_m, fog_range_m);
+                float step_length_m = AirFogEpipolarStepLength(profile, medium, direction_world.y, length_m);
 #ifdef TAA
                 float jitter = SampleSTBN(texel, STBNFrame());
 #else
                 float jitter = SampleSTBN(texel, 0);
 #endif // TAA
-                air_transmittance = AirShadowRatio(air_start, air_start + direction_world * length_m, profile, medium, jitter);
+                air_transmittance = AirShadowRatio(air_start, air_start + direction_world * step_length_m, profile, medium, jitter);
             }
         }
 #endif // defined(AIR_EPIPOLAR_ACTIVE)

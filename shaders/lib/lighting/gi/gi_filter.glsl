@@ -380,46 +380,33 @@ bool SampleGITap(
         out vec3 irradiance,
         out float age,
         out float weight) {
-    bool result = false;
-    irradiance = vec3(0.0);
-    age = 0.0;
-    weight = 0.0;
-    if (!(any(lessThan(sample_texel, ivec2(0))) || any(greaterThanEqual(sample_texel, gi_size)))) {
-        vec4 metadata = texelFetch(colortex10, sample_texel, 0);
-        irradiance = texelFetch(colortex9, sample_texel, 0).rgb;
-        // deferred4 guarantees a valid age code here; validation belongs to
-        // previous-frame readers.
-        age = float(int(metadata.a) & 255);
-        if (!(age < 1.0)) {
-            // Matching code skips the dot test: oct8 vs oct6 center dot >= 0.9977.
-            uint payload = GIHistoryPayload(metadata);
-            float normal_dot = 1.0;
-            if ((payload & 4095u) != normal_code) {
-                vec3 sample_normal = DecodeOctahedralNormal(vec2(payload & 63u, (payload >> 6) & 63u) * (1.0 / 63.0));
-                normal_dot = dot(normal_world, sample_normal);
-            }
-            if (!(normal_dot < GI_NORMAL_DOT_FLOOR)) {
-                vec2 sample_pixel = RepresentativePixel(sample_texel, GIHistoryOffset(metadata), block_scale);
-                // receiver_plane is the per-pixel form built in ReconstructGI;
-                // evaluating at the sample pixel times metadata.b gives n . v.
-                float plane_distance = abs(dot(vec3(sample_pixel, 1.0), receiver_plane.xyz)
-                    * metadata.b - receiver_plane.w) * inverse_tolerance;
-                if (!(plane_distance >= 1.0)) {
-                    if (!(any(isnan(irradiance)) || any(isinf(irradiance)))) {
-                        vec2 spatial_delta = (sample_pixel - receiver_pixel) / block_scale;
-                        float plane_weight = 1.0 - plane_distance;
-                        // Young estimates keep their real confidence so converged
-                        // geometry-matched neighbors dominate.
-                        float confidence = saturate(age / 64.0);
-                        confidence *= confidence;
-                        weight = exp2(-spatial_falloff * dot(spatial_delta, spatial_delta)) * plane_weight * plane_weight * confidence;
-                        result = true;
-                    }
-                }
-            }
-        }
+    // Clamp the loads at screen edges, but give out-of-range taps no weight.
+    ivec2 address = clamp(sample_texel, ivec2(0), gi_size - 1);
+    vec4 metadata = texelFetch(colortex10, address, 0);
+    vec3 radiance = texelFetch(colortex9, address, 0).rgb;
+    // deferred4 writes exact integer age and representative fields.
+    int code = int(metadata.a);
+    float sample_age = float(code & 255);
+    vec2 sample_pixel = RepresentativePixel(sample_texel, code >> 8, block_scale);
+    float plane_distance = abs(dot(vec3(sample_pixel, 1.0), receiver_plane.xyz)
+        * metadata.b - receiver_plane.w) * inverse_tolerance;
+    uint payload = GIHistoryPayload(metadata);
+    float normal_dot = 1.0;
+    if ((payload & 4095u) != normal_code) {
+        vec3 sample_normal = DecodeOctahedralNormal(vec2(payload & 63u, (payload >> 6) & 63u) * (1.0 / 63.0));
+        normal_dot = dot(normal_world, sample_normal);
     }
-    return result;
+    bool valid = all(equal(sample_texel, address)) && sample_age >= 1.0
+        && normal_dot >= GI_NORMAL_DOT_FLOOR && plane_distance < 1.0
+        && !any(isnan(radiance)) && !any(isinf(radiance));
+    vec2 spatial_delta = (sample_pixel - receiver_pixel) / block_scale;
+    float plane_weight = 1.0 - plane_distance;
+    float confidence = saturate(sample_age / 64.0);
+    confidence *= confidence;
+    irradiance = valid ? radiance : vec3(0.0);
+    age = valid ? sample_age : 0.0;
+    weight = valid ? exp2(-spatial_falloff * dot(spatial_delta, spatial_delta)) * plane_weight * plane_weight * confidence : 0.0;
+    return valid;
 }
 
 bool ReconstructGI(ivec2 scene_texel, vec3 receiver_view, vec3 normal_world, out vec3 reconstructed) {

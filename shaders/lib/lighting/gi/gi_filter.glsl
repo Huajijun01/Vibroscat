@@ -391,14 +391,12 @@ bool SampleGITap(
     vec2 sample_pixel = RepresentativePixel(sample_texel, code >> 8, block_scale);
     float plane_distance = abs(dot(vec3(sample_pixel, 1.0), receiver_plane.xyz)
         * metadata.b - receiver_plane.w) * inverse_tolerance;
+    bool valid = all(equal(sample_texel, address)) && sample_age >= 1.0 && plane_distance < 1.0;
     uint payload = GIHistoryPayload(metadata);
-    float normal_dot = 1.0;
-    if ((payload & 4095u) != normal_code) {
+    if (valid && (payload & 4095u) != normal_code) {
         vec3 sample_normal = DecodeOctahedralNormal(vec2(payload & 63u, (payload >> 6) & 63u) * (1.0 / 63.0));
-        normal_dot = dot(normal_world, sample_normal);
+        valid = dot(normal_world, sample_normal) >= GI_NORMAL_DOT_FLOOR;
     }
-    bool valid = all(equal(sample_texel, address)) && sample_age >= 1.0
-        && normal_dot >= GI_NORMAL_DOT_FLOOR && plane_distance < 1.0;
 #if ACTIVE_GI_MODE != 1
     valid = valid && !any(isnan(radiance)) && !any(isinf(radiance));
 #endif // ACTIVE_GI_MODE != 1

@@ -126,6 +126,8 @@ value.INFO_PROFILE.0 = Performance - Ultra
 option.INFO_TOOLTIPS = Using This Menu
 option.INFO_TOOLTIPS.comment = Hover over a setting or category to read its description. Use Back at the top of a page to return to the previous menu.
 value.INFO_TOOLTIPS.0 = Hover any setting
+option.INFO_EASTER_EGG = Easter Egg
+option.INFO_EASTER_EGG.comment = ...
 
 #Display
 option.TONEMAP_EXPOSURE = Exposure Compensation

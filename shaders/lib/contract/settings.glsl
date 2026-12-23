@@ -398,6 +398,8 @@ const vec3 PURKINJE_TINT = vec3(0.5439633275, 0.6406695950, 0.9503120034);
 #define TAA_MOTION_REJECTION 0.50 // [0.00 0.25 0.50 0.75 1.00]
 #define TAA_REACTIVE_STRENGTH 0.50 // [0.00 0.25 0.50 0.75 1.00]
 
+//#define INFO_EASTER_EGG
+
 // 10. UI-ONLY - display-only pseudo options, never read by shader code
 
 // Inert settings buttons; text comes from the lang files. Keep every name in
@@ -659,6 +661,8 @@ const vec3 PURKINJE_TINT = vec3(0.5439633275, 0.6406695950, 0.9503120034);
 #endif // CAS
 #ifdef PURKINJE_EFFECT
 #endif // PURKINJE_EFFECT
+#ifdef INFO_EASTER_EGG
+#endif // INFO_EASTER_EGG
 // Sky
 #ifdef STAR_MAP_BICUBIC
 #endif // STAR_MAP_BICUBIC

@@ -139,6 +139,9 @@ uniform sampler3D utex_stbn_scalar;           // 128x128x64 STBN volume
 uniform sampler3D utex_caustics;              // baked water caustics volume
 uniform sampler2D utex_godray_caustics;       // RG8: adjacent frames of linear caustic irradiance / 2
 uniform sampler3D utex_rain_ripples;          // periodic linear XZ slopes (RG8, 256x256x64)
+#ifdef INFO_EASTER_EGG
+uniform sampler2D utex_easter_egg_watermark;  // 240x94 RGBA8: corner mascot, wordmark and credit lockup
+#endif // INFO_EASTER_EGG
 
 // -- Custom images (image bindings; sampler side) --
 #if defined(EPIPOLAR_ACTIVE)

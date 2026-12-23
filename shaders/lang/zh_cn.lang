@@ -126,6 +126,8 @@ value.INFO_PROFILE.0 = 流畅 - 极致
 option.INFO_TOOLTIPS = 如何使用设置
 option.INFO_TOOLTIPS.comment = 将鼠标停在设置或分类上即可查看说明。点击子页面顶部的“返回”回到上一级。
 value.INFO_TOOLTIPS.0 = 悬停查看说明
+option.INFO_EASTER_EGG = 彩蛋
+option.INFO_EASTER_EGG.comment = ...
 
 #Display
 option.TONEMAP_EXPOSURE = 曝光补偿

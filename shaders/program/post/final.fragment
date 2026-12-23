@@ -37,6 +37,9 @@
 #include "/lib/color/color_jitter.glsl"
 #include "/lib/post/bloom.glsl"
 #include "/lib/post/display_tonemap.glsl"
+#ifdef INFO_EASTER_EGG
+#include "/lib/post/easter_egg.glsl"
+#endif // INFO_EASTER_EGG
 
 const float COLOR_JITTER_SEED = 127.0;
 
@@ -80,9 +83,15 @@ void main() {
 #endif // CAS
 
     vec3 srgb = FromLinear(ldr);
+#ifdef INFO_EASTER_EGG
+    srgb = ApplyEasterEggFinish(srgb, gl_FragCoord.xy);
+#endif // INFO_EASTER_EGG
 #ifdef COLOR_DITHER
     out_color = vec4(JitterSRGB8(srgb, gl_FragCoord.xy, COLOR_JITTER_SEED), 1.0);
 #else
     out_color = vec4(srgb, 1.0);
 #endif // COLOR_DITHER
+#ifdef INFO_EASTER_EGG
+    out_color.rgb = ApplyEasterEggWatermark(out_color.rgb, gl_FragCoord.xy);
+#endif // INFO_EASTER_EGG
 }

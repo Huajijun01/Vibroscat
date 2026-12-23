@@ -439,7 +439,11 @@ vec3 TraceGI(
 #ifdef SSGI_RECURSIVE_BOUNCE
                 // The resolved previous frame shares this display grid; a hit
                 // reprojected outside it still occludes, but yields no radiance.
-                vec2 previous_uv = SceneToPrevious(vec3(sample_uv, sample_depth), sample_is_distant, true).xy;
+                // SceneToPrevious uses unjittered projection matrices on both sides.
+                vec2 previous_uv = sample_uv;
+                if (!u_ssr_history_static || sample_is_distant) {
+                    previous_uv = SceneToPrevious(vec3(sample_uv, sample_depth), sample_is_distant, true).xy;
+                }
                 bool source_visible = all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThan(previous_uv, vec2(1.0)));
 #else
                 bool source_visible = true;

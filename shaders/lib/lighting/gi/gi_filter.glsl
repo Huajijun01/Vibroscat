@@ -237,11 +237,13 @@ void ReprojectGIHistory(
         ivec2 base_texel = owner_texel - corner;
         if (any(lessThan(base_texel, ivec2(0))) || any(greaterThanEqual(base_texel + 1, history_size))) continue;
         vec4 samples[4];
+        vec2 sample_uvs[4];
         vec2 deltas[4];
         for (int i = 0; i < 4; ++i) {
             ivec2 sample_texel = base_texel + ivec2(i & 1, i >> 1);
             samples[i] = texelFetch(colortex10, sample_texel, 0);
-            deltas[i] = (RepresentativePixelUV(sample_texel, GIHistoryOffset(samples[i])) - previous_uv) * u_render_res;
+            sample_uvs[i] = RepresentativePixelUV(sample_texel, GIHistoryOffset(samples[i]));
+            deltas[i] = (sample_uvs[i] - previous_uv) * u_render_res;
         }
         vec3 triangle = GIHistoryTriangleWeights(deltas[0], deltas[1], deltas[2]);
         vec4 weights = vec4(triangle, 0.0);
@@ -256,11 +258,10 @@ void ReprojectGIHistory(
             if (weight <= 0.0) continue;
             ivec2 sample_texel = base_texel + ivec2(i & 1, i >> 1);
             vec4 metadata = samples[i];
+            vec3 sample_view = ReceiverViewFromUV(sample_uvs[i], metadata.b, true);
+            if (!GIHistoryMatchesPlane(sample_view, previous_view, normal_previous_view, plane_tolerance_m, reject_radius_m)) continue;
             float age = GIHistoryAge(metadata);
             if (age < 1.0 || dot(normal_world, GIHistoryNormal(metadata)) < GI_NORMAL_DOT_FLOOR) continue;
-            vec2 sample_uv = RepresentativePixelUV(sample_texel, GIHistoryOffset(metadata));
-            vec3 sample_view = ReceiverViewFromUV(sample_uv, metadata.b, true);
-            if (!GIHistoryMatchesPlane(sample_view, previous_view, normal_previous_view, plane_tolerance_m, reject_radius_m)) continue;
             vec3 irradiance = texelFetch(colortex9, sample_texel, 0).rgb;
             if (any(isnan(irradiance)) || any(isinf(irradiance))) continue;
             float pixel_distance2 = dot(deltas[i], deltas[i]);

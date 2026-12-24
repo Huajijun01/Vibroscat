@@ -25,10 +25,11 @@ int CloudLoadAge(ivec2 texel) {
 // marks a texel without cloud data.
 
 // Camera-only reprojection: the stationary erosion and scrolling distribution are not a rigid flow.
+// The previous camera is rigid and its projection keeps the sparse perspective form ViewToClip states.
 bool CloudProjectToPrevious(vec3 view_dir_world, float distance_km, out vec2 previous_uv) {
-    vec3 world_pos = view_dir_world * (distance_km * 1000.0);
-    vec3 previous_view;
-    vec4 previous_clip = PreviousClipFromWorld(world_pos, previous_view);
+    vec3 world_pos = view_dir_world * (distance_km * 1000.0) + u_camera_delta;
+    vec3 previous_view = mat3(gbufferPreviousModelView) * world_pos + gbufferPreviousModelView[3].xyz;
+    vec4 previous_clip = ViewToClip(gbufferPreviousProjection, previous_view);
     if (previous_clip.w <= 0.0) return false;
     vec3 previous_ndc = previous_clip.xyz / previous_clip.w;
     previous_uv = previous_ndc.xy * 0.5 + 0.5;
@@ -151,30 +152,29 @@ vec4 CloudReconstruct(ivec2 texel, vec3 view_dir_world, float entry_km) {
 #if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
     ivec2 phase_offset = CloudCheckerboardOffset();
     ivec2 cell = CloudCheckerboardCell(texel);
-    bool has_fresh = all(equal(texel - cell * CLOUD_TEMPORAL_UPSCALING, phase_offset));
-    vec4 raw_sample = texelFetch(colortex12, cell, 0);
-    has_fresh = has_fresh && raw_sample.a > 0.0;
-    vec4 current_frame = raw_sample;
-    bool current_ready = has_fresh;
-    accumulated = current_frame;
-    bool history_accepted = false;
-    vec2 previous_uv;
-    if (CloudProjectToPrevious(view_dir_world, entry_km, previous_uv)) {
-        vec4 history;
-        if (CloudCheckerboardHistory(previous_uv, history)) {
-            // History age keeps counting across camera motion; reprojection handles rotation.
-            if (has_fresh) {
-                accumulated = CloudCheckerboardAccumulate(current_frame, history, pixel_age);
-            } else {
-                // Non-fresh texels keep history: sparse checkerboard neighbors lose retained detail.
-                accumulated = history;
-            }
-            history_accepted = true;
-            new_age = min(pixel_age + 1, max(CLOUD_HISTORY_FRAMES, CLOUD_CHECKERBOARD_AREA + 1));
-        }
+    bool aligned = all(equal(texel - cell * CLOUD_TEMPORAL_UPSCALING, phase_offset));
+    vec4 current_frame = CLOUD_EMPTY_FRAME;
+    if (aligned) {
+        current_frame = texelFetch(colortex12, cell, 0);
     }
-    if (!history_accepted) {
-        if (!current_ready) {
+    vec2 previous_uv;
+    vec4 history;
+    bool has_history = CloudProjectToPrevious(view_dir_world, entry_km, previous_uv);
+    if (has_history) {
+        has_history = CloudCheckerboardHistory(previous_uv, history);
+    }
+    bool has_fresh = aligned && current_frame.a > 0.0;
+    if (has_history) {
+        // History age keeps counting across camera motion; reprojection handles rotation.
+        if (has_fresh) {
+            accumulated = CloudCheckerboardAccumulate(current_frame, history, pixel_age);
+        } else {
+            // Non-fresh texels keep history: sparse checkerboard neighbors lose retained detail.
+            accumulated = history;
+        }
+        new_age = min(pixel_age + 1, max(CLOUD_HISTORY_FRAMES, CLOUD_CHECKERBOARD_AREA + 1));
+    } else {
+        if (!has_fresh) {
             current_frame = CloudCheckerboardCurrent(texel, phase_offset);
         }
         accumulated = current_frame;

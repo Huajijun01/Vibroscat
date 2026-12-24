@@ -48,12 +48,7 @@ vec4 CloudSampleCurrentBilinear(ivec2 full_res_texel) {
 
 // At an unchanged pixel center all four outer Catmull-Rom weights vanish.
 bool CloudHistoryAtPixelCenter(float entry_km) {
-    return u_camera_delta == vec3(0.0)
-        && gbufferPreviousModelView[3].xyz == vec3(0.0)
-        && mat3(gbufferPreviousModelView) == mat3(gbufferModelView)
-        && gbufferPreviousProjection[0].x == gbufferProjection[0].x
-        && gbufferPreviousProjection[1].y == gbufferProjection[1].y
-        && entry_km > 0.0;
+    return u_cloud_history_static && entry_km > 0.0;
 }
 
 // The reprojected center texel's age gates first; CR taps landing on no-data

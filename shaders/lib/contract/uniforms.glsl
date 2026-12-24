@@ -199,6 +199,7 @@ uniform bool u_held_light_active; // true when either hand emits held-item light
 
 // -- Frame-constant derives (shaders.properties) --
 uniform vec3 u_camera_delta;      // cameraPosition - previousCameraPosition
+uniform bool u_cloud_history_static;
 uniform vec3 u_eye_world_pos;     // gbufferModelViewInverse[3].xyz
 uniform vec3 u_ssr_previous_to_view_x; // rows of R_current * transpose(R_previous)
 uniform vec3 u_ssr_previous_to_view_y;

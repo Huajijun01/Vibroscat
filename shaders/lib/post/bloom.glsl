@@ -174,6 +174,17 @@ vec3 SampleBloomQuadratic(ivec2 atlas_size, vec2 screen_texel, int mip) {
     return mix(row0, row1, pair1.y);
 }
 
+vec3 SampleBloomLinear(ivec2 atlas_size, vec2 screen_texel, int mip) {
+    ivec2 origin = GetBloomMipOrigin(atlas_size, mip);
+    ivec2 size = GetBloomMipSize(atlas_size, mip);
+    vec2 local = screen_texel * (1.0 / float(1 << mip)) - 0.5;
+    vec2 coord = clamp(
+        vec2(origin) + local + 0.5,
+        vec2(origin) + 0.5,
+        vec2(origin + size) - 0.5) * u_view_pixel_size;
+    return textureLod(colortex12, coord, 0.0).rgb;
+}
+
 // Adds the reconstructed bloom tile to a scene-linear colour. The tile is the
 // half-resolution mip-1 band; its texel centres are clamped so neighbouring
 // atlas tiles cannot bleed in.

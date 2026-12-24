@@ -89,41 +89,18 @@ vec4 GatherKeys(int slice0, int row) {
     return vec4(left.w, left.x, right.w, right.x);
 }
 
-// Relative errors compared by cross multiplication; slice counts are power-of-two
-// (settings), enabling the wrap masks.
-void SelectKey(
-        vec4 keys,
-        float pixel_key,
-        int slice0,
-        int row,
-        inout float closest_distance,
-        inout float closest_scale,
-        inout ivec2 closest_texel) {
-    vec4 distance_z = abs(vec4(pixel_key) - keys);
-    vec4 scale_z = max(vec4(pixel_key), max(keys, vec4(u_epipolar_key_scale)));
-    distance_z = mix(vec4(1e30), distance_z, greaterThan(keys, vec4(0.0)));
-    int corner = 0;
-    float candidate_distance = distance_z.x;
-    float candidate_scale = scale_z.x;
-    if (distance_z.y * candidate_scale < candidate_distance * scale_z.y) {
-        corner = 1;
-        candidate_distance = distance_z.y;
-        candidate_scale = scale_z.y;
-    }
-    if (distance_z.z * candidate_scale < candidate_distance * scale_z.z) {
-        corner = 2;
-        candidate_distance = distance_z.z;
-        candidate_scale = scale_z.z;
-    }
-    if (distance_z.w * candidate_scale < candidate_distance * scale_z.w) {
-        corner = 3;
-        candidate_distance = distance_z.w;
-        candidate_scale = scale_z.w;
-    }
-    if (candidate_distance * closest_scale < closest_distance * candidate_scale) {
-        closest_distance = candidate_distance;
-        closest_scale = candidate_scale;
-        closest_texel = ivec2((slice0 + (corner >> 1)) & (SliceCount() - 1), row + (corner & 1));
+// Equal errors retain the first corner, including across successive footprints.
+void SelectKey(vec4 keys, float pixel_key, int slice0, int row, inout float best_error, inout ivec2 closest_texel) {
+    vec4 scale_z = max(vec4(max(pixel_key, u_epipolar_key_scale)), keys);
+    vec4 error = abs(vec4(pixel_key) - keys) / scale_z;
+    error = mix(vec4(1e30), error, greaterThan(keys, vec4(0.0)));
+    vec2 per_slice = min(error.xz, error.yw);
+    float candidate = min(per_slice.x, per_slice.y);
+    if (candidate < best_error) {
+        best_error = candidate;
+        bool right = per_slice.y < per_slice.x;
+        bool upper = right ? error.w < error.z : error.y < error.x;
+        closest_texel = ivec2((slice0 + int(right)) & (SliceCount() - 1), row + int(upper));
     }
 }
 
@@ -176,8 +153,9 @@ vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
     vec4 distance_z = abs(vec4(pixel_key) - keys);
     vec4 tolerance_z = EPIPOLAR_DEPTH_TOLERANCE * max(vec4(pixel_key), max(keys, vec4(u_epipolar_key_scale)));
     vec2 uv = vec2((slice_f + 0.5) / float(EPIPOLAR_SLICES), (sample_f + 0.5) / float(EPIPOLAR_SAMPLES));
+    vec3 filtered = textureLod(usam_epipolar_term, uv, 0.0).rgb;
     if (slice0 < SliceCount() - 1 && all(greaterThan(keys, vec4(0.0))) && all(lessThanEqual(distance_z, tolerance_z))) {
-        return textureLod(usam_epipolar_term, uv, 0.0).rgb;
+        return filtered;
     }
     vec4 spatial = vec4((1.0 - blend.x) * (1.0 - blend.y), (1.0 - blend.x) * blend.y, blend.x * (1.0 - blend.y), blend.x * blend.y);
     vec4 weight = tolerance_z / max(distance_z, tolerance_z);
@@ -200,18 +178,19 @@ vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
         return (a.rgb * weight.x + b.rgb * weight.y + c.rgb * weight.z + d.rgb * weight.w) / total;
     }
     if (pixel_key <= 0.0) return fallback;
-    float closest_distance = 1e30;
-    float closest_scale = 1.0;
+    float best_error = 1e30;
     ivec2 closest_texel = ivec2(slice0, row);
-    SelectKey(keys, pixel_key, slice0, row, closest_distance, closest_scale, closest_texel);
+    SelectKey(keys, pixel_key, slice0, row, best_error, closest_texel);
     for (int k = 1; k <= EPIPOLAR_EDGE_EXTEND; k += 2) {
         int below = max(row - k - 1, 0);
         int above = min(row + 1 + k, SampleCount() - 2);
-        SelectKey(GatherKeys(slice0, below), pixel_key, slice0, below, closest_distance, closest_scale, closest_texel);
-        SelectKey(GatherKeys(slice0, above), pixel_key, slice0, above, closest_distance, closest_scale, closest_texel);
-        if (closest_distance <= EPIPOLAR_DEPTH_TOLERANCE * closest_scale) break;
+        vec4 lower_keys = GatherKeys(slice0, below);
+        vec4 upper_keys = GatherKeys(slice0, above);
+        SelectKey(lower_keys, pixel_key, slice0, below, best_error, closest_texel);
+        SelectKey(upper_keys, pixel_key, slice0, above, best_error, closest_texel);
+        if (best_error <= EPIPOLAR_DEPTH_TOLERANCE) break;
     }
-    return closest_distance < 1e30 ? texelFetch(usam_epipolar_term, closest_texel, 0).rgb : fallback;
+    return best_error < 1e30 ? texelFetch(usam_epipolar_term, closest_texel, 0).rgb : fallback;
 }
 
 #endif // defined(EPIPOLAR_ACTIVE)

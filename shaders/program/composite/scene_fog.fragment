@@ -42,10 +42,10 @@ flat in int v_epipolar_pole_in_screen;
 #include "/lib/water/fog.glsl"
 
 #if defined(BOUNDARY_FOG)
-float BoundaryFogAmount(vec3 world_pos, vec3 world_dir, bool is_geometry, float radius) {
+float BoundaryFogAmount(vec3 eye_delta_world, vec3 world_dir, bool is_geometry, float radius) {
     float boundary_amount = 0.0;
     if (is_geometry) {
-        float boundary_horizontal = length(world_pos.xz - EyePositionWorldSpace().xz);
+        float boundary_horizontal = length(eye_delta_world.xz);
         float boundary_ratio = boundary_horizontal / radius;
         float boundary_edge = smoothstep(BOUNDARY_FOG_START, 1.0, boundary_ratio);
         boundary_edge *= boundary_edge;
@@ -126,6 +126,7 @@ void main() {
         out_color = ApplyStatusFog(scene, status_distance_m);
         return;
     }
+    vec4 weather = texelFetch(colortex4, tx, 0);
 #else
     if (isEyeInWater != 0) {
         out_color = ApplyStatusFog(scene, status_distance_m);
@@ -133,9 +134,7 @@ void main() {
     }
 #endif // defined(WORLD_OVERWORLD)
 
-    vec3 world_pos = ViewToWorldSpace(view_pos);
-    // Depth reconstruction is feet-space; the eye sits ~1.62 m above it.
-    vec3 eye_delta_world = world_pos - EyePositionWorldSpace();
+    vec3 eye_delta_world = mat3(gbufferModelViewInverse) * view_pos;
     vec3 world_dir = normalize(eye_delta_world);
 
 #if defined(WORLD_NETHER)
@@ -151,7 +150,7 @@ void main() {
 #else
     float boundary_radius = far;
 #endif // defined(DISTANT_HORIZONS)
-    float boundary_amount = BoundaryFogAmount(world_pos, world_dir, !is_sky, boundary_radius);
+    float boundary_amount = BoundaryFogAmount(eye_delta_world, world_dir, !is_sky, boundary_radius);
     if (boundary_amount > 0.0) {
 #if defined(WORLD_NETHER)
         scene = mix(scene, nether_fog_radiance, boundary_amount);
@@ -171,10 +170,7 @@ void main() {
 #endif // defined(BLOOMY_FOG_ACTIVE)
 #elif defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
     float fog_range_m = AirFogRange();
-    float distance_m = length(eye_delta_world);
-    if (is_sky) {
-        distance_m = fog_range_m;
-    }
+    float distance_m = is_sky ? fog_range_m : length(eye_delta_world);
     float length_m = AirFogSegmentLength(distance_m, fog_range_m);
 #if defined(AIR_EPIPOLAR_ACTIVE)
     AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium(),
@@ -202,7 +198,6 @@ void main() {
 #if defined(WORLD_OVERWORLD)
     // Rain/snow scatter light rather than reflecting it: isotropic ambient
     // plus a Mie direct lobe, no BRDF or shadow term.
-    vec4 weather = texelFetch(colortex4, tx, 0);
     if (weather.a > 0.0) {
         float weather_cos_theta = dot(world_dir, WorldLightDir());
         // Approximates EvalSkyLight(up): the axis kills x/z L1 and the mixed

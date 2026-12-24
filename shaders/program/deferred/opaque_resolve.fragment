@@ -218,25 +218,20 @@ void main() {
         sky = ComposeCloudLayers(sky, dir, cloud_data, cloud_entry, cloud_transmittance);
 #endif // defined(CLOUD_LAYERS_ACTIVE)
 
-        if (!ground_occluded) {
-            vec4 view_transmittance = SampleTransmittance(utex_tslut, AtmosphereCameraRadiusKm(), AtmosphereCameraRadiusSquaredKm2(), dot(AtmosphereCameraPosition(), dir) / AtmosphereCameraRadiusKm());
-            vec3 transmittance_rgb = TransmittanceToLinearAP1(view_transmittance, vec4(1.0));
-#if defined(VOLUMETRIC_CLOUDS)
-            float volumetric_transmittance = cloud_data.z;
-            if (volumetric_transmittance > 1.0 / 255.0) {
-                sky += RenderCelestialDiscs(dir, view_transmittance) * cloud_transmittance;
-            }
-            float night_fade = u_star_night_fade;
-            if (volumetric_transmittance > 1.0 / 255.0 && night_fade > 1.0 / 255.0) {
-                sky += RenderStarMap(dir) * transmittance_rgb * night_fade * cloud_transmittance;
-            }
-#else
+        float sun_cos = dot(dir, u_world_sun_dir);
+        bool on_disc = sun_cos > cos(SUN_GLOW_RADIUS) || -sun_cos > cos(MOON_GLOW_RADIUS);
+        bool stars_visible = u_star_night_fade > 1.0 / 255.0;
+        if (!ground_occluded && cloud_data.z > 1.0 / 255.0 && (on_disc || stars_visible)) {
+            vec4 view_transmittance = SampleTransmittance(
+                utex_tslut,
+                AtmosphereCameraRadiusKm(),
+                AtmosphereCameraRadiusSquaredKm2(),
+                dot(AtmosphereCameraPosition(), dir) / AtmosphereCameraRadiusKm());
             sky += RenderCelestialDiscs(dir, view_transmittance) * cloud_transmittance;
-            float night_fade = u_star_night_fade;
-            if (night_fade > 1.0 / 255.0) {
-                sky += RenderStarMap(dir) * transmittance_rgb * night_fade * cloud_transmittance;
+            if (stars_visible) {
+                vec3 transmittance_rgb = TransmittanceToLinearAP1(view_transmittance, vec4(1.0));
+                sky += RenderStarMap(dir) * transmittance_rgb * u_star_night_fade * cloud_transmittance;
             }
-#endif // defined(VOLUMETRIC_CLOUDS)
         }
 #ifdef COLOR_DITHER
         out_color = JitterR11G11B10F(sky, gl_FragCoord.xy, COLOR_JITTER_SEED);

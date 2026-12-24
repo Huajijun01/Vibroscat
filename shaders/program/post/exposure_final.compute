@@ -12,53 +12,41 @@ const float AE_REFERENCE_LUMINANCE = 0.18;
 const float AE_HIGHLIGHT_HEADROOM = 0.80;
 const float AE_MIN_EXPOSURE = 1.0 / 32.0;
 
-shared float cache[64];
-shared uint histogram_cache[64];
-
-float HistogramPercentile(float fraction, uint total_weight) {
-    uint threshold = uint(float(total_weight) * fraction);
-    uint cumulative = 0u;
-    float result = 8.0;
-    for (uint i = 0u; i < 64u; ++i) {
-        cumulative += histogram_cache[i];
-        if (cumulative >= threshold) {
-            result = -12.0 + (float(i) + 0.5) * (20.0 / 64.0);
-            break;
-        }
-    }
-    return result;
-}
+shared vec2 meter_sums[64];
+shared uint cumulative[64];
+shared float median_ev;
+shared float p90_ev;
 
 void main() {
-#ifndef AE
-    // BLOOM can enable this pass too; barrier() may not follow a return, so the body compiles out for BLOOM-only.
-    return;
-#else
-
-    cache[gl_LocalInvocationIndex] = log_lum_sums[gl_LocalInvocationIndex];
-    uint histogram_sum = 0u;
+#ifdef AE
+    uint bin = gl_LocalInvocationIndex;
+    meter_sums[bin] = vec2(log_lum_sums[bin], weight_sums[bin]);
+    uint bin_weight = 0u;
     for (uint group = 0u; group < 64u; ++group) {
-        histogram_sum += luminance_histogram[group * 64u + gl_LocalInvocationIndex];
+        bin_weight += luminance_histogram[group * 64u + bin];
     }
-    histogram_cache[gl_LocalInvocationIndex] = histogram_sum;
+    cumulative[bin] = bin_weight;
     barrier();
 
-    for (uint s = 32u; s > 0u; s >>= 1u) {
-        if (gl_LocalInvocationIndex < s) cache[gl_LocalInvocationIndex] += cache[gl_LocalInvocationIndex + s];
+    // Each upper half reads the last prefix of its untouched lower half.
+    for (uint span = 1u; span < 64u; span <<= 1u) {
+        if ((bin & span) != 0u) cumulative[bin] += cumulative[(bin & ~(span - 1u)) - 1u];
+        uint stride = 32u / span;
+        if (bin < stride) meter_sums[bin] += meter_sums[bin + stride];
         barrier();
     }
 
-    if (gl_LocalInvocationIndex == 0u) {
-        float total_weight = 0.0;
-        for (uint i = 0u; i < 64u; ++i) total_weight += weight_sums[i];
-        total_weight = max(total_weight, 1.0);
-        float log_average = cache[0] / total_weight;
-        uint histogram_weight = 0u;
-        for (uint i = 0u; i < 64u; ++i) histogram_weight += histogram_cache[i];
-        histogram_weight = max(histogram_weight, 1u);
+    // Inclusive thresholds have exactly one owner, including bin zero for a zero threshold.
+    uvec2 thresholds = uvec2(float(max(cumulative[63], 1u)) * vec2(0.50, 0.90));
+    uint upper = cumulative[bin];
+    uint lower = upper - bin_weight;
+    float ev = -12.0 + (float(bin) + 0.5) * (20.0 / 64.0);
+    if (upper >= thresholds.x && (bin == 0u || lower < thresholds.x)) median_ev = ev;
+    if (upper >= thresholds.y && (bin == 0u || lower < thresholds.y)) p90_ev = ev;
+    barrier();
 
-        float median_ev = HistogramPercentile(0.50, histogram_weight);
-        float p90_ev = HistogramPercentile(0.90, histogram_weight);
+    if (bin == 0u) {
+        float log_average = meter_sums[0].x / max(meter_sums[0].y, 1.0);
         float key_ev = mix(log_average - log2(AE_REFERENCE_LUMINANCE), median_ev, 0.35);
         float scene_ev = max(key_ev, log2(1.0e-4 / AE_REFERENCE_LUMINANCE));
         float target_exposure = (AE_TARGET_LUMINANCE / AE_REFERENCE_LUMINANCE) * exp2(-AE_ADAPTATION_STRENGTH * scene_ev);

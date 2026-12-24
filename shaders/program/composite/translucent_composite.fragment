@@ -65,17 +65,14 @@ vec4 CausticSampleBspline(vec2 uv, float time) {
     vec2 center = floor(p) + 0.5;
     vec2 texel = 1.0 / size;
 
-    vec2 f2 = f * f;
-    vec2 f3 = f2 * f;
-    vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) * (1.0 / 6.0);
-    vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) * (1.0 / 6.0);
-    vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) * (1.0 / 6.0);
-    vec2 w3 = f3 * (1.0 / 6.0);
-
-    vec2 c_a = w0 + w1;
-    vec2 c_b = w2 + w3;
-    vec2 a_pos = (center - 1.0) + w1 / c_a;
-    vec2 b_pos = (center + 1.0) + w3 / c_b;
+    // Outer cubic weights and the sum of each bilinear pair.
+    vec2 g = 1.0 - f;
+    vec2 w0 = g * g * g * (1.0 / 6.0);
+    vec2 w3 = f * f * f * (1.0 / 6.0);
+    vec2 c_a = (5.0 + f * (-3.0 + f * (-3.0 + 2.0 * f))) * (1.0 / 6.0);
+    vec2 c_b = 1.0 - c_a;
+    vec2 a_pos = center - w0 / c_a;
+    vec2 b_pos = center + 1.0 + w3 / c_b;
     vec2 uv_a = a_pos * texel;
     vec2 uv_b = b_pos * texel;
 
@@ -101,18 +98,17 @@ float CausticDepthBlend(vec4 lin, float path) {
     return mix(lin.b, lin.a, saturate((path - d3) / (d4 - d3)));
 }
 
-// Caller supplies the surface height (water fragment above water; sky-lightmap estimate underwater)
-// and the per-metre path; eta < 1 refraction cannot TIR, so the 1e-3 clamp never moves the value.
+// The depth fade follows the surface estimate, while the sampling plane anchors the projected caustics.
 vec3 CausticLightContribution(
         vec3 world_pos,
         vec3 brdf,
-        vec3 transmission,
         float surface_y,
         float sample_y,
         vec3 light_dir,
         float path_per_metre,
         bool use_bspline) {
-    float reach = (sample_y - world_pos.y) / max(light_dir.y, 1.0e-3);
+    if (light_dir.y < 0.01 || brdf == vec3(0.0)) return vec3(0.0);
+    float reach = (sample_y - world_pos.y) / light_dir.y;
     vec3 entry_pos = world_pos + light_dir * max(reach, 0.0);
     vec2 entry_xz = entry_pos.xz + WaterWarpOffset(entry_pos.xz);
     vec2 uv = SURFACE_CAUSTIC_ABSOLUTE_TO_UV * (entry_xz - u_caustic_advection);
@@ -135,7 +131,7 @@ vec3 CausticLightContribution(
     vec3 attenuation = WaterAbsorptionTransmittance(path_m);
     // Fade gates only the delta: the base direct light must not black out at zero path.
     float fade = smoothstep(0.0, CAUSTIC_FADE_DEPTH, path_m);
-    return (brdf * ground_light.rgb) * attenuation * (1.0 + delta * fade) * transmission * step(0.01, light_dir.y);
+    return (brdf * ground_light.rgb) * attenuation * (1.0 + delta * fade);
 }
 
 float FetchCompositeDepth(ivec2 tx, inout vec4 trans_color, inout vec4 refraction_data, out bool is_distant, out bool is_sky) {
@@ -288,7 +284,7 @@ void main() {
                 caustic_use_bspline = caustic_rho <= CAUSTIC_BSPLINE_MAX_RHO;
 #endif // CAUSTIC_BSPLINE_ENABLED
                 comp_color -= caustic_brdf * ground_light.rgb;
-                comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf, vec3(1.0),
+                comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf,
                     caustic_surface_absolute_pos.y, caustic_surface_absolute_pos.y,
                     WorldLightDir(), WaterLightPathPerMetre(), caustic_use_bspline);
             }
@@ -314,23 +310,22 @@ void main() {
                 bool caustic_use_bspline = false;
 #if CAUSTIC_BSPLINE_ENABLED
                 vec3 caustic_normal = normalize(caustic_geometry.xyz);
-                vec3 caustic_receiver_dir = normalize(caustic_receiver_world - EyePositionWorldSpace());
+                vec3 caustic_receiver_dir = normalize(mat3(gbufferModelViewInverse) * view_pos0);
                 vec2 caustic_sun_slope = caustic_light_dir.xz / max(caustic_light_dir.y, 1.0e-3);
                 vec2 caustic_normal_grad = -caustic_normal.xz / max(abs(caustic_normal.y), 1.0e-3);
                 float caustic_ug = dot(caustic_sun_slope, caustic_normal_grad);
                 float caustic_uu = dot(caustic_sun_slope, caustic_sun_slope);
                 float caustic_gg = dot(caustic_normal_grad, caustic_normal_grad);
-                float caustic_trace = 2.0 - 2.0 * caustic_ug + caustic_uu * caustic_gg;
-                float caustic_det = 1.0 - caustic_ug;
-                // Largest singular value of the sun-slope Jacobian I - u g^T.
-                float caustic_sigma = sqrt(0.5 * (caustic_trace + sqrt(max(
-                    caustic_trace * caustic_trace - 4.0 * caustic_det * caustic_det, 0.0))));
-                float caustic_rho = CAUSTIC_TEXTURE_SIZE * 0.25 * caustic_sigma * view_len0 * caustic_pixel_angle
-                    / max(abs(dot(caustic_normal, caustic_receiver_dir)), 1.0e-3);
-                caustic_use_bspline = caustic_rho <= CAUSTIC_BSPLINE_MAX_RHO;
+                // For J = I - u g^T the largest singular value is
+                // (length(u) * length(g) + sqrt(4 - 4 * dot(u,g) + dot(u,u) * dot(g,g))) / 2.
+                float product = caustic_uu * caustic_gg;
+                float caustic_sigma = 0.5 * (sqrt(product) + sqrt(max(product + 4.0 * (1.0 - caustic_ug), 0.0)));
+                float footprint = CAUSTIC_TEXTURE_SIZE * 0.25 * caustic_sigma * view_len0 * caustic_pixel_angle;
+                float cosine = max(abs(dot(caustic_normal, caustic_receiver_dir)), 1.0e-3);
+                caustic_use_bspline = footprint <= CAUSTIC_BSPLINE_MAX_RHO * cosine;
 #endif // CAUSTIC_BSPLINE_ENABLED
                 comp_color -= caustic_brdf * ground_light.rgb;
-                comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf, vec3(1.0),
+                comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf,
                     caustic_surface_fade_y, CAUSTIC_PLANE_Y, caustic_light_dir, WaterLightPathPerMetre(),
                     caustic_use_bspline);
             }

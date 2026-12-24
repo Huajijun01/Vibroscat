@@ -205,10 +205,7 @@ void ApplyTranslucentGapFog(inout vec3 color, float surface_depth, bool surface_
 #endif // defined(WORLD_NETHER)
 }
 
-void main() {
-#if defined(TAAU_ACTIVE)
-    if (OutsideSceneRender(gl_FragCoord.xy)) discard;
-#endif // defined(TAAU_ACTIVE)
+vec3 ComposeTranslucency() {
     vec2 texcoord = gl_FragCoord.xy * u_render_pixel_size;
     ivec2 tx = ivec2(gl_FragCoord.xy);
 #if CAUSTIC_BSPLINE_ENABLED
@@ -218,48 +215,45 @@ void main() {
         2.0 * u_render_pixel_size.y / gbufferProjection[1][1]);
 #endif // CAUSTIC_BSPLINE_ENABLED
 
-    vec3 scene_color = texelFetch(colortex0, tx, 0).rgb;
-
+    vec3 color = texelFetch(colortex0, tx, 0).rgb;
     vec4 trans_color = texelFetch(colortex12, tx, 0);
     vec4 refraction_data = texelFetch(colortex2, tx, 0);
     bool is_distant;
     bool is_sky;
     float frag_depth = FetchCompositeDepth(tx, trans_color, refraction_data, is_distant, is_sky);
     int translucent_id = UnpackTranslucentId(refraction_data);
-    bool is_water = translucent_id == TRANSLUCENT_ID_WATER;
-    bool is_ice = translucent_id == TRANSLUCENT_ID_ICE;
+    bool is_water = !is_sky && translucent_id == TRANSLUCENT_ID_WATER;
+    bool underwater = isEyeInWater == 1;
 
-    vec3 color;
+    // RGB can carry additive lightning even with zero coverage.
+    if (!underwater && translucent_id == TRANSLUCENT_ID_NONE && trans_color.a == 0.0) return color + trans_color.rgb;
 
-    if (!is_sky) {
-        vec3 comp_color = scene_color;
-        vec3 view_pos0 = vec3(0.0);
-        float view_len0 = 0.0;
-        if (is_water || isEyeInWater == 1) {
-            view_pos0 = SceneNDCToViewSparse(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0, is_distant);
-            view_len0 = length(view_pos0);
-        }
-        vec3 view_pos1 = vec3(0.0);
+    vec3 view_pos0 = vec3(0.0);
+    float view_len0 = 0.0;
+    if (is_water || (underwater && !is_sky)) {
+        view_pos0 = SceneNDCToViewSparse(texcoord * 2.0 - 1.0, frag_depth * 2.0 - 1.0, is_distant);
+        view_len0 = length(view_pos0);
+    }
+    if (is_water) {
+        bool frag1_is_distant;
+        bool frag1_is_sky;
+        float frag_depth1 = FetchSolidSceneDepth(tx, frag1_is_distant, frag1_is_sky);
+        vec3 view_pos1 = SceneNDCToViewSparse(texcoord * 2.0 - 1.0, frag_depth1 * 2.0 - 1.0, frag1_is_sky ? is_distant : frag1_is_distant);
+        uvec2 refraction_bytes = uvec2(refraction_data.rg * 255.0 + 0.5);
+        vec2 refraction_normal_xy = UnpackTranslucentNormalXY(refraction_bytes);
 
-        if (is_water) {
-            bool frag1_is_distant;
-            bool frag1_is_sky;
-            float frag_depth1 = FetchSolidSceneDepth(tx, frag1_is_distant, frag1_is_sky);
-            view_pos1 = SceneNDCToViewSparse(texcoord * 2.0 - 1.0, frag_depth1 * 2.0 - 1.0, frag1_is_sky ? is_distant : frag1_is_distant);
-            uvec2 refraction_bytes = uvec2(refraction_data.rg * 255.0 + 0.5);
-            vec2 refraction_normal_xy = UnpackTranslucentNormalXY(refraction_bytes);
-
-            vec2 refract_coord = -refraction_normal_xy;
-            refract_coord *= saturate(length(view_pos1) - view_len0) * 0.5 / (view_len0 + 0.0001);
-            refract_coord += texcoord;
+        vec2 refract_coord = -refraction_normal_xy;
+        refract_coord *= saturate(length(view_pos1) - view_len0) * 0.5 / (view_len0 + 0.0001);
+        refract_coord += texcoord;
 
 #if defined(TAAU_ACTIVE)
-            vec2 refract_scene_uv = SceneTextureUV(refract_coord);
+        vec2 refract_scene_uv = SceneTextureUV(refract_coord);
 #else
-            vec2 refract_scene_uv = refract_coord;
+        vec2 refract_scene_uv = refract_coord;
 #endif // defined(TAAU_ACTIVE)
-            comp_color = textureLod(colortex0, refract_scene_uv, 0.0).rgb;
+        color = textureLod(colortex0, refract_scene_uv, 0.0).rgb;
 
+        if (isEyeInWater == 0) {
             bool refract_is_distant;
             bool refract_is_sky;
             float refract_d = FetchSolidSceneDepthUV(refract_scene_uv, refract_is_distant, refract_is_sky);
@@ -270,7 +264,7 @@ void main() {
 #if defined(DIM_OVERWORLD_OR_END)
             // Caustics are sun-driven and need an opaque receiver: refracted sky texels are
             // skipped (no receiver, colortex5 unwritten at sky).
-            if (isEyeInWater == 0 && !refract_is_sky) {
+            if (!refract_is_sky) {
                 vec3 caustic_receiver_world = ViewToWorldSpace(view_pos_refr);
                 vec3 caustic_absolute_pos = caustic_receiver_world + cameraPosition;
                 vec3 caustic_brdf = textureLod(colortex5, refract_scene_uv, 0.0).rgb;
@@ -283,82 +277,81 @@ void main() {
                     / max(abs(caustic_receiver_dir.y), 1.0e-3);
                 caustic_use_bspline = caustic_rho <= CAUSTIC_BSPLINE_MAX_RHO;
 #endif // CAUSTIC_BSPLINE_ENABLED
-                comp_color -= caustic_brdf * ground_light.rgb;
-                comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf,
+                color -= caustic_brdf * ground_light.rgb;
+                color += CausticLightContribution(caustic_absolute_pos, caustic_brdf,
                     caustic_surface_absolute_pos.y, caustic_surface_absolute_pos.y,
                     WorldLightDir(), WaterLightPathPerMetre(), caustic_use_bspline);
             }
 #endif // defined(DIM_OVERWORLD_OR_END)
 
-            view_pos1 = view_pos_refr;
+            ApplyWaterGapFog(color, view_pos0, view_pos_refr, refraction_data.b);
         }
-
-        if (is_water && isEyeInWater == 0) {
-            ApplyWaterGapFog(comp_color, view_pos0, view_pos1, refraction_data.b);
-            comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
-        } else if (isEyeInWater == 1) {
-#if defined(DIM_OVERWORLD_OR_END)
-            // Sun-driven caustics; the Nether has no directional light.
-            if (!is_water) {
-                vec3 caustic_receiver_world = ViewToWorldSpace(view_pos0);
-                vec3 caustic_absolute_pos = caustic_receiver_world + cameraPosition;
-                vec3 caustic_brdf = texelFetch(colortex5, tx, 0).rgb;
-                vec4 caustic_geometry = texelFetch(colortex4, tx, 0);
-                float caustic_lm_sky = caustic_geometry.w;
-                float caustic_surface_fade_y = caustic_absolute_pos.y + (1.0 - caustic_lm_sky) * 15.0;
-                vec3 caustic_light_dir = WorldLightDir();
-                bool caustic_use_bspline = false;
-#if CAUSTIC_BSPLINE_ENABLED
-                vec3 caustic_normal = normalize(caustic_geometry.xyz);
-                vec3 caustic_receiver_dir = normalize(mat3(gbufferModelViewInverse) * view_pos0);
-                vec2 caustic_sun_slope = caustic_light_dir.xz / max(caustic_light_dir.y, 1.0e-3);
-                vec2 caustic_normal_grad = -caustic_normal.xz / max(abs(caustic_normal.y), 1.0e-3);
-                float caustic_ug = dot(caustic_sun_slope, caustic_normal_grad);
-                float caustic_uu = dot(caustic_sun_slope, caustic_sun_slope);
-                float caustic_gg = dot(caustic_normal_grad, caustic_normal_grad);
-                // For J = I - u g^T the largest singular value is
-                // (length(u) * length(g) + sqrt(4 - 4 * dot(u,g) + dot(u,u) * dot(g,g))) / 2.
-                float product = caustic_uu * caustic_gg;
-                float caustic_sigma = 0.5 * (sqrt(product) + sqrt(max(product + 4.0 * (1.0 - caustic_ug), 0.0)));
-                float footprint = CAUSTIC_TEXTURE_SIZE * 0.25 * caustic_sigma * view_len0 * caustic_pixel_angle;
-                float cosine = max(abs(dot(caustic_normal, caustic_receiver_dir)), 1.0e-3);
-                caustic_use_bspline = footprint <= CAUSTIC_BSPLINE_MAX_RHO * cosine;
-#endif // CAUSTIC_BSPLINE_ENABLED
-                comp_color -= caustic_brdf * ground_light.rgb;
-                comp_color += CausticLightContribution(caustic_absolute_pos, caustic_brdf,
-                    caustic_surface_fade_y, CAUSTIC_PLANE_Y, caustic_light_dir, WaterLightPathPerMetre(),
-                    caustic_use_bspline);
-            }
-#endif // defined(DIM_OVERWORLD_OR_END)
-            comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
-            vec3 fog_dir_world = normalize(ViewToWorldSpace(view_pos0) - EyePositionWorldSpace());
-            FastWaterFogRender(comp_color, view_len0, WaterFogColumnDepthMetres(u_water_skylight),
-                fog_dir_world.y, dot(fog_dir_world, WorldLightDir()), u_water_skylight,
-                ground_light.rgb, EvalSkyLightAverage());
-        } else {
+    } else if (!is_sky && isEyeInWater == 0) {
+        bool is_ice = translucent_id == TRANSLUCENT_ID_ICE;
 #if defined(DIM_OVERWORLD_OR_END) && !defined(AIR_FOG)
-            bool fog_gap = is_ice;
-#else
-            bool fog_gap = translucent_id != TRANSLUCENT_ID_NONE || trans_color.a > 0.0;
+        if (is_ice)
 #endif // defined(DIM_OVERWORLD_OR_END) && !defined(AIR_FOG)
-            if (isEyeInWater == 0 && fog_gap) {
-                ApplyTranslucentGapFog(comp_color, frag_depth, is_distant, is_ice, refraction_data.b);
-            }
-            comp_color = comp_color * (1.0 - trans_color.a) + trans_color.rgb;
+        {
+            ApplyTranslucentGapFog(color, frag_depth, is_distant, is_ice, refraction_data.b);
         }
-
-        color = comp_color;
-    } else {
-        color = scene_color;
-        if (isEyeInWater == 1) {
-            vec3 fog_dir_world = WorldRayFromScreenUV(texcoord);
-            FastWaterFogRender(color, far * 11.4514, WaterFogColumnDepthMetres(u_water_skylight),
-                fog_dir_world.y, dot(fog_dir_world, WorldLightDir()), u_water_skylight,
-                ground_light.rgb, EvalSkyLightAverage());
-        }
-        color = color * (1.0 - trans_color.a) + trans_color.rgb;
     }
 
+#if defined(DIM_OVERWORLD_OR_END)
+    if (underwater && !is_sky && !is_water) {
+        vec3 caustic_receiver_world = ViewToWorldSpace(view_pos0);
+        vec3 caustic_absolute_pos = caustic_receiver_world + cameraPosition;
+        vec3 caustic_brdf = texelFetch(colortex5, tx, 0).rgb;
+        vec4 caustic_geometry = texelFetch(colortex4, tx, 0);
+        float caustic_lm_sky = caustic_geometry.w;
+        float caustic_surface_fade_y = caustic_absolute_pos.y + (1.0 - caustic_lm_sky) * 15.0;
+        vec3 caustic_light_dir = WorldLightDir();
+        bool caustic_use_bspline = false;
+#if CAUSTIC_BSPLINE_ENABLED
+        vec3 caustic_normal = normalize(caustic_geometry.xyz);
+        vec3 caustic_receiver_dir = normalize(mat3(gbufferModelViewInverse) * view_pos0);
+        vec2 caustic_sun_slope = caustic_light_dir.xz / max(caustic_light_dir.y, 1.0e-3);
+        vec2 caustic_normal_grad = -caustic_normal.xz / max(abs(caustic_normal.y), 1.0e-3);
+        float caustic_ug = dot(caustic_sun_slope, caustic_normal_grad);
+        float caustic_uu = dot(caustic_sun_slope, caustic_sun_slope);
+        float caustic_gg = dot(caustic_normal_grad, caustic_normal_grad);
+        // For J = I - u g^T the largest singular value is
+        // (length(u) * length(g) + sqrt(4 - 4 * dot(u,g) + dot(u,u) * dot(g,g))) / 2.
+        float product = caustic_uu * caustic_gg;
+        float caustic_sigma = 0.5 * (sqrt(product) + sqrt(max(product + 4.0 * (1.0 - caustic_ug), 0.0)));
+        float footprint = CAUSTIC_TEXTURE_SIZE * 0.25 * caustic_sigma * view_len0 * caustic_pixel_angle;
+        float cosine = max(abs(dot(caustic_normal, caustic_receiver_dir)), 1.0e-3);
+        caustic_use_bspline = footprint <= CAUSTIC_BSPLINE_MAX_RHO * cosine;
+#endif // CAUSTIC_BSPLINE_ENABLED
+        color -= caustic_brdf * ground_light.rgb;
+        color += CausticLightContribution(caustic_absolute_pos, caustic_brdf,
+            caustic_surface_fade_y, CAUSTIC_PLANE_Y, caustic_light_dir, WaterLightPathPerMetre(),
+            caustic_use_bspline);
+    }
+#endif // defined(DIM_OVERWORLD_OR_END)
+
+    // Overlays are in front of the underwater sky, but behind the eye-to-surface segment.
+    if (!underwater || !is_sky) color = color * (1.0 - trans_color.a) + trans_color.rgb;
+    if (!underwater) return color;
+    vec3 fog_dir_world = is_sky ? WorldRayFromScreenUV(texcoord) : normalize(mat3(gbufferModelViewInverse) * view_pos0);
+    float distance_m = is_sky ? far * 11.4514 : view_len0;
+    FastWaterFogRender(
+        color,
+        distance_m,
+        WaterFogColumnDepthMetres(u_water_skylight),
+        fog_dir_world.y,
+        dot(fog_dir_world, WorldLightDir()),
+        u_water_skylight,
+        ground_light.rgb,
+        EvalSkyLightAverage());
+    if (is_sky) color = color * (1.0 - trans_color.a) + trans_color.rgb;
+    return color;
+}
+
+void main() {
+#if defined(TAAU_ACTIVE)
+    if (OutsideSceneRender(gl_FragCoord.xy)) discard;
+#endif // defined(TAAU_ACTIVE)
+    vec3 color = ComposeTranslucency();
 #ifdef COLOR_DITHER
     out_color = JitterR11G11B10F(color, gl_FragCoord.xy, COLOR_JITTER_SEED);
 #else

@@ -95,14 +95,31 @@ vec4 CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset) {
     return weight_sum > 0.0 ? frame_sum / weight_sum : vec4(0.0, 0.0, 1.0, 0.0);
 }
 
-// Filter taps clamp to the scene rectangle.
-bool CloudCheckerboardHistory(vec2 previous_uv, out vec4 history) {
-    ivec2 center = clamp(ivec2(previous_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
-    if (CloudLoadAge(center) == 255) {
-        history = vec4(0.0, 0.0, 1.0, 0.0);
-        return false;
+bool CloudCheckerboardHistory(ivec2 texel, int pixel_age, vec3 view_dir_world, float entry_km, out vec4 history) {
+    // At an unchanged pixel center all four outer Catmull-Rom weights vanish.
+    bool same_view = u_camera_delta == vec3(0.0)
+        && gbufferPreviousModelView[3].xyz == vec3(0.0)
+        && mat3(gbufferPreviousModelView) == mat3(gbufferModelView)
+        && gbufferPreviousProjection[0].x == gbufferProjection[0].x
+        && gbufferPreviousProjection[1].y == gbufferProjection[1].y;
+    vec4 filtered;
+    if (same_view && entry_km > 0.0) {
+        if (pixel_age == 0) return false;
+        filtered = texelFetch(colortex8, texel, 0);
+    } else {
+        vec2 previous_uv;
+        if (!CloudProjectToPrevious(view_dir_world, entry_km, previous_uv)) return false;
+        ivec2 center = clamp(ivec2(previous_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
+        int center_age = CloudLoadAge(center);
+        if (center_age == 0 || center_age == 255) return false;
+        filtered = FastCatmullRom5Tap(
+            colortex8,
+            previous_uv * u_render_scale,
+            u_view_pixel_size,
+            0.5,
+            0.5 * u_view_pixel_size,
+            (u_render_res - 0.5) * u_view_pixel_size);
     }
-    vec4 filtered = FastCatmullRom5Tap(colortex8, previous_uv * u_render_scale, u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size, (u_render_res - 0.5) * u_view_pixel_size);
     history = vec4(max(filtered.xy, vec2(0.0)), saturate(filtered.z), 0.0);
     return true;
 }
@@ -157,12 +174,8 @@ vec4 CloudReconstruct(ivec2 texel, vec3 view_dir_world, float entry_km) {
     if (aligned) {
         current_frame = texelFetch(colortex12, cell, 0);
     }
-    vec2 previous_uv;
     vec4 history;
-    bool has_history = CloudProjectToPrevious(view_dir_world, entry_km, previous_uv);
-    if (has_history) {
-        has_history = CloudCheckerboardHistory(previous_uv, history);
-    }
+    bool has_history = CloudCheckerboardHistory(texel, pixel_age, view_dir_world, entry_km, history);
     bool has_fresh = aligned && current_frame.a > 0.0;
     if (has_history) {
         // History age keeps counting across camera motion; reprojection handles rotation.

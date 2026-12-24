@@ -299,6 +299,8 @@ void main() {
         w_normal,
         albedo);
 #endif // defined(RAIN_WETNESS_ACTIVE)
+    vec2 geo_oct = EncodeOctahedralNormal(geo_normal_world);
+    vec2 shading_oct = geo_oct;
     if (has_shading_normal
 #if defined(RAIN_WETNESS_ACTIVE)
             || wetness_applied
@@ -309,7 +311,7 @@ void main() {
 #else
         vec3 view_to_eye_world = normalize(EyePositionWorldSpace() - ViewToWorldSpace(ReconstructGbufferViewPosition(gl_FragCoord)));
 #endif // defined(DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
-        w_normal = SoftClampShadingNormalToView(w_normal, view_to_eye_world);
+        shading_oct = EncodeOctahedralNormal(SoftClampShadingNormalToView(w_normal, view_to_eye_world));
     }
     out_albedo_material.rgb = albedo;
     out_albedo_material.a = aux_byte / 255.0;
@@ -321,6 +323,6 @@ void main() {
     float lmcoord_dither = SampleSTBN(ivec2(gl_FragCoord.xy), 0);
 #endif // TAA
     vec2 lmcoord_stored = saturate(v_lmcoord + (lmcoord_dither - 0.5) * (1.0 / 255.0));
-    out_geometry = vec4(EncodeOctahedralNormal(geo_normal_world), lmcoord_stored);
-    out_surface = PackOpaqueSurface(EncodeOctahedralNormal(w_normal), vec4(mat, combined_ao));
+    out_geometry = vec4(geo_oct, lmcoord_stored);
+    out_surface = PackOpaqueSurface(shading_oct, vec4(mat, combined_ao));
 }

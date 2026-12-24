@@ -210,7 +210,9 @@ vec4 CloudReconstruct(ivec2 texel, vec3 view_dir_world, float entry_km) {
         }
     }
 #endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
-    imageStore(uimg_clouds_age, texel, vec4(float(new_age) * (1.0 / 255.0), 0.0, 0.0, 0.0));
+    if (new_age != pixel_age) {
+        imageStore(uimg_clouds_age, texel, vec4(float(new_age) * (1.0 / 255.0), 0.0, 0.0, 0.0));
+    }
     return accumulated;
 }
 

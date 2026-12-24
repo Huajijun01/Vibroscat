@@ -428,7 +428,7 @@ void main() {
     if (IsHandDepth(native_depth)) ndc_depth /= MC_HAND_DEPTH;
     vec3 view_pos = SceneNDCToView(vec3(uv * 2.0 - 1.0, ndc_depth), is_distant);
     vec3 world_pos = ViewToWorldSpace(view_pos);
-    vec3 view_to_eye = normalize(EyePositionWorldSpace() - world_pos);
+    vec3 view_to_eye = normalize(-mat3(gbufferModelViewInverse) * view_pos);
     float ndotv = saturate(dot(normal_world, view_to_eye));
     vec3 light_world = WorldLightDir();
     float ndotl = saturate(dot(normal_world, light_world));

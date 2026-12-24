@@ -317,88 +317,63 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
     float total_travel = step_count + 0.15 * step_count * (step_count - 1.0);
     float step_scale = march_distance / total_travel;
 
-    float stride = 1.0;
-    float travelled = 0.0;
+    // Each stride grows by 0.3. Four consecutive strides sum to 4 * stride + 1.8.
+    vec4 stride = vec4(1.0, 1.3, 1.6, 1.9);
+    vec4 travelled = vec4(0.0, 1.0, 2.3, 3.9);
 
     // Projection is linear before the perspective divide: hoist the origin and
     // stride projections, then reconstruct clip XY per sample with one divide.
     mat4 projection = SceneProjectionMatrix(receiver_is_distant);
-    vec4 clip_row_x = vec4(projection[0][0], projection[1][0], projection[2][0], projection[3][0]);
-    vec4 clip_row_y = vec4(projection[0][1], projection[1][1], projection[2][1], projection[3][1]);
     vec3 ray_step = ViewLightDir() * step_scale;
-    vec2 clip_origin = vec2(dot(clip_row_x, vec4(ray_origin, 1.0)), dot(clip_row_y, vec4(ray_origin, 1.0)));
-    vec2 clip_step = vec2(dot(clip_row_x, vec4(ray_step, 0.0)), dot(clip_row_y, vec4(ray_step, 0.0)));
-    bool occluded = false;
-    // Batched for independent depth reads; stride updates stay ordered to
-    // preserve sample positions.
+    vec2 clip_origin = (projection * vec4(ray_origin, 1.0)).xy;
+    vec2 clip_step = (projection * vec4(ray_step, 0.0)).xy;
     for (int i = 0; i < CONTACT_SHADOW_STEPS; i += 4) {
-        vec4 sample_t;
-        sample_t.x = travelled + dither * stride;
-        travelled += stride;
-        stride += 0.3;
-        sample_t.y = travelled + dither * stride;
-        travelled += stride;
-        stride += 0.3;
-        sample_t.z = travelled + dither * stride;
-        travelled += stride;
-        stride += 0.3;
-        sample_t.w = travelled + dither * stride;
-        travelled += stride;
-        stride += 0.3;
+        vec4 sample_t = travelled + dither * stride;
+        travelled += 4.0 * stride + 1.8;
+        stride += 1.2;
         vec4 ray_depth = -(ray_origin.z + ray_step.z * sample_t);
-        vec4 clip_w = max(ray_depth, vec4(0.05));
-        vec4 sample_u = (clip_origin.x + clip_step.x * sample_t) / clip_w * 0.5 + 0.5;
-        vec4 sample_v = (clip_origin.y + clip_step.y * sample_t) / clip_w * 0.5 + 0.5;
-        vec4 edge_distance = min(min(sample_u, 1.0 - sample_u), min(sample_v, 1.0 - sample_v));
+        vec4 clip_x = clip_origin.x + clip_step.x * sample_t;
+        vec4 clip_y = clip_origin.y + clip_step.y * sample_t;
+        vec4 extent = max(abs(clip_x), abs(clip_y));
         bvec4 valid = bvec4(
-            i + 0 < CONTACT_SHADOW_STEPS && ray_depth.x >= 0.05 && edge_distance.x >= 0.0,
-            i + 1 < CONTACT_SHADOW_STEPS && ray_depth.y >= 0.05 && edge_distance.y >= 0.0,
-            i + 2 < CONTACT_SHADOW_STEPS && ray_depth.z >= 0.05 && edge_distance.z >= 0.0,
-            i + 3 < CONTACT_SHADOW_STEPS && ray_depth.w >= 0.05 && edge_distance.w >= 0.0
+            i + 0 < CONTACT_SHADOW_STEPS && ray_depth.x >= 0.05 && extent.x <= ray_depth.x,
+            i + 1 < CONTACT_SHADOW_STEPS && ray_depth.y >= 0.05 && extent.y <= ray_depth.y,
+            i + 2 < CONTACT_SHADOW_STEPS && ray_depth.z >= 0.05 && extent.z <= ray_depth.z,
+            i + 3 < CONTACT_SHADOW_STEPS && ray_depth.w >= 0.05 && extent.w <= ray_depth.w
         );
         valid.y = valid.x && valid.y;
         valid.z = valid.y && valid.z;
         valid.w = valid.z && valid.w;
         if (!valid.x) break;
+        vec4 inv_w = 0.5 / max(ray_depth, vec4(0.05));
+        vec4 sample_u = clip_x * inv_w + 0.5;
+        vec4 sample_v = clip_y * inv_w + 0.5;
         // In deferred, the scene-depth helper resolves the current native and selected
         // distant source before translucent geometry; it includes the held hand.
-        vec2 sample_uv_0 = vec2(sample_u.x, sample_v.x);
-        vec2 sample_uv_1 = vec2(sample_u.y, sample_v.y);
-        vec2 sample_uv_2 = vec2(sample_u.z, sample_v.z);
-        vec2 sample_uv_3 = vec2(sample_u.w, sample_v.w);
+        vec4 sample_z;
+        bvec4 distant;
+        for (int j = 0; j < 4; ++j) {
+#if CONTACT_SHADOW_STEPS % 4 != 0
+            if (i + j >= CONTACT_SHADOW_STEPS) {
+                sample_z[j] = 1.0;
+                distant[j] = false;
+                continue;
+            }
+#endif // CONTACT_SHADOW_STEPS % 4 != 0
+            vec2 sample_uv = vec2(sample_u[j], sample_v[j]);
 #if defined(TAAU_ACTIVE)
-        sample_uv_0 = SceneTextureUV(sample_uv_0);
-        sample_uv_1 = SceneTextureUV(sample_uv_1);
-        sample_uv_2 = SceneTextureUV(sample_uv_2);
-        sample_uv_3 = SceneTextureUV(sample_uv_3);
+            sample_uv = SceneTextureUV(sample_uv);
 #endif // defined(TAAU_ACTIVE)
-        float sample_native_depth;
-        bool sample_is_sky;
-        bool sample_is_distant_0 = false;
-        bool sample_is_distant_1 = false;
-        bool sample_is_distant_2 = false;
-        bool sample_is_distant_3 = false;
-        float sample_depth_0 = FetchSceneDepthUV(sample_uv_0, sample_native_depth, sample_is_distant_0, sample_is_sky);
-        float sample_depth_1 = FetchSceneDepthUV(sample_uv_1, sample_native_depth, sample_is_distant_1, sample_is_sky);
-        float sample_depth_2 = 1.0;
-        float sample_depth_3 = 1.0;
-#if CONTACT_SHADOW_STEPS % 4 == 0
-        sample_depth_2 = FetchSceneDepthUV(sample_uv_2, sample_native_depth, sample_is_distant_2, sample_is_sky);
-        sample_depth_3 = FetchSceneDepthUV(sample_uv_3, sample_native_depth, sample_is_distant_3, sample_is_sky);
-#else
-        // The six-step option has only two samples in its final batch.
-        if (i + 2 < CONTACT_SHADOW_STEPS) {
-            sample_depth_2 = FetchSceneDepthUV(sample_uv_2, sample_native_depth, sample_is_distant_2, sample_is_sky);
-            sample_depth_3 = FetchSceneDepthUV(sample_uv_3, sample_native_depth, sample_is_distant_3, sample_is_sky);
+            float native_depth;
+            bool is_sky;
+            sample_z[j] = FetchSceneDepthUV(sample_uv, native_depth, distant[j], is_sky);
         }
-#endif // CONTACT_SHADOW_STEPS % 4 == 0
-        vec4 sample_z = vec4(sample_depth_0, sample_depth_1, sample_depth_2, sample_depth_3);
         // The slab comparison is precision-sensitive; do not reassociate.
         vec4 sample_linear = vec4(
-            SceneLinearDepth(sample_z.x, sample_is_distant_0),
-            SceneLinearDepth(sample_z.y, sample_is_distant_1),
-            SceneLinearDepth(sample_z.z, sample_is_distant_2),
-            SceneLinearDepth(sample_z.w, sample_is_distant_3));
+            SceneLinearDepth(sample_z.x, distant.x),
+            SceneLinearDepth(sample_z.y, distant.y),
+            SceneLinearDepth(sample_z.z, distant.z),
+            SceneLinearDepth(sample_z.w, distant.w));
         vec4 gap = ray_depth - sample_linear;
 #if defined(DISTANT_SCENE_ACTIVE)
         gap = mix(gap, vec4(0.0), greaterThanEqual(sample_z, vec4(1.0)));
@@ -411,12 +386,9 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
             valid.z && gap.z > minimum_gap && gap.z < thickness,
             valid.w && gap.w > minimum_gap && gap.w < thickness
         );
-        if (any(hit)) {
-            occluded = true;
-            break;
-        }
+        if (any(hit)) return 0.0;
     }
-    return occluded ? 0.0 : 1.0;
+    return 1.0;
 }
 
 #endif // defined(CONTACT_SHADOW)

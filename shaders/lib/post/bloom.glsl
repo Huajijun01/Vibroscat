@@ -28,51 +28,16 @@ ivec2 GetBloomMipOrigin(ivec2 full_size, int mip) {
 // Horizontal prototypes for mips 3..7: target width x mip-2 height, packed in
 // the free atlas region below mip 2 and right of the mip-1 tile.
 ivec2 GetBloomPrototypeOrigin(ivec2 full_size, int mip) {
-    ivec2 origin = ivec2(GetBloomMipSize(full_size, 1).x, GetBloomMipSize(full_size, 2).y);
-    switch (mip) {
-        case 3: return origin;
-        case 4: return origin + ivec2(GetBloomMipSize(full_size, 3).x, 0);
-        case 5: return origin + ivec2(GetBloomMipSize(full_size, 3).x + GetBloomMipSize(full_size, 4).x, 0);
-        case 6: return origin + ivec2(GetBloomMipSize(full_size, 3).x + GetBloomMipSize(full_size, 4).x
-                                    + GetBloomMipSize(full_size, 5).x, 0);
-        case 7: return origin + ivec2(GetBloomMipSize(full_size, 3).x + GetBloomMipSize(full_size, 4).x
-                                    + GetBloomMipSize(full_size, 5).x + GetBloomMipSize(full_size, 6).x, 0);
-    }
-    return origin;
+    int x = GetBloomMipSize(full_size, 1).x + GetBloomMipOrigin(full_size, mip).x;
+    return ivec2(x, GetBloomMipSize(full_size, 2).y);
 }
 
 ivec2 GetBloomPrototypeSize(ivec2 full_size, int mip) {
     return ivec2(GetBloomMipSize(full_size, mip).x, GetBloomMipSize(full_size, 2).y);
 }
 
-// Raster bounds of the finished tiles and the prototype band. One merged pass
-// covers the whole union and discards the gaps.
-void GetBloomMergeBounds(ivec2 full_size, out ivec2 min_texel, out ivec2 max_texel) {
-    min_texel = GetBloomMipOrigin(full_size, 1);
-    max_texel = min_texel + GetBloomMipSize(full_size, 1);
-    for (int mip = 2; mip <= 7; ++mip) {
-        ivec2 origin = GetBloomMipOrigin(full_size, mip);
-        ivec2 size = GetBloomMipSize(full_size, mip);
-        min_texel = min(min_texel, origin);
-        max_texel = max(max_texel, origin + size);
-    }
-
-    ivec2 proto_origin = GetBloomPrototypeOrigin(full_size, 3);
-    ivec2 proto_end = proto_origin + ivec2(
-        GetBloomMipSize(full_size, 3).x + GetBloomMipSize(full_size, 4).x
-        + GetBloomMipSize(full_size, 5).x + GetBloomMipSize(full_size, 6).x
-        + GetBloomMipSize(full_size, 7).x,
-        GetBloomMipSize(full_size, 2).y);
-    min_texel = min(min_texel, proto_origin);
-    max_texel = max(max_texel, proto_end);
-}
-
 bool BloomMergeTileContains(ivec2 pixel, ivec2 origin, ivec2 size) {
     return all(greaterThanEqual(pixel, origin)) && all(lessThan(pixel, origin + size));
-}
-
-vec3 CopyBloomMipTexel(ivec2 texel) {
-    return texelFetch(colortex12, texel, 0).rgb;
 }
 
 // Bloom mips are convex combinations of the non-negative extract, so taps need
@@ -103,19 +68,21 @@ vec3 SampleBloomDown13(ivec2 full_size, ivec2 src_origin, ivec2 src_size, ivec2 
     return result;
 }
 
-// The caller clamps the varying coordinate to the tile; the fixed axis always
-// lands on a tile texel centre.
-vec3 LoadBloomGaussTap(ivec2 full_size, vec2 coord) {
-    return textureLod(colortex12, coord / vec2(full_size), 0.0).rgb;
-}
-
-// One bilinear fetch carries the adjacent Gaussian taps t and t + 1: the pair
-// weight is their sum and the fetch position is their weighted midpoint.
-void BloomGaussPair(float t, float sigma2, out float offset, out float weight) {
-    float g0 = exp(-0.5 * t * t / sigma2);
-    float g1 = exp(-0.5 * (t + 1.0) * (t + 1.0) / sigma2);
-    weight = g0 + g1;
-    offset = t + g1 / weight;
+vec3 SampleBloomGaussian(ivec2 full_size, float center, float line, vec2 bounds, bool vertical) {
+    vec3 sum = vec3(0.0);
+    float weight_sum = 0.0;
+    for (int i = 0; i < 3; ++i) {
+        float t = -2.5 + 2.0 * float(i);
+        float g0 = exp(-0.5 * t * t / 2.25);
+        float g1 = exp(-0.5 * (t + 1.0) * (t + 1.0) / 2.25);
+        float weight = g0 + g1;
+        float offset = t + g1 / weight;
+        float pos = clamp(center + offset, bounds.x, bounds.y);
+        vec2 coord = vertical ? vec2(line, pos) : vec2(pos, line);
+        sum += textureLod(colortex12, coord / vec2(full_size), 0.0).rgb * weight;
+        weight_sum += weight;
+    }
+    return sum / weight_sum;
 }
 
 vec3 SampleBloomSymmetricPair(float center, float line, vec2 bounds, float offset, vec2 weights, bool vertical) {
@@ -128,24 +95,44 @@ vec3 SampleBloomSymmetricPair(float center, float line, vec2 bounds, float offse
     return (textureLod(colortex12, uv0, 0.0).rgb + textureLod(colortex12, uv1, 0.0).rgb) * weight;
 }
 
-vec3 SampleBloomPhaseNormalizedGaussian(float center, float line, vec2 bounds, int stride, bool vertical) {
+// The two cubic pieces join at one stride and taper to zero at two.
+// In the interior, each input phase has unit weight, zero centroid error and variance 0.435 before stride normalization.
+vec3 SampleBloomCubic(float center, float line, vec2 bounds, int stride, bool vertical) {
     float inv_stride = 1.0 / float(stride);
     vec3 sum = vec3(0.0);
-    for (int i = 0; i < stride / 4; ++i) {
+    for (int i = 0; i < stride / 2; ++i) {
         float offset = 2.0 * float(i) + 0.5;
         vec2 phase = (offset + vec2(0.0, 1.0)) * inv_stride;
-        vec2 phase_squared = phase * phase;
-
-        // Fits to the normalized truncated Gaussian. The two sides sum to one minus the middle at every phase.
-        vec2 middle = 0.54876090 + phase_squared * (-0.38969472 + 0.15615466 * phase_squared);
-        vec2 side_delta = phase * (-0.40108465 + phase_squared * (0.07472081 - 0.01140816 * phase_squared));
-        vec2 side_mean = 0.5 - 0.5 * middle;
-
-        sum += SampleBloomSymmetricPair(center, line, bounds, offset, middle, vertical);
-        sum += SampleBloomSymmetricPair(center, line, bounds, offset - float(stride), side_mean - side_delta, vertical);
-        sum += SampleBloomSymmetricPair(center, line, bounds, offset + float(stride), side_mean + side_delta, vertical);
+        vec2 remaining = 1.0 - phase;
+        vec2 inner = 0.565 + phase * phase * (0.195 * phase - 0.5425);
+        vec2 outer = remaining * remaining * (0.2175 - 0.065 * phase);
+        sum += SampleBloomSymmetricPair(center, line, bounds, offset, inner, vertical);
+        sum += SampleBloomSymmetricPair(center, line, bounds, offset + float(stride), outer, vertical);
     }
     return sum * inv_stride;
+}
+
+bool FilterBloomMip(ivec2 full_size, ivec2 pixel, int mip, bool vertical, out vec4 result) {
+    ivec2 prototype = GetBloomPrototypeOrigin(full_size, mip);
+    ivec2 origin = vertical ? GetBloomMipOrigin(full_size, mip) : prototype;
+    ivec2 size = vertical ? GetBloomMipSize(full_size, mip) : GetBloomPrototypeSize(full_size, mip);
+    if (!BloomMergeTileContains(pixel, origin, size)) return false;
+
+    ivec2 local = pixel - origin;
+    ivec2 source = vertical ? prototype.yx : GetBloomMipOrigin(full_size, 2);
+    ivec2 mip2_size = GetBloomMipSize(full_size, 2);
+    if (vertical) local = local.yx;
+
+    int stride = 1 << (mip - 2);
+    int extent = vertical ? mip2_size.y : mip2_size.x;
+    vec2 bounds = vec2(source.x + 0.5, source.x + extent - 0.5);
+    float line = float(source.y + local.y) + 0.5;
+    float center = float(source.x) + (float(local.x) + 0.5) * float(stride);
+    vec3 bloom = mip == 3
+        ? SampleBloomGaussian(full_size, center, line, bounds, vertical)
+        : SampleBloomCubic(center, line, bounds, stride, vertical);
+    result = vec4(bloom, 0.0);
+    return true;
 }
 
 // A tent convolved with a two-texel box gives non-negative quadratic weights

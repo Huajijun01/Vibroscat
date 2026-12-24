@@ -4,9 +4,23 @@
 
 void main() {
     ivec2 full_size = ivec2(u_screen_res);
-    ivec2 min_texel;
-    ivec2 max_texel;
-    GetBloomMergeBounds(full_size, min_texel, max_texel);
+#if defined(PROGRAM_BLOOM_DOWN)
+    ivec2 min_texel = GetBloomMipOrigin(full_size, 2);
+    ivec2 max_texel = min_texel + GetBloomMipSize(full_size, 2);
+#elif defined(PROGRAM_BLOOM_HORIZONTAL)
+    ivec2 min_texel = GetBloomMipOrigin(full_size, 2);
+    ivec2 prototype_end = GetBloomPrototypeOrigin(full_size, 7) + GetBloomPrototypeSize(full_size, 7);
+    ivec2 max_texel = max(min_texel + GetBloomMipSize(full_size, 2), prototype_end);
+#elif defined(PROGRAM_BLOOM_VERTICAL) || defined(PROGRAM_BLOOM_COARSE)
+    ivec2 min_texel = GetBloomMipOrigin(full_size, 3);
+#if defined(PROGRAM_BLOOM_VERTICAL)
+    const int last_mip = 7;
+#else
+    const int last_mip = 4;
+#endif // defined(PROGRAM_BLOOM_VERTICAL)
+    int end_x = GetBloomMipOrigin(full_size, last_mip).x + GetBloomMipSize(full_size, last_mip).x;
+    ivec2 max_texel = ivec2(end_x, min_texel.y + GetBloomMipSize(full_size, 3).y);
+#endif // defined(PROGRAM_BLOOM_DOWN)
 
     vec2 ndc_min = vec2(min_texel) / vec2(full_size) * 2.0 - 1.0;
     vec2 ndc_max = vec2(max_texel) / vec2(full_size) * 2.0 - 1.0;

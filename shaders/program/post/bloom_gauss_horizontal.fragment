@@ -9,90 +9,15 @@ layout(location = 0) out vec4 out_color;
 void main() {
     ivec2 full_size = ivec2(u_screen_res);
     ivec2 pixel = ivec2(gl_FragCoord.xy);
-    ivec2 origin;
-    ivec2 size;
-
-    origin = GetBloomMipOrigin(full_size, 1);
-    size = GetBloomMipSize(full_size, 1);
-    if (BloomMergeTileContains(pixel, origin, size)) {
-        out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
-        return;
-    }
-    origin = GetBloomMipOrigin(full_size, 2);
-    size = GetBloomMipSize(full_size, 2);
-    if (BloomMergeTileContains(pixel, origin, size)) {
-        out_color = vec4(CopyBloomMipTexel(pixel), 0.0);
+    if (BloomMergeTileContains(pixel, GetBloomMipOrigin(full_size, 2), GetBloomMipSize(full_size, 2))) {
+        out_color = texelFetch(colortex12, pixel, 0);
         return;
     }
 
-    ivec2 src_origin = GetBloomMipOrigin(full_size, 2);
-    ivec2 src_size = GetBloomMipSize(full_size, 2);
-    vec2 src_min = vec2(src_origin) + 0.5;
-    vec2 src_max = vec2(src_origin + src_size) - 0.5;
-
-    origin = GetBloomPrototypeOrigin(full_size, 3);
-    size = GetBloomPrototypeSize(full_size, 3);
-    if (BloomMergeTileContains(pixel, origin, size)) {
-        ivec2 local = pixel - origin;
-        float row = float(src_origin.y + local.y) + 0.5;
-        float center_x = float(src_origin.x + 2 * local.x) + 1.0;
-        vec3 sum = vec3(0.0);
-        float weight_sum = 0.0;
-        for (int i = 0; i < 3; ++i) {
-            float offset;
-            float weight;
-            BloomGaussPair(-2.5 + 2.0 * float(i), 2.25, offset, weight);
-            weight_sum += weight;
-            float x = clamp(center_x + offset, src_min.x, src_max.x);
-            sum += LoadBloomGaussTap(full_size, vec2(x, row)) * weight;
-        }
-        out_color = vec4(sum / weight_sum, 0.0);
-        return;
-    }
-
-    origin = GetBloomPrototypeOrigin(full_size, 4);
-    size = GetBloomPrototypeSize(full_size, 4);
-    if (BloomMergeTileContains(pixel, origin, size)) {
-        ivec2 local = pixel - origin;
-        float row = float(src_origin.y + local.y) + 0.5;
-        float center_x = float(src_origin.x + 4 * local.x) + 2.0;
-        vec3 bloom = SampleBloomPhaseNormalizedGaussian(center_x, row, vec2(src_min.x, src_max.x), 4, false);
-        out_color = vec4(bloom, 0.0);
-        return;
-    }
-
-    origin = GetBloomPrototypeOrigin(full_size, 5);
-    size = GetBloomPrototypeSize(full_size, 5);
-    if (BloomMergeTileContains(pixel, origin, size)) {
-        ivec2 local = pixel - origin;
-        float row = float(src_origin.y + local.y) + 0.5;
-        float center_x = float(src_origin.x + 8 * local.x) + 4.0;
-        vec3 bloom = SampleBloomPhaseNormalizedGaussian(center_x, row, vec2(src_min.x, src_max.x), 8, false);
-        out_color = vec4(bloom, 0.0);
-        return;
-    }
-
-    origin = GetBloomPrototypeOrigin(full_size, 6);
-    size = GetBloomPrototypeSize(full_size, 6);
-    if (BloomMergeTileContains(pixel, origin, size)) {
-        ivec2 local = pixel - origin;
-        float row = float(src_origin.y + local.y) + 0.5;
-        float center_x = float(src_origin.x + 16 * local.x) + 8.0;
-        vec3 bloom = SampleBloomPhaseNormalizedGaussian(center_x, row, vec2(src_min.x, src_max.x), 16, false);
-        out_color = vec4(bloom, 0.0);
-        return;
-    }
-
-    origin = GetBloomPrototypeOrigin(full_size, 7);
-    size = GetBloomPrototypeSize(full_size, 7);
-    if (BloomMergeTileContains(pixel, origin, size)) {
-        ivec2 local = pixel - origin;
-        float row = float(src_origin.y + local.y) + 0.5;
-        float center_x = float(src_origin.x + 32 * local.x) + 16.0;
-        vec3 bloom = SampleBloomPhaseNormalizedGaussian(center_x, row, vec2(src_min.x, src_max.x), 32, false);
-        out_color = vec4(bloom, 0.0);
-        return;
-    }
-
+    if (FilterBloomMip(full_size, pixel, 3, false, out_color)) return;
+    if (FilterBloomMip(full_size, pixel, 4, false, out_color)) return;
+    if (FilterBloomMip(full_size, pixel, 5, false, out_color)) return;
+    if (FilterBloomMip(full_size, pixel, 6, false, out_color)) return;
+    if (FilterBloomMip(full_size, pixel, 7, false, out_color)) return;
     discard;
 }

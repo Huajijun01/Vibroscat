@@ -9,12 +9,8 @@
 
 const int CLOUD_CHECKERBOARD_AREA = CLOUD_TEMPORAL_UPSCALING * CLOUD_TEMPORAL_UPSCALING;
 
-// N + 1 is coprime to N squared, so the permutation visits every offset once.
 ivec2 CloudCheckerboardOffset() {
-    int phase = frameCounter % CLOUD_CHECKERBOARD_AREA;
-    int index = (phase * (CLOUD_TEMPORAL_UPSCALING + 1)) % CLOUD_CHECKERBOARD_AREA;
-    int y = index / CLOUD_TEMPORAL_UPSCALING;
-    return ivec2(index - y * CLOUD_TEMPORAL_UPSCALING, y);
+    return ivec2(u_cloud_checkerboard_offset);
 }
 
 ivec2 CloudCheckerboardSize() {

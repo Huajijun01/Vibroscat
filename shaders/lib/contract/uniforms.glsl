@@ -243,6 +243,9 @@ uniform vec3 u_cirrus_air_coef2;
 uniform vec3 u_cirrus_air_coef3;
 #endif // defined(CIRRUS)
 uniform vec2 u_cloud_absolute_km_offset; // cameraPosition.xz * 0.001
+#if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
+uniform vec2 u_cloud_checkerboard_offset;
+#endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
 uniform vec2 u_r2_offset;             // R2 sub-pixel offset for frameCounter
 uniform float u_water_skylight;       // clamp(eyeBrightness.y / 240, 0, 1)
 uniform float u_water_light_path;     // 1 / max(refracted.y, 1e-3)

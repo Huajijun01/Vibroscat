@@ -290,17 +290,17 @@ void main() {
 
     float block_light = BlockLightFromLm(geometry_data.z);
 
+#if defined(MATERIAL_REFLECTION_ACTIVE)
     vec3 material_f0;
     float material_roughness = g2.r;
     float material_metalness;
     ResolveSurfaceMaterial(albedo, g2.g, material_f0, material_metalness);
     vec3 ambient_diffuse_color = EvaluateAmbientDiffuseColor(albedo, material_metalness);
     vec3 held_light_color = EvaluateDiffuseReflectance(albedo, material_f0, material_metalness);
-#if OPAQUE_REFLECTION_MODE == 0
-    // None mode has no environment reflection; metals shade as diffuse albedo.
-    ambient_diffuse_color += albedo * material_metalness;
-    held_light_color += albedo * material_metalness;
-#endif // OPAQUE_REFLECTION_MODE == 0
+#else
+    // With reflections off even metals use the diffuse albedo.
+    vec3 ambient_diffuse_color = albedo;
+#endif // defined(MATERIAL_REFLECTION_ACTIVE)
     vec3 ambient_brdf = ambient_diffuse_color * (1.0 / PI);
     vec3 block_light_color = ambient_diffuse_color;
 #if ACTIVE_GI_MODE == 0
@@ -350,7 +350,6 @@ void main() {
 #endif // defined(MATERIAL_REFLECTION_ACTIVE)
 
     vec3 color = texelFetch(colortex0, tx, 0).rgb;
-    float metalness = saturate(material_metalness);
 #if ACTIVE_GI_MODE != 0
     // Spatial filtering is local to this pass; only deferred3's unblurred temporal result persists.
 #if ACTIVE_GI_MODE == 1
@@ -370,6 +369,12 @@ void main() {
     color += block_light_color * VANILLA_LIGHT_COLOR * block_light * ao_effective;
 #if defined(HELD_ITEM_LIGHT)
     if (u_held_light_active) {
+#if !defined(MATERIAL_REFLECTION_ACTIVE)
+        vec3 material_f0;
+        float material_metalness;
+        ResolveSurfaceMaterial(albedo, g2.g, material_f0, material_metalness);
+        vec3 held_light_color = EvaluateDiffuseReflectance(albedo, material_f0, material_metalness) + albedo * material_metalness;
+#endif // !defined(MATERIAL_REFLECTION_ACTIVE)
         color += held_light_color * HeldItemLight(normal_world, ViewToWorldSpace(view_pos));
     }
 #endif // defined(HELD_ITEM_LIGHT)
@@ -383,7 +388,7 @@ void main() {
     float threshold_ratio = (1.0 - reflection_threshold) / reflection_threshold;
     float reflection_gate = reflection_smoothness - material_roughness * threshold_ratio;
     float dielectric_reflection_strength = (1.0 - Pow5(material_roughness)) * sqrt(saturate(reflection_gate));
-    float surface_reflection_strength = mix(dielectric_reflection_strength, 1.0, metalness);
+    float surface_reflection_strength = mix(dielectric_reflection_strength, 1.0, material_metalness);
 
     vec3 indirect_specular = vec3(0.0);
     if (surface_reflection_strength > 0.0) {

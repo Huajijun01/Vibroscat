@@ -64,7 +64,7 @@ float ShadowReceiverBias(vec2 clip_extent, vec2 depth_gradient, float texel_radi
     return dot(abs(depth_gradient), clip_span) + ShadowDepthGapFromWorld(RESIDUAL_BIAS_M) + DEPTH_ROUNDING_BIAS;
 }
 
-#if defined(SHADOW_PCSS) || defined(SHADOW_SSS)
+#if defined(SHADOW_PCSS)
 
 // Local texel -> undistorted clip scale, for the PCF sample budget and
 // minimum radius; physical radii stay in world meters.
@@ -75,30 +75,19 @@ vec2 ShadowFilterTexelScale(vec3 clip_pos) {
     return 2.0 * factor * factor / (1.0 - DISTORT_FACTOR) / shadowMapResolution;
 }
 
-#endif // defined(SHADOW_PCSS) || defined(SHADOW_SSS)
+#endif // defined(SHADOW_PCSS)
 
-#if defined(SHADOW_PCSS)
+#if defined(SHADOW_PCSS) || defined(SHADOW_SSS)
 
-// dir is the tap-0 disk direction; the walk is local to this call.
-bool ShadowFindBlocker(
-        vec3 sp,
-        vec3 clip_pos,
-        vec2 projection_scale,
-        vec2 depth_gradient,
-        vec2 dir,
-        float search_radius_m,
-        int blocker_steps,
-        out float blocker_gap,
-        out float blocker_coverage) {
+// Sum of receiver-plane depth gaps and number of occluded taps.
+vec2 ShadowBlockerSums(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 dir, float search_radius_m, int blocker_steps) {
     // Convex corners project small false depth deltas; require a world-space
     // gap before counting a blocker (no corner darkening).
     float blocker_bias = ShadowDepthGapFromWorld(SHADOW_BLOCKER_DEPTH_TOLERANCE_M);
-    vec2 blocker_offset_scale = search_radius_m * projection_scale;
+    vec2 blocker_offset_scale = search_radius_m * abs(u_shadow_projection_xy);
     // Nearest depth fetches leave at most half a texel unresolved per axis.
     blocker_bias += ShadowReceiverBias(abs(clip_pos.xy) + blocker_offset_scale, depth_gradient, 0.5);
 
-    // The gap is divided by the tap count, not the occluder count: one stray
-    // occluder cannot widen the penumbra to its full depth gap alone.
     float delta_sum = 0.0;
     float weight_sum = 0.0;
     ivec2 shadow_size = ivec2(shadowMapResolution);
@@ -118,22 +107,26 @@ bool ShadowFindBlocker(
         weight_sum += w;
     }
 
-    blocker_gap = delta_sum * inv_steps;
-    blocker_coverage = weight_sum * inv_steps;
-    return weight_sum > 0.5;
+    return vec2(delta_sum, weight_sum);
+}
+
+#endif // defined(SHADOW_PCSS) || defined(SHADOW_SSS)
+
+#if defined(SHADOW_PCSS)
+
+float ShadowDiskTap(vec2 clip_xy, vec2 offset, vec2 depth_gradient, float receiver_depth) {
+    vec2 uv = DistortShadowClip(clip_xy + offset);
+    return textureLod(shadowtex1, vec3(uv, receiver_depth + dot(depth_gradient, offset)), 0.0);
 }
 
 float ShadowFilterPCSS(vec3 sp, vec3 clip_pos, vec2 depth_gradient, float dither) {
-    float angle = dither * TAU;
-    vec2 dir = vec2(cos(angle), sin(angle));
-    vec2 projection_scale = abs(u_shadow_projection_xy);
+    vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
+    vec2 blockers = ShadowBlockerSums(sp, clip_pos, depth_gradient, dir, SHADOW_BLOCKER_SEARCH_RADIUS, SHADOW_BLOCKER_SAMPLES);
+    if (blockers.y == 0.0) return 1.0;
 
-    float blocker_gap;
-    float blocker_coverage;
-    bool blocker_found = ShadowFindBlocker(sp, clip_pos, projection_scale, depth_gradient, dir, SHADOW_BLOCKER_SEARCH_RADIUS, SHADOW_BLOCKER_SAMPLES, blocker_gap, blocker_coverage);
-    if (!blocker_found) {
-        return 1.0;
-    }
+    // PCSS averages over the whole disk so one blocker cannot widen the penumbra alone.
+    float blocker_gap = blockers.x / float(SHADOW_BLOCKER_SAMPLES);
+    vec2 projection_scale = abs(u_shadow_projection_xy);
     float world_depth_gap = ShadowDepthGapToWorld(saturate(blocker_gap));
 
     // World-space penumbra: small-angle radius = gap * angular radius; XY
@@ -163,10 +156,17 @@ float ShadowFilterPCSS(vec3 sp, vec3 clip_pos, vec2 depth_gradient, float dither
     float shadow = 0.0;
     float inv_pcf = 1.0 / float(step_count);
     float radius_sq = 0.5 * inv_pcf;
-    for (int i = 0; i < step_count; ++i) {
+    // Group independent PCF lookups, keeping the disk order and its exact tail.
+    int i = 0;
+    for (; i + 3 < step_count; i += 4) {
+        for (int tap = 0; tap < 4; ++tap) {
+            vec2 offset = filter_offset_scale * ShadowDiskOffset(dir, radius_sq, inv_pcf);
+            shadow += ShadowDiskTap(clip_pos.xy, offset, depth_gradient, receiver_depth);
+        }
+    }
+    for (; i < step_count; ++i) {
         vec2 offset = filter_offset_scale * ShadowDiskOffset(dir, radius_sq, inv_pcf);
-        vec2 uv = DistortShadowClip(clip_pos.xy + offset);
-        shadow += textureLod(shadowtex1, vec3(uv, receiver_depth + dot(depth_gradient, offset)), 0.0);
+        shadow += ShadowDiskTap(clip_pos.xy, offset, depth_gradient, receiver_depth);
     }
     float result = shadow * inv_pcf;
     return result * result * (3.0 - 2.0 * result);
@@ -284,38 +284,6 @@ void SubsurfaceScatteringCoefficients(vec3 color, float amount, out vec3 sigma_a
 // white and 1 for the albedo-tinted endpoint.
 const float SUBSURFACE_BACKLIGHT_SHEEN_STRENGTH = 0.5;
 const float SUBSURFACE_SHEEN_WHITE_MIX = 0.75;
-
-vec3 SubsurfaceMapTransmittance(vec3 sp, vec3 clip_pos, vec2 depth_gradient, vec2 dir,
-        float search_radius_m, vec3 sigma_t) {
-    // Convex corners project small false depth deltas; require a world-space
-    // gap before counting a blocker (no corner darkening).
-    float blocker_bias = ShadowDepthGapFromWorld(SHADOW_BLOCKER_DEPTH_TOLERANCE_M);
-    vec2 blocker_offset_scale = search_radius_m * abs(u_shadow_projection_xy);
-    // Nearest depth fetches leave at most half a texel unresolved per axis.
-    blocker_bias += ShadowReceiverBias(abs(clip_pos.xy) + blocker_offset_scale, depth_gradient, 0.5);
-    float delta_sum = 0.0;
-    float weight_sum = 0.0;
-    ivec2 shadow_size = ivec2(shadowMapResolution);
-    vec2 shadow_size_f = vec2(shadow_size);
-    float inv_steps = 1.0 / float(SHADOW_PLANT_BLOCKER_SAMPLES);
-    float radius_sq = 0.5 * inv_steps;
-    for (int i = 0; i < SHADOW_PLANT_BLOCKER_SAMPLES; ++i) {
-        vec2 offset = blocker_offset_scale * ShadowDiskOffset(dir, radius_sq, inv_steps);
-        vec2 uv = DistortShadowClip(clip_pos.xy + offset);
-        ivec2 sample_texel = clamp(ivec2(uv * shadow_size_f), ivec2(0), shadow_size - 1);
-        float shadow_depth = texelFetch(shadowtex0, sample_texel, 0).x;
-        // Transport each blocker to the receiver plane first; slopes must not
-        // become SSS thickness.
-        shadow_depth -= dot(depth_gradient, offset);
-        float w = step(shadow_depth, sp.z - blocker_bias);
-        delta_sum += w * (sp.z - shadow_depth);
-        weight_sum += w;
-    }
-    if (weight_sum <= 0.0) return vec3(1.0);
-    float thickness = ShadowDepthGapToWorld(saturate(delta_sum / weight_sum));
-    // Unblocked taps carry full light in the disk average.
-    return mix(vec3(1.0), exp(-sigma_t * thickness), weight_sum * inv_steps);
-}
 
 #endif // defined(SHADOW_SSS)
 
@@ -560,8 +528,19 @@ void main() {
             vec3 map_transmittance = vec3(1.0);
             if (in_shadow_map) {
                 vec2 dir = vec2(cos(dither * TAU), sin(dither * TAU));
-                map_transmittance = SubsurfaceMapTransmittance(shadow_proj, shadow_clip,
-                    ShadowReceiverGradient(geo_normal), dir, SHADOW_PLANT_BLOCKER_RADIUS_M, sigma_t);
+                vec2 blockers = ShadowBlockerSums(
+                    shadow_proj,
+                    shadow_clip,
+                    ShadowReceiverGradient(geo_normal),
+                    dir,
+                    SHADOW_PLANT_BLOCKER_RADIUS_M,
+                    SHADOW_PLANT_BLOCKER_SAMPLES);
+                if (blockers.y > 0.0) {
+                    // Tissue thickness averages only blocked taps. Open taps transmit full light.
+                    float thickness = ShadowDepthGapToWorld(saturate(blockers.x / blockers.y));
+                    float coverage = blockers.y / float(SHADOW_PLANT_BLOCKER_SAMPLES);
+                    map_transmittance = mix(vec3(1.0), exp(-sigma_t * thickness), coverage);
+                }
             }
 
             vec3 sss_transmittance = map_transmittance;

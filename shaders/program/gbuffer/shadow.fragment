@@ -1,9 +1,13 @@
 // Explicit out variables get no Iris-injected alpha test: USE_DISCARD casters apply alphaTestRef here.
-// shadowcolor0 carries the RSM payload; Iris writes depth to shadowtex0.
-
-/* RENDERTARGETS: 0 */
-
 #include "/lib/contract/settings.glsl"
+
+// An empty DRAWBUFFERS list keeps the depth attachment without exporting shadowcolor0.
+#if GI_MODE == 2
+/* RENDERTARGETS: 0 */
+#else
+/* DRAWBUFFERS: */
+#endif // GI_MODE == 2
+
 #include "/lib/contract/uniforms.glsl"
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/material/alpha_test.glsl"
@@ -25,8 +29,6 @@ layout(early_fragment_tests) in;
 #endif // defined(PROGRAM_SHADOW_SOLID) || defined(PROGRAM_SHADOW_WATER)
 
 void main() {
-    // shadowcolor0's only reader (program/deferred/gi_history.fragment) compiles in only at GI_MODE == 2;
-    // other configurations keep the atlas fetch only for the cutout alpha test and skip the RGBA8 write.
 #if defined(SHADOW_TEXCOORD_ACTIVE)
     vec4 albedo = texture(gtexture, v_texcoord);
 #endif // defined(SHADOW_TEXCOORD_ACTIVE)
@@ -49,8 +51,6 @@ void main() {
     out_color = EncodeRSMSource(reflectance, normal_shadow);
 #elif defined(PROGRAM_SHADOW_WATER) && GI_MODE == 2
     out_color = vec4(0.0);
-#else
-    // No RSM payload consumer: shadowcolor0 stays unwritten.
 #endif // defined(SHADOW_RSM_PAYLOAD_ACTIVE)
 
     // Depth protection lives in shadow.vertex (clip-z scale); no fragment depth write here (early-Z).

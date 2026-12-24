@@ -46,10 +46,26 @@ vec4 CloudSampleCurrentBilinear(ivec2 full_res_texel) {
     return textureLod(colortex12, current_uv, 0.0);
 }
 
+// At an unchanged pixel center all four outer Catmull-Rom weights vanish.
+bool CloudHistoryAtPixelCenter(float entry_km) {
+    return u_camera_delta == vec3(0.0)
+        && gbufferPreviousModelView[3].xyz == vec3(0.0)
+        && mat3(gbufferPreviousModelView) == mat3(gbufferModelView)
+        && gbufferPreviousProjection[0].x == gbufferProjection[0].x
+        && gbufferPreviousProjection[1].y == gbufferProjection[1].y
+        && entry_km > 0.0;
+}
+
 // The reprojected center texel's age gates first; CR taps landing on no-data
 // texels blend their stored clear-sky RGB within the filter weights, so the
 // caller falls back only on a rejected center.
-bool CloudHistorySample(vec2 previous_uv, out vec4 history) {
+bool CloudHistorySample(ivec2 texel, vec3 view_dir_world, float entry_km, out vec4 history) {
+    if (CloudHistoryAtPixelCenter(entry_km)) {
+        history = texelFetch(colortex8, texel, 0);
+        return true;
+    }
+    vec2 previous_uv;
+    if (!CloudProjectToPrevious(view_dir_world, entry_km, previous_uv)) return false;
     ivec2 center_texel = clamp(ivec2(previous_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
     if (CloudLoadAge(center_texel) == 255) {
         history = vec4(0.0, 0.0, 1.0, 0.0);
@@ -96,14 +112,8 @@ vec4 CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset) {
 }
 
 bool CloudCheckerboardHistory(ivec2 texel, int pixel_age, vec3 view_dir_world, float entry_km, out vec4 history) {
-    // At an unchanged pixel center all four outer Catmull-Rom weights vanish.
-    bool same_view = u_camera_delta == vec3(0.0)
-        && gbufferPreviousModelView[3].xyz == vec3(0.0)
-        && mat3(gbufferPreviousModelView) == mat3(gbufferModelView)
-        && gbufferPreviousProjection[0].x == gbufferProjection[0].x
-        && gbufferPreviousProjection[1].y == gbufferProjection[1].y;
     vec4 filtered;
-    if (same_view && entry_km > 0.0) {
+    if (CloudHistoryAtPixelCenter(entry_km)) {
         if (pixel_age == 0) return false;
         filtered = texelFetch(colortex8, texel, 0);
     } else {
@@ -195,18 +205,11 @@ vec4 CloudReconstruct(ivec2 texel, vec3 view_dir_world, float entry_km) {
 #else
     vec4 current_frame = CloudSampleCurrentBilinear(texel);
     accumulated = current_frame;
-    if (current_frame.w > 0.0) {
-        vec2 previous_uv;
-        if (!CloudProjectToPrevious(view_dir_world, entry_km, previous_uv)) {
-            accumulated = current_frame;
-        } else {
-            vec4 reprojected_history;
-            if (!CloudHistorySample(previous_uv, reprojected_history)) {
-                accumulated = current_frame;
-            } else {
-                accumulated = CloudAccumulate(current_frame, reprojected_history, pixel_age);
-                new_age = min(pixel_age + 1, CLOUD_HISTORY_FRAMES);
-            }
+    if (current_frame.w > 0.0 && pixel_age > 0) {
+        vec4 history;
+        if (CloudHistorySample(texel, view_dir_world, entry_km, history)) {
+            accumulated = CloudAccumulate(current_frame, history, pixel_age);
+            new_age = min(pixel_age + 1, CLOUD_HISTORY_FRAMES);
         }
     }
 #endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1

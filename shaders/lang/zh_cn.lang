@@ -114,7 +114,7 @@ screen.WORLDS = 世界
 screen.WORLDS.comment = 植物随风摆动，阴影同步跟随。
 
 #About / information (display-only pseudo options)
-option.ABOUT = Vibroscat Beta V0.2.14
+option.ABOUT = Vibroscat Beta V0.2.16
 option.ABOUT.comment = Vibroscat 光影，作者 Huajijun，以 GPL-3.0 协议开源。
 value.ABOUT.0 = 作者：Huajijun
 option.INFO_LICENSE = 授权与许可

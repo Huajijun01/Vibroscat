@@ -167,23 +167,25 @@ void main() {
     out_fog_transmittance = nether_transmittance;
 #endif // defined(BLOOMY_FOG_ACTIVE)
 #elif defined(AIR_FOG) && defined(DIM_OVERWORLD_OR_END)
-    float fog_range_m = AirFogRange();
-    float distance_m = is_sky ? fog_range_m : length(eye_delta_world);
-    float length_m = AirFogSegmentLength(distance_m, fog_range_m);
+    if (u_eye_sky_access != 0.0) {
+        float fog_range_m = AirFogRange();
+        float distance_m = is_sky ? fog_range_m : length(eye_delta_world);
+        float length_m = AirFogSegmentLength(distance_m, fog_range_m);
 #if defined(AIR_EPIPOLAR_ACTIVE)
-    AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium(),
-        SampleEpipolarTerm(uv * 2.0 - 1.0, SceneLinearDepth(scene_depth, is_distant) * u_epipolar_key_scale, vec3(1.0)));
+        AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium(),
+            SampleEpipolarTerm(uv * 2.0 - 1.0, SceneLinearDepth(scene_depth, is_distant) * u_epipolar_key_scale, vec3(1.0)));
 #else
-    AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium());
+        AirFogResult fog = AirFogRender(world_dir, length_m, AirFogProfile(), AirFogReferenceMedium());
 #endif // defined(AIR_EPIPOLAR_ACTIVE)
-    vec3 effective_transmittance = mix(vec3(1.0), fog.transmittance, u_eye_sky_access);
-    scene = scene * effective_transmittance + fog.in_scattering * u_eye_sky_access;
+        vec3 effective_transmittance = mix(vec3(1.0), fog.transmittance, u_eye_sky_access);
+        scene = scene * effective_transmittance + fog.in_scattering * u_eye_sky_access;
 #if defined(BLOOMY_FOG_ACTIVE)
-    // Lava and powder-snow cameras keep the initialized scalar.
-    if (isEyeInWater == 0) {
-        out_fog_transmittance = Luminance(effective_transmittance);
-    }
+        // Lava and powder-snow cameras keep the initialized scalar.
+        if (isEyeInWater == 0) {
+            out_fog_transmittance = Luminance(effective_transmittance);
+        }
 #endif // defined(BLOOMY_FOG_ACTIVE)
+    }
 #endif // defined(WORLD_NETHER)
 #if defined(BLOOMY_FOG_ACTIVE) && defined(BOUNDARY_FOG) && defined(WORLD_NETHER)
     // Only the Nether boundary fade is part of the medium bloom fog softens; the

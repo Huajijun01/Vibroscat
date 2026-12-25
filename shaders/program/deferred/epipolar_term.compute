@@ -173,7 +173,7 @@ void main() {
         }
 #endif // defined(WATER_EPIPOLAR_ACTIVE)
 #if defined(AIR_EPIPOLAR_ACTIVE)
-        if (line_valid && isEyeInWater == 0) {
+        if (line_valid && isEyeInWater == 0 && u_eye_sky_access != 0.0) {
             float sample_param = float(sample_index) * sample_rcp;
             vec2 uv = mix(line.xy, line.zw, sample_param) * 0.5 + 0.5;
             ivec2 texel = ScreenTexel(uv);

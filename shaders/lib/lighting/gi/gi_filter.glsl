@@ -368,7 +368,7 @@ vec3 AccumulateGI(
 }
 
 // Rejects on current-frame representative geometry, never on history.
-bool SampleGITap(
+void SampleGITap(
         ivec2 sample_texel,
         ivec2 gi_size,
         vec2 block_scale,
@@ -392,7 +392,8 @@ bool SampleGITap(
     vec2 sample_pixel = RepresentativePixel(sample_texel, code >> 8, block_scale);
     float plane_distance = abs(dot(vec3(sample_pixel, 1.0), receiver_plane.xyz)
         * metadata.b - receiver_plane.w) * inverse_tolerance;
-    bool valid = all(equal(sample_texel, address)) && sample_age >= 1.0 && plane_distance < 1.0;
+    float minimum_age = recovery ? 16.0 : 1.0;
+    bool valid = all(equal(sample_texel, address)) && sample_age >= minimum_age && plane_distance < 1.0;
     uint payload = GIHistoryPayload(metadata);
     if (valid && (payload & 4095u) != normal_code) {
         vec3 sample_normal = DecodeOctahedralNormal(vec2(payload & 63u, (payload >> 6) & 63u) * (1.0 / 63.0));
@@ -408,7 +409,6 @@ bool SampleGITap(
     float spatial_weight = recovery ? exp2(-0.04 * dot(spatial_delta, spatial_delta))
         : max(0.0625, 1.0 + dot(spatial_delta, phase));
     weight = valid ? spatial_weight * plane_weight * plane_weight * confidence : 0.0;
-    return valid;
 }
 
 bool ReconstructGI(ivec2 scene_texel, vec3 receiver_view, vec3 normal_world, out vec3 reconstructed) {
@@ -439,9 +439,9 @@ bool ReconstructGI(ivec2 scene_texel, vec3 receiver_view, vec3 normal_world, out
             vec3 irradiance;
             float age;
             float weight;
-            if (!SampleGITap(base_texel + ivec2(x, y), gi_size, block_scale,
-                    receiver_pixel, receiver_plane, inverse_tolerance,
-                    normal_world, normal_code, phase, false, irradiance, age, weight)) continue;
+            SampleGITap(base_texel + ivec2(x, y), gi_size, block_scale,
+                receiver_pixel, receiver_plane, inverse_tolerance,
+                normal_world, normal_code, phase, false, irradiance, age, weight);
             irradiance_sum += irradiance * weight;
             weight_sum += weight;
             maximum_age = max(maximum_age, age);
@@ -455,9 +455,9 @@ bool ReconstructGI(ivec2 scene_texel, vec3 receiver_view, vec3 normal_world, out
             vec3 irradiance;
             float age;
             float weight;
-            if (!SampleGITap(base_texel + offset, gi_size, block_scale,
-                    receiver_pixel, receiver_plane, inverse_tolerance,
-                    normal_world, normal_code, phase, false, irradiance, age, weight)) continue;
+            SampleGITap(base_texel + offset, gi_size, block_scale,
+                receiver_pixel, receiver_plane, inverse_tolerance,
+                normal_world, normal_code, phase, false, irradiance, age, weight);
             irradiance_sum += irradiance * weight;
             weight_sum += weight;
         }
@@ -473,9 +473,9 @@ bool ReconstructGI(ivec2 scene_texel, vec3 receiver_view, vec3 normal_world, out
             vec3 irradiance;
             float age;
             float weight;
-            if (!SampleGITap(base_texel + offset, gi_size, block_scale,
-                    receiver_pixel, receiver_plane, inverse_tolerance,
-                    normal_world, normal_code, phase, true, irradiance, age, weight) || age < 16.0) continue;
+            SampleGITap(base_texel + offset, gi_size, block_scale,
+                receiver_pixel, receiver_plane, inverse_tolerance,
+                normal_world, normal_code, phase, true, irradiance, age, weight);
             weight *= support_strength;
             irradiance_sum += irradiance * weight;
             weight_sum += weight;

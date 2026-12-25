@@ -327,6 +327,7 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
     vec3 ray_step = ViewLightDir() * step_scale;
     vec2 clip_origin = (projection * vec4(ray_origin, 1.0)).xy;
     vec2 clip_step = (projection * vec4(ray_step, 0.0)).xy;
+    float visibility = 1.0;
     for (int i = 0; i < CONTACT_SHADOW_STEPS; i += 4) {
         vec4 sample_t = travelled + dither * stride;
         travelled += 4.0 * stride + 1.8;
@@ -386,9 +387,12 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
             valid.z && gap.z > minimum_gap && gap.z < thickness,
             valid.w && gap.w > minimum_gap && gap.w < thickness
         );
-        if (any(hit)) return 0.0;
+        if (any(hit)) {
+            visibility = 0.0;
+            break;
+        }
     }
-    return 1.0;
+    return visibility;
 }
 
 #endif // defined(CONTACT_SHADOW)

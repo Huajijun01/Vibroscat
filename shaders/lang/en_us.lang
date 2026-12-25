@@ -114,7 +114,7 @@ screen.WORLDS = Worlds
 screen.WORLDS.comment = Plant wind sway and its shadows.
 
 #About / information (display-only pseudo options)
-option.ABOUT = Vibroscat Beta V0.2.16
+option.ABOUT = Vibroscat Beta V0.3.0
 option.ABOUT.comment = Vibroscat shaderpack by Huajijun, free open-source software under GPL-3.0.
 value.ABOUT.0 = by Huajijun
 option.INFO_LICENSE = License

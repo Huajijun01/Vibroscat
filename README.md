@@ -9,7 +9,7 @@ finish while keeping Minecraft's block-shaped look.
 
 ## Development status
 
-Vibroscat is in beta; the current release is Beta V0.2.16. The Overworld,
+Vibroscat is in beta; the current release is Beta V0.3.0. The Overworld,
 Nether, and End are supported, but individual effects and settings are still
 being tuned, and releases may change or remove options.
 

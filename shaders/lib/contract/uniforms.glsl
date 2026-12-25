@@ -22,20 +22,17 @@ uniform mat4 gbufferProjectionInverse;
 uniform mat4 dhProjection;
 uniform mat4 dhProjectionInverse;
 uniform mat4 dhPreviousProjection;
-uniform float dhNearPlane;
-uniform float dhFarPlane;
 uniform int dhRenderDistance;
 uniform sampler2D dhDepthTex0;
 uniform sampler2D dhDepthTex1;
-#endif // defined(DISTANT_HORIZONS)
-#if defined(VOXY_ACTIVE)
+#elif defined(VOXY_ACTIVE)
 uniform sampler2D vxDepthTexOpaque;
 uniform sampler2D vxDepthTexTrans;
 uniform int vxRenderDistance;
 uniform mat4 vxProj;
 uniform mat4 vxProjInv;
 uniform mat4 vxProjPrev;
-#endif // defined(VOXY_ACTIVE)
+#endif // defined(DISTANT_HORIZONS)
 
 // -- Alpha test (effective reference of the current draw) --
 uniform float alphaTestRef;
@@ -209,9 +206,6 @@ uniform vec4 u_ssr_previous_delta_y;
 uniform vec4 u_ssr_previous_delta_z;
 uniform bool u_ssr_history_static; // identical camera/projection, independent of TAA
 uniform float u_inv_clip_depth;   // min(native, DH, Voxy) inverse clip far depth
-#if defined(VOXY_ACTIVE)
-uniform vec2 u_voxy_inverse_clip; // X inverse near, Y inverse far
-#endif // defined(VOXY_ACTIVE)
 uniform float u_squared_depth_decode; // SQUARED_DEPTH_HALF_RCP_SQRT / u_inv_clip_depth, AO history only
 uniform float u_clip_far_distance; // 1 / u_inv_clip_depth
 uniform float u_epipolar_key_scale; // FP16-safe view-depth key scale

@@ -1,6 +1,5 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/material/surface_packing.glsl"
 #include "/lib/material/voxy_surface.glsl"
 
 layout(location = 0) out vec4 out_voxy_color;

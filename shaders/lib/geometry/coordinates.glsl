@@ -12,6 +12,17 @@ bool IsHandDepth(float screen_depth) {
     return screen_depth < HAND_SCREEN_DEPTH_THRESHOLD;
 }
 
+#if defined(DISTANT_SCENE_ACTIVE)
+float DistantRenderDistance() {
+#if defined(DISTANT_HORIZONS)
+    return float(dhRenderDistance);
+#else
+    // Voxy reports chunks. Fog distances are in blocks.
+    return float(vxRenderDistance) * 16.0;
+#endif // defined(DISTANT_HORIZONS)
+}
+#endif // defined(DISTANT_SCENE_ACTIVE)
+
 #if defined(WORLD_END)
 // Fixed End light basis; row 2 of END_SHADOW_ROT is the toward-light direction.
 const vec3 END_LIGHT_DIR = normalize(vec3(0.25, 0.41, -0.88));
@@ -75,16 +86,6 @@ vec3 ViewToNDC(vec3 view_pos) {
 // left-multiplies row scales and leaves w untouched, so the sparse form stays valid.
 vec4 ViewToClip(mat4 projection, vec3 view_pos) {
     return vec4(projection[0].x * view_pos.x, projection[1].y * view_pos.y, projection[2].z * view_pos.z + projection[3].z, -view_pos.z);
-}
-
-vec3 DepthToWorldPos(vec2 uv, float depth) {
-    vec3 view_pos = NDCToView(vec3(uv * 2.0 - 1.0, depth * 2.0 - 1.0));
-    return (gbufferModelViewInverse * vec4(view_pos, 1.0)).xyz;
-}
-
-vec3 DepthToWorldPosView(vec2 uv, float depth, out vec3 view_pos) {
-    view_pos = NDCToView(vec3(uv * 2.0 - 1.0, depth * 2.0 - 1.0));
-    return (gbufferModelViewInverse * vec4(view_pos, 1.0)).xyz;
 }
 
 // Input is screen xy + screen depth z; world positions apply the camera delta,

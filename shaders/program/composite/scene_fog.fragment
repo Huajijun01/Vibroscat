@@ -143,13 +143,11 @@ void main() {
 #endif // defined(WORLD_NETHER)
 #if defined(BOUNDARY_FOG)
     // Masks the loaded-area edge by fading geometry into the dimension's sky before air extinction.
-#if defined(DISTANT_HORIZONS)
-    float boundary_radius = float(dhRenderDistance);
-#elif defined(VOXY_ACTIVE)
-    float boundary_radius = float(vxRenderDistance) * 16.0;
+#if defined(DISTANT_SCENE_ACTIVE)
+    float boundary_radius = DistantRenderDistance();
 #else
     float boundary_radius = far;
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
     float boundary_amount = BoundaryFogAmount(eye_delta_world, world_dir, !is_sky, boundary_radius);
     if (boundary_amount > 0.0) {
 #if defined(WORLD_NETHER)

@@ -2,11 +2,13 @@
 #define LIB_MATERIAL_DH_MATERIAL_GLSL
 
 #include "/lib/contract/settings.glsl"
-#include "/lib/material/surface_material.glsl"
+#include "/lib/core/packing.glsl"
 #if defined(BUILTIN_PBR_ACTIVE)
 #include "/lib/material/builtin_pbr/builtin_pbr_common.glsl"
 #include "/lib/material/builtin_pbr/builtin_pbr_finishes.glsl"
 #endif // defined(BUILTIN_PBR_ACTIVE)
+#include "/lib/material/surface_material.glsl"
+#include "/lib/material/surface_packing.glsl"
 
 // RGB stores roughness, specular selector and emission. A is the unscaled aux byte.
 vec4 DistantTerrainMaterial(int material_id, vec3 albedo_srgb) {
@@ -49,6 +51,20 @@ vec4 DistantTerrainMaterial(int material_id, vec3 albedo_srgb) {
     if (material_id == DH_BLOCK_LEAVES) material.a = 122.0;
 #endif // defined(BUILTIN_PBR_ACTIVE)
     return material;
+}
+
+void PackDistantTerrain(
+        vec3 albedo_srgb,
+        vec4 material,
+        vec3 normal_world,
+        vec2 lmcoord,
+        out vec4 albedo_material,
+        out vec4 geometry,
+        out vec4 surface) {
+    vec2 normal_oct = EncodeOctahedralNormal(normal_world);
+    albedo_material = vec4(albedo_srgb, material.a / 255.0);
+    geometry = vec4(normal_oct, lmcoord);
+    surface = PackOpaqueSurface(normal_oct, vec4(material.rgb, 1.0));
 }
 
 #endif // LIB_MATERIAL_DH_MATERIAL_GLSL

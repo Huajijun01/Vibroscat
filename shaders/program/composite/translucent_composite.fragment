@@ -144,9 +144,7 @@ float FetchCompositeDepth(ivec2 tx, inout vec4 trans_color, inout vec4 refractio
         is_sky = false;
         if (is_distant) refraction_data = distant_surface;
 
-        vec4 distant_layer = texelFetch(colortex11, tx, 0);
-        uvec3 bits = uvec3(round(distant_layer.rgb * 65535.0));
-        distant_layer.rgb = vec3(unpackHalf2x16(bits.r | (bits.g << 16)), unpackHalf2x16(bits.b).x);
+        vec4 distant_layer = UnpackDistantLayerColor(texelFetch(colortex11, tx, 0));
         trans_color += distant_layer * (1.0 - trans_color.a);
         return depth;
     }

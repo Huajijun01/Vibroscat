@@ -1,6 +1,7 @@
 #ifndef LIB_MATERIAL_SURFACE_PACKING_GLSL
 #define LIB_MATERIAL_SURFACE_PACKING_GLSL
 
+#include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
 
 // RGBA16 UNORM: oct8 shading normal in RG, rough8/selector8 in B,
@@ -32,6 +33,25 @@ const int TRANSLUCENT_ID_CLEAR_GLASS = 18;
 const int TRANSLUCENT_ID_TINTED_GLASS = 19;
 const int TRANSLUCENT_ID_STAINED_GLASS = 20;
 const int TRANSLUCENT_ID_MAX = 255;
+
+#if defined(DISTANT_SURFACE_ACTIVE)
+// colortex1.a reserves zero for an absent layer.
+const int TRANSLUCENT_ID_DISTANT_GENERIC = TRANSLUCENT_ID_MAX;
+
+// colortex11 stores FP16 color bits in UNORM16 channels and linear opacity in A.
+vec4 PackDistantLayerColor(vec3 premultiplied_color, float opacity) {
+    uint rg = packHalf2x16(premultiplied_color.rg);
+    uint b = packHalf2x16(vec2(premultiplied_color.b, 0.0));
+    return vec4(vec3(rg & 65535u, rg >> 16, b) * (1.0 / 65535.0), opacity);
+}
+#endif // defined(DISTANT_SURFACE_ACTIVE)
+
+#if defined(DISTANT_SCENE_ACTIVE)
+vec4 UnpackDistantLayerColor(vec4 layer) {
+    uvec3 bits = uvec3(round(layer.rgb * 65535.0));
+    return vec4(unpackHalf2x16(bits.r | (bits.g << 16)), unpackHalf2x16(bits.b).x, layer.a);
+}
+#endif // defined(DISTANT_SCENE_ACTIVE)
 
 bool IsThinGlass(int translucent_id) {
     return translucent_id == TRANSLUCENT_ID_CLEAR_GLASS

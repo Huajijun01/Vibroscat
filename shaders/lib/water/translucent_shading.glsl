@@ -27,10 +27,12 @@
 #include "/lib/water/rain_ripples.glsl"
 #include "/lib/water/warp.glsl"
 
+#if !defined(DISTANT_SURFACE_ACTIVE)
 // Smooth IOR 1.5 dielectric interface over a single-scatter thin sheet.
 const float GLASS_F0 = 0.04;
 // GGX alpha at the BRDF floor keeps the smooth surface's solar reflection sharp.
 const float GLASS_SURFACE_ALPHA = 0.002;
+#endif // !defined(DISTANT_SURFACE_ACTIVE)
 
 #if WATER_SURFACE_QUALITY == 1
 // Offline Phillips fit (R8 height, RG8 slope basis), height sigma ~0.18 m at gain 1.
@@ -198,21 +200,13 @@ vec3 WaterFogCol(vec3 world_view_dir, vec3 ambient_col) {
     return FastWaterFogRadiance(ground_light.rgb, ambient_col, dot(world_view_dir, WorldLightDir()), u_water_skylight);
 }
 
-#if defined(DISTANT_SURFACE_ACTIVE)
-#if defined(DIM_OVERWORLD_OR_END)
+#if defined(DISTANT_SURFACE_ACTIVE) && defined(DIM_OVERWORLD_OR_END)
 float DistantSunlightVisibility(vec3 surface_world_pos, vec3 normal_world, float sky_light) {
     bool in_shadow_map;
     vec3 shadow_proj = ProjectForwardShadowPosition(surface_world_pos, normal_world, in_shadow_map);
     return ForwardSunlightVisibility(surface_world_pos, sky_light, shadow_proj, in_shadow_map);
 }
-#endif // defined(DIM_OVERWORLD_OR_END)
-
-vec4 PackDistantLayerColor(vec3 premultiplied_color, float opacity) {
-    uint rg = packHalf2x16(premultiplied_color.rg);
-    uint b = packHalf2x16(vec2(premultiplied_color.b, 0.0));
-    return vec4(vec3(rg & 65535u, rg >> 16, b) * (1.0 / 65535.0), opacity);
-}
-#endif // defined(DISTANT_SURFACE_ACTIVE)
+#endif // defined(DISTANT_SURFACE_ACTIVE) && defined(DIM_OVERWORLD_OR_END)
 
 #if WATER_NORMAL_ENABLED
 vec3 HorizontalWaterNormal(
@@ -451,8 +445,9 @@ void ShadeTranslucentSurface(
         }
     }
 
+#if !defined(DISTANT_SURFACE_ACTIVE)
     float glass_material_ao = 1.0;
-#if !defined(DISTANT_SURFACE_ACTIVE) && defined(PBR_TEXTURES_ACTIVE)
+#if defined(PBR_TEXTURES_ACTIVE)
     if (UsesIceNormalMap(translucent_id)) {
         vec4 glass_normal_tex = texture(normals, surface_texcoord.xy);
 #if defined(DERIVATIVE_TBN_ACTIVE) || defined(WATER_SURFACE_TANGENT_ACTIVE)
@@ -463,7 +458,8 @@ void ShadeTranslucentSurface(
         glass_material_ao = glass_normal_tex.b;
 #endif // MATERIAL_FORMAT == 0
     }
-#endif // !defined(DISTANT_SURFACE_ACTIVE) && defined(PBR_TEXTURES_ACTIVE)
+#endif // defined(PBR_TEXTURES_ACTIVE)
+#endif // !defined(DISTANT_SURFACE_ACTIVE)
 
     bool sun_glint_allowed;
     vec3 reflect_color = TranslucentReflection(
@@ -515,19 +511,13 @@ void ShadeTranslucentSurface(
             TranslucentSkylightNoise(ivec2(gl_FragCoord.xy)));
         return;
     }
-#endif // !defined(DISTANT_SURFACE_ACTIVE)
 
-#if defined(DISTANT_SURFACE_ACTIVE)
-    vec3 base_color = vec3(0.0);
-#else
     vec3 base_color = is_water ? vec3(0.0) : diffuse.rgb;
-#endif // defined(DISTANT_SURFACE_ACTIVE)
-
     vec3 glass_glint_f0 = vec3(0.1);
     float glass_glint_alpha = 0.02;
     vec3 glass_surface_f0 = vec3(0.0);
     float glass_surface_metalness = 0.0;
-#if !defined(DISTANT_SURFACE_ACTIVE) && defined(PBR_TEXTURES_ACTIVE)
+#if defined(PBR_TEXTURES_ACTIVE)
     if (is_glass && any(notEqual(textureSize(specular, 0), ivec2(1)))) {
         vec4 glass_spec_tex = texture(specular, surface_texcoord.xy);
         vec3 glass_spec_data = DecodeSpecularTexel(glass_spec_tex);
@@ -535,7 +525,8 @@ void ShadeTranslucentSurface(
         glass_glint_f0 = glass_surface_f0;
         glass_glint_alpha = GgxAlpha(glass_spec_data.r);
     }
-#endif // !defined(DISTANT_SURFACE_ACTIVE) && defined(PBR_TEXTURES_ACTIVE)
+#endif // defined(PBR_TEXTURES_ACTIVE)
+#endif // !defined(DISTANT_SURFACE_ACTIVE)
 
     vec3 sun_reflect = vec3(0.0);
 #if defined(DIM_OVERWORLD_OR_END)
@@ -543,8 +534,13 @@ void ShadeTranslucentSurface(
     // the shadow fetch and the GGX chain feed only this term, so they ride the same mask.
     const float water_f0 = 0.04;
     const float sun_roughness = 0.02;
+#if defined(DISTANT_SURFACE_ACTIVE)
+    vec3 sun_f0 = vec3(water_f0);
+    float sun_alpha = sun_roughness;
+#else
     vec3 sun_f0 = is_water ? vec3(water_f0) : glass_glint_f0;
     float sun_alpha = is_water ? sun_roughness : glass_glint_alpha;
+#endif // defined(DISTANT_SURFACE_ACTIVE)
     if (sun_glint_allowed) {
 #if defined(DISTANT_SURFACE_ACTIVE)
         float shadow = DistantSunlightVisibility(surface_world_pos, geo_normal_world, surface_texcoord.w);
@@ -585,19 +581,15 @@ void ShadeTranslucentSurface(
     vec3 sky_reflect = reflect_color * out_alpha;
 #endif // defined(DIM_OVERWORLD_OR_END)
 #if defined(DISTANT_SURFACE_ACTIVE)
-    vec3 env_reflect = vec3(0.0);
+    layer_color = PackDistantLayerColor(sun_reflect + sky_reflect, saturate(out_alpha));
 #else
     // ambient_col is cosine-convolved sky irradiance: the 1/PI is its Lambert E/pi conversion, else it reads pi times too bright.
     vec3 env_reflect = is_water ? vec3(0.0)
         : ambient_col * EvaluateDiffuseReflectance(base_color, glass_surface_f0, glass_surface_metalness)
             * (1.0 / PI) * glass_material_ao;
-#endif // defined(DISTANT_SURFACE_ACTIVE)
 
     float out_alpha_saturated = saturate(out_alpha);
     vec3 comp_light = sun_reflect + sky_reflect + env_reflect * out_alpha_saturated;
-#if defined(DISTANT_SURFACE_ACTIVE)
-    layer_color = PackDistantLayerColor(comp_light, out_alpha_saturated);
-#else
     layer_color = vec4(comp_light, out_alpha_saturated);
 #endif // defined(DISTANT_SURFACE_ACTIVE)
 

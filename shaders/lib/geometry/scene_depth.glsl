@@ -8,13 +8,15 @@
 // Native geometry owns the GBuffer. Only empty texels fall back to the distant renderer.
 float ResolveSceneDepth(ivec2 texel, float native_depth, bool solid, out bool is_distant, out bool is_sky) {
     float depth = native_depth;
-#if defined(DISTANT_HORIZONS)
+#if defined(DISTANT_SCENE_ACTIVE)
     if (native_depth >= 1.0) {
+#if defined(DISTANT_HORIZONS)
         depth = solid ? texelFetch(dhDepthTex1, texel, 0).r : texelFetch(dhDepthTex0, texel, 0).r;
-    }
-#elif defined(VOXY_ACTIVE)
-    if (native_depth >= 1.0) depth = texelFetch(vxDepthTexOpaque, texel, 0).r;
+#else
+        depth = texelFetch(vxDepthTexOpaque, texel, 0).r;
 #endif // defined(DISTANT_HORIZONS)
+    }
+#endif // defined(DISTANT_SCENE_ACTIVE)
     is_sky = depth >= 1.0;
     is_distant = native_depth >= 1.0 && !is_sky;
     return depth;
@@ -36,18 +38,18 @@ float FetchFocusSceneDepth(ivec2 texel, out bool is_distant, out bool is_sky) {
 float FetchDepthUV(sampler2D native_sampler, vec2 uv, bool solid, out float native_depth, out bool is_distant, out bool is_sky) {
     native_depth = textureLod(native_sampler, uv, 0.0).r;
     float depth = native_depth;
+#if defined(DISTANT_SCENE_ACTIVE)
+    if (native_depth >= 1.0) {
 #if defined(DISTANT_HORIZONS)
-    if (native_depth >= 1.0) {
         depth = solid ? textureLod(dhDepthTex1, uv, 0.0).r : textureLod(dhDepthTex0, uv, 0.0).r;
-    }
-#elif defined(VOXY_ACTIVE)
-    if (native_depth >= 1.0) {
+#else
         // UVs address the full native texture. Voxy allocates only the rendered rectangle.
         ivec2 texel = ivec2(floor(uv * vec2(textureSize(native_sampler, 0))));
         texel = clamp(texel, ivec2(0), textureSize(vxDepthTexOpaque, 0) - 1);
         depth = texelFetch(vxDepthTexOpaque, texel, 0).r;
-    }
 #endif // defined(DISTANT_HORIZONS)
+    }
+#endif // defined(DISTANT_SCENE_ACTIVE)
     is_sky = depth >= 1.0;
     is_distant = native_depth >= 1.0 && !is_sky;
     return depth;
@@ -64,43 +66,28 @@ float FetchSolidSceneDepthUV(vec2 uv, out bool is_distant, out bool is_sky) {
 
 mat4 SceneProjectionMatrix(bool is_distant) {
 #if defined(DISTANT_HORIZONS)
-    if (is_distant) {
-        return dhProjection;
-    }
+    if (is_distant) return dhProjection;
+#elif defined(VOXY_ACTIVE)
+    if (is_distant) return vxProj;
 #endif // defined(DISTANT_HORIZONS)
-#if defined(VOXY_ACTIVE)
-    if (is_distant) {
-        return vxProj;
-    }
-#endif // defined(VOXY_ACTIVE)
     return gbufferProjection;
 }
 
 mat4 SceneProjectionInverseMatrix(bool is_distant) {
 #if defined(DISTANT_HORIZONS)
-    if (is_distant) {
-        return dhProjectionInverse;
-    }
+    if (is_distant) return dhProjectionInverse;
+#elif defined(VOXY_ACTIVE)
+    if (is_distant) return vxProjInv;
 #endif // defined(DISTANT_HORIZONS)
-#if defined(VOXY_ACTIVE)
-    if (is_distant) {
-        return vxProjInv;
-    }
-#endif // defined(VOXY_ACTIVE)
     return gbufferProjectionInverse;
 }
 
 mat4 ScenePreviousProjectionMatrix(bool is_distant) {
 #if defined(DISTANT_HORIZONS)
-    if (is_distant) {
-        return dhPreviousProjection;
-    }
+    if (is_distant) return dhPreviousProjection;
+#elif defined(VOXY_ACTIVE)
+    if (is_distant) return vxProjPrev;
 #endif // defined(DISTANT_HORIZONS)
-#if defined(VOXY_ACTIVE)
-    if (is_distant) {
-        return vxProjPrev;
-    }
-#endif // defined(VOXY_ACTIVE)
     return gbufferPreviousProjection;
 }
 
@@ -146,6 +133,7 @@ float SceneDepthOrderKey(float screen_depth, bool is_distant) {
 }
 
 #if defined(DISTANT_SCENE_ACTIVE)
+#ifdef TAA
 // Sky sorts behind both projections. Ties retain the native surface.
 float FetchOrderedSceneDepth(ivec2 texel, out float native_depth, out bool is_distant, out float order_key) {
     native_depth = texelFetch(depthtex0, texel, 0).r;
@@ -168,6 +156,7 @@ float FetchOrderedSceneDepth(ivec2 texel, out float native_depth, out bool is_di
     order_key = is_distant ? distant_key : native_key;
     return is_distant ? distant_depth : native_depth;
 }
+#endif // TAA
 
 // A surviving tag identifies an interface that passed the distant opaque depth test.
 // Only water composition needs the interface even behind a nearer native overlay.

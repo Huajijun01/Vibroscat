@@ -130,15 +130,12 @@ float AirFogSegmentLength(float depth_distance_m, float radius_m) {
     return min(depth_distance_m, radius_m);
 }
 
-// Air-fog integration radius; Distant Horizons or Voxy replaces the vanilla render distance.
 float AirFogRange() {
-#if defined(DISTANT_HORIZONS)
-    return float(dhRenderDistance);
-#elif defined(VOXY_ACTIVE)
-    return float(vxRenderDistance) * 16.0;
+#if defined(DISTANT_SCENE_ACTIVE)
+    return DistantRenderDistance();
 #else
     return far;
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(DISTANT_SCENE_ACTIVE)
 }
 
 // Clear-air tail beyond the ceiling plane stays below AIR_FOG_EPIPOLAR_CLEAR_TAIL_WEIGHT;

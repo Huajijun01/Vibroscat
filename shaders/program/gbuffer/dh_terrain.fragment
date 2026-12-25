@@ -2,14 +2,12 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinates.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/core/render_scale.glsl"
 #include "/lib/core/noise.glsl"
-#include "/lib/core/packing.glsl"
-#include "/lib/material/shading_normal.glsl"
-#include "/lib/material/surface_packing.glsl"
+#include "/lib/core/render_scale.glsl"
+#include "/lib/geometry/coordinates.glsl"
 #include "/lib/material/dh_material.glsl"
+#include "/lib/material/shading_normal.glsl"
 
 in vec3 v_view_pos;
 in vec4 v_color;
@@ -58,11 +56,8 @@ void main() {
     if (dot(geo_normal_world, EyePositionWorldSpace() - surface_world_pos) < 0.0) {
         geo_normal_world = -geo_normal_world;
     }
-    vec2 normal_oct = EncodeOctahedralNormal(geo_normal_world);
     float lmcoord_dither = SampleSTBN(ivec2(gl_FragCoord.xy), noise_frame);
     vec2 lmcoord_stored = saturate(v_lmcoord + (lmcoord_dither - 0.5) * (1.0 / 255.0));
     vec4 material = DistantTerrainMaterial(v_dh_material_id, albedo_srgb);
-    out_albedo_material = vec4(albedo_srgb, material.a / 255.0);
-    out_geometry = vec4(normal_oct, lmcoord_stored);
-    out_surface = PackOpaqueSurface(normal_oct, vec4(material.rgb, 1.0));
+    PackDistantTerrain(albedo_srgb, material, geo_normal_world, lmcoord_stored, out_albedo_material, out_geometry, out_surface);
 }

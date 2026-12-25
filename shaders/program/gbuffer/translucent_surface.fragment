@@ -16,10 +16,11 @@
 #include "/lib/water/translucent_shading.glsl"
 
 flat in int v_translucent_id;
-in vec4 v_texcoord;
 #if defined(PROGRAM_DH_WATER)
+in vec2 v_lmcoord;
 in vec4 v_color;
 #else
+in vec4 v_texcoord;
 #if !defined(DERIVATIVE_TBN_ACTIVE)
 flat in vec3 v_world_normal;
 #endif // !defined(DERIVATIVE_TBN_ACTIVE)
@@ -66,7 +67,6 @@ void main() {
     if (dot(geo_normal_world, EyePositionWorldSpace() - surface_world_pos) < 0.0) {
         geo_normal_world = -geo_normal_world;
     }
-    vec4 surface_color = v_color;
 #else
     bool is_water = v_translucent_id == TRANSLUCENT_ID_WATER;
 #if defined(DISTANT_SCENE_ACTIVE)
@@ -93,15 +93,18 @@ void main() {
         surface_world_pos,
         geo_normal_world,
         v_translucent_id,
+#if defined(PROGRAM_DH_WATER)
+        vec4(0.0, 0.0, v_lmcoord),
+        v_color,
+#else
         v_texcoord,
         surface_color,
-#if !defined(PROGRAM_DH_WATER)
         face_basis,
         v_ambient_col,
 #if defined(DIM_OVERWORLD_OR_END)
         v_shadow_proj_pos,
 #endif // defined(DIM_OVERWORLD_OR_END)
-#endif // !defined(PROGRAM_DH_WATER)
+#endif // defined(PROGRAM_DH_WATER)
         out_layer_color,
         out_surface_data);
 }

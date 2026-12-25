@@ -48,33 +48,38 @@ float CloudColumnOpticalDepthCore(float distribution_density, float height_fract
 // Stage 1: distribution times the height profile, without erosion.
 float CloudDensityBase(vec2 local_xz_km, float height_fraction, out float column_optical_depth) {
     column_optical_depth = 0.0;
+    float base_density = 0.0;
     float distribution_density = CloudDistributionDensity(local_xz_km);
-    if (distribution_density < 0.001) return 0.0;
-    column_optical_depth = CloudColumnOpticalDepthCore(distribution_density, height_fraction);
-    return CloudBaseDensity(distribution_density, height_fraction);
+    if (!(distribution_density < 0.001)) {
+        column_optical_depth = CloudColumnOpticalDepthCore(distribution_density, height_fraction);
+        base_density = CloudBaseDensity(distribution_density, height_fraction);
+    }
+    return base_density;
 }
 
 // Stage 2: base density eroded by the high-frequency Voronoise field.
 float CloudDensityFineErosion(vec2 local_xz_km, float altitude_km, float height_fraction, out float column_optical_depth) {
     float base_density = CloudDensityBase(local_xz_km, height_fraction, column_optical_depth);
+    float density = 0.0;
     if (!(base_density < 0.001)) {
         float fine_exposure = smoothstep(0.0, 0.5, height_fraction) * 0.6 + 0.4;
         vec2 density_absolute_km = local_xz_km + u_cloud_absolute_km_offset;
         float detailed_noise = textureLod(utex_cloud_voronoise_tex, vec3(density_absolute_km, altitude_km) * CLOUD_FINE_EROSION_SCALE, 0.0).r;
-        return CloudRemapErosion(base_density, detailed_noise * CLOUD_FINE_EROSION_STRENGTH * fine_exposure) * height_fraction;
+        density = CloudRemapErosion(base_density, detailed_noise * CLOUD_FINE_EROSION_STRENGTH * fine_exposure) * height_fraction;
     }
-    return 0.0;
+    return density;
 }
 
 // Stage 3: base density eroded by the baked mean erosion field.
 float CloudDensityMeanErosion(vec2 local_xz_km, float height_fraction) {
     float column_optical_depth;
     float base_density = CloudDensityBase(local_xz_km, height_fraction, column_optical_depth);
+    float density = 0.0;
     if (!(base_density < 0.001)) {
         float fine_exposure = smoothstep(0.0, 0.5, height_fraction) * 0.6 + 0.4;
-        return CloudRemapErosion(base_density, CLOUD_VORONOISE_MEAN * CLOUD_FINE_EROSION_STRENGTH * fine_exposure) * height_fraction;
+        density = CloudRemapErosion(base_density, CLOUD_VORONOISE_MEAN * CLOUD_FINE_EROSION_STRENGTH * fine_exposure) * height_fraction;
     }
-    return 0.0;
+    return density;
 }
 
 float CloudShadowColumnOpticalDepth(vec2 distribution_xz_km, float height_fraction) {

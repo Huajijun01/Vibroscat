@@ -109,6 +109,47 @@ bool GIHistoryMatchesPlane(vec3 sample_view, vec3 receiver_view, vec3 normal_vie
             <= depth_tolerance_m * depth_tolerance_m * sample_plane * sample_plane;
 }
 
+bool AccumulateGIHistoryTap(
+        ivec2 sample_texel,
+        vec2 sample_uv,
+        vec2 delta,
+        vec4 metadata,
+        float weight,
+        vec3 previous_view,
+        vec3 normal_previous_view,
+        vec3 normal_world,
+        float plane_tolerance_m,
+        float reject_radius_m,
+        inout vec3 history_irradiance,
+        inout float history_age,
+        inout float history_weight,
+        inout float history_change_count,
+        inout float history_second_moment,
+        inout float weight_sum) {
+    if (weight <= 0.0) return false;
+    vec3 sample_view = ReceiverViewFromUV(sample_uv, metadata.b, true);
+    if (!GIHistoryMatchesPlane(sample_view, previous_view, normal_previous_view, plane_tolerance_m, reject_radius_m)) return false;
+    float age = GIHistoryAge(metadata);
+    if (age < 1.0 || dot(normal_world, GIHistoryNormal(metadata)) < GI_NORMAL_DOT_FLOOR) return false;
+    vec3 irradiance = texelFetch(colortex9, sample_texel, 0).rgb;
+    if (any(isnan(irradiance)) || any(isinf(irradiance))) return false;
+    float pixel_distance2 = dot(delta, delta);
+    if (pixel_distance2 < 1.0e-6) {
+        history_irradiance = irradiance;
+        history_age = age;
+        history_weight = 1.0;
+        history_change_count = GIHistoryChange(metadata);
+        history_second_moment = metadata.g;
+        return true;
+    }
+    history_irradiance += irradiance * weight;
+    history_age += age * weight;
+    history_change_count += GIHistoryChange(metadata) * weight;
+    history_second_moment += metadata.g * weight;
+    weight_sum += weight;
+    return false;
+}
+
 // Disocclusion prior: nearby converged same-plane samples, capped at age 16,
 // deliberately below the donor's true history age.
 void BootstrapGIHistory(
@@ -236,49 +277,42 @@ void ReprojectGIHistory(
         ivec2 corner = primary_corner ^ ivec2(candidate & 1, candidate >> 1);
         ivec2 base_texel = owner_texel - corner;
         if (any(lessThan(base_texel, ivec2(0))) || any(greaterThanEqual(base_texel + 1, history_size))) continue;
-        vec4 samples[4];
-        vec2 sample_uvs[4];
-        vec2 deltas[4];
-        for (int i = 0; i < 4; ++i) {
-            ivec2 sample_texel = base_texel + ivec2(i & 1, i >> 1);
-            samples[i] = texelFetch(colortex10, sample_texel, 0);
-            sample_uvs[i] = RepresentativePixelUV(sample_texel, GIHistoryOffset(samples[i]));
-            deltas[i] = (sample_uvs[i] - previous_uv) * u_render_res;
-        }
-        vec3 triangle = GIHistoryTriangleWeights(deltas[0], deltas[1], deltas[2]);
+        ivec2 sample_texel_0 = base_texel;
+        ivec2 sample_texel_1 = base_texel + ivec2(1, 0);
+        ivec2 sample_texel_2 = base_texel + ivec2(0, 1);
+        ivec2 sample_texel_3 = base_texel + ivec2(1, 1);
+        vec4 metadata_0 = texelFetch(colortex10, sample_texel_0, 0);
+        vec4 metadata_1 = texelFetch(colortex10, sample_texel_1, 0);
+        vec4 metadata_2 = texelFetch(colortex10, sample_texel_2, 0);
+        vec4 metadata_3 = texelFetch(colortex10, sample_texel_3, 0);
+        vec2 sample_uv_0 = RepresentativePixelUV(sample_texel_0, GIHistoryOffset(metadata_0));
+        vec2 sample_uv_1 = RepresentativePixelUV(sample_texel_1, GIHistoryOffset(metadata_1));
+        vec2 sample_uv_2 = RepresentativePixelUV(sample_texel_2, GIHistoryOffset(metadata_2));
+        vec2 sample_uv_3 = RepresentativePixelUV(sample_texel_3, GIHistoryOffset(metadata_3));
+        vec2 delta_0 = (sample_uv_0 - previous_uv) * u_render_res;
+        vec2 delta_1 = (sample_uv_1 - previous_uv) * u_render_res;
+        vec2 delta_2 = (sample_uv_2 - previous_uv) * u_render_res;
+        vec2 delta_3 = (sample_uv_3 - previous_uv) * u_render_res;
+        vec3 triangle = GIHistoryTriangleWeights(delta_0, delta_1, delta_2);
         vec4 weights = vec4(triangle, 0.0);
         if (any(lessThan(triangle, vec3(-1.0e-5)))) {
-            triangle = GIHistoryTriangleWeights(deltas[3], deltas[2], deltas[1]);
+            triangle = GIHistoryTriangleWeights(delta_3, delta_2, delta_1);
             weights = vec4(0.0, triangle.z, triangle.y, triangle.x);
         }
         if (any(lessThan(triangle, vec3(-1.0e-5)))) continue;
         weights = max(weights, vec4(0.0));
-        for (int i = 0; i < 4; ++i) {
-            float weight = weights[i];
-            if (weight <= 0.0) continue;
-            ivec2 sample_texel = base_texel + ivec2(i & 1, i >> 1);
-            vec4 metadata = samples[i];
-            vec3 sample_view = ReceiverViewFromUV(sample_uvs[i], metadata.b, true);
-            if (!GIHistoryMatchesPlane(sample_view, previous_view, normal_previous_view, plane_tolerance_m, reject_radius_m)) continue;
-            float age = GIHistoryAge(metadata);
-            if (age < 1.0 || dot(normal_world, GIHistoryNormal(metadata)) < GI_NORMAL_DOT_FLOOR) continue;
-            vec3 irradiance = texelFetch(colortex9, sample_texel, 0).rgb;
-            if (any(isnan(irradiance)) || any(isinf(irradiance))) continue;
-            float pixel_distance2 = dot(deltas[i], deltas[i]);
-            if (pixel_distance2 < 1.0e-6) {
-                history_irradiance = irradiance;
-                history_age = age;
-                history_weight = 1.0;
-                history_change_count = GIHistoryChange(metadata);
-                history_second_moment = metadata.g;
-                return;
-            }
-            history_irradiance += irradiance * weight;
-            history_age += age * weight;
-            history_change_count += GIHistoryChange(metadata) * weight;
-            history_second_moment += metadata.g * weight;
-            weight_sum += weight;
-        }
+        if (AccumulateGIHistoryTap(sample_texel_0, sample_uv_0, delta_0, metadata_0, weights.x,
+                previous_view, normal_previous_view, normal_world, plane_tolerance_m, reject_radius_m,
+                history_irradiance, history_age, history_weight, history_change_count, history_second_moment, weight_sum)) return;
+        if (AccumulateGIHistoryTap(sample_texel_1, sample_uv_1, delta_1, metadata_1, weights.y,
+                previous_view, normal_previous_view, normal_world, plane_tolerance_m, reject_radius_m,
+                history_irradiance, history_age, history_weight, history_change_count, history_second_moment, weight_sum)) return;
+        if (AccumulateGIHistoryTap(sample_texel_2, sample_uv_2, delta_2, metadata_2, weights.z,
+                previous_view, normal_previous_view, normal_world, plane_tolerance_m, reject_radius_m,
+                history_irradiance, history_age, history_weight, history_change_count, history_second_moment, weight_sum)) return;
+        if (AccumulateGIHistoryTap(sample_texel_3, sample_uv_3, delta_3, metadata_3, weights.w,
+                previous_view, normal_previous_view, normal_world, plane_tolerance_m, reject_radius_m,
+                history_irradiance, history_age, history_weight, history_change_count, history_second_moment, weight_sum)) return;
         break;
     }
     if (weight_sum < 0.05) {

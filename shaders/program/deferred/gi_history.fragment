@@ -355,25 +355,29 @@ vec3 TraceGI(
     vec3 gi = vec3(0.0);
     float hit_coverage = 0.0;
     // Issue the group's independent depth reads before resolving its sectors in order.
-    const int group_size = 4;
-    for (int i = 0; i < SSGI_STEPS; i += group_size) {
-        vec2 coords[group_size];
-        float depths[group_size];
-        float native_depths[group_size];
-        bool distant[group_size];
-        bool sky[group_size];
-        for (int j = 0; j < group_size; ++j) {
-            coords[j] = origin_coord + step_dir * step_size;
-            step_size *= step_scale;
-            vec2 fetch_uv = coords[j];
+    for (int i = 0; i < SSGI_STEPS; i += 4) {
+        vec4 steps;
+        steps.x = step_size;
+        steps.y = steps.x * step_scale;
+        steps.z = steps.y * step_scale;
+        steps.w = steps.z * step_scale;
+        step_size = steps.w * step_scale;
+        vec4 sample_u = origin_coord.x + step_dir.x * steps;
+        vec4 sample_v = origin_coord.y + step_dir.y * steps;
+        vec4 depths;
+        vec4 native_depths;
+        bvec4 distant;
+        bvec4 sky;
+        for (int j = 0; j < 4; ++j) {
+            vec2 fetch_uv = vec2(sample_u[j], sample_v[j]);
 #if defined(TAAU_ACTIVE)
             fetch_uv = SceneTextureUV(fetch_uv);
 #endif // defined(TAAU_ACTIVE)
             depths[j] = FetchSceneDepthUV(fetch_uv, native_depths[j], distant[j], sky[j]);
         }
         bool done = false;
-        for (int j = 0; j < group_size; ++j) {
-            vec2 sample_uv = coords[j];
+        for (int j = 0; j < 4; ++j) {
+            vec2 sample_uv = vec2(sample_u[j], sample_v[j]);
             if (any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)))) {
                 done = true;
                 break;

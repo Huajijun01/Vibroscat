@@ -92,10 +92,17 @@ vec4 SampleCaustics(vec2 uv, float time) {
 
 float CausticDepthBlend(vec4 lin, float path) {
     const float d1 = 1.0, d2 = 4.0, d3 = 9.0, d4 = 16.0;
-    if (path <= d1) return lin.r;
-    if (path <= d2) return mix(lin.r, lin.g, (path - d1) / (d2 - d1));
-    if (path <= d3) return mix(lin.g, lin.b, (path - d2) / (d3 - d2));
-    return mix(lin.b, lin.a, saturate((path - d3) / (d4 - d3)));
+    float blended;
+    if (path <= d1) {
+        blended = lin.r;
+    } else if (path <= d2) {
+        blended = mix(lin.r, lin.g, (path - d1) / (d2 - d1));
+    } else if (path <= d3) {
+        blended = mix(lin.g, lin.b, (path - d2) / (d3 - d2));
+    } else {
+        blended = mix(lin.b, lin.a, saturate((path - d3) / (d4 - d3)));
+    }
+    return blended;
 }
 
 // The depth fade follows the surface estimate, while the sampling plane anchors the projected caustics.

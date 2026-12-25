@@ -48,22 +48,23 @@
 #endif // defined(GTAO)
 
 #if defined(GTAO)
+vec4 FetchAOTap(ivec2 half_texel, ivec2 full_pixel) {
+    return vec4(texelFetch(colortex7, half_texel, 0).rg, texelFetch(colortex4, full_pixel, 0).xy);
+}
+
 float ReconstructAO(ivec2 texel, float scene_depth, bool is_distant, vec2 normal_oct) {
     ivec2 half_size = ivec2(u_ao_half_res);
     ivec2 full_max = ivec2(u_render_res) - 1;
     ivec2 base_texel = min(texel / 2, half_size - 1);
     ivec2 lower_pixel = min(base_texel * 2, full_max);
-    ivec2 upper_pixel = min(min(base_texel + 1, half_size - 1) * 2, full_max);
+    ivec2 upper_texel = min(base_texel + 1, half_size - 1);
+    ivec2 upper_pixel = min(upper_texel * 2, full_max);
+    vec4 tap00 = FetchAOTap(base_texel, lower_pixel);
+    vec4 tap10 = FetchAOTap(ivec2(upper_texel.x, base_texel.y), ivec2(upper_pixel.x, lower_pixel.y));
+    vec4 tap01 = FetchAOTap(ivec2(base_texel.x, upper_texel.y), ivec2(lower_pixel.x, upper_pixel.y));
+    vec4 tap11 = FetchAOTap(upper_texel, upper_pixel);
     // Clamp interpolation to the stored lattice at partial image edges.
     vec2 fraction = saturate(vec2(texel - lower_pixel) / vec2(max(upper_pixel - lower_pixel, 1)));
-    vec2 fetched_history[4];
-    vec2 fetched_normal[4];
-    for (int i = 0; i < 4; ++i) {
-        ivec2 sample_texel = min(base_texel + ivec2(i & 1, i >> 1), half_size - 1);
-        ivec2 sample_pixel = min(sample_texel * 2, full_max);
-        fetched_history[i] = texelFetch(colortex7, sample_texel, 0).rg;
-        fetched_normal[i] = texelFetch(colortex4, sample_pixel, 0).xy;
-    }
     vec3 normal_world = DecodeOctahedralNormal(normal_oct);
     vec3 normal_view = mat3(gbufferModelView) * normal_world;
     float receiver_depth_m = SceneLinearDepth(scene_depth, is_distant);
@@ -80,19 +81,21 @@ float ReconstructAO(ivec2 texel, float scene_depth, bool is_distant, vec2 normal
     float ao_sum = 0.0;
     float weight_sum = 0.0;
     for (int y = 0; y < 2; ++y) {
+        vec4 left_tap = y == 0 ? tap00 : tap01;
+        vec4 right_tap = y == 0 ? tap10 : tap11;
         for (int x = 0; x < 2; ++x) {
+            vec4 tap = x == 0 ? left_tap : right_tap;
+            ivec2 sample_pixel = ivec2(x == 0 ? lower_pixel.x : upper_pixel.x, y == 0 ? lower_pixel.y : upper_pixel.y);
             vec2 weights = mix(vec2(1.0) - fraction, fraction, bvec2(x != 0, y != 0));
             float weight = weights.x * weights.y;
-            vec2 history = fetched_history[y * 2 + x];
-            float sample_depth_m = AOHistoryViewDepth(history.g);
-            ivec2 sample_pixel = min(min(base_texel + ivec2(x, y), half_size - 1) * 2, full_max);
+            float sample_depth_m = AOHistoryViewDepth(tap.g);
             float plane_distance = abs((sample_depth_m - receiver_depth_m) * receiver_ray_plane
                 + sample_depth_m * dot(plane_pixel_step, vec2(sample_pixel - texel)));
             float depth_weight = saturate(1.0 - plane_distance * inv_depth_window);
-            vec3 sample_normal = DecodeOctahedralNormal(fetched_normal[y * 2 + x]);
+            vec3 sample_normal = DecodeOctahedralNormal(tap.zw);
             float normal_weight = saturate((dot(normal_world, sample_normal) - 0.85) * (1.0 / 0.15));
-            weight *= depth_weight * normal_weight * float(AOHistoryAge(history.r) > 0.0);
-            ao_sum += DecodeAOHistory(history.r) * weight;
+            weight *= depth_weight * normal_weight * float(AOHistoryAge(tap.r) > 0.0);
+            ao_sum += DecodeAOHistory(tap.r) * weight;
             weight_sum += weight;
         }
     }

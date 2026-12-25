@@ -9,165 +9,167 @@
 
 // Plant SSS prior for No PBR and oldPBR fallback.
 float BuiltinPlantPriorByte(int material_id) {
-    if (material_id < 257 || material_id > 413) return 0.0;
-    if (material_id <= 333) {
-        if (material_id <= 293) {
-            if (material_id <= 273) {
-                if (material_id <= 265) {
-                    if (material_id <= 261) {
-                        if (material_id <= 257) {
-                            if (material_id == 257) return 122.0;
+    float prior_byte = 0.0;
+    if (material_id >= 257 && material_id <= 413) {
+        if (material_id <= 333) {
+            if (material_id <= 293) {
+                if (material_id <= 273) {
+                    if (material_id <= 265) {
+                        if (material_id <= 261) {
+                            if (material_id <= 257) {
+                                if (material_id == 257) prior_byte = 122.0;
+                            } else {
+                                if (material_id == 261) prior_byte = 122.0;
+                            }
                         } else {
-                            if (material_id == 261) return 122.0;
+                            if (material_id == 265) prior_byte = 122.0;
                         }
                     } else {
-                        if (material_id == 265) return 122.0;
+                        if (material_id <= 269) {
+                            if (material_id == 269) prior_byte = 132.0;
+                        } else {
+                            if (material_id == 273) prior_byte = 132.0;
+                        }
                     }
                 } else {
-                    if (material_id <= 269) {
-                        if (material_id == 269) return 132.0;
+                    if (material_id <= 285) {
+                        if (material_id <= 281) {
+                            if (material_id <= 277) {
+                                if (material_id == 277) prior_byte = 132.0;
+                            } else {
+                                if (material_id == 281) prior_byte = 71.0;
+                            }
+                        } else {
+                            if (material_id == 285) prior_byte = 132.0;
+                        }
                     } else {
-                        if (material_id == 273) return 132.0;
+                        if (material_id <= 289) {
+                            if (material_id == 289) prior_byte = 113.0;
+                        } else {
+                            if (material_id == 293) prior_byte = 113.0;
+                        }
                     }
                 }
             } else {
-                if (material_id <= 285) {
-                    if (material_id <= 281) {
-                        if (material_id <= 277) {
-                            if (material_id == 277) return 132.0;
+                if (material_id <= 313) {
+                    if (material_id <= 305) {
+                        if (material_id <= 301) {
+                            if (material_id <= 297) {
+                                if (material_id == 297) prior_byte = 113.0;
+                            } else {
+                                if (material_id == 301) prior_byte = 113.0;
+                            }
                         } else {
-                            if (material_id == 281) return 71.0;
+                            if (material_id == 305) prior_byte = 113.0;
                         }
                     } else {
-                        if (material_id == 285) return 132.0;
+                        if (material_id <= 309) {
+                            if (material_id == 309) prior_byte = 113.0;
+                        } else {
+                            if (material_id == 313) prior_byte = 113.0;
+                        }
                     }
                 } else {
-                    if (material_id <= 289) {
-                        if (material_id == 289) return 113.0;
+                    if (material_id <= 325) {
+                        if (material_id <= 321) {
+                            if (material_id <= 317) {
+                                if (material_id == 317) prior_byte = 103.0;
+                            } else {
+                                if (material_id == 321) prior_byte = 113.0;
+                            }
+                        } else {
+                            if (material_id == 325) prior_byte = 113.0;
+                        }
                     } else {
-                        if (material_id == 293) return 113.0;
+                        if (material_id <= 329) {
+                            if (material_id == 329) prior_byte = 122.0;
+                        } else {
+                            if (material_id == 333) prior_byte = 122.0;
+                        }
                     }
                 }
             }
         } else {
-            if (material_id <= 313) {
-                if (material_id <= 305) {
-                    if (material_id <= 301) {
-                        if (material_id <= 297) {
-                            if (material_id == 297) return 113.0;
+            if (material_id <= 373) {
+                if (material_id <= 353) {
+                    if (material_id <= 345) {
+                        if (material_id <= 341) {
+                            if (material_id <= 337) {
+                                if (material_id == 337) prior_byte = 122.0;
+                            } else {
+                                if (material_id == 341) prior_byte = 122.0;
+                            }
                         } else {
-                            if (material_id == 301) return 113.0;
+                            if (material_id == 345) prior_byte = 122.0;
                         }
                     } else {
-                        if (material_id == 305) return 113.0;
+                        if (material_id <= 349) {
+                            if (material_id == 349) prior_byte = 103.0;
+                        } else {
+                            if (material_id == 353) prior_byte = 103.0;
+                        }
                     }
                 } else {
-                    if (material_id <= 309) {
-                        if (material_id == 309) return 113.0;
+                    if (material_id <= 365) {
+                        if (material_id <= 361) {
+                            if (material_id <= 357) {
+                                if (material_id == 357) prior_byte = 103.0;
+                            } else {
+                                if (material_id == 361) prior_byte = 103.0;
+                            }
+                        } else {
+                            if (material_id == 365) prior_byte = 132.0;
+                        }
                     } else {
-                        if (material_id == 313) return 113.0;
+                        if (material_id <= 369) {
+                            if (material_id == 369) prior_byte = 113.0;
+                        } else {
+                            if (material_id == 373) prior_byte = 103.0;
+                        }
                     }
                 }
             } else {
-                if (material_id <= 325) {
-                    if (material_id <= 321) {
-                        if (material_id <= 317) {
-                            if (material_id == 317) return 103.0;
+                if (material_id <= 393) {
+                    if (material_id <= 385) {
+                        if (material_id <= 381) {
+                            if (material_id <= 377) {
+                                if (material_id == 377) prior_byte = 122.0;
+                            } else {
+                                if (material_id == 381) prior_byte = 122.0;
+                            }
                         } else {
-                            if (material_id == 321) return 113.0;
+                            if (material_id == 385) prior_byte = 122.0;
                         }
                     } else {
-                        if (material_id == 325) return 113.0;
+                        if (material_id <= 389) {
+                            if (material_id == 389) prior_byte = 103.0;
+                        } else {
+                            if (material_id == 393) prior_byte = 84.0;
+                        }
                     }
                 } else {
-                    if (material_id <= 329) {
-                        if (material_id == 329) return 122.0;
-                    } else {
-                        if (material_id == 333) return 122.0;
-                    }
-                }
-            }
-        }
-    } else {
-        if (material_id <= 373) {
-            if (material_id <= 353) {
-                if (material_id <= 345) {
-                    if (material_id <= 341) {
-                        if (material_id <= 337) {
-                            if (material_id == 337) return 122.0;
+                    if (material_id <= 405) {
+                        if (material_id <= 401) {
+                            if (material_id <= 397) {
+                                if (material_id == 397) prior_byte = 76.0;
+                            } else {
+                                if (material_id == 401) prior_byte = 76.0;
+                            }
                         } else {
-                            if (material_id == 341) return 122.0;
+                            if (material_id == 405) prior_byte = 76.0;
                         }
                     } else {
-                        if (material_id == 345) return 122.0;
-                    }
-                } else {
-                    if (material_id <= 349) {
-                        if (material_id == 349) return 103.0;
-                    } else {
-                        if (material_id == 353) return 103.0;
-                    }
-                }
-            } else {
-                if (material_id <= 365) {
-                    if (material_id <= 361) {
-                        if (material_id <= 357) {
-                            if (material_id == 357) return 103.0;
+                        if (material_id <= 409) {
+                            if (material_id == 409) prior_byte = 69.0;
                         } else {
-                            if (material_id == 361) return 103.0;
+                            if (material_id == 413) prior_byte = 84.0;
                         }
-                    } else {
-                        if (material_id == 365) return 132.0;
-                    }
-                } else {
-                    if (material_id <= 369) {
-                        if (material_id == 369) return 113.0;
-                    } else {
-                        if (material_id == 373) return 103.0;
-                    }
-                }
-            }
-        } else {
-            if (material_id <= 393) {
-                if (material_id <= 385) {
-                    if (material_id <= 381) {
-                        if (material_id <= 377) {
-                            if (material_id == 377) return 122.0;
-                        } else {
-                            if (material_id == 381) return 122.0;
-                        }
-                    } else {
-                        if (material_id == 385) return 122.0;
-                    }
-                } else {
-                    if (material_id <= 389) {
-                        if (material_id == 389) return 103.0;
-                    } else {
-                        if (material_id == 393) return 84.0;
-                    }
-                }
-            } else {
-                if (material_id <= 405) {
-                    if (material_id <= 401) {
-                        if (material_id <= 397) {
-                            if (material_id == 397) return 76.0;
-                        } else {
-                            if (material_id == 401) return 76.0;
-                        }
-                    } else {
-                        if (material_id == 405) return 76.0;
-                    }
-                } else {
-                    if (material_id <= 409) {
-                        if (material_id == 409) return 69.0;
-                    } else {
-                        if (material_id == 413) return 84.0;
                     }
                 }
             }
         }
     }
-    return 0.0;
+    return prior_byte;
 }
 
 #if defined(BUILTIN_PBR_ACTIVE) && defined(GBUFFER_TERRAIN_ACTIVE)

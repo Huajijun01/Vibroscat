@@ -64,8 +64,7 @@ const float MOON_GLOW_RADIUS = 0.012;
 
 #define CLOUD_RECONSTRUCTION_MODE 1 // [0 1] 0 = continuous reconstruction, 1 = checkerboard reconstruction
 #define CLOUD_TEMPORAL_UPSCALING 3   // [1 2 3 4] low-res render divisor (1 = full resolution)
-// Both modes use colortex12's composite-entry borrow (the non-translucent
-// side) inside its display-sized allocation, including TAAU.
+// Continuous tracing uses the same scale as the relative cloud image allocation.
 #if CLOUD_TEMPORAL_UPSCALING == 1
 const vec2 CLOUD_CURRENT_SCALE = vec2(1.0);
 #elif CLOUD_TEMPORAL_UPSCALING == 2

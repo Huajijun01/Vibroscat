@@ -13,8 +13,9 @@ ivec2 CloudCheckerboardOffset() {
     return ivec2(u_cloud_checkerboard_offset);
 }
 
-ivec2 CloudCheckerboardSize() {
-    return (ivec2(u_render_res) + ivec2(CLOUD_TEMPORAL_UPSCALING - 1)) / CLOUD_TEMPORAL_UPSCALING;
+ivec2 CloudCheckerboardSize(ivec2 image_size) {
+    ivec2 cells = (ivec2(u_render_res) + ivec2(CLOUD_TEMPORAL_UPSCALING - 1)) / CLOUD_TEMPORAL_UPSCALING;
+    return min(cells, image_size);
 }
 
 ivec2 CloudCheckerboardSamplePosition(ivec2 cell) {
@@ -27,8 +28,7 @@ ivec2 CloudCheckerboardCell(ivec2 full_res_texel) {
 
 #endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
 
-// Active lower-left cloud rectangle in colortex12's deferred borrow (the
-// non-translucent side), matching clouds_render.
+// TAAU traces only the lower-left scene rectangle of the display-relative image.
 ivec2 CloudCurrentImageSize() {
     return max(ivec2(u_render_res * CLOUD_CURRENT_SCALE), ivec2(1));
 }

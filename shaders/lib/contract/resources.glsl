@@ -17,9 +17,9 @@
 //                                surface packet after deferred5 (DH) or deferred6
 //                                (Voxy). A is 16 for water, 255 for other
 //                                surfaces. Native water clears A.
-//   colortex2   RGBA8            Voxy translucent capture: straight sRGB color
-//                                and opacity before deferred6. Afterwards: water
-//                                tangent normal XY as signed-square-root 8-bit
+//   colortex2   RGBA8            Native surface data from frame start, or from
+//                                deferred6 with Voxy, which first captures straight
+//                                sRGB and opacity. Water tangent XY as signed-square-root 8-bit
 //                                codes in RG, B dithered sky lightmap for every
 //                                translucent surface, A raw translucent material
 //                                ID (0 = none, 16 = water, 17 = ice)
@@ -52,13 +52,8 @@
 //                                deferred6) until composite1.
 //                                after composite2 R carries the grayscale fog
 //                                transmittance that display bloom mixing reads
-//   colortex12  RGBA16F          Sequential workspace:
-//                                deferred_b alt = low-res cloud current frame
-//                                (signal RGB + traced flag in A)
-//                                between deferred_pre and deferred5's default flip;
-//                                deferred5 consumes it and clears its draw-buffer
-//                                side for translucency; translucent premultiplied-over
-//                                native color + alpha (scene RGB) lives there, then
+//   colortex12  RGBA16F          Native premultiplied scene RGB and opacity.
+//                                Draws on both sides of deferred share one cleared side.
 //                                1. composite1 refracts, fogs and composites translucency;
 //                                   composite2 still reads A for underwater sky fog coverage
 //                                2. optional DOF (scene-basis HDR RGB, 1/z; hand=-1)
@@ -100,7 +95,12 @@ const int colortex13Format = RG8;
 // true = cleared each frame before shader writes. false = carry data across frames.
 const bool colortex0Clear  = false;
 const bool colortex1Clear  = false;
+#if defined(VOXY_ACTIVE)
 const bool colortex2Clear  = false;
+#else
+const bool colortex2Clear  = true;
+const vec4 colortex2ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
+#endif // defined(VOXY_ACTIVE)
 const bool colortex3Clear  = false;
 const bool colortex4Clear  = true;    // weather alt must start transparent
 const bool colortex5Clear  = false;
@@ -110,9 +110,8 @@ const bool colortex8Clear  = false;   // persistent cloud history
 const bool colortex9Clear  = false;
 const bool colortex10Clear = false;
 const bool colortex11Clear = false;
-// colortex12 hands one buffer forward through the frame; every reader overwrites
-// its region first, and Iris still clears on allocation and resize.
-const bool colortex12Clear = false;
+const bool colortex12Clear = true;
+const vec4 colortex12ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
 #if defined(VOXY_ACTIVE)
 const bool colortex13Clear = true;
 const vec4 colortex13ClearColor = vec4(0.0, 0.0, 0.0, 0.0);

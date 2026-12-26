@@ -96,7 +96,7 @@ uniform sampler2D colortex8;      // cloud history (flip pair)
 uniform sampler2D colortex9;      // half-res unblurred temporal GI irradiance
 uniform sampler2D colortex10;     // half-res GI receiver geometry and age
 uniform sampler2D colortex11;     // opaque normal/material, then distant translucent color, then fog transmittance in R
-uniform sampler2D colortex12;     // cloud scratch, translucent and post workspace
+uniform sampler2D colortex12;     // native translucency through composite2, then DOF and bloom
 #if defined(VOXY_ACTIVE)
 uniform sampler2D colortex13;     // Voxy translucent capture metadata (RG8; expires after deferred6)
 #endif // defined(VOXY_ACTIVE)
@@ -151,6 +151,7 @@ uniform sampler2D usam_sky_radiance;  // environment LUT (256x256 RGBA16F, linea
 uniform sampler2D usam_ssr_depth;     // normalized log view depth (R16), top code = sky
 #endif // defined(SSR_DEPTH_ACTIVE)
 #if defined(VOLUMETRIC_CLOUDS)
+uniform sampler2D usam_clouds_current; // current scattering, transmittance and traced flag
 uniform sampler2D usam_clouds_age;     // cloud pixel age (R8); 255 marks no-data texels
 #endif // defined(VOLUMETRIC_CLOUDS)
 

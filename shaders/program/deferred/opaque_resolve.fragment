@@ -2,18 +2,20 @@
 #include "/lib/contract/settings.glsl"
 #if defined(DISTANT_HORIZONS)
 #if defined(VOLUMETRIC_CLOUDS)
-/* RENDERTARGETS: 0,2,12,8,1 */
+/* RENDERTARGETS: 0,8,1 */
 #else
-/* RENDERTARGETS: 0,2,12,1 */
+/* RENDERTARGETS: 0,1 */
 #endif // defined(VOLUMETRIC_CLOUDS)
-#elif defined(WORLD_OVERWORLD)
+#elif defined(VOXY_ACTIVE)
 #if defined(VOLUMETRIC_CLOUDS)
-/* RENDERTARGETS: 0,2,12,8 */
+/* RENDERTARGETS: 0,2,8 */
 #else
-/* RENDERTARGETS: 0,2,12 */
+/* RENDERTARGETS: 0,2 */
 #endif // defined(VOLUMETRIC_CLOUDS)
-#elif defined(DIM_NETHER_OR_END)
-/* RENDERTARGETS: 0,2,12 */
+#elif defined(VOLUMETRIC_CLOUDS)
+/* RENDERTARGETS: 0,8 */
+#else
+/* RENDERTARGETS: 0 */
 #endif // defined(DISTANT_HORIZONS)
 
 #include "/lib/contract/ssbo/sky_light_data.glsl"
@@ -149,18 +151,19 @@ vec3 ResolveSurfaceAO(ivec2 texel, float scene_depth, bool is_distant, vec2 norm
 const float COLOR_JITTER_SEED = 11.0;
 
 layout(location = 0) out vec3 out_color;
+#if defined(VOXY_ACTIVE)
 layout(location = 1) out vec4 out_gbuf_clear;
-layout(location = 2) out vec4 out_translucent_clear;
-#if defined(WORLD_OVERWORLD)
 #if defined(VOLUMETRIC_CLOUDS)
-layout(location = 3) out vec4 out_history;
+layout(location = 2) out vec4 out_history;
 #endif // defined(VOLUMETRIC_CLOUDS)
-#endif // defined(WORLD_OVERWORLD)
+#elif defined(VOLUMETRIC_CLOUDS)
+layout(location = 1) out vec4 out_history;
+#endif // defined(VOXY_ACTIVE)
 #if defined(DISTANT_HORIZONS)
 #if defined(VOLUMETRIC_CLOUDS)
-layout(location = 4) out vec4 out_dh_surface_clear;
+layout(location = 2) out vec4 out_dh_surface_clear;
 #else
-layout(location = 3) out vec4 out_dh_surface_clear;
+layout(location = 1) out vec4 out_dh_surface_clear;
 #endif // defined(VOLUMETRIC_CLOUDS)
 #endif // defined(DISTANT_HORIZONS)
 
@@ -173,11 +176,11 @@ void main() {
     bool is_distant;
     bool is_sky;
     float scene_depth = FetchSceneDepth(tx, native_depth, is_distant, is_sky);
+#if defined(VOXY_ACTIVE)
     out_gbuf_clear = vec4(0.0);
-    out_translucent_clear = vec4(0.0);
-#if defined(DISTANT_HORIZONS)
+#elif defined(DISTANT_HORIZONS)
     out_dh_surface_clear = vec4(0.0);
-#endif // defined(DISTANT_HORIZONS)
+#endif // defined(VOXY_ACTIVE)
 
     // Far-plane radiance follows the dimension environment.
     if (is_sky) {

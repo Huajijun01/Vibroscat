@@ -24,26 +24,25 @@ const vec2 workGroupsRender = vec2(0.333333, 0.333333);
 const vec2 workGroupsRender = vec2(0.25, 0.25);
 #endif // CLOUD_TEMPORAL_UPSCALING == 1
 
-// Writes the alt workspace deferred_pre selected; opaque inputs stay readable in colortex11.
-layout(rgba16f) uniform restrict writeonly image2D colorimg12;
+#if defined(VOLUMETRIC_CLOUDS)
+layout(rgba16f) uniform restrict writeonly image2D uimg_clouds_current;
+#endif // defined(VOLUMETRIC_CLOUDS)
 
 void main() {
-#ifndef VOLUMETRIC_CLOUDS
-    // The following AO letter keeps this entry loadable even without clouds.
-    return;
-#endif // VOLUMETRIC_CLOUDS
+#if defined(VOLUMETRIC_CLOUDS)
     ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 image_size = imageSize(uimg_clouds_current);
 #if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
-    ivec2 render_size = CloudCheckerboardSize();
+    ivec2 render_size = CloudCheckerboardSize(image_size);
     if (any(greaterThanEqual(id, render_size))) return;
     ivec2 sample_pos_i = CloudCheckerboardSamplePosition(id);
     if (any(greaterThanEqual(sample_pos_i, ivec2(u_render_res)))) {
-        imageStore(colorimg12, id, vec4(0.0, 0.0, 1.0, 0.0));
+        imageStore(uimg_clouds_current, id, vec4(0.0, 0.0, 1.0, 0.0));
         return;
     }
     vec2 sample_pos = vec2(sample_pos_i) + 0.5;
 #else
-    ivec2 render_size = CloudCurrentImageSize();
+    ivec2 render_size = min(CloudCurrentImageSize(), image_size);
     if (any(greaterThanEqual(id, render_size))) return;
 
     // R2 offset slides the low-res lattice continuously within each full-res cell.
@@ -56,7 +55,7 @@ void main() {
     bool is_sky;
     FetchSceneDepth(sample_pos_i, native_depth, is_distant, is_sky);
     if (!is_sky) {
-        imageStore(colorimg12, id, vec4(0.0, 0.0, 1.0, 0.0));
+        imageStore(uimg_clouds_current, id, vec4(0.0, 0.0, 1.0, 0.0));
         return;
     }
 
@@ -86,5 +85,6 @@ void main() {
         cloud_signal = MarchVolumetricClouds(camera_atmosphere_pos, view_dir, view_jitter, light_jitter, march_start, march_end);
     }
     vec4 frame = cloud_visible ? vec4(cloud_signal, 1.0) : vec4(cloud_signal, 0.0);
-    imageStore(colorimg12, id, frame);
+    imageStore(uimg_clouds_current, id, frame);
+#endif // defined(VOLUMETRIC_CLOUDS)
 }

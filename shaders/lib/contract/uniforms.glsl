@@ -127,7 +127,8 @@ uniform sampler2D utex_water_worley_fbm;     // R8, 256x256: puddle mask and wat
 uniform sampler2D utex_mother_river;         // selected periodic 128x128 R8 wave height basis
 uniform sampler2D utex_mother_river_slope;   // selected periodic 128x128 RG8 mother UV slopes
 uniform sampler2D utex_cloud_distribution_tex; // cloud coverage atlas (R8, 1024x1024)
-uniform sampler3D utex_cloud_voronoise_tex;   // experimental voronoise volume (R8, 32^3, periodic)
+uniform sampler3D utex_cloud_billows; // R8, 128x128x32, periodic XZ and normalized layer height
+uniform sampler3D utex_cloud_erosion; // R8, 96^3, periodic
 #if defined(CIRRUS)
 uniform sampler2D utex_cirrus_body;  // base-only R8, 1024x1024, bilinear/repeat
 uniform sampler2D utex_cirrus_noise; // base-only R8, 128x128, bilinear/repeat

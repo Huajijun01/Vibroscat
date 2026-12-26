@@ -60,7 +60,7 @@ const vec4 BUILTIN_FINISH_048 = vec4(0.9, BUILTIN_DIELECTRIC_SELECTOR(10.0), 0.0
 const vec4 BUILTIN_FINISH_049 = vec4(0.9, BUILTIN_DIELECTRIC_SELECTOR(10.0), 0.42, 0.0); // 1 uses
 const vec4 BUILTIN_FINISH_050 = vec4(0.9, BUILTIN_DIELECTRIC_SELECTOR(10.0), 0.6, 0.0); // 1 uses
 const vec4 BUILTIN_FINISH_051 = vec4(0.9, BUILTIN_DIELECTRIC_SELECTOR(10.0), 0.84, 0.0); // 1 uses
-const vec4 BUILTIN_FINISH_052 = vec4(0.9, BUILTIN_DIELECTRIC_SELECTOR(10.0), 0.9, 0.0); // 9 uses
+const vec4 BUILTIN_FINISH_052 = vec4(0.9, BUILTIN_DIELECTRIC_SELECTOR(10.0), 0.9, 0.0); // 10 uses
 const vec4 BUILTIN_FINISH_053 = vec4(0.97, BUILTIN_DIELECTRIC_SELECTOR(10.0), 0.0, 0.0); // 1 uses
 
 // Roughness and emission ramps over byte-space albedo features.

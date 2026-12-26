@@ -649,6 +649,8 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                     }
                 }
             }
+        } else if (material_id == 24) {
+            builtin_material = BUILTIN_FINISH_052;
         }
     } else {
         if (material_id <= 1023) {
@@ -1655,6 +1657,8 @@ vec4 ResolveBuiltinTerrainMaterial(int material_id, vec3 albedo_srgb) {
                     }
                 }
             }
+        } else if (material_id == 24) {
+            builtin_material = BUILTIN_FINISH_052;
         }
     } else {
         if (material_id <= 1023) {

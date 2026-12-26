@@ -23,7 +23,7 @@ float CloudDistributionDensity(vec2 advected_xz_km) {
 
 // Square-root fit to the upward mean-erosion column averaged over the profile tile at unit erosion strength.
 float CloudColumnOpticalDepthCore(float distribution_density, float height_fraction) {
-    float column_root = max(0.40335 * distribution_density - 0.07080 - 0.31176 * height_fraction * height_fraction, 0.0);
+    float column_root = max(0.37094 * distribution_density - 0.06195 - 0.36868 * height_fraction * height_fraction, 0.0);
     return CLOUD_ALPHA_EXTINCTION_SRGB_GRAY * CLOUD_THICKNESS_KM * column_root * column_root;
 }
 

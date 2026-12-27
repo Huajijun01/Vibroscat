@@ -7,7 +7,6 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/light/direct_irradiance.glsl"
 #include "/lib/atmosphere/optics/phase.glsl"
-#include "/lib/cloud/volumetric/march/lighting.glsl"
 
 // Cirrus deck sampled once at the thin shell's crossing; returned radiance excludes the sky background.
 const float CIRRUS_HEIGHT_KM = 7.0;
@@ -22,7 +21,6 @@ const int CIRRUS_TILE_SIZE_M = 24000;
 const float CIRRUS_OPTICAL_DEPTH_SCALE = 1.0;
 // The multiple-scatter reference spans half of the layer's thickness.
 const float CIRRUS_MS_REFERENCE_LENGTH_KM = 0.5;
-const float CIRRUS_MS_SAT_ALBEDO = 0.999;
 // View-dependent clear-sky fill: 0.6 of the input sky before opacity integration.
 const float CIRRUS_SKY_LIGHT_WEIGHT = 0.6;
 const vec3 CIRRUS_MIE_PHASE_G = vec3(0.92, 0.3, 0.2);
@@ -53,20 +51,23 @@ vec3 EvaluateCirrusLighting(vec3 sample_pos_km, vec3 view_dir, float tau_vertica
     float sun_mu = dot(sample_pos_km, u_world_sun_dir) / sample_r_km;
     float sun_cos = clamp(dot(view_dir, u_world_sun_dir), -1.0, 1.0);
     float reference_optical_depth = tau_vertical * (CIRRUS_MS_REFERENCE_LENGTH_KM / CIRRUS_LAYER_THICKNESS_KM);
-    float isotropic_orders = IsotropizedMultipleScatterOrders(reference_optical_depth, CIRRUS_MS_SAT_ALBEDO, CIRRUS_MS_ISOTROPIC);
+    float scattering_fraction = 1.0 - exp(-reference_optical_depth);
+    float multiple_scattering_ratio = CLOUD_MS_ALBEDO * scattering_fraction;
+    float isotropic_gain = CIRRUS_MS_ISOTROPIC * PHASE_ISOTROPIC
+        * multiple_scattering_ratio / (1.0 - multiple_scattering_ratio);
     vec3 source_radiance = vec3(0.0);
     if (!PlanetHorizonOccluded(sample_pos_km, sample_r_squared, u_world_sun_dir, ATM_PLANET_R2)) {
         vec3 sun_color = AtmosphereDirectIrradianceAt(sample_r_km, sample_r_squared, sun_mu, ATM_SOLAR);
         source_radiance += sun_color
             * (PhaseHenyeyGreensteinTripleLobe(sun_cos, CIRRUS_MIE_PHASE_G, CIRRUS_MIE_PHASE_WEIGHT)
-                + isotropic_orders);
+                + isotropic_gain);
     }
     // Moon lookup stays after the sun branch: the driver merges mirrored LUT lookups incorrectly.
     if (!PlanetHorizonOccluded(sample_pos_km, sample_r_squared, -u_world_sun_dir, ATM_PLANET_R2)) {
         vec3 moon_color = AtmosphereDirectIrradianceAt(sample_r_km, sample_r_squared, -sun_mu, ATM_MOON_IRR);
         source_radiance += moon_color
             * (PhaseHenyeyGreensteinTripleLobe(-sun_cos, CIRRUS_MIE_PHASE_G, CIRRUS_MIE_PHASE_WEIGHT)
-                + isotropic_orders);
+                + isotropic_gain);
     }
     // Both consumers pass the clear sky before stars, discs or clouds.
     source_radiance += sky_color * CIRRUS_SKY_LIGHT_WEIGHT;

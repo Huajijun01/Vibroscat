@@ -51,7 +51,8 @@ float CloudDensityFineErosion(vec2 local_xz_km, float altitude_km, float height_
     // The bank and billows move together through stationary fine detail.
     vec3 absolute_km = vec3(local_xz_km + u_cloud_absolute_km_offset, altitude_km);
     float erosion = textureLod(utex_cloud_erosion, absolute_km * CLOUD_FINE_EROSION_SCALE, 0.0).r;
-    float contrast = 1.0 + (CLOUD_EROSION_MEAN - erosion) * (0.55 * CLOUD_FINE_EROSION_STRENGTH);
+    float height_exposure = smoothstep(0.0, 0.4, height_fraction);
+    float contrast = 1.0 + (CLOUD_EROSION_MEAN - erosion) * (CLOUD_FINE_EROSION_STRENGTH) * height_exposure;
     return CloudProfileDensity(profile - erosion * CLOUD_EROSION_DEPTH, height_fraction) * contrast;
 }
 

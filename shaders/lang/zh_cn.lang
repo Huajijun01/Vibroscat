@@ -637,6 +637,8 @@ option.CLOUD_PHASE_FORWARD_G = 前向散射
 option.CLOUD_PHASE_FORWARD_G.comment = 面向太阳看时，调高会让云边的银光更明亮、更集中。
 option.CLOUD_PHASE_BACKWARD_G = 后向散射
 option.CLOUD_PHASE_BACKWARD_G.comment = 背对太阳看时，调高会让眼前的云更亮。
+option.CLOUD_PHASE_KN_WEIGHT = K-N 前向瓣占比
+option.CLOUD_PHASE_KN_WEIGHT.comment = 将窄前向瓣混入云相位函数。调高后，朝向太阳的亮峰更集中，同时保持相位能量归一化。
 
 #Sky: cloud quality
 option.CLOUD_HISTORY_FRAMES = 平滑帧数
@@ -647,16 +649,15 @@ option.CLOUD_VIEW_MAX_STEPS = 最大步数
 option.CLOUD_VIEW_MAX_STEPS.comment = 增加采样上限，让地平线附近的云保留更多细节，也会增加开销。
 
 #Sky: multiple scattering
-option.CLOUD_MS_ATTENUATION = 反弹衰减
-option.CLOUD_MS_ATTENUATION.comment = 调高后，光线在云里更快变暗，阴影更深。调低后，光能照得更远，阴影更柔和。
-option.CLOUD_MS_CONTRIBUTION = 反弹增亮
-option.CLOUD_MS_CONTRIBUTION.comment = 调高后，在云里多次反弹的光会让云朵更亮、更白。
-option.CLOUD_MS_ECCENTRICITY = 散射方向性
-option.CLOUD_MS_ECCENTRICITY.comment = 调高后，太阳附近的银边和太阳对面的亮部会更明显。
-option.CLOUD_MS_SAT_ALBEDO = 散射反照率上限
-option.CLOUD_MS_SAT_ALBEDO.comment = 调高后，云朵内部能保留更多光，看起来更亮、更白。
+option.CLOUD_MS_FORWARD_STRENGTH = 逆光云缘辉光
+option.CLOUD_MS_FORWARD_STRENGTH.comment = 调高后，逆光云缘周围的柔光更亮。
+option.CLOUD_MS_FMS_SCALE_KM = 云芯级数尺度
+suffix.CLOUD_MS_FMS_SCALE_KM = \ 千米
+option.CLOUD_MS_FMS_SCALE_KM.comment = 控制局部密度累积多重散射级数的速度。调高后，浓密云芯会明显变亮。
+option.CLOUD_MS_ALBEDO = 云散射反照率
+option.CLOUD_MS_ALBEDO.comment = 每次散射后保留的光能比例。调低后，云层级数会更暗、更稳定。
 option.CLOUD_MS_ISOTROPIC = 云芯补光强度
-option.CLOUD_MS_ISOTROPIC.comment = 从各个方向提亮云朵内部。调高后，云芯更亮。
+option.CLOUD_MS_ISOTROPIC.comment = 调高后，厚云内部更亮，对薄云边缘的影响较小。
 
 #Water
 option.WATER_SURFACE_QUALITY = 波浪样式

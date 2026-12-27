@@ -7,13 +7,10 @@
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 #include "/lib/atmosphere/light/direct_irradiance.glsl"
 #include "/lib/atmosphere/light/sky_light.glsl"
+#include "/lib/atmosphere/optics/phase.glsl"
 #include "/lib/cloud/volumetric/march/density.glsl"
 #include "/lib/cloud/volumetric/march/geometry.glsl"
-#include "/lib/atmosphere/optics/phase.glsl"
 
-// Extinction (km^-1) times this length (m) gives the dimensionless reference optical depth.
-const float CLOUD_MS_REFERENCE_LENGTH_M = 600.0;
-const int CLOUD_MS_OCTAVES = 6;
 // Sun-to-antisolar handover window; the 1.4-2.7 km layer's own horizon dips 0.021-0.029,
 // so the fade starts just past where the layer stops seeing the sun.
 const float CLOUD_MOON_FADE_LOW = -0.07;
@@ -21,16 +18,10 @@ const float CLOUD_MOON_FADE_HIGH = -0.02;
 // Holds the sun's color through the below-horizon band where the layer still catches it (fire clouds).
 const float CLOUD_TWILIGHT_FADE_START = 0.03;
 const float CLOUD_TWILIGHT_FADE_END = 0.08;
-const float CLOUD_EXTINCTION_PER_KM_TO_PER_M = 0.001;
-
-// Isotropized orders past the first: fms / (1 - fms); albedo < 1 bounds the series.
-float IsotropizedMultipleScatterOrders(float reference_optical_depth, float saturation_albedo, float isotropic_strength) {
-    float ms_unscattered = exp2(-reference_optical_depth);
-    float ms_fms = saturation_albedo * (1.0 - ms_unscattered);
-    // (1 - a) + a * unscattered, not 1 - fms: subtracting rounded fms loses the high-tau term.
-    float ms_remaining = (1.0 - saturation_albedo) + saturation_albedo * ms_unscattered;
-    return isotropic_strength * PHASE_ISOTROPIC * (ms_fms / ms_remaining);
-}
+const float CLOUD_PHASE_KN_EPSILON = 7200.0;
+const float CLOUD_PHASE_KN_NORMALIZATION = 113.761686;
+const float CLOUD_PHASE_HG_MIDDLE_G = 0.835;
+const vec3 CLOUD_PHASE_HG_WEIGHTS = vec3(0.595, 0.382, 0.023);
 
 float CloudMoonlightFactor(float sun_dir_y) {
     return 1.0 - smoothstep(CLOUD_MOON_FADE_LOW, CLOUD_MOON_FADE_HIGH, sun_dir_y);
@@ -41,36 +32,43 @@ vec3 CloudLightDirection(vec3 sun_dir, float moonlight_factor) {
     return moonlight_factor < 0.5 ? sun_dir : -sun_dir;
 }
 
-void CloudScatteringSetup(vec3 view_dir, vec3 light_dir,
-    out float phase_weight[CLOUD_MS_OCTAVES],
-    out float octave_attenuation[CLOUD_MS_OCTAVES]
-) {
+void CloudScatteringSetup(vec3 view_dir, vec3 light_dir, out vec3 phase_weight, out float diffuse_bias) {
     float cos_theta = clamp(dot(view_dir, light_dir), -1.0, 1.0);
-    float contribution_factor = 1.0;
-    float eccentricity_factor = 1.0;
-    float attenuation_factor = 1.0;
-    for (int octave = 0; octave < CLOUD_MS_OCTAVES; ++octave) {
-        float forward_g = CLOUD_PHASE_FORWARD_G * eccentricity_factor;
-        float backward_g = CLOUD_PHASE_BACKWARD_G * eccentricity_factor;
-        phase_weight[octave] = PhaseHenyeyGreensteinDualLobe(cos_theta, forward_g, backward_g) * contribution_factor;
-        octave_attenuation[octave] = attenuation_factor;
-        contribution_factor *= CLOUD_MS_CONTRIBUTION;
-        eccentricity_factor *= CLOUD_MS_ECCENTRICITY;
-        attenuation_factor *= CLOUD_MS_ATTENUATION;
-    }
+    float phase_forward = PhaseHenyeyGreenstein(cos_theta, CLOUD_PHASE_FORWARD_G);
+    float phase_middle = PhaseHenyeyGreenstein(cos_theta, CLOUD_PHASE_HG_MIDDLE_G);
+    float phase_backward = PhaseHenyeyGreenstein(cos_theta, -CLOUD_PHASE_BACKWARD_G);
+    float phase_hg = dot(CLOUD_PHASE_HG_WEIGHTS, vec3(phase_forward, phase_middle, phase_backward));
+    float phase_kn = PhaseKleinNishina(cos_theta, CLOUD_PHASE_KN_EPSILON, CLOUD_PHASE_KN_NORMALIZATION);
+    phase_weight.x = mix(phase_hg, phase_kn, CLOUD_PHASE_KN_WEIGHT);
+    phase_weight.y = CLOUD_MS_FORWARD_STRENGTH * 0.54 * phase_forward;
+    phase_weight.z = CLOUD_MS_FORWARD_STRENGTH * 0.052 * phase_middle;
+    diffuse_bias = -0.03 + 0.56 * light_dir.y + 0.19 * view_dir.y
+        + cos_theta * (0.26 * light_dir.y - 0.18 + 0.19 * cos_theta);
 }
 
-// 1 / (1 + optical depth) approximates the per-octave falloff of the higher scattering orders.
 float CloudDirectionalScattering(
-        float phase_weight[CLOUD_MS_OCTAVES],
-        float octave_attenuation[CLOUD_MS_OCTAVES],
+        vec3 phase_weight,
+        float diffuse_bias,
         float light_optical_depth,
-        float isotropic_orders) {
-    float scattering = 0.0;
-    for (int octave = 0; octave < CLOUD_MS_OCTAVES; ++octave) {
-        scattering += phase_weight[octave] / (light_optical_depth * octave_attenuation[octave] + 1.0);
-    }
-    return scattering + isotropic_orders / (1.0 + light_optical_depth);
+        float local_extinction,
+        float height_fraction,
+        float column_optical_depth,
+        float buildup) {
+    // One exponential supplies the full, three-quarter and half optical depths.
+    float quarter_transmittance = exp(-0.25 * light_optical_depth);
+    float half_transmittance = quarter_transmittance * quarter_transmittance;
+    float direct = CLOUD_MS_ALBEDO * phase_weight.x * half_transmittance * half_transmittance;
+    float forward = CLOUD_MS_ALBEDO * light_optical_depth * half_transmittance
+        * (phase_weight.y * quarter_transmittance + phase_weight.z * light_optical_depth);
+
+    float column_gain = 1.0 + 2.55 * (1.0 - 1.0 / (1.0 + 0.65 * column_optical_depth));
+    float diffuse = max(0.0, diffuse_bias + 1.37 * height_fraction) * column_gain * buildup;
+    float scattering_fraction = 1.0 - exp(-CLOUD_MS_FMS_SCALE_KM * local_extinction);
+    float multiple_scattering_ratio = CLOUD_MS_ALBEDO * scattering_fraction;
+    float multiple_scattering_gain = 1.0 + (CLOUD_MS_ISOTROPIC * multiple_scattering_ratio) / (1.0 - multiple_scattering_ratio);
+    float multiple_scattering_source = PHASE_ISOTROPIC * diffuse * multiple_scattering_gain
+        / (1.0 + 0.17 * light_optical_depth);
+    return direct + forward + multiple_scattering_source;
 }
 
 float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float light_jitter) {
@@ -79,22 +77,24 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
     if (trace_distance <= 1.0e-5) return 0.0;
 
     float inverse_step_count = 1.0 / float(CLOUD_LIGHT_STEPS);
-    float base_step_length = trace_distance * inverse_step_count * inverse_step_count;
-    float step_length = base_step_length * (1.0 + 2.0 * light_jitter);
-    float sample_distance = CLOUD_LIGHT_START_OFFSET_KM + light_jitter * light_jitter * base_step_length;
+    // Split the trace evenly between linear and quadratic spacing. Jitter within
+    // the middle half of each interval while integrating its full length.
+    float linear_step = 0.5 * trace_distance * inverse_step_count;
+    float quadratic_step = linear_step * inverse_step_count;
+    float step_length = linear_step + quadratic_step;
+    float interval_start = CLOUD_LIGHT_START_OFFSET_KM;
+    float sample_fraction = 0.25 + 0.5 * light_jitter;
     float optical_depth = 0.0;
     for (int i = 0; i < CLOUD_LIGHT_STEPS; ++i) {
-        // Quadratic positions (i + jitter)^2 * base make the segment lengths an arithmetic
-        // sequence with common difference 2 * base; the min pins the last segment at
-        // light_distance, and the weights cover the trace except its leading jitter^2 * base sliver.
+        float sample_distance = interval_start + sample_fraction * step_length;
         vec3 sample_position = atmosphere_position + light_dir * sample_distance;
         float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
         float sample_density = CloudDensityMeanErosion(sample_position.xz, CloudHeightFraction(sample_altitude_km));
-        optical_depth += sample_density * CLOUD_ALPHA_EXTINCTION_SRGB_GRAY * min(step_length, light_distance - sample_distance);
-        sample_distance += step_length;
-        step_length += 2.0 * base_step_length;
+        optical_depth += sample_density * step_length;
+        interval_start += step_length;
+        step_length += 2.0 * quadratic_step;
     }
-    return optical_depth;
+    return optical_depth * CLOUD_ALPHA_EXTINCTION_SRGB_GRAY;
 }
 
 // Light and sky colors are scene AP1, sharing the sky LUT's Overworld white

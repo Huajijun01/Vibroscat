@@ -421,14 +421,17 @@ const vec3 PURKINJE_TINT = vec3(0.5439633275, 0.6406695950, 0.9503120034);
 #define DERIVATIVE_TBN
 // Rebuild opaque entity shading bases from derivatives; off keeps their vertex attributes.
 #define ENTITY_DERIVATIVE_TBN
-#define TERRAIN_PARALLAX_MODE 0 // [0 1 2] Off, smooth parallax, or voxel stepping.
+#define TERRAIN_PARALLAX_MODE 0 // [0 1 2 3] Off, Smooth Parallax, Voxel Stepping or Analytic Smooth Parallax.
 #define TERRAIN_PARALLAX_SMOOTH_DEPTH 1.0 // [0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.25 2.5 2.75 3.0 3.5 4.0 4.5 5.0 6.0 7.0 8.0 9.0 10.0] Smooth Parallax depth scale.
 #define TERRAIN_PARALLAX_VOXEL_DEPTH 1.0 // [0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.25 2.5 2.75 3.0 3.5 4.0 4.5 5.0 6.0 7.0 8.0 9.0 10.0] Voxel Stepping depth scale.
+#define TERRAIN_PARALLAX_ANALYTIC_DEPTH 1.0 // [0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.25 2.5 2.75 3.0 3.5 4.0 4.5 5.0 6.0 7.0 8.0 9.0 10.0] Analytic Smooth Parallax depth scale.
 #define TERRAIN_PARALLAX_STEPS 12 // [8 12 16 24 32 40 48 56 64 72 80 88 96 104 112 120 128] Coarse height-map march steps in Smooth Parallax.
 #define TERRAIN_PARALLAX_VOXEL_STEPS 32 // [16 24 32 48 64 80 96 128] Maximum texel boundary iterations in Voxel Stepping.
+#define TERRAIN_PARALLAX_ANALYTIC_STEPS 32 // [16 24 32 48 64 80 96 128] Maximum bilinear cells per analytic trace.
 #define TERRAIN_PARALLAX_BISECT_STEPS 3 // [2 3 4 5 6 7 8 9 10 11 12 13 14 15 16] Bisection iterations for the hit bracket.
 #define TERRAIN_PARALLAX_SMOOTH_NORMALS 1 // [0 1] Smooth Parallax normal source: 0 = resource pack map, 1 = height gradient.
 #define TERRAIN_PARALLAX_VOXEL_NORMALS 1 // [0 1 2] Voxel Stepping normal source: 0 = resource pack map, 1 = top map with stepped sides, 2 = face normals.
+#define TERRAIN_PARALLAX_ANALYTIC_NORMALS 1 // [0 1] Analytic normal source, 0 for the resource pack map and 1 for the height gradient.
 #define TERRAIN_PARALLAX_INTERPOLATION
 #define TERRAIN_PARALLAX_BISECT
 
@@ -507,12 +510,12 @@ const vec3 PURKINJE_TINT = vec3(0.5439633275, 0.6406695950, 0.9503120034);
 #define GBUFFER_TERRAIN_ACTIVE
 #endif // defined(PROGRAM_GBUFFERS_TERRAIN) || defined(PROGRAM_GBUFFERS_TERRAIN_SOLID) || defined(PROGRAM_GBUFFERS_TERRAIN_CUTOUT)
 
-#if (TERRAIN_PARALLAX_MODE == 1 || TERRAIN_PARALLAX_MODE == 2) && defined(PBR_TEXTURES_ACTIVE) && defined(GBUFFER_TERRAIN_ACTIVE) && MATERIAL_FORMAT == 0
+#if TERRAIN_PARALLAX_MODE > 0 && defined(PBR_TEXTURES_ACTIVE) && defined(GBUFFER_TERRAIN_ACTIVE) && MATERIAL_FORMAT == 0
 #define TERRAIN_PARALLAX_ACTIVE
 #if TERRAIN_PARALLAX_MODE == 2
 #define TERRAIN_PARALLAX_VOXEL_ACTIVE
 #endif // TERRAIN_PARALLAX_MODE == 2
-#endif // (TERRAIN_PARALLAX_MODE == 1 || TERRAIN_PARALLAX_MODE == 2) && defined(PBR_TEXTURES_ACTIVE) && defined(GBUFFER_TERRAIN_ACTIVE) && MATERIAL_FORMAT == 0
+#endif // TERRAIN_PARALLAX_MODE > 0 && defined(PBR_TEXTURES_ACTIVE) && defined(GBUFFER_TERRAIN_ACTIVE) && MATERIAL_FORMAT == 0
 
 #if defined(TERRAIN_PARALLAX_ACTIVE) && TERRAIN_PARALLAX_MODE == 1 && TERRAIN_PARALLAX_SMOOTH_NORMALS == 1
 #define TERRAIN_PARALLAX_SMOOTH_HEIGHT_NORMALS_ACTIVE
@@ -527,6 +530,8 @@ const vec3 PURKINJE_TINT = vec3(0.5439633275, 0.6406695950, 0.9503120034);
 #endif // defined(TERRAIN_PARALLAX_VOXEL_FACE_NORMALS_ACTIVE) && TERRAIN_PARALLAX_VOXEL_NORMALS == 2
 
 #if defined(TERRAIN_PARALLAX_SMOOTH_HEIGHT_NORMALS_ACTIVE) || defined(TERRAIN_PARALLAX_VOXEL_FACE_NORMALS_ACTIVE)
+#define TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE
+#elif defined(TERRAIN_PARALLAX_ACTIVE) && TERRAIN_PARALLAX_MODE == 3 && TERRAIN_PARALLAX_ANALYTIC_NORMALS == 1
 #define TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE
 #endif // defined(TERRAIN_PARALLAX_SMOOTH_HEIGHT_NORMALS_ACTIVE) || defined(TERRAIN_PARALLAX_VOXEL_FACE_NORMALS_ACTIVE)
 

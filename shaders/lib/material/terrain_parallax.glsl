@@ -213,6 +213,90 @@ vec2 ResolveTerrainVoxelParallaxUv(
 #endif // defined(TERRAIN_PARALLAX_VOXEL_FACE_NORMALS_ACTIVE)
     return (vec2(atlas_origin + cell) + 0.5) / atlas_size;
 }
+#elif TERRAIN_PARALLAX_MODE == 3
+float TerrainParallaxHitFraction(float a, float b, float c) {
+    // Ray depth minus surface depth starts nonpositive. The first contact has nonnegative derivative.
+    if (c >= 0.0) return 0.0;
+    float ac = a * c;
+    float b_squared = b * b;
+    if (b > 0.0 && abs(ac) < 1e-4 * b_squared) {
+        float linear = -c / b;
+        return linear * (1.0 + ac / b_squared);
+    }
+
+    float discriminant = b_squared - 4.0 * ac;
+    if (discriminant < 0.0 || max(a, b) <= 0.0) return 2.0;
+    float radical = sqrt(discriminant);
+    return b > 0.0 ? -2.0 * c / (b + radical) : (radical - b) / (2.0 * a);
+}
+
+vec2 ResolveTerrainParallaxUv(
+        vec2 base_uv,
+        vec4 atlas_range,
+        vec2 atlas_size,
+        vec3 surface_ray_world,
+        vec3 u_gradient_world,
+        vec3 v_gradient_world,
+        vec3 normal_world
+#if defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
+        , out bool has_generated_normal, out vec3 generated_normal_world
+#endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
+        ) {
+#if defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
+    has_generated_normal = false;
+#endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
+    vec2 atlas_origin = round(atlas_range.xy * atlas_size);
+    vec2 tile_size = round(atlas_range.zw * atlas_size);
+    vec2 origin = base_uv * atlas_size - atlas_origin - 0.5;
+    vec3 ray = surface_ray_world * mat3(u_gradient_world, v_gradient_world, normal_world);
+    vec2 ray_texels = ray.xy * atlas_size * (0.2 * TERRAIN_PARALLAX_ANALYTIC_DEPTH / abs(ray.z));
+    vec2 direction = sign(ray_texels);
+    vec2 cell = mix(floor(origin), ceil(origin) - 1.0, lessThan(ray_texels, vec2(0.0)));
+    vec2 weight = origin - cell;
+    vec2 edge = step(0.0, ray_texels);
+    bvec2 stationary = equal(ray_texels, vec2(0.0));
+    vec2 depth_per_cell = 1.0 / mix(abs(ray_texels), vec2(1.0), stationary);
+    vec2 boundary = mix(abs(edge - weight) * depth_per_cell, vec2(2.0), stationary);
+    float entry = 0.0;
+
+    for (int i = 0; i < TERRAIN_PARALLAX_ANALYTIC_STEPS; ++i) {
+        vec4 corners = mod(cell.xyxy + vec4(0.0, 0.0, 1.0, 1.0), tile_size.xyxy);
+        ivec4 texel = ivec4(atlas_origin.xyxy + corners);
+        vec4 depth = 1.0 - vec4(
+            texelFetch(normals, texel.xy, 0).a,
+            texelFetch(normals, texel.zy, 0).a,
+            texelFetch(normals, texel.xw, 0).a,
+            texelFetch(normals, texel.zw, 0).a
+        );
+
+        float exit_depth = min(1.0, min(boundary.x, boundary.y));
+        float span = exit_depth - entry;
+        vec2 delta = ray_texels * span;
+        vec2 slope = depth.yz - depth.xx;
+        float twist = (depth.w - depth.z) - slope.x;
+        vec2 gradient = slope + twist * weight.yx;
+        float a = -twist * delta.x * delta.y;
+        float b = span - dot(gradient, delta);
+        float c = entry - mix(mix(depth.x, depth.y, weight.x), mix(depth.z, depth.w, weight.x), weight.y);
+        float hit = TerrainParallaxHitFraction(a, b, c);
+        if (hit <= 1.0 || exit_depth == 1.0) {
+            vec2 hit_weight = weight + delta * min(hit, 1.0);
+#if defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
+            has_generated_normal = entry > 0.0 || hit > 0.0;
+            vec2 slope_world = (slope + twist * hit_weight.yx) * atlas_size * (0.2 * TERRAIN_PARALLAX_ANALYTIC_DEPTH);
+            generated_normal_world = normalize(normal_world + slope_world.x * u_gradient_world + slope_world.y * v_gradient_world);
+#endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
+            return WrapTerrainParallaxUv((cell + hit_weight + 0.5) / tile_size, atlas_range);
+        }
+
+        bvec2 crossed = equal(boundary, vec2(exit_depth));
+        weight = mix(weight + delta, 1.0 - edge, crossed);
+        cell += vec2(crossed) * direction;
+        boundary += vec2(crossed) * depth_per_cell;
+        entry = exit_depth;
+    }
+    return base_uv;
+}
 #endif // TERRAIN_PARALLAX_MODE == 1
 
 #endif // LIB_MATERIAL_TERRAIN_PARALLAX_GLSL

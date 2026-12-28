@@ -168,9 +168,9 @@ void main() {
     vec3 generated_normal_world = vec3(0.0);
 #endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
     if (has_height_atlas
-#if defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
+#if TERRAIN_PARALLAX_MODE != 1
             && parallax_range_is_stable
-#endif // defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
+#endif // TERRAIN_PARALLAX_MODE != 1
         ) {
 #if defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
         material_uv = ResolveTerrainVoxelParallaxUv(

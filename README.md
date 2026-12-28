@@ -143,19 +143,25 @@ then Built-in Materials, and enable Metallic Blocks to give iron, gold,
 netherite, raw metal blocks, copper and anvils a metallic finish.
 
 For terrain texture parallax, select PBR Resource Pack in PBR Mode. In
-Materials, set PBR Format to LabPBR and choose Off, Smooth Parallax or Voxel
-Stepping under Terrain Parallax. The default is Off. Changing quality profiles
-leaves this choice alone. Parallax Settings opens separate Smooth Parallax
-and Voxel Stepping pages, each with its own Parallax Depth and Normal Mode.
-Smooth Parallax traces a continuous height field and can use the height
-gradient (the default) or the resource pack normal map. Voxel Stepping
-preserves individual texel walls on low-resolution textures; its Normal Mode
-chooses between the resource pack map on every face, the map on top faces with
-stepped side normals (the default), or face normals on every face. Both modes
-apply to solid and cutout terrain with resource-pack height maps, and a
-Parallax Depth of 1.0 on either page gives a maximum recess of 0.2 blocks. Settings
-saved for the old shared Height Scale and height-normal toggle do not carry
-over; set the per-mode values once. If your saved settings enabled the old
+Materials, set PBR Format to LabPBR and choose a Terrain Parallax mode.
+The default is Off. Quality profiles preserve this choice. Each mode has
+its own depth and normal controls under Parallax Settings. A depth of 1.0
+allows a recess of 0.2 blocks on solid and cutout terrain with height maps.
+
+- Smooth Parallax samples a continuous height field along the view ray.
+- Voxel Stepping preserves individual texel walls. Choose the resource pack
+  map on every face, the map on top with stepped side normals (default),
+  or flat face normals throughout.
+- Analytic Smooth Parallax solves for the first intersection in each
+  bilinear cell. Raise Maximum Trace Cells (default 32) for shallow viewing
+  angles. If the limit is reached, the original texture appears.
+
+Both smooth modes use the height gradient by default and can use the
+resource pack normal map instead. Analytic Smooth Parallax reads a height
+byte of zero as maximum depth. The other modes treat it as flat.
+
+Settings saved for the old shared Height Scale and height-normal toggle do not carry
+over. Set the per-mode values once. If your saved settings enabled the old
 terrain parallax switch, select Smooth Parallax once to restore that mode.
 
 ## License

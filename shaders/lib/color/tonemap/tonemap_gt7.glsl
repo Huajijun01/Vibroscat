@@ -1,100 +1,43 @@
 #ifndef LIB_COLOR_TONEMAP_TONEMAP_GT7_GLSL
 #define LIB_COLOR_TONEMAP_TONEMAP_GT7_GLSL
 
-#include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/color/color_conversion.glsl"
 
-
 // GT7 tone mapping (mode 5), ported from the SIGGRAPH 2025 course sample
 // gt7_tone_mapping.cpp (MIT; licenses/THIRD_PARTY_NOTICES.md section 2).
-// Frame-buffer domain: 1.0 = 100 nits, linear Rec.2020, SDR paper white 250 nits.
-// Tonemap dispatch converts scene AP1 input into this native basis.
 
-// ICtCp (ITU-R BT.2124) on Rec.2020 primaries; the GLSL columns hold the
-// transposed ITU rows, so M * v matches the ITU row-major form.
-const mat3 GT7_BT2020_TO_LMS = mat3(vec3(1688.0, 683.0, 99.0), vec3(2146.0, 2951.0, 309.0), vec3(262.0, 462.0, 3688.0)) / 4096.0;
-const mat3 GT7_LMS_TO_BT2020 = mat3(
-    vec3(3.4366066943, -0.7913295556, -0.0259498997),
-    vec3(-2.5064521187, 1.9836004518, -0.0989137147),
-    vec3(0.0698454243, -0.1922708962, 1.1248636144));
-const mat3 GT7_LMS_TO_ICTCP = mat3(vec3(2048.0, 6610.0, 17933.0), vec3(2048.0, -13613.0, -17390.0), vec3(0.0, 7003.0, -543.0)) / 4096.0;
-const mat3 GT7_ICTCP_TO_LMS = mat3(
-    vec3(1.0, 1.0, 1.0),
-    vec3(0.0086090370, -0.0086090370, 0.5600313357),
-    vec3(0.1110296250, -0.1110296250, -0.3206271750));
+const mat3 GT7_CONES = mat3(
+    vec3(1688.0, 683.0, 99.0),
+    vec3(2146.0, 2951.0, 309.0),
+    vec3(262.0, 462.0, 3688.0)) / 4096.0;
+const mat3 GT7_PRIMARIES = mat3(
+    vec3(3.43660669, -0.79132956, -0.02594990),
+    vec3(-2.50645212, 1.98360045, -0.09891371),
+    vec3(0.06984542, -0.19227090, 1.12486361));
 
-// ST 2084 (PQ) fitted approximations on the frame-buffer scale.
-float InverseEotfST2084(float framebuffer) {
-    float t = sqrt(sqrt(max(framebuffer, 0.0)));
-    float numerator = (((2.3004936807 * t + 19.578484656) * t + 2.3376490862) * t - 0.035154822768) * t + 0.00013389250855;
-    float denominator = (((1.2172895108 * t + 15.544603934) * t + 23.932019724) * t + 5.9143226671) * t + 1.0;
-    return numerator / denominator;
-}
-
-float EotfST2084(float pq) {
-    float t = saturate(pq);
-    float numerator = ((-0.5306719001 * t + 0.6658327258) * t + 0.39794461679) * t + 0.00065304196493;
-    float denominator = ((-0.30650758822 * t + 1.3182563834) * t - 1.9583739718) * t + 1.0;
-    float root = numerator / denominator;
-    return root * root;
-}
-
-vec3 RGBToICtCp(vec3 rgb) {
-    vec3 lms = GT7_BT2020_TO_LMS * rgb;
-    lms = vec3(InverseEotfST2084(lms.r), InverseEotfST2084(lms.g), InverseEotfST2084(lms.b));
-    return GT7_LMS_TO_ICTCP * lms;
-}
-
-vec3 ICtCpToRGB(vec3 ictcp) {
-    vec3 lms = GT7_ICTCP_TO_LMS * ictcp;
-    lms = vec3(EotfST2084(lms.r), EotfST2084(lms.g), EotfST2084(lms.b));
-    return max(GT7_LMS_TO_BT2020 * lms, 0.0);
-}
-
-// GT Tone Mapping Curve V2: SDR toe and linear section; asymptote is paper white.
-const float GT7_PEAK = 2.5;
-const float GT7_SDR_CORRECTION = 0.4;
-const float GT7_GRAY_POINT = 0.538;
-const float GT7_LINEAR_SECTION = 0.444;
-const float GT7_TOE_STRENGTH = 1.280;
-// Precomputed shoulder coefficients for alpha = 0.
-const float GT7_SHOULDER_A = 2.5;
-const float GT7_SHOULDER_B = -3.089054009429425;
-const float GT7_SHOULDER_C = -0.719424460431655;
-const float GT7_BLEND = 0.6;
-const float GT7_CHROMA_FADE_START = 0.98;
-const float GT7_CHROMA_FADE_END = 1.16;
-// UCS luma I of the paper-white gray (2.5, 2.5, 2.5); I is luma (0.5*(L+M), no S).
-const float GT7_TARGET_LUMA_UCS = 0.6025591550;
-
-float GT7Curve(float x) {
-    if (x <= 0.0) return 0.0;
-    if (x >= GT7_LINEAR_SECTION * GT7_PEAK) {
-        return GT7_SHOULDER_A + GT7_SHOULDER_B * exp(x * GT7_SHOULDER_C);
-    }
-    float weight_linear = smoothstep(0.0, GT7_GRAY_POINT, x);
-    float weight_toe = 1.0 - weight_linear;
-    float toe_mapped = GT7_GRAY_POINT * pow(x / GT7_GRAY_POINT, GT7_TOE_STRENGTH);
-    return weight_toe * toe_mapped + weight_linear * x;
-}
-
+// Input is linear Rec.2020 before the 2x gain.
 vec3 TonemapGT7(vec3 linear_rgb) {
-    linear_rgb *= 2.0;
-    vec3 rgb = max(linear_rgb, 0.0);
-    vec3 ucs = RGBToICtCp(rgb);
+    vec3 rgb = max(2.0 * linear_rgb, 0.0);
+    vec3 linear_weight = smoothstep(vec3(0.0), vec3(0.538), rgb);
+    vec3 toe = mix(0.538 * pow(rgb / 0.538, vec3(1.28)), rgb, linear_weight);
+    // SDR shoulder with alpha 0.25 and 250-nit paper white.
+    vec3 shoulder = 2.96333333 - 3.37335124 * exp2(-0.778432576 * rgb);
+    vec3 mapped = mix(toe, shoulder, greaterThanEqual(rgb, vec3(1.11)));
 
-    vec3 skewed = vec3(GT7Curve(rgb.r), GT7Curve(rgb.g), GT7Curve(rgb.b));
+    const float offset = 0.001953125;
+    vec3 cones = log2(GT7_CONES * rgb + offset);
+    float intensity = 0.5 * (cones.x + cones.y);
+    vec2 lm = (GT7_CONES * mapped).xy + offset;
+    float target = 0.5 * log2(lm.x * lm.y);
 
-    vec3 skewed_ucs = RGBToICtCp(skewed);
-    // Fade thresholds must stay strictly ordered for smoothstep.
-    float relative_luma = ucs.x / GT7_TARGET_LUMA_UCS;
-    float chroma_scale = 1.0 - smoothstep(GT7_CHROMA_FADE_START, GT7_CHROMA_FADE_END, relative_luma);
-    vec3 faded = ICtCpToRGB(vec3(skewed_ucs.x, ucs.y * chroma_scale, ucs.z * chroma_scale));
-
-    vec3 blended = mix(skewed, faded, GT7_BLEND);
-    // Clamp in Rec.2020 (larger SDR cube than Rec.709), before the pack's sharpening/OETF.
-    return saturate(LINEAR_REC2020_TO_REC709 * (min(blended, vec3(GT7_PEAK)) * GT7_SDR_CORRECTION));
+    // Correct the change in log slope as the shoulder compresses highlights.
+    float fade = 1.0 - smoothstep(1.154, 2.621, intensity);
+    float chroma = fade * (1.0 + 0.026 * (intensity - target));
+    vec3 restored = GT7_PRIMARIES * (exp2(target + chroma * (cones - intensity)) - offset);
+    // The 40/60 blend includes the 100/250 SDR scale.
+    vec3 sdr = min(0.16 * mapped + 0.24 * max(restored, 0.0), 1.0);
+    return saturate(LINEAR_REC2020_TO_REC709 * sdr);
 }
 
 #endif // LIB_COLOR_TONEMAP_TONEMAP_GT7_GLSL

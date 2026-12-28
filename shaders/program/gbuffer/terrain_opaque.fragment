@@ -139,11 +139,6 @@ void main() {
     vec3 derivative_normal_world = ComputeDerivativeSurfaceNormalWorld(surface_world_dx, surface_world_dy);
 #endif // defined(DERIVATIVE_TBN_ACTIVE) || defined(TERRAIN_PARALLAX_ACTIVE)
 #if defined(TERRAIN_PARALLAX_ACTIVE)
-    vec3 surface_ray_world = surface_world_pos - EyePositionWorldSpace();
-    mat2x3 parallax_uv_gradients = ComputeTerrainParallaxUvGradientsWorld(
-        surface_world_dx, surface_world_dy, surface_uv_dx, surface_uv_dy, derivative_normal_world);
-    vec3 u_gradient_world = parallax_uv_gradients[0];
-    vec3 v_gradient_world = parallax_uv_gradients[1];
     vec2 parallax_range_width = fwidth(v_terrain_parallax_range.xy);
 #endif // defined(TERRAIN_PARALLAX_ACTIVE)
 #if defined(TAAU_ACTIVE)
@@ -154,12 +149,14 @@ void main() {
     ivec2 normal_atlas_size = textureSize(normals, 0);
     bool has_normal_texture = any(notEqual(normal_atlas_size, ivec2(1)));
     vec2 material_uv = v_texcoord;
-    vec4 parallax_range = v_terrain_parallax_range;
     bool parallax_range_is_stable = !(parallax_range_width.x + parallax_range_width.y > 1e-7);
-    if (!parallax_range_is_stable) {
-        parallax_range = vec4(0.0, 0.0, 1.0, 1.0);
-    }
     bool has_height_atlas = has_normal_texture && all(equal(normal_atlas_size, albedo_atlas_size));
+#if TERRAIN_PARALLAX_MODE == 1
+    vec4 parallax_range = parallax_range_is_stable ? v_terrain_parallax_range : vec4(0.0, 0.0, 1.0, 1.0);
+#else
+    vec4 parallax_range = v_terrain_parallax_range;
+    has_height_atlas = has_height_atlas && parallax_range_is_stable;
+#endif // TERRAIN_PARALLAX_MODE == 1
     // The TBN consumes the raw derivatives; only this texture footprint may take the TAAU scale.
     vec2 parallax_uv_dx = surface_uv_dx;
     vec2 parallax_uv_dy = surface_uv_dy;
@@ -167,22 +164,24 @@ void main() {
     bool has_generated_normal = false;
     vec3 generated_normal_world = vec3(0.0);
 #endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
-    if (has_height_atlas
-#if TERRAIN_PARALLAX_MODE != 1
-            && parallax_range_is_stable
-#endif // TERRAIN_PARALLAX_MODE != 1
-        ) {
-#if defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
-        material_uv = ResolveTerrainVoxelParallaxUv(
-#else
+    if (has_height_atlas) {
+        mat2x3 uv_gradients_world = ComputeTerrainParallaxUvGradientsWorld(
+            surface_world_dx,
+            surface_world_dy,
+            surface_uv_dx,
+            surface_uv_dy,
+            derivative_normal_world);
         material_uv = ResolveTerrainParallaxUv(
-#endif // defined(TERRAIN_PARALLAX_VOXEL_ACTIVE)
-            v_texcoord, parallax_range, vec2(albedo_atlas_size),
-            surface_ray_world, u_gradient_world, v_gradient_world, derivative_normal_world
+            v_texcoord,
+            parallax_range,
+            vec2(albedo_atlas_size),
+            surface_world_pos - EyePositionWorldSpace(),
+            uv_gradients_world,
 #if defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
-            , has_generated_normal, generated_normal_world
+            has_generated_normal,
+            generated_normal_world,
 #endif // defined(TERRAIN_PARALLAX_GENERATED_NORMALS_ACTIVE)
-        );
+            derivative_normal_world);
     }
 #if defined(TAAU_ACTIVE)
     parallax_uv_dx *= u_render_scale.x;

@@ -37,7 +37,7 @@
 //                                G stores squared-depth FP16 bits normalized by
 //                                the unified native, DH and Voxy range; deferred4 flip
 //   colortex8   RGB16F           Cloud history frame (primary, sky, T)
-//                                on sky pixels; uimg_clouds_age = 255 marks every
+//                                on sky pixels; colortex14 = 255 marks every
 //                                texel without cloud data; deferred5 accumulates and composes
 //   shadowcolor0 RGBA8           RSM: RGB565 AP1 reflectance (RG), oct8 shadow-view normal (BA)
 //   colortex9   RGB16F           Half-res unblurred temporal GI irradiance in
@@ -62,6 +62,7 @@
 //                                block light, low nibble sky light; G 0 empty, 1-6
 //                                water face+1, 7-12 generic face+7. Cleared every
 //                                frame and expires after deferred6.
+//   colortex14  R8               Cloud age paired with colortex8, flipped by deferred5.
 //
 // TAAU uses a cropped lower-left scene rectangle through composite3, then
 // composite4 restores display-sized colortex0/5.
@@ -78,7 +79,7 @@ const int colortex4Format  = RGBA8;            // geometric world normal (octahe
 const int colortex5Format  = R11F_G11F_B10F;
 const int colortex6Format  = RGBA16UI;
 const int colortex7Format  = RG16;
-const int colortex8Format  = RGB16F; // cloud: primary/sky weights, T; uimg_clouds_age 255 marks not-cloud
+const int colortex8Format  = RGB16F; // cloud primary/sky weights and transmittance
 const int colortex9Format  = RGB16F; // half-res temporal irradiance (deferred4)
 const int colortex10Format = RGBA16F; // half-res GI geometry/age history (deferred4)
 const int colortex11Format = RGBA16;          // normalized opaque surface packet
@@ -90,6 +91,11 @@ const int shadowcolor0Format = RGBA8;
 const int colortex13Format = RG8;
 */
 #endif // defined(VOXY_ACTIVE)
+#if defined(VOLUMETRIC_CLOUDS)
+/*
+const int colortex14Format = R8;
+*/
+#endif // defined(VOLUMETRIC_CLOUDS)
 
 // -- Clear flags --
 // true = cleared each frame before shader writes. false = carry data across frames.
@@ -116,5 +122,8 @@ const vec4 colortex12ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
 const bool colortex13Clear = true;
 const vec4 colortex13ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
 #endif // defined(VOXY_ACTIVE)
+#if defined(VOLUMETRIC_CLOUDS)
+const bool colortex14Clear = false;
+#endif // defined(VOLUMETRIC_CLOUDS)
 
 #endif // LIB_CONTRACT_RESOURCES_GLSL

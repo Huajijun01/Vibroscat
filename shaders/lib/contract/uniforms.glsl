@@ -100,6 +100,9 @@ uniform sampler2D colortex12;     // native translucency through composite2, the
 #if defined(VOXY_ACTIVE)
 uniform sampler2D colortex13;     // Voxy translucent capture metadata (RG8; expires after deferred6)
 #endif // defined(VOXY_ACTIVE)
+#if defined(VOLUMETRIC_CLOUDS)
+uniform sampler2D colortex14;     // cloud age in frames, 255 marks no data
+#endif // defined(VOLUMETRIC_CLOUDS)
 
 // -- Shadow bindings and transforms --
 uniform mat4 shadowModelView;
@@ -153,7 +156,6 @@ uniform sampler2D usam_ssr_depth;     // normalized log view depth (R16), top co
 #endif // defined(SSR_DEPTH_ACTIVE)
 #if defined(VOLUMETRIC_CLOUDS)
 uniform sampler2D usam_clouds_current; // current scattering, transmittance and traced flag
-uniform sampler2D usam_clouds_age;     // cloud pixel age (R8); 255 marks no-data texels
 #endif // defined(VOLUMETRIC_CLOUDS)
 
 // -- Camera and screen --

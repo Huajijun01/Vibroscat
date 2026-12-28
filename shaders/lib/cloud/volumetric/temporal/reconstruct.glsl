@@ -3,25 +3,12 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/core/catmull_rom.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/core/render_scale.glsl"
 #include "/lib/cloud/volumetric/temporal/grid.glsl"
 #include "/lib/geometry/coordinates.glsl"
 
-layout(r8) writeonly uniform image2D uimg_clouds_age;
-
-const vec4 CLOUD_EMPTY_FRAME = vec4(0.0, 0.0, 1.0, 0.0);
-
-// Reads go through the usam_clouds_age sampler alias: the texture path is cached,
-// unlike the image-load path this pass would otherwise take per lookup.
-int CloudLoadAge(ivec2 texel) {
-    return int(texelFetch(usam_clouds_age, texel, 0).r * 255.0 + 0.5);
-}
-
-// uimg_clouds_current and colortex8 store primary scattering, sky scattering
-// and transmittance in RGB. Current alpha marks traced samples.
-// An age of 255 marks history texels without cloud data.
+// RGB goes to colortex8 and normalized age to colortex14. Code 255 marks no data.
+const vec4 CLOUD_EMPTY_FRAME = vec4(0.0, 0.0, 1.0, 1.0);
 
 // Camera-only reprojection: the stationary erosion and scrolling distribution are not a rigid flow.
 // The previous camera is rigid and its projection keeps the sparse perspective form ViewToClip states.
@@ -35,100 +22,76 @@ bool CloudProjectToPrevious(vec3 view_dir_world, float distance_km, out vec2 pre
     return all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThanEqual(previous_uv, vec2(1.0)));
 }
 
-vec4 CloudSampleCurrentBilinear(ivec2 full_res_texel, ivec2 image_size) {
-    vec2 low_size = vec2(min(CloudCurrentImageSize(), image_size));
-    vec2 grid_position = CloudCurrentGridPosition(full_res_texel);
-    vec2 center = clamp(grid_position + 0.5, vec2(0.5), low_size - 0.5);
-    return textureLod(usam_clouds_current, center / vec2(image_size), 0.0);
+// Six-point Lagrange interpolation along each axis. The two inner weights
+// have ratio (1-f):f, so both axes share a single bilinear center.
+vec3 CloudFilterHistory(vec2 pixel) {
+    vec2 base = floor(pixel - 0.5) + 0.5;
+    vec2 f = pixel - base;
+    vec2 left = 1.0 + f;
+    vec2 right = 2.0 - f;
+    vec2 scale = f * (1.0 - f) * (1.0 / 120.0);
+    vec2 outer = scale * left * right;
+    vec2 inner = -5.0 * scale * (left + 1.0) * (right + 1.0);
+    vec2 w0 = outer * (right + 1.0);
+    vec2 w1 = inner * right;
+    vec2 w4 = inner * left;
+    vec2 w5 = outer * (left + 1.0);
+    vec2 high = u_render_res - 0.5;
+    vec2 uv = clamp(pixel, vec2(0.5), high) * u_view_pixel_size;
+    vec2 p0 = max(base - 2.0, vec2(0.5)) * u_view_pixel_size;
+    vec2 p1 = max(base - 1.0, vec2(0.5)) * u_view_pixel_size;
+    vec2 p4 = min(base + 2.0, high) * u_view_pixel_size;
+    vec2 p5 = min(base + 3.0, high) * u_view_pixel_size;
+    vec3 center = textureLod(colortex8, uv, 0.0).rgb;
+    vec3 filtered = center * (1.0 - dot(w0 + w1 + w4 + w5, vec2(1.0)));
+    filtered += textureLod(colortex8, vec2(p0.x, uv.y), 0.0).rgb * w0.x;
+    filtered += textureLod(colortex8, vec2(p1.x, uv.y), 0.0).rgb * w1.x;
+    filtered += textureLod(colortex8, vec2(p4.x, uv.y), 0.0).rgb * w4.x;
+    filtered += textureLod(colortex8, vec2(p5.x, uv.y), 0.0).rgb * w5.x;
+    filtered += textureLod(colortex8, vec2(uv.x, p0.y), 0.0).rgb * w0.y;
+    filtered += textureLod(colortex8, vec2(uv.x, p1.y), 0.0).rgb * w1.y;
+    filtered += textureLod(colortex8, vec2(uv.x, p4.y), 0.0).rgb * w4.y;
+    filtered += textureLod(colortex8, vec2(uv.x, p5.y), 0.0).rgb * w5.y;
+    return vec3(max(filtered.xy, vec2(0.0)), saturate(filtered.z));
 }
 
-// At an unchanged pixel center all four outer Catmull-Rom weights vanish.
-bool CloudHistoryAtPixelCenter(float entry_km) {
-    return u_cloud_history_static && entry_km > 0.0;
-}
-
-// The reprojected center texel's age gates first; CR taps landing on no-data
-// texels blend their stored clear-sky RGB within the filter weights, so the
-// caller falls back only on a rejected center.
-bool CloudHistorySample(ivec2 texel, vec3 view_dir_world, float entry_km, out vec4 history) {
-    if (CloudHistoryAtPixelCenter(entry_km)) {
-        history = texelFetch(colortex8, texel, 0);
-        return true;
+int CloudHistorySample(ivec2 texel, vec3 view_dir_world, float distance_km, out vec3 history) {
+    vec2 pixel = vec2(texel) + 0.5;
+    ivec2 center = texel;
+    if (!u_cloud_history_static) {
+        vec2 previous_uv;
+        if (!CloudProjectToPrevious(view_dir_world, distance_km, previous_uv)) return 0;
+        pixel = previous_uv * u_render_res;
+        center = min(ivec2(pixel), ivec2(u_render_res) - 1);
     }
-    vec2 previous_uv;
-    if (!CloudProjectToPrevious(view_dir_world, entry_km, previous_uv)) return false;
-    ivec2 center_texel = clamp(ivec2(previous_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
-    if (CloudLoadAge(center_texel) == 255) {
-        history = vec4(0.0, 0.0, 1.0, 0.0);
-        return false;
-    }
-
-#if defined(TAAU_ACTIVE)
-    vec4 col = FastCatmullRom5Tap(colortex8, SceneTextureUV(previous_uv), u_view_pixel_size, 0.5);
-#else
-    vec4 col = FastCatmullRom5Tap(colortex8, previous_uv, u_view_pixel_size, 0.5, 0.5 * u_view_pixel_size, (u_render_res - 0.5) * u_view_pixel_size);
-#endif // defined(TAAU_ACTIVE)
-    history = col;
-    return true;
-}
-
-vec4 CloudAccumulate(vec4 current, vec4 history, int pixel_age) {
-    float alpha = 1.0 / float(min(pixel_age + 1, CLOUD_HISTORY_FRAMES));
-    vec4 result;
-    result.xy = mix(history.xy, current.xy, alpha);
-    result.z = mix(history.z, current.z, alpha);
-    result.w = 0.0;
-    return result;
+    int age = int(texelFetch(colortex14, center, 0).r * 255.0 + 0.5);
+    if (age == 0 || age == 255) return 0;
+    history = u_cloud_history_static ? texelFetch(colortex8, texel, 0).rgb : CloudFilterHistory(pixel);
+    return age;
 }
 
 #if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
 
-// Provisional spatial fill; phase_offset is uniform per frame and already evaluated by the caller.
-vec4 CloudCheckerboardCurrent(ivec2 full_res_texel, ivec2 phase_offset, ivec2 grid_size) {
-    vec2 grid = (vec2(full_res_texel) - vec2(phase_offset)) / float(CLOUD_TEMPORAL_UPSCALING);
-    ivec2 base = ivec2(floor(grid));
-    vec2 fraction = grid - vec2(base);
-    ivec2 grid_max = grid_size - 1;
-    vec2 weight_x = vec2(1.0 - fraction.x, fraction.x);
-    vec2 weight_y = vec2(1.0 - fraction.y, fraction.y);
-    vec4 tap00 = texelFetch(usam_clouds_current, clamp(base, ivec2(0), grid_max), 0);
-    vec4 tap10 = texelFetch(usam_clouds_current, clamp(base + ivec2(1, 0), ivec2(0), grid_max), 0);
-    vec4 tap01 = texelFetch(usam_clouds_current, clamp(base + ivec2(0, 1), ivec2(0), grid_max), 0);
-    vec4 tap11 = texelFetch(usam_clouds_current, clamp(base + ivec2(1, 1), ivec2(0), grid_max), 0);
-    vec4 weight = vec4(weight_x.x * weight_y.x, weight_x.y * weight_y.x, weight_x.x * weight_y.y, weight_x.y * weight_y.y);
-    weight *= vec4(step(0.5, tap00.a), step(0.5, tap10.a), step(0.5, tap01.a), step(0.5, tap11.a));
-    vec4 frame_sum = tap00 * weight.x + tap10 * weight.y + tap01 * weight.z + tap11 * weight.w;
-    float weight_sum = weight.x + weight.y + weight.z + weight.w;
-    return weight_sum > 0.0 ? frame_sum / weight_sum : vec4(0.0, 0.0, 1.0, 0.0);
-}
-
-bool CloudCheckerboardHistory(ivec2 texel, int pixel_age, vec3 view_dir_world, float entry_km, out vec4 history) {
-    vec4 filtered;
-    if (CloudHistoryAtPixelCenter(entry_km)) {
-        if (pixel_age == 0) return false;
-        filtered = texelFetch(colortex8, texel, 0);
-    } else {
-        vec2 previous_uv;
-        if (!CloudProjectToPrevious(view_dir_world, entry_km, previous_uv)) return false;
-        ivec2 center = clamp(ivec2(previous_uv * u_render_res), ivec2(0), ivec2(u_render_res) - 1);
-        int center_age = CloudLoadAge(center);
-        if (center_age == 0 || center_age == 255) return false;
-        filtered = FastCatmullRom5Tap(
-            colortex8,
-            previous_uv * u_render_scale,
-            u_view_pixel_size,
-            0.5,
-            0.5 * u_view_pixel_size,
-            (u_render_res - 0.5) * u_view_pixel_size);
+vec4 CloudCheckerboardFill(ivec2 texel, ivec2 phase_offset, ivec2 grid_size, ivec2 image_size, bool first_frame) {
+    vec2 pixel = (vec2(texel) - vec2(phase_offset)) / float(CLOUD_TEMPORAL_UPSCALING) + 0.5;
+    vec2 high = vec2(grid_size) - 0.5;
+    vec2 pixel_size = 1.0 / vec2(image_size);
+    if (!first_frame) {
+        return textureLod(usam_clouds_current, clamp(pixel, vec2(0.5), high) * pixel_size, 0.0);
     }
-    history = vec4(max(filtered.xy, vec2(0.0)), saturate(filtered.z), 0.0);
-    return true;
+    vec2 lo = clamp(pixel - 0.5, vec2(0.5), high) * pixel_size;
+    vec2 hi = clamp(pixel + 0.5, vec2(0.5), high) * pixel_size;
+    vec4 sum = textureLod(usam_clouds_current, lo, 0.0);
+    sum += textureLod(usam_clouds_current, vec2(hi.x, lo.y), 0.0);
+    sum += textureLod(usam_clouds_current, vec2(lo.x, hi.y), 0.0);
+    sum += textureLod(usam_clouds_current, hi, 0.0);
+    return sum * 0.25;
 }
 
-// Age counts consecutive accepted screen frames, not transported observations; the first full cycle replaces provisional fills.
-vec4 CloudCheckerboardAccumulate(vec4 current, vec4 history, int pixel_age) {
-    if (pixel_age < CLOUD_CHECKERBOARD_AREA) return current;
-    float dense_alpha = 1.0 / float(min(pixel_age + 1, CLOUD_HISTORY_FRAMES));
+float CloudCheckerboardWeight(int age) {
+    // Three cycles of provisional confidence keep the first sparse updates from dominating the fill.
+    int horizon = min(max(age + 1, 3 * CLOUD_CHECKERBOARD_AREA), CLOUD_HISTORY_FRAMES);
+    float dense_alpha = 1.0 / float(horizon);
     // Exact multiplies instead of pow: avoids the exp2/log2 chain and its negative-base hazard.
     float retained = 1.0 - dense_alpha;
 #if CLOUD_TEMPORAL_UPSCALING == 2
@@ -144,73 +107,47 @@ vec4 CloudCheckerboardAccumulate(vec4 current, vec4 history, int pixel_age) {
     float retained8 = retained4 * retained4;
     float decayed = retained8 * retained8;
 #endif // CLOUD_TEMPORAL_UPSCALING == 2
-    float alpha = 1.0 - decayed;
-    vec4 result;
-    // Transmittance must average arithmetically with the same observation weights as scattering;
-    // a geometric mean darkens silhouettes without a matching scattering change.
-    result.xy = mix(history.xy, current.xy, alpha);
-    result.z = mix(history.z, current.z, alpha);
-    result.w = 0.0;
-    return result;
+    return 1.0 - decayed;
 }
 
 #endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
 
-vec4 CloudRejectTexel(ivec2 texel) {
-    imageStore(uimg_clouds_age, texel, vec4(1.0));
-    return CLOUD_EMPTY_FRAME;
-}
-
-vec4 CloudReconstruct(ivec2 texel, vec3 view_dir_world, float entry_km) {
+vec4 CloudReconstruct(ivec2 texel, vec3 view_dir_world, float distance_km) {
     ivec2 image_size = textureSize(usam_clouds_current, 0);
-    if (any(equal(image_size, ivec2(0)))) return CloudRejectTexel(texel);
-    int pixel_age = CloudLoadAge(texel);
-    // 255 marks no-data and restarts accumulation like the previous age-0 miss.
-    if (pixel_age == 255) pixel_age = 0;
-    int new_age = 1;
-    vec4 accumulated = CLOUD_EMPTY_FRAME;
+    if (any(equal(image_size, ivec2(0)))) return CLOUD_EMPTY_FRAME;
+    vec3 history;
+    int age = CloudHistorySample(texel, view_dir_world, distance_km, history);
 #if CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
     ivec2 phase_offset = CloudCheckerboardOffset();
     ivec2 grid_size = CloudCheckerboardSize(image_size);
-    ivec2 cell = CloudCheckerboardCell(texel);
-    bool aligned = all(lessThan(cell, grid_size)) && all(equal(texel - cell * CLOUD_TEMPORAL_UPSCALING, phase_offset));
-    vec4 current_frame = CLOUD_EMPTY_FRAME;
-    if (aligned) {
-        current_frame = texelFetch(usam_clouds_current, cell, 0);
-    }
-    vec4 history;
-    bool has_history = CloudCheckerboardHistory(texel, pixel_age, view_dir_world, entry_km, history);
-    bool has_fresh = aligned && current_frame.a > 0.0;
-    if (has_history) {
-        // History age keeps counting across camera motion; reprojection handles rotation.
-        if (has_fresh) {
-            accumulated = CloudCheckerboardAccumulate(current_frame, history, pixel_age);
-        } else {
-            // Non-fresh texels keep history: sparse checkerboard neighbors lose retained detail.
-            accumulated = history;
+    if (age < min(CLOUD_CHECKERBOARD_AREA, CLOUD_HISTORY_FRAMES)) {
+        vec4 fill = CloudCheckerboardFill(texel, phase_offset, grid_size, image_size, age == 0);
+        if (fill.a > 0.0) {
+            // Untraced taps contribute unit transmittance and zero scattering.
+            vec3 current = vec3(fill.xy, fill.z - 1.0 + fill.a) / fill.a;
+            history = age == 0 ? current : mix(history, current, 1.0 / float(age + 1));
+        } else if (age == 0) {
+            return CLOUD_EMPTY_FRAME;
         }
-        new_age = min(pixel_age + 1, max(CLOUD_HISTORY_FRAMES, CLOUD_CHECKERBOARD_AREA + 1));
     } else {
-        if (!has_fresh) {
-            current_frame = CloudCheckerboardCurrent(texel, phase_offset, grid_size);
+        ivec2 cell = CloudCheckerboardCell(texel);
+        if (all(lessThan(cell, grid_size)) && all(equal(texel - cell * CLOUD_TEMPORAL_UPSCALING, phase_offset))) {
+            vec4 current = texelFetch(usam_clouds_current, cell, 0);
+            if (current.a > 0.0) history = mix(history, current.rgb, CloudCheckerboardWeight(age));
         }
-        accumulated = current_frame;
     }
 #else
-    vec4 current_frame = CloudSampleCurrentBilinear(texel, image_size);
-    accumulated = current_frame;
-    if (current_frame.w > 0.0 && pixel_age > 0) {
-        vec4 history;
-        if (CloudHistorySample(texel, view_dir_world, entry_km, history)) {
-            accumulated = CloudAccumulate(current_frame, history, pixel_age);
-            new_age = min(pixel_age + 1, CLOUD_HISTORY_FRAMES);
-        }
+    vec2 high = vec2(min(CloudCurrentImageSize(), image_size)) - 0.5;
+    vec2 pixel = clamp(CloudCurrentGridPosition(texel) + 0.5, vec2(0.5), high);
+    vec4 sample_value = textureLod(usam_clouds_current, pixel / vec2(image_size), 0.0);
+    if (sample_value.a > 0.0) {
+        vec3 current = vec3(sample_value.xy, sample_value.z - 1.0 + sample_value.a) / sample_value.a;
+        history = age == 0 ? current : mix(history, current, 1.0 / float(min(age + 1, CLOUD_HISTORY_FRAMES)));
+    } else if (age == 0) {
+        return CLOUD_EMPTY_FRAME;
     }
 #endif // CLOUD_RECONSTRUCTION_MODE == 1 && CLOUD_TEMPORAL_UPSCALING > 1
-    if (new_age != pixel_age) {
-        imageStore(uimg_clouds_age, texel, vec4(float(new_age) * (1.0 / 255.0), 0.0, 0.0, 0.0));
-    }
-    return accumulated;
+    return vec4(history, float(min(age + 1, CLOUD_HISTORY_FRAMES)) * (1.0 / 255.0));
 }
 
 #endif // LIB_CLOUD_VOLUMETRIC_TEMPORAL_RECONSTRUCT_GLSL

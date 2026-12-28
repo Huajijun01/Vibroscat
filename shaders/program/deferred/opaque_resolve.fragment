@@ -2,18 +2,18 @@
 #include "/lib/contract/settings.glsl"
 #if defined(DISTANT_HORIZONS)
 #if defined(VOLUMETRIC_CLOUDS)
-/* RENDERTARGETS: 0,8,1 */
+/* RENDERTARGETS: 0,8,1,14 */
 #else
 /* RENDERTARGETS: 0,1 */
 #endif // defined(VOLUMETRIC_CLOUDS)
 #elif defined(VOXY_ACTIVE)
 #if defined(VOLUMETRIC_CLOUDS)
-/* RENDERTARGETS: 0,2,8 */
+/* RENDERTARGETS: 0,2,8,14 */
 #else
 /* RENDERTARGETS: 0,2 */
 #endif // defined(VOLUMETRIC_CLOUDS)
 #elif defined(VOLUMETRIC_CLOUDS)
-/* RENDERTARGETS: 0,8 */
+/* RENDERTARGETS: 0,8,14 */
 #else
 /* RENDERTARGETS: 0 */
 #endif // defined(DISTANT_HORIZONS)
@@ -166,6 +166,13 @@ layout(location = 2) out vec4 out_dh_surface_clear;
 layout(location = 1) out vec4 out_dh_surface_clear;
 #endif // defined(VOLUMETRIC_CLOUDS)
 #endif // defined(DISTANT_HORIZONS)
+#if defined(VOLUMETRIC_CLOUDS)
+#if defined(DISTANT_SCENE_ACTIVE)
+layout(location = 3) out float out_cloud_age;
+#else
+layout(location = 2) out float out_cloud_age;
+#endif // defined(DISTANT_SCENE_ACTIVE)
+#endif // defined(VOLUMETRIC_CLOUDS)
 
 void main() {
 #if defined(TAAU_ACTIVE)
@@ -199,7 +206,7 @@ void main() {
 
 #if defined(VOLUMETRIC_CLOUDS)
         // Scattering zero, transmittance one; age 255 marks rays without a cloud frame.
-        vec4 accumulated = vec4(0.0, 0.0, 1.0, 0.0);
+        vec4 accumulated = CLOUD_EMPTY_FRAME;
         float cloud_exit;
         bool cloud_visible = CloudShellInterval(AtmosphereCameraRadiusKm(), dir, cloud_entry, cloud_exit);
         if (cloud_visible && AtmosphereCameraRadiusKm() < ATM_PLANET_R + CLOUD_BASE_ALTITUDE) {
@@ -207,11 +214,12 @@ void main() {
             cloud_visible = cloud_entry > 0.0;
         }
         if (cloud_visible) {
-            accumulated = CloudReconstruct(tx, dir, cloud_entry);
-        } else {
-            accumulated = CloudRejectTexel(tx);
+            // Inside the layer the entry is the eye, which has no projected direction.
+            float history_distance_km = cloud_entry > 0.0 ? cloud_entry : 0.5 * cloud_exit;
+            accumulated = CloudReconstruct(tx, dir, history_distance_km);
         }
         out_history = accumulated;
+        out_cloud_age = accumulated.a;
 
         // Below the slab base a planet hit ends the ray before any cloud; at or
         // above it the ray crosses the slab first, so the horizon stops gating.
@@ -258,7 +266,8 @@ void main() {
 #if defined(WORLD_OVERWORLD)
 #if defined(VOLUMETRIC_CLOUDS)
     // Geometry texels carry no cloud; the age-255 marker rejects stale history.
-    out_history = CloudRejectTexel(tx);
+    out_history = CLOUD_EMPTY_FRAME;
+    out_cloud_age = CLOUD_EMPTY_FRAME.a;
 #endif // defined(VOLUMETRIC_CLOUDS)
 #endif // defined(WORLD_OVERWORLD)
 

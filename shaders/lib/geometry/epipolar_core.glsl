@@ -83,26 +83,26 @@ vec2 BoundaryHit(vec2 origin, vec2 dir) {
 #if defined(EPIPOLAR_POLE_VARYING)
 // Gather order: lower/upper on slice0 then slice1; linear filtering, clamp-to-edge.
 vec4 GatherKeys(vec2 uv, bool wraps) {
-    if (!wraps) return textureGather(usam_epipolar_term, uv, 3).wxzy;
-    float half_texel = 0.5 / float(EPIPOLAR_SLICES);
-    vec2 left = textureGather(usam_epipolar_term, vec2(uv.x - half_texel, uv.y), 3).wx;
-    vec2 right = textureGather(usam_epipolar_term, vec2(half_texel, uv.y), 3).wx;
-    return vec4(left, right);
+    vec4 keys = textureGather(usam_epipolar_term, uv, 3).wxzy;
+    if (wraps) {
+        vec2 first_slice_uv = vec2(0.5 / float(EPIPOLAR_SLICES), uv.y);
+        keys.zw = textureGather(usam_epipolar_term, first_slice_uv, 3).wx;
+    }
+    return keys;
 }
 
 // Equal errors retain the first corner, including across successive footprints.
-void SelectKey(vec4 keys, float pixel_key, int slice0, int row, inout float best_error, inout ivec2 closest_texel) {
+void SelectKey(vec4 keys, float pixel_key, int row, inout float best_error, inout ivec2 closest) {
     vec4 scale_z = max(vec4(max(pixel_key, u_epipolar_key_scale)), keys);
     vec4 error = abs(vec4(pixel_key) - keys) / scale_z;
     error = mix(vec4(1e30), error, greaterThan(keys, vec4(0.0)));
     vec2 per_slice = min(error.xz, error.yw);
     float candidate = min(per_slice.x, per_slice.y);
-    if (candidate < best_error) {
-        best_error = candidate;
-        bool right = per_slice.y < per_slice.x;
-        bool upper = right ? error.w < error.z : error.y < error.x;
-        closest_texel = ivec2((slice0 + int(right)) & (SliceCount() - 1), row + int(upper));
-    }
+    bool right = per_slice.y < per_slice.x;
+    bool upper = right ? error.w < error.z : error.y < error.x;
+    ivec2 corner = ivec2(int(right), row + int(upper));
+    closest = candidate < best_error ? corner : closest;
+    best_error = min(best_error, candidate);
 }
 
 vec2 EpipolarGridPosition(vec2 ndc, int slice_count, int sample_count) {
@@ -178,18 +178,20 @@ vec3 SampleEpipolarTerm(vec2 ndc, float pixel_key, vec3 fallback) {
     }
     if (pixel_key <= 0.0) return fallback;
     float best_error = 1e30;
-    ivec2 closest_texel = ivec2(slice0, row);
-    SelectKey(keys, pixel_key, slice0, row, best_error, closest_texel);
+    ivec2 closest = ivec2(0, row);
+    SelectKey(keys, pixel_key, row, best_error, closest);
     for (int offset = 2; offset <= EPIPOLAR_EDGE_EXTEND; offset += 2) {
         int below = max(row - offset, 0);
         int above = min(row + offset, sample_count - 2);
         vec4 lower_keys = GatherKeys(vec2(footprint_uv.x, float(below + 1) / float(EPIPOLAR_SAMPLES)), wraps);
         vec4 upper_keys = GatherKeys(vec2(footprint_uv.x, float(above + 1) / float(EPIPOLAR_SAMPLES)), wraps);
-        SelectKey(lower_keys, pixel_key, slice0, below, best_error, closest_texel);
-        SelectKey(upper_keys, pixel_key, slice0, above, best_error, closest_texel);
+        SelectKey(lower_keys, pixel_key, below, best_error, closest);
+        SelectKey(upper_keys, pixel_key, above, best_error, closest);
         if (best_error <= EPIPOLAR_DEPTH_TOLERANCE) break;
     }
-    return best_error < 1e30 ? texelFetch(usam_epipolar_term, closest_texel, 0).rgb : fallback;
+    if (best_error == 1e30) return fallback;
+    int slice = (slice0 + closest.x) & (slice_count - 1);
+    return texelFetch(usam_epipolar_term, ivec2(slice, closest.y), 0).rgb;
 }
 #endif // defined(EPIPOLAR_POLE_VARYING)
 

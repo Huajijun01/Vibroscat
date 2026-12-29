@@ -89,7 +89,7 @@ void FastWaterFogRender(
         vec3 ambient_color) {
     float length_m = max(segment_length_m, 0.0);
     float light_path = WaterLightPathPerMetre();
-    float sun_depth_factor = 1.0 - light_path * vertical_cos;
+    float sun_depth_factor = max(1.0 - light_path * vertical_cos, 1e-5);
     float inv_sun_depth_factor = 1.0 / sun_depth_factor;
     vec3 start_extinction = FAST_WATERFOG_EXTINCTION_LOG2E * start_depth_m;
     vec3 length_extinction = FAST_WATERFOG_EXTINCTION_LOG2E * length_m;

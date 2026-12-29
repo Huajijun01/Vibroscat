@@ -23,6 +23,8 @@
 #define CLOUD_VIEW_MIN_STEPS CLOUD_SKYBOX_MIN_STEPS
 #undef CLOUD_LIGHT_STEPS
 #define CLOUD_LIGHT_STEPS CLOUD_SKYBOX_LIGHT_STEPS
+#define CLOUD_SKYBOX_MEAN_EROSION
+#undef CLOUD_LIGHT_FINE_EROSION
 #if defined(CLOUD_LAYERS_ACTIVE)
 #include "/lib/cloud/common/layer_compose.glsl"
 #endif // defined(CLOUD_LAYERS_ACTIVE)
@@ -39,10 +41,7 @@ layout(rgba16f) uniform image2D uimg_sky_radiance;
 // Fresh-sample weight of the fixed-ratio EMA; the history frame keeps the rest.
 const float CLOUD_SKYBOX_FRESH_ALPHA = 0.07;
 
-// 2x2 checkerboard refresh, same coarse-to-fine order as the screen pass; one
-// phase-matched texel re-marched per frame.
-// Computed, not a const ivec2[4] table: runtime-indexed tables land in
-// thread-local memory on this driver.
+// Diagonal order within each 2x2 set of tiles.
 ivec2 SkyboxCheckerboardOffset(int phase) {
     return ivec2((phase >> 1) ^ (phase & 1), phase & 1);
 }
@@ -64,22 +63,21 @@ void main() {
     ivec2 cell = ivec2(gl_GlobalInvocationID.xy);
     if (any(greaterThanEqual(cell, ivec2(SKY_RADIANCE_LUT_SIZE / 2)))) return;
 
-    uint phase_index = uint(frameCounter) % 4u;
-    ivec2 phase_offset = SkyboxCheckerboardOffset(int(phase_index));
     bool full_init = (frameCounter == 0);
-    // The skybox clock advances one STBN slice per 4-frame checkerboard cycle.
+    int first_phase = frameCounter % 4;
+    int phase_count = full_init ? 4 : 1;
 #ifdef VOLUMETRIC_CLOUDS
+    // Keep neighboring marches together while refreshing all four tiles per STBN slice.
+    const ivec2 tile_size = ivec2(8, 4);
     int cloud_frame = frameCounter / 4;
-#endif // VOLUMETRIC_CLOUDS
-#ifdef VOLUMETRIC_CLOUDS
     vec3 camera_atmosphere_pos = AtmosphereCameraPosition();
+#else
+    const ivec2 tile_size = ivec2(1);
 #endif // VOLUMETRIC_CLOUDS
 
-    for (int i = 0; i < 4; ++i) {
-        ivec2 offset = SkyboxCheckerboardOffset(i);
-        if (!full_init && any(notEqual(offset, phase_offset))) continue;
-
-        ivec2 texel = cell * 2 + offset;
+    ivec2 origin = cell + (cell / tile_size) * tile_size;
+    for (int i = 0; i < phase_count; ++i) {
+        ivec2 texel = origin + SkyboxCheckerboardOffset(first_phase + i) * tile_size;
         vec4 previous = imageLoad(uimg_sky_radiance, texel);
         vec3 view_dir = SkyRadianceDirection(texel);
 
@@ -129,8 +127,7 @@ void main() {
 #endif // defined(WORLD_OVERWORLD) && defined(AIR_FOG)
         vec3 fresh = sky_color;
         if (texel.x == SKY_RADIANCE_LUT_SIZE - 1 && !full_init) {
-            // Seam wrap: the rightmost column copies column 0; safe because
-            // only odd-x phases read it (even columns unwritten this frame).
+            // The first and last tile columns always update in different phases.
             fresh = imageLoad(uimg_sky_radiance, ivec2(0, texel.y)).rgb;
         }
         float alpha = (full_init || previous.a < 0.5) ? 1.0 : CLOUD_SKYBOX_FRESH_ALPHA;

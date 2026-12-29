@@ -22,6 +22,9 @@ const float CLOUD_PHASE_KN_EPSILON = 7200.0;
 const float CLOUD_PHASE_KN_NORMALIZATION = 113.761686;
 const float CLOUD_PHASE_HG_MIDDLE_G = 0.835;
 const vec3 CLOUD_PHASE_HG_WEIGHTS = vec3(0.595, 0.382, 0.023);
+const float CLOUD_MS_ABSORPTION = 1.0 - CLOUD_MS_ALBEDO;
+const float CLOUD_MS_DIFFUSE_ALBEDO = CLOUD_MS_ALBEDO / (1.0 + 2.95 * CLOUD_MS_ABSORPTION);
+const float CLOUD_MS_DIFFUSE_WEIGHT = PHASE_ISOTROPIC * CLOUD_MS_DIFFUSE_ALBEDO * CLOUD_MS_DIFFUSE_ALBEDO;
 
 float CloudMoonlightFactor(float sun_dir_y) {
     return 1.0 - smoothstep(CLOUD_MOON_FADE_LOW, CLOUD_MOON_FADE_HIGH, sun_dir_y);
@@ -39,11 +42,17 @@ void CloudScatteringSetup(vec3 view_dir, vec3 light_dir, out vec3 phase_weight, 
     float phase_backward = PhaseHenyeyGreenstein(cos_theta, -CLOUD_PHASE_BACKWARD_G);
     float phase_hg = dot(CLOUD_PHASE_HG_WEIGHTS, vec3(phase_forward, phase_middle, phase_backward));
     float phase_kn = PhaseKleinNishina(cos_theta, CLOUD_PHASE_KN_EPSILON, CLOUD_PHASE_KN_NORMALIZATION);
-    phase_weight.x = mix(phase_hg, phase_kn, CLOUD_PHASE_KN_WEIGHT);
-    phase_weight.y = CLOUD_MS_FORWARD_STRENGTH * 0.54 * phase_forward;
-    phase_weight.z = CLOUD_MS_FORWARD_STRENGTH * 0.052 * phase_middle;
-    diffuse_bias = -0.03 + 0.56 * light_dir.y + 0.19 * view_dir.y
-        + cos_theta * (0.26 * light_dir.y - 0.18 + 0.19 * cos_theta);
+    phase_weight.x = CLOUD_MS_ALBEDO * mix(phase_hg, phase_kn, CLOUD_PHASE_KN_WEIGHT);
+
+    // Two deflections from the same HG lobe give g^2. Weights fit orders two and higher of the mixed phase.
+    float narrow = PhaseHenyeyGreenstein(cos_theta, CLOUD_PHASE_FORWARD_G * CLOUD_PHASE_FORWARD_G);
+    float broad = PhaseHenyeyGreenstein(cos_theta, CLOUD_PHASE_HG_MIDDLE_G * CLOUD_PHASE_HG_MIDDLE_G);
+    const float albedo2 = CLOUD_MS_ALBEDO * CLOUD_MS_ALBEDO;
+    const float strength = CLOUD_MS_FORWARD_STRENGTH * albedo2;
+    phase_weight.y = strength * (0.286 * narrow + 0.549 * phase_middle + 0.051 * phase_backward);
+    phase_weight.z = strength * albedo2 * CLOUD_MS_ALBEDO * 0.158 * broad;
+    diffuse_bias = -0.11 + 0.4435 * light_dir.y + 0.693 / (9.0 - 8.0 * cos_theta)
+        + cos_theta * (0.088 + 0.4025 * cos_theta + 0.3665 * light_dir.y);
 }
 
 float CloudDirectionalScattering(
@@ -57,18 +66,22 @@ float CloudDirectionalScattering(
     // One exponential supplies the full, three-quarter and half optical depths.
     float quarter_transmittance = exp(-0.25 * light_optical_depth);
     float half_transmittance = quarter_transmittance * quarter_transmittance;
-    float direct = CLOUD_MS_ALBEDO * phase_weight.x * half_transmittance * half_transmittance;
-    float forward = CLOUD_MS_ALBEDO * light_optical_depth * half_transmittance
+    float direct = phase_weight.x * half_transmittance * half_transmittance;
+    float directional = light_optical_depth * half_transmittance
         * (phase_weight.y * quarter_transmittance + phase_weight.z * light_optical_depth);
 
-    float column_gain = 1.0 + 2.55 * (1.0 - 1.0 / (1.0 + 0.65 * column_optical_depth));
-    float diffuse = max(0.0, diffuse_bias + 1.37 * height_fraction) * column_gain * buildup;
+    const float decay = 0.042 + 2.37 * CLOUD_MS_ABSORPTION;
+    float column_gain = 1.0 + 0.73 * column_optical_depth / (1.0 + 0.159 * column_optical_depth);
+    float diffuse = max(0.0, diffuse_bias + 1.034 * height_fraction) * column_gain;
+    float multiple_scattering_source = CLOUD_MS_DIFFUSE_WEIGHT * diffuse / (1.0 + decay * light_optical_depth);
     float scattering_fraction = 1.0 - exp(-CLOUD_MS_FMS_SCALE_KM * local_extinction);
     float multiple_scattering_ratio = CLOUD_MS_ALBEDO * scattering_fraction;
-    float multiple_scattering_gain = 1.0 + (CLOUD_MS_ISOTROPIC * multiple_scattering_ratio) / (1.0 - multiple_scattering_ratio);
-    float multiple_scattering_source = PHASE_ISOTROPIC * diffuse * multiple_scattering_gain
-        / (1.0 + 0.17 * light_optical_depth);
-    return direct + forward + multiple_scattering_source;
+    float fms_gain = 1.0 / (1.0 + column_optical_depth + light_optical_depth * 2.0)
+        * (CLOUD_MS_ISOTROPIC * multiple_scattering_ratio) / (1.0 - multiple_scattering_ratio);
+    const float edge_fill = 0.06;
+    float diffuse_buildup = mix(edge_fill, 1.0 - edge_fill, buildup);
+    multiple_scattering_source *= (2.0 - height_fraction) * diffuse_buildup + fms_gain * buildup;
+    return direct + directional + multiple_scattering_source;
 }
 
 float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float light_jitter) {
@@ -89,7 +102,14 @@ float CloudLightOpticalDepth(vec3 atmosphere_position, vec3 light_dir, float lig
         float sample_distance = interval_start + sample_fraction * step_length;
         vec3 sample_position = atmosphere_position + light_dir * sample_distance;
         float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
-        float sample_density = CloudDensityMeanErosion(sample_position.xz, CloudHeightFraction(sample_altitude_km));
+        float sample_height = CloudHeightFraction(sample_altitude_km);
+#if defined(CLOUD_LIGHT_FINE_EROSION)
+        float sample_column_optical_depth;
+        float sample_density = CloudDensityFineErosion(
+            sample_position.xz, sample_altitude_km, sample_height, sample_column_optical_depth);
+#else
+        float sample_density = CloudDensityMeanErosion(sample_position.xz, sample_height);
+#endif // defined(CLOUD_LIGHT_FINE_EROSION)
         optical_depth += sample_density * step_length;
         interval_start += step_length;
         step_length += 2.0 * quadratic_step;

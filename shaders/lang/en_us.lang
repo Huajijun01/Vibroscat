@@ -638,6 +638,8 @@ option.CLOUD_AMBIENT_STRENGTH = Sky Light Strength
 option.CLOUD_AMBIENT_STRENGTH.comment = Brightens the cloud base and the side facing away from the sun.
 option.CLOUD_LIGHT_STEPS = Light Trace Steps
 option.CLOUD_LIGHT_STEPS.comment = More steps bring out finer light and shadow inside clouds at a higher cost.
+option.CLOUD_LIGHT_FINE_EROSION = Detailed Light Density
+option.CLOUD_LIGHT_FINE_EROSION.comment = Traces sunlight through fine cloud detail instead of an averaged density, adding finer light and shade inside clouds at a higher cost. Requires Volumetric Clouds.
 option.CLOUD_LIGHT_START_OFFSET_KM = Cloud Self-Shadow Start
 suffix.CLOUD_LIGHT_START_OFFSET_KM = \ km
 option.CLOUD_LIGHT_START_OFFSET_KM.comment = Distance skipped toward the light when computing cloud self-shadow (km): larger = brighter backlit edges, less shadow detail near surfaces.

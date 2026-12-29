@@ -174,7 +174,7 @@ const float CONTACT_SHADOW_GAP_MIN_METERS = 0.005; // receiver self-occlusion gu
 #define SSGI_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 3.0 4.0] Bounce gain after the bounce-only radiance limit; does not scale sky ambient. Ignored with SSGI_RECURSIVE_BOUNCE.
 // Traces the previous frame's resolved scene color instead of current direct light; SSGI_STRENGTH is bypassed for energy conservation.
 #define SSGI_RECURSIVE_BOUNCE
-#define SSGI_STEPS 16 // [4 8 12 16 24 32 48 64] Geometric march steps per pixel; higher = smoother distant bounce light, linear cost.
+#define SSGI_STEPS 16 // [4 8 12 16 24 32 48 64] Total march steps per GI pixel, split evenly between two slices.
 #define SSGI_MARCH_PIXELS 512.0 // [128.0 256.0 384.0 512.0 768.0 1024.0] March width cap in screen pixels; ignored by SSGI_SCREEN_EDGE_MARCH.
 // Traces each bounce ray to its clipped screen exit instead of the SSGI_MARCH_PIXELS cap.
 //#define SSGI_SCREEN_EDGE_MARCH

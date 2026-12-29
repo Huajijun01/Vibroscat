@@ -30,7 +30,9 @@ uvec3 GISobolSequence(int frame) {
 
 void main() {
     gl_Position = vec4(float(gl_VertexID == 1) * 4.0 - 1.0, float(gl_VertexID == 2) * 4.0 - 1.0, 0.0, 1.0);
-#if ACTIVE_GI_MODE != 0
+#if ACTIVE_GI_MODE == 1
+    v_gi_sequence = GISobolSequence(2 * frameCounter);
+#elif ACTIVE_GI_MODE == 2
     v_gi_sequence = GISobolSequence(frameCounter);
-#endif // ACTIVE_GI_MODE != 0
+#endif // ACTIVE_GI_MODE == 1
 }

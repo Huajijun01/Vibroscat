@@ -6,7 +6,6 @@
 #include "/lib/geometry/coordinates.glsl"
 #include "/lib/geometry/scene_depth.glsl"
 #include "/lib/core/math_scalar.glsl"
-#include "/lib/core/render_scale.glsl"
 
 // Squared depth halves FP16 relative distance error; scaled to the largest
 // finite half (65504) so near surfaces stay out of subnormals. Sky encodes to
@@ -39,9 +38,10 @@ float EncodeSSRDepth(float screen_depth, bool is_distant) {
     return mix(geometry_code, 1.0, step(1.0, screen_depth));
 }
 
-float ReadInverseViewDepthSample(vec2 uv) {
+float ReadInverseViewDepthSample(vec2 uv, vec4 depth_mapping) {
 #if defined(TAAU_ACTIVE)
-    float encoded_depth = textureLod(usam_ssr_depth, SceneImageUV(uv, vec2(textureSize(usam_ssr_depth, 0)), SSR_DEPTH_IMAGE_SCALE), 0.0).r;
+    vec2 mapped_uv = clamp(uv * depth_mapping.xy, vec2(0.5), depth_mapping.xy - 0.5) * depth_mapping.zw;
+    float encoded_depth = textureLod(usam_ssr_depth, mapped_uv, 0.0).r;
 #else
     float encoded_depth = textureLod(usam_ssr_depth, uv, 0.0).r;
 #endif // defined(TAAU_ACTIVE)

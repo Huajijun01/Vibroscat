@@ -59,9 +59,12 @@ void ComputeSSRChord(
         out vec3 chord_span,
         out bool chord_exit_on_far_plane) {
     mat4 projection = gbufferProjection;
-    vec4 origin_clip = projection * vec4(view_origin, 1.0);
+    vec2 focal = vec2(projection[0][0], projection[1][1]);
+    vec4 origin_clip = vec4(focal * view_origin.xy + projection[2].xy * view_origin.z,
+        projection[2].z * view_origin.z + projection[3].z, -view_origin.z);
     chord_start_pos = origin_clip.xyz / -view_origin.z * 0.5 + 0.5;
-    vec4 direction_clip = projection * vec4(view_dir, 0.0);
+    vec4 direction_clip = vec4(focal * view_dir.xy + projection[2].xy * view_dir.z,
+        projection[2].z * view_dir.z, -view_dir.z);
 
     // Iris 'far' is the render distance, not the clipping plane (~far * 4.0);
     // the fallback must exceed the oblique distance to the true far plane, or
@@ -101,6 +104,7 @@ float DepthResidual(float surface_inverse_view_depth, float ray_inverse_view_dep
 // Bisection narrows the bracket; SSR_INTERPOLATION then lands on the sampled
 // surface. Both consumers use this same refinement.
 void RefineSSR(
+        vec4 depth_mapping,
         vec3 bracket_previous_pos,
         vec3 bracket_sample_pos,
         float bracket_previous_ray_inverse_depth,
@@ -120,7 +124,7 @@ void RefineSSR(
     for (int j = 0; j < SSR_BISECT_STEPS; ++j) {
         vec3 mid_pos = 0.5 * (front_pos + behind_pos);
         float mid_delta = DepthResidual(
-                ReadInverseViewDepthSample(mid_pos.xy), SSRRayInverseDepth(mid_pos.z));
+                ReadInverseViewDepthSample(mid_pos.xy, depth_mapping), SSRRayInverseDepth(mid_pos.z));
         if (mid_delta > 0.0) {
             behind_pos = mid_pos;
             behind_delta = mid_delta;
@@ -136,7 +140,7 @@ void RefineSSR(
 #else
     hit_pos = behind_pos;
 #endif // SSR_INTERPOLATION
-    float hit_surface_inverse_depth = ReadInverseViewDepthSample(hit_pos.xy);
+    float hit_surface_inverse_depth = ReadInverseViewDepthSample(hit_pos.xy, depth_mapping);
     hit_sky = DepthSampleIsSky(hit_surface_inverse_depth);
 #if defined(DISTANT_SCENE_ACTIVE)
     bool before_far_plane = hit_pos.z > u_inv_clip_depth;
@@ -181,6 +185,7 @@ void SkyEndpointHit(vec2 exit_uv, out vec3 hit_screen, out bool hit_valid, out b
 }
 
 bool ResolveSSRMissOrSky(
+        vec4 depth_mapping,
         vec3 chord_start_pos,
         vec3 chord_span,
         bool chord_exit_on_far_plane,
@@ -192,7 +197,7 @@ bool ResolveSSRMissOrSky(
     if (!bracket_hit_found || DepthSampleIsSky(bracket_surface_inverse_depth)) {
         if (chord_exit_on_far_plane) {
             vec2 exit_uv = chord_start_pos.xy + chord_span.xy;
-            if (DepthSampleIsSky(ReadInverseViewDepthSample(exit_uv))) {
+            if (DepthSampleIsSky(ReadInverseViewDepthSample(exit_uv, depth_mapping))) {
                 SkyEndpointHit(exit_uv, hit_screen, hit_valid, hit_sky);
                 return true;
             }
@@ -220,6 +225,12 @@ void TraceSSR(
         out vec3 hit_screen,
         out bool hit_valid,
         out bool hit_sky) {
+#if defined(TAAU_ACTIVE)
+    vec2 active_size = max(floor(u_render_res * SSR_DEPTH_IMAGE_SCALE), vec2(1.0));
+    vec4 depth_mapping = vec4(active_size, 1.0 / vec2(textureSize(usam_ssr_depth, 0)));
+#else
+    vec4 depth_mapping = vec4(0.0);
+#endif // defined(TAAU_ACTIVE)
     bool toward_eye = view_dir.z > 0.0;
     vec3 chord_start_pos;
     vec3 chord_span;
@@ -233,7 +244,7 @@ void TraceSSR(
     float bracket_previous_ray_inverse_depth = SSRRayInverseDepth(chord_start_pos.z);
     // The start surface seeds the refinement bracket for both consumers; only
     // origin_in_depth changes whether an already-occluded start is skipped.
-    float bracket_previous_surface_inverse_depth = ReadInverseViewDepthSample(chord_start_pos.xy);
+    float bracket_previous_surface_inverse_depth = ReadInverseViewDepthSample(chord_start_pos.xy, depth_mapping);
     bool previous_behind = origin_in_depth
             && DepthSampleBeforeRay(bracket_previous_surface_inverse_depth, bracket_previous_ray_inverse_depth);
     float bracket_surface_inverse_depth = 0.0;
@@ -243,7 +254,7 @@ void TraceSSR(
     for (int i = 0; i < step_budget; ++i) {
         if (!ScreenUVInside(sample_pos.xy)) break;
 
-        bracket_surface_inverse_depth = ReadInverseViewDepthSample(sample_pos.xy);
+        bracket_surface_inverse_depth = ReadInverseViewDepthSample(sample_pos.xy, depth_mapping);
         bracket_ray_inverse_depth = SSRRayInverseDepth(sample_pos.z);
         bool behind_surface = DepthSampleBeforeRay(bracket_surface_inverse_depth, bracket_ray_inverse_depth);
         if (behind_surface && !previous_behind) {
@@ -254,19 +265,20 @@ void TraceSSR(
         bracket_previous_pos = sample_pos;
         bracket_previous_ray_inverse_depth = bracket_ray_inverse_depth;
         bracket_previous_surface_inverse_depth = bracket_surface_inverse_depth;
-        previous_behind = behind_surface;
+        previous_behind = origin_in_depth && behind_surface;
         sample_pos += march_step;
     }
 
     // A sky surface sample at the final step is the ray passing the far plane,
     // not geometry. The exit pixel owns the sky decision (the last march sample
     // rides the trace jitter); edge exits are misses.
-    if (ResolveSSRMissOrSky(chord_start_pos, chord_span, chord_exit_on_far_plane,
+    if (ResolveSSRMissOrSky(depth_mapping, chord_start_pos, chord_span, chord_exit_on_far_plane,
             bracket_hit_found, bracket_surface_inverse_depth, hit_screen, hit_valid, hit_sky)) {
         return;
     }
 
     RefineSSR(
+        depth_mapping,
         bracket_previous_pos,
         sample_pos,
         bracket_previous_ray_inverse_depth,

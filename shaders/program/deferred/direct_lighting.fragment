@@ -327,7 +327,6 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
     vec3 ray_step = ViewLightDir() * step_scale;
     vec2 clip_origin = (projection * vec4(ray_origin, 1.0)).xy;
     vec2 clip_step = (projection * vec4(ray_step, 0.0)).xy;
-    float visibility = 1.0;
     for (int i = 0; i < CONTACT_SHADOW_STEPS; i += 4) {
         vec4 sample_t = travelled + dither * stride;
         travelled += 4.0 * stride + 1.8;
@@ -335,17 +334,6 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
         vec4 ray_depth = -(ray_origin.z + ray_step.z * sample_t);
         vec4 clip_x = clip_origin.x + clip_step.x * sample_t;
         vec4 clip_y = clip_origin.y + clip_step.y * sample_t;
-        vec4 extent = max(abs(clip_x), abs(clip_y));
-        bvec4 valid = bvec4(
-            i + 0 < CONTACT_SHADOW_STEPS && ray_depth.x >= 0.05 && extent.x <= ray_depth.x,
-            i + 1 < CONTACT_SHADOW_STEPS && ray_depth.y >= 0.05 && extent.y <= ray_depth.y,
-            i + 2 < CONTACT_SHADOW_STEPS && ray_depth.z >= 0.05 && extent.z <= ray_depth.z,
-            i + 3 < CONTACT_SHADOW_STEPS && ray_depth.w >= 0.05 && extent.w <= ray_depth.w
-        );
-        valid.y = valid.x && valid.y;
-        valid.z = valid.y && valid.z;
-        valid.w = valid.z && valid.w;
-        if (!valid.x) break;
         vec4 inv_w = 0.5 / max(ray_depth, vec4(0.05));
         vec4 sample_u = clip_x * inv_w + 0.5;
         vec4 sample_v = clip_y * inv_w + 0.5;
@@ -354,13 +342,6 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
         vec4 sample_z;
         bvec4 distant;
         for (int j = 0; j < 4; ++j) {
-#if CONTACT_SHADOW_STEPS % 4 != 0
-            if (i + j >= CONTACT_SHADOW_STEPS) {
-                sample_z[j] = 1.0;
-                distant[j] = false;
-                continue;
-            }
-#endif // CONTACT_SHADOW_STEPS % 4 != 0
             vec2 sample_uv = vec2(sample_u[j], sample_v[j]);
 #if defined(TAAU_ACTIVE)
             sample_uv = SceneTextureUV(sample_uv);
@@ -379,20 +360,22 @@ float ContactShadowVisibility(vec3 receiver_view, vec3 normal_view, float ndotl,
 #if defined(DISTANT_SCENE_ACTIVE)
         gap = mix(gap, vec4(0.0), greaterThanEqual(sample_z, vec4(1.0)));
 #endif // defined(DISTANT_SCENE_ACTIVE)
-        // valid.x is guaranteed by the guard above; the other lanes mask a ray
-        // that already left the screen or crossed the near plane.
+        // Only the prefix before the first screen or near-plane exit can occlude.
+        vec4 extent = max(abs(clip_x), abs(clip_y));
+        bvec4 valid = greaterThanEqual(ray_depth, max(extent, vec4(0.05)));
+        valid.y = valid.x && valid.y;
+        valid.z = valid.y && valid.z;
+        valid.w = valid.z && valid.w;
         bvec4 hit = bvec4(
-            gap.x > minimum_gap && gap.x < thickness,
+            valid.x && gap.x > minimum_gap && gap.x < thickness,
             valid.y && gap.y > minimum_gap && gap.y < thickness,
             valid.z && gap.z > minimum_gap && gap.z < thickness,
             valid.w && gap.w > minimum_gap && gap.w < thickness
         );
-        if (any(hit)) {
-            visibility = 0.0;
-            break;
-        }
+        if (any(hit)) return 0.0;
+        if (!valid.w) break;
     }
-    return visibility;
+    return 1.0;
 }
 
 #endif // defined(CONTACT_SHADOW)

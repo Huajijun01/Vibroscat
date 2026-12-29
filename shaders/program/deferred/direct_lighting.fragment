@@ -192,20 +192,14 @@ const float SUBSURFACE_SCREEN_INITIAL_MAX_GAP_M = 20.0;
 // A large view-depth gap can come from unrelated foreground geometry.
 const float SUBSURFACE_SCREEN_BLOCKER_MAX_GAP_M = 2.0;
 
-// Depth-only projected ray: one initial SSS segment, then external shelter.
-void TraceSubsurfaceShadowProjected(
+// Negative transport denotes an opaque blocker or a segment with no visible exit.
+float TraceSubsurfaceShadowProjected(
         vec3 receiver_view,
         vec3 light_view,
         vec2 jitter_uv,
         float dither,
         float maximum_reach_m,
-        bool receiver_is_distant,
-        out float sample_visibility,
-        out float sample_transport_m,
-        out bool sample_blocked) {
-    sample_visibility = 1.0;
-    sample_transport_m = 0.0;
-    sample_blocked = false;
+        bool receiver_is_distant) {
     mat4 projection = SceneProjectionMatrix(receiver_is_distant);
     vec4 origin_clip = ViewToClip(projection, receiver_view);
     vec3 origin_ndc = origin_clip.xyz / origin_clip.w;
@@ -225,6 +219,8 @@ void TraceSubsurfaceShadowProjected(
     // Twelve geometric intervals with ratio two: sum(2^i, i=0..11)=4095.
     vec3 ray_step = direction * ((ray_length - origin_offset) / 4095.0);
     bool initial_segment = true;
+    float transport_m = 0.0;
+    vec3 exit_screen = vec3(0.0);
     for (int i = 0; i < 12; ++i) {
         vec3 sample_screen = ray_position + dither * ray_step;
         ray_position += ray_step;
@@ -242,20 +238,18 @@ void TraceSubsurfaceShadowProjected(
         // Sky ends the initial segment even when the ray is beyond the native far plane.
         if (sample_is_sky) gap_m = 0.0;
 #endif // defined(DISTANT_SCENE_ACTIVE)
-        if (initial_segment) {
-            if (gap_m > 0.0 && gap_m < SUBSURFACE_SCREEN_INITIAL_MAX_GAP_M) {
-                sample_visibility = 0.0;
-            } else {
-                vec3 exit_view = SceneNDCToView(sample_screen * 2.0 - 1.0, receiver_is_distant);
-                sample_transport_m = 0.2 * distance(receiver_view, exit_view);
-                initial_segment = false;
-            }
-        } else if (gap_m > 0.0 && gap_m < SUBSURFACE_SCREEN_BLOCKER_MAX_GAP_M) {
-            sample_transport_m = 0.0;
-            sample_blocked = true;
-            break;
-        }
+        bool occupied = gap_m > 0.0 && gap_m < SUBSURFACE_SCREEN_INITIAL_MAX_GAP_M;
+        if (!initial_segment && gap_m > 0.0 && gap_m < SUBSURFACE_SCREEN_BLOCKER_MAX_GAP_M) return -1.0;
+        if (i == 0 && occupied) transport_m = -1.0;
+        if (initial_segment) exit_screen = sample_screen;
+        initial_segment = initial_segment && occupied;
     }
+    if (!initial_segment) {
+        vec3 exit_view = SceneNDCToView(exit_screen * 2.0 - 1.0, receiver_is_distant);
+        float exit_transport_m = 0.2 * distance(receiver_view, exit_view);
+        if (exit_transport_m > 0.0) transport_m = exit_transport_m;
+    }
+    return transport_m;
 }
 
 #endif // defined(SHADOW_SSS) && defined(SHADOW_SSS_SCREEN)
@@ -502,6 +496,13 @@ void main() {
                 }
             }
 
+            vec3 direct_brdf = vec3(0.0);
+            if (ndotl > 1.0 / 255.0) {
+                direct_brdf = EvaluateDirectBRDF(albedo, material_f0, material_roughness, material_metalness,
+                    ndotv, ndotl, ndoth, vdoth, vdoth) * ndotl;
+            }
+            float sun_alignment = saturate(-dot(light_world, view_to_eye));
+
             vec3 sss_transmittance = map_transmittance;
 #ifdef SHADOW_SSS_SCREEN
             float confidence = in_shadow_map ? SubsurfaceMapConfidence(shadow_clip, view_pos) : 0.0;
@@ -510,38 +511,23 @@ void main() {
 #ifdef TAA
                 jitter_uv = u_taa_offset * 0.5;
 #endif // TAA
-                float screen_visibility;
-                float screen_transport_m;
-                bool screen_blocked;
-                TraceSubsurfaceShadowProjected(
+                float screen_transport_m = TraceSubsurfaceShadowProjected(
                     view_pos,
                     ViewLightDir(),
                     jitter_uv,
                     dither,
                     SHADOW_SSS_SCREEN_DISTANCE,
-                    is_distant,
-                    screen_visibility,
-                    screen_transport_m,
-                    screen_blocked);
-                vec3 screen_transmittance = screen_blocked ? vec3(0.0)
-                    : (screen_transport_m > 0.0
-                        ? exp(-sigma_t * screen_transport_m) : vec3(screen_visibility));
+                    is_distant);
+                vec3 screen_transmittance = screen_transport_m < 0.0 ? vec3(0.0) : exp(-sigma_t * screen_transport_m);
                 sss_transmittance = map_transmittance * mix(screen_transmittance, vec3(1.0), confidence);
             }
 #endif // SHADOW_SSS_SCREEN
-
-            vec3 direct_brdf = vec3(0.0);
-            if (ndotl > 1.0 / 255.0) {
-                direct_brdf = EvaluateDirectBRDF(albedo, material_f0, material_roughness, material_metalness,
-                    ndotv, ndotl, ndoth, vdoth, vdoth) * ndotl;
-            }
 
             // Reflection, transmission, and backlit sheen share the same SSS transmittance.
             float sky_prior = SkyLightFromLm(lm_sky);
             out_caustic = direct_brdf * sss_transmittance * sky_prior * shadow_mask;
             vec3 reflection = direct_brdf * sss_transmittance;
             vec3 transmission = SHADOW_SSS_TRANSMISSION * (1.0 - material_metalness) * (2.0 * sigma_s * PHASE_ISOTROPIC * sss_transmittance);
-            float sun_alignment = saturate(-dot(light_world, view_to_eye));
             vec3 sheen_tint = mix(vec3(1.0), albedo / max(max(albedo.r, albedo.g), albedo.b), SUBSURFACE_SHEEN_WHITE_MIX);
             vec3 sheen = SHADOW_SSS_TRANSMISSION * (1.0 - material_metalness)
                 * (SUBSURFACE_BACKLIGHT_SHEEN_STRENGTH * sss_amount

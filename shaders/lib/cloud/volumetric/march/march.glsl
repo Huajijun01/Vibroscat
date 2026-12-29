@@ -42,21 +42,13 @@ vec3 MarchVolumetricClouds(
     float inverse_step_count = 1.0 / float(step_count);
     float step_length = interval_length * inverse_step_count;
 
-    // Keep height and column optical depth paired with the prefetched density.
-    float sample_distance = march_start + view_jitter * step_length;
-    vec3 sample_position = camera_atmosphere_pos + view_dir * sample_distance;
-    float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
-    float sample_height = CloudHeightFraction(sample_altitude_km);
-    float sample_column_optical_depth;
-    float sample_density = CloudDensityFineErosion(sample_position.xz, sample_altitude_km, sample_height, sample_column_optical_depth);
-    for (int i = 0; i < max(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS); ++i) {
-        if (i >= step_count) break;
-        float next_distance = march_start + (float(i + 1) + view_jitter) * step_length;
-        vec3 next_position = camera_atmosphere_pos + view_dir * next_distance;
-        float next_altitude_km = length(next_position) - ATM_PLANET_R;
-        float next_height = CloudHeightFraction(next_altitude_km);
-        float next_column_optical_depth;
-        float next_density = CloudDensityFineErosion(next_position.xz, next_altitude_km, next_height, next_column_optical_depth);
+    for (int i = 0; i < step_count; ++i) {
+        float sample_distance = march_start + (float(i) + view_jitter) * step_length;
+        vec3 sample_position = camera_atmosphere_pos + view_dir * sample_distance;
+        float sample_altitude_km = length(sample_position) - ATM_PLANET_R;
+        float sample_height = CloudHeightFraction(sample_altitude_km);
+        float sample_column_optical_depth;
+        float sample_density = CloudDensityFineErosion(sample_position.xz, sample_altitude_km, sample_height, sample_column_optical_depth);
 
         if (sample_density >= 1.0e-4) {
             float extinction = sample_density * CLOUD_ALPHA_EXTINCTION_SRGB_GRAY;
@@ -79,10 +71,6 @@ vec3 MarchVolumetricClouds(
             view_transmittance *= segment_transmittance;
             if (view_transmittance < 1.0e-4) break;
         }
-        sample_position = next_position;
-        sample_height = next_height;
-        sample_density = next_density;
-        sample_column_optical_depth = next_column_optical_depth;
     }
 
     return vec3(light_scattering, sky_scattering, view_transmittance);

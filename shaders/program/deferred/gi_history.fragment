@@ -367,31 +367,28 @@ vec3 TraceGI(
     vec3 gi = vec3(0.0);
     second_moment = 0.0;
 
-    // Each pair holds one depth from each slice, with the nearer pair first.
-    for (int i = 0; i < steps_per_slice; i += 2) {
-        vec4 steps = vec4(step_size, step_size * step_scale);
-        step_size = steps.zw * step_scale;
-        vec4 sample_u = origin_coord.x + step_u.xyxy * steps;
-        vec4 sample_v = origin_coord.y + step_v.xyxy * steps;
-        vec4 depths;
-        vec4 native_depths;
-        bvec4 distant;
-        bvec4 sky;
-        for (int j = 0; j < 4; ++j) {
-            vec2 fetch_uv = vec2(sample_u[j], sample_v[j]);
+    // Advance both slices together and resolve their masks before sampling radiance.
+    for (int i = 0; i < steps_per_slice; ++i) {
+        vec2 sample_u = origin_coord.x + step_u * step_size;
+        vec2 sample_v = origin_coord.y + step_v * step_size;
+        step_size *= step_scale;
+        vec2 depths;
+        vec2 native_depths;
+        bvec2 distant;
+        bvec2 sky;
+        for (int s = 0; s < 2; ++s) {
+            vec2 fetch_uv = vec2(sample_u[s], sample_v[s]);
 #if defined(TAAU_ACTIVE)
             fetch_uv = SceneTextureUV(fetch_uv);
 #endif // defined(TAAU_ACTIVE)
-            depths[j] = FetchSceneDepthUV(fetch_uv, native_depths[j], distant[j], sky[j]);
+            depths[s] = FetchSceneDepthUV(fetch_uv, native_depths[s], distant[s], sky[s]);
         }
-        for (int j = 0; j < 4; ++j) {
-            int s = j & 1;
-            vec2 sample_uv = vec2(sample_u[j], sample_v[j]);
+        uvec2 visible;
+        for (int s = 0; s < 2; ++s) {
+            vec2 sample_uv = vec2(sample_u[s], sample_v[s]);
             stopped[s] = stopped[s] || any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)));
-            if (stopped[s] || sky[j]) continue;
-            float sample_depth = depths[j];
-            float sample_native_depth = native_depths[j];
-            bool sample_is_distant = distant[j];
+            float sample_depth = depths[s];
+            bool sample_is_distant = distant[s];
             mat4 sample_inverse = SceneProjectionInverseMatrix(sample_is_distant);
             vec3 sample_view = vec3(sample_uv * 2.0 - 1.0, 1.0);
 #ifdef TAA
@@ -410,14 +407,18 @@ vec3 TraceGI(
             vec2 horizontal01 = saturate((horizontal + angle_normal[s]) / PI + 0.5);
             uint sample_mask = SliceVisibilityMask(horizontal01, angle_normal[s], cos_normal[s], sin_normal[s],
                 cdf_inv_denominator[s], remap_mul[s], remap_add[s], arc_jitter[s]);
-            uint visible = sample_mask & ~occupied[s];
+            if (stopped[s] || sky[s]) sample_mask = 0u;
+            visible[s] = sample_mask & ~occupied[s];
             // A hit occludes even when no radiance is available.
             occupied[s] |= sample_mask;
-            if (visible == 0u || IsHandDepth(sample_native_depth)) continue;
+        }
+        for (int s = 0; s < 2; ++s) {
+            if (visible[s] == 0u || IsHandDepth(native_depths[s])) continue;
+            vec2 sample_uv = vec2(sample_u[s], sample_v[s]);
 #ifdef SSGI_RECURSIVE_BOUNCE
             vec2 previous_uv = sample_uv;
-            if (!u_ssr_history_static || sample_is_distant) {
-                previous_uv = SceneToPrevious(vec3(sample_uv, sample_depth), sample_is_distant, true).xy;
+            if (!u_ssr_history_static || distant[s]) {
+                previous_uv = SceneToPrevious(vec3(sample_uv, depths[s]), distant[s], true).xy;
                 if (!all(greaterThanEqual(previous_uv, vec2(0.0))) || !all(lessThan(previous_uv, vec2(1.0)))) continue;
             }
             vec3 radiance = textureLod(colortex5, previous_uv, 0.0).rgb;
@@ -425,7 +426,7 @@ vec3 TraceGI(
             ivec2 source_texel = min(ivec2(sample_uv * u_render_res), ivec2(u_render_res) - 1);
             vec3 radiance = texelFetch(colortex0, source_texel, 0).rgb;
 #endif // SSGI_RECURSIVE_BOUNCE
-            float sectors = float(bitCount(visible));
+            float sectors = float(bitCount(visible[s]));
             gi += radiance * sectors;
 #if !defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
             float sample_luminance = Luminance(radiance);

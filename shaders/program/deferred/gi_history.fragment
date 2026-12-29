@@ -298,8 +298,7 @@ vec3 TraceGI(
     vec2 paired_noise = stbn_noise.yz + (vec2(0.5) - step(vec2(0.5), stbn_noise.yz));
     vec2 step_noise = vec2(stbn_noise.y, paired_noise.x);
     vec2 arc_jitter = vec2(stbn_noise.z, paired_noise.y) * (1.0 / 32.0);
-    float origin_distance = length(origin_view_position);
-    vec3 view_dir = -origin_view_position / origin_distance;
+    vec3 view_dir = -normalize(origin_view_position);
     vec4 q_to_view = QuaternionFromViewDirection(view_dir);
     vec4 q_from_view = q_to_view * vec4(vec3(-1.0), 1.0);
     vec3 normal_view = RotateVectorByQuaternion(origin_normal_view, q_from_view);
@@ -319,7 +318,6 @@ vec3 TraceGI(
     vec2 step_u;
     vec2 step_v;
     vec2 march_width;
-    vec2 pixel_width;
     vec2 angle_normal;
     vec2 cos_normal;
     vec2 sin_normal;
@@ -340,7 +338,6 @@ vec3 TraceGI(
         vec2 step_dir = sample_range * inv_range * u_render_pixel_size;
         step_u[s] = step_dir.x;
         step_v[s] = step_dir.y;
-        pixel_width[s] = length(2.0 * step_dir / projection_diag.xy);
         march_width[s] = 1.0 / max(saturate(inv_range), 1.0e-6);
 #ifndef SSGI_SCREEN_EDGE_MARCH
         march_width[s] = min(SSGI_MARCH_PIXELS, march_width[s]);
@@ -365,13 +362,7 @@ vec3 TraceGI(
 
     vec2 step_scale = pow(march_width, vec2(1.0 / float(steps_per_slice)));
     vec2 step_size = pow(march_width, step_noise / float(steps_per_slice));
-    vec2 step_fraction = 1.0 - 1.0 / step_scale;
-    vec2 outer_extent = 1.0 - inversesqrt(step_scale);
-    // A trace clipped to one pixel at the screen edge has step_scale == 1.
-    vec2 inv_step_gap = 1.0 / max(step_scale - 1.0, vec2(1.0e-6));
     uvec2 occupied = uvec2(0u);
-    vec2 previous_inv_depth = vec2(0.0);
-    vec2 previous_axial = vec2(0.0);
     bvec2 stopped = not(valid);
     vec3 gi = vec3(0.0);
     second_moment = 0.0;
@@ -397,45 +388,25 @@ vec3 TraceGI(
             int s = j & 1;
             vec2 sample_uv = vec2(sample_u[j], sample_v[j]);
             stopped[s] = stopped[s] || any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)));
-            if (stopped[s] || sky[j]) {
-                previous_inv_depth[s] = 0.0;
-                continue;
-            }
+            if (stopped[s] || sky[j]) continue;
             float sample_depth = depths[j];
             float sample_native_depth = native_depths[j];
             bool sample_is_distant = distant[j];
             mat4 sample_inverse = SceneProjectionInverseMatrix(sample_is_distant);
-            vec2 sample_ndc = sample_uv * 2.0 - 1.0;
+            vec3 sample_view = vec3(sample_uv * 2.0 - 1.0, 1.0);
 #ifdef TAA
-            sample_ndc -= u_taa_offset;
+            sample_view.xy -= u_taa_offset;
 #endif // TAA
-            vec3 sample_ray = vec3(sample_ndc * vec2(sample_inverse[0].x, sample_inverse[1].y), 0.0) + sample_inverse[3].xyz;
-            float inv_depth = SceneInverseViewDepth(sample_depth, sample_is_distant);
-
-            // Divide the slice coordinates by view depth so transverse distance scales with screen radius.
-            float origin_scaled = origin_distance * inv_depth;
-            float axial = dot(sample_ray, view_dir) + origin_scaled;
-            float transverse = dot(sample_ray, rays[s]);
-
-            // Reserve one texel for sampling uncertainty. Cap the view-depth gap at
-            // one thickness so sparse steps cannot bridge separate depth layers.
-            float step_width = (steps[j] * step_fraction[s] - 1.0) * pixel_width[s];
-            float thickness = SSGI_THICKNESS * inv_depth;
-            float depth_limit = min(min(inv_depth, previous_inv_depth[s]) * step_width, thickness * previous_inv_depth[s]);
-            float span = 0.0;
-            if (abs(inv_depth - previous_inv_depth[s]) <= depth_limit) {
-                span = max(axial - previous_axial[s] * step_scale[s], 0.0);
-            }
-            previous_inv_depth[s] = inv_depth;
-            previous_axial[s] = axial;
-
-            // At fixed transverse distance a plane is linear in reciprocal screen radius.
-            // Cover back to the previous sample and forward to the clipped logarithmic half-step.
-            float outer = min(outer_extent[s], 1.0 - steps[j] / march_width[s]) * inv_step_gap[s];
-            float extrusion = origin_scaled * thickness / (length(sample_ray) + thickness);
-            vec2 ends = axial + vec2(outer * span, -max(span, extrusion));
-            vec2 lengths_sq = max(ends * ends + transverse * transverse, vec2(1.0e-6 * inv_depth * inv_depth));
-            vec2 horizontal = FastAcos(ends * inversesqrt(lengths_sq));
+            sample_view.xy = vec2(sample_inverse[0].x, sample_inverse[1].y) * sample_view.xy + sample_inverse[3].xy;
+            sample_view.z = sample_inverse[3].z;
+            sample_view /= sample_inverse[2].w * (sample_depth * 2.0 - 1.0) + sample_inverse[3].w;
+            vec3 delta_front = sample_view - origin_view_position;
+            vec3 delta_back = delta_front + normalize(sample_view) * SSGI_THICKNESS;
+            float front_dd = max(dot(delta_front, delta_front), 1.0e-6);
+            float front_inv_len = inversesqrt(front_dd);
+            float front_cos = dot(delta_front, view_dir) * front_inv_len;
+            float back_cos = dot(delta_back, view_dir) * inversesqrt(max(dot(delta_back, delta_back), 1.0e-6));
+            vec2 horizontal = FastAcos(vec2(front_cos, back_cos));
             vec2 horizontal01 = saturate((horizontal + angle_normal[s]) / PI + 0.5);
             uint sample_mask = SliceVisibilityMask(horizontal01, angle_normal[s], cos_normal[s], sin_normal[s],
                 cdf_inv_denominator[s], remap_mul[s], remap_add[s], arc_jitter[s]);

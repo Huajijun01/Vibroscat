@@ -269,9 +269,8 @@ vec3 TranslucentReflection(
     vec3 reflect_dir_view = normalize(mat3(gbufferModelView) * reflect_dir_world);
     TraceSSR(view_pos, reflect_dir_view, dither, WATER_SSR_STEPS, false, trace_pos, trace_hit, trace_hit_sky);
 
-    vec3 prev_coord = vec3(0.0);
-    bool history_hit = false;
     if (frameCounter > 0 && trace_hit && ScreenUVInside(trace_pos.xy)) {
+        vec2 previous_uv = trace_pos.xy;
         // Hand over the hit pixel must not contribute its color; sky hits keep
         // the far-plane reprojection depth so nearer current-frame water is skipped.
         vec2 hit_scene_uv = trace_pos.xy;
@@ -283,26 +282,27 @@ vec3 TranslucentReflection(
         bool hit_is_sky;
         // Match the pre-translucent SSR trace. A coarse hit can fall on sky at full resolution.
         float hit_scene_depth = FetchSolidSceneDepthUV(hit_scene_uv, hit_is_distant, hit_is_sky);
-        if (hit_is_distant || !IsHandDepth(hit_scene_depth)) {
+        bool history_hit = hit_is_distant || !IsHandDepth(hit_scene_depth);
+        if (history_hit && !u_ssr_history_static) {
             if (!trace_hit_sky && !hit_is_sky) {
                 trace_pos.z = SceneInverseViewDepth(hit_scene_depth, hit_is_distant);
             }
-            prev_coord = SSRHitToPrevious(trace_pos, true);
-            history_hit = ScreenUVInside(prev_coord.xy);
+            previous_uv = SSRHitToPrevious(trace_pos, true).xy;
+            history_hit = ScreenUVInside(previous_uv);
         }
 #else
         float hit_scene_depth = textureLod(depthtex0, hit_scene_uv, 0.0).r;
-        float trace_scene_depth = trace_hit_sky ? trace_pos.z : hit_scene_depth;
-        if (hit_scene_depth >= HAND_SCREEN_DEPTH_THRESHOLD) {
-            prev_coord = ToPrevious(vec3(trace_pos.xy, trace_scene_depth));
-            history_hit = ScreenUVInside(prev_coord.xy);
+        bool history_hit = hit_scene_depth >= HAND_SCREEN_DEPTH_THRESHOLD;
+        if (history_hit && !u_ssr_history_static) {
+            float trace_scene_depth = trace_hit_sky ? trace_pos.z : hit_scene_depth;
+            previous_uv = ToPrevious(vec3(trace_pos.xy, trace_scene_depth)).xy;
+            history_hit = ScreenUVInside(previous_uv);
         }
 #endif // defined(DISTANT_SCENE_ACTIVE)
-    }
-
-    if (history_hit) {
-        sun_glint_allowed = trace_hit_sky;
-        return textureLod(colortex5, prev_coord.xy, 0.0).rgb;
+        if (history_hit) {
+            sun_glint_allowed = trace_hit_sky;
+            return textureLod(colortex5, previous_uv, 0.0).rgb;
+        }
     }
 #endif // WATER_SSR
     if (isEyeInWater == 1) return WaterFogCol(world_view_dir, ambient_col);

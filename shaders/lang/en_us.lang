@@ -19,7 +19,7 @@ screen.DISPLAY_LOOK.comment = Choose a look for AgX or create your own.
 screen.DISPLAY_LOOK_CUSTOM = Custom AgX Color Grading
 screen.DISPLAY_LOOK_CUSTOM.comment = Adjust contrast and saturation, then fine-tune the offset and gain for red, green and blue.
 screen.DISPLAY_OPENDRT = OpenDRT Presets
-screen.DISPLAY_OPENDRT.comment = Choose an overall look and tone curve for OpenDRT.
+screen.DISPLAY_OPENDRT.comment = Choose a look and tone curve for full OpenDRT. OpenDRT Fitted always uses Standard and its default curve.
 screen.DISPLAY_EXPOSURE = Exposure & Low Light
 screen.DISPLAY_EXPOSURE.comment = Control how much the image adapts to light and how colors fade in the dark.
 screen.DISPLAY_LENS = Lens Settings
@@ -155,7 +155,7 @@ option.CAS_SHARPNESS.comment = Higher values bring out fine details but can leav
 
 #Display: color and exposure
 option.TONEMAP_MODE = Tone Mapping
-option.TONEMAP_MODE.comment = Changes how the image handles color and contrast from deep shadows to bright highlights. AgX and OpenDRT offer extra looks on their own pages.
+option.TONEMAP_MODE.comment = Controls color and contrast from shadows to highlights. AgX and OpenDRT offer extra looks. OpenDRT Fitted uses a fixed approximation of Standard.
 value.TONEMAP_MODE.3 = OpenDRT
 value.TONEMAP_MODE.4 = AMD LPM
 value.TONEMAP_MODE.5 = GT7
@@ -165,6 +165,7 @@ value.TONEMAP_MODE.8 = ACESFilmic
 value.TONEMAP_MODE.10 = Hejl2015
 value.TONEMAP_MODE.13 = AgX
 value.TONEMAP_MODE.14 = ACES 2 Fitted
+value.TONEMAP_MODE.15 = OpenDRT Fitted
 option.AGX_LOOK = AgX Color Grading
 option.AGX_LOOK.comment = Apply a look to AgX. Choose a preset or adjust color, contrast and saturation yourself. Only affects AgX.
 option.AGX_LOOK_PRESET = Grading Preset

@@ -19,7 +19,7 @@ screen.DISPLAY_LOOK.comment = 选择 AgX 的调色预设，或自己调整颜色
 screen.DISPLAY_LOOK_CUSTOM = 自定义 AgX 调色
 screen.DISPLAY_LOOK_CUSTOM.comment = 分别调整红、绿、蓝的偏移和增益，以及画面的对比度和饱和度。
 screen.DISPLAY_OPENDRT = OpenDRT 预设
-screen.DISPLAY_OPENDRT.comment = 选择 OpenDRT 的整体风格和明暗曲线。
+screen.DISPLAY_OPENDRT.comment = 选择完整版 OpenDRT 的整体风格和明暗曲线。OpenDRT 拟合固定使用 Standard 及其默认曲线。
 screen.DISPLAY_EXPOSURE = 曝光与暗光
 screen.DISPLAY_EXPOSURE.comment = 调整自动曝光的补偿幅度，以及暗处的色彩变化。
 screen.DISPLAY_LENS = 镜头细节
@@ -155,7 +155,7 @@ option.CAS_SHARPNESS.comment = 调高后细节更清晰，过高时物体边缘�
 
 #Display: color and exposure
 option.TONEMAP_MODE = 色调映射
-option.TONEMAP_MODE.comment = 改变画面从阴影到高光的明暗和色彩表现。选择 AgX 或 OpenDRT 后，还可以在对应页面调整风格。
+option.TONEMAP_MODE.comment = 调整画面从阴影到高光的明暗和色彩表现。AgX 和 OpenDRT 可调整风格，OpenDRT 拟合固定使用 Standard 风格。
 value.TONEMAP_MODE.3 = OpenDRT
 value.TONEMAP_MODE.4 = AMD LPM
 value.TONEMAP_MODE.5 = GT7
@@ -165,6 +165,7 @@ value.TONEMAP_MODE.8 = ACESFilmic
 value.TONEMAP_MODE.10 = Hejl2015
 value.TONEMAP_MODE.13 = AgX
 value.TONEMAP_MODE.14 = ACES 2 拟合
+value.TONEMAP_MODE.15 = OpenDRT 拟合
 option.AGX_LOOK = AgX 调色
 option.AGX_LOOK.comment = 为 AgX 添加调色风格。可以选用预设，也可以自己调整颜色、对比度和饱和度。仅在使用 AgX 时生效。
 option.AGX_LOOK_PRESET = 调色预设

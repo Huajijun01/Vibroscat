@@ -417,11 +417,13 @@ vec3 TraceGI(
             float axial = dot(sample_ray, view_dir) + origin_scaled;
             float transverse = dot(sample_ray, rays[s]);
 
-            // Accept depth changes within the projected step, less one texel of sampling uncertainty.
-            // A zero previous inverse depth breaks the surface at the first sample and after sky.
+            // Reserve one texel for sampling uncertainty. Cap the view-depth gap at
+            // one thickness so sparse steps cannot bridge separate depth layers.
             float step_width = (steps[j] * step_fraction[s] - 1.0) * pixel_width[s];
+            float thickness = SSGI_THICKNESS * inv_depth;
+            float depth_limit = min(min(inv_depth, previous_inv_depth[s]) * step_width, thickness * previous_inv_depth[s]);
             float span = 0.0;
-            if (abs(inv_depth - previous_inv_depth[s]) <= min(inv_depth, previous_inv_depth[s]) * step_width) {
+            if (abs(inv_depth - previous_inv_depth[s]) <= depth_limit) {
                 span = max(axial - previous_axial[s] * step_scale[s], 0.0);
             }
             previous_inv_depth[s] = inv_depth;
@@ -430,7 +432,6 @@ vec3 TraceGI(
             // At fixed transverse distance a plane is linear in reciprocal screen radius.
             // Cover back to the previous sample and forward to the clipped logarithmic half-step.
             float outer = min(outer_extent[s], 1.0 - steps[j] / march_width[s]) * inv_step_gap[s];
-            float thickness = SSGI_THICKNESS * inv_depth;
             float extrusion = origin_scaled * thickness / (length(sample_ray) + thickness);
             vec2 ends = axial + vec2(outer * span, -max(span, extrusion));
             vec2 lengths_sq = max(ends * ends + transverse * transverse, vec2(1.0e-6 * inv_depth * inv_depth));

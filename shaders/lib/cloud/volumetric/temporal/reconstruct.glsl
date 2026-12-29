@@ -3,6 +3,7 @@
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/uniforms.glsl"
+#include "/lib/core/catmull_rom.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/cloud/volumetric/temporal/grid.glsl"
 #include "/lib/geometry/coordinates.glsl"
@@ -22,36 +23,10 @@ bool CloudProjectToPrevious(vec3 view_dir_world, float distance_km, out vec2 pre
     return all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThanEqual(previous_uv, vec2(1.0)));
 }
 
-// Six-point Lagrange interpolation along each axis. The two inner weights
-// have ratio (1-f):f, so both axes share a single bilinear center.
 vec3 CloudFilterHistory(vec2 pixel) {
-    vec2 base = floor(pixel - 0.5) + 0.5;
-    vec2 f = pixel - base;
-    vec2 left = 1.0 + f;
-    vec2 right = 2.0 - f;
-    vec2 scale = f * (1.0 - f) * (1.0 / 120.0);
-    vec2 outer = scale * left * right;
-    vec2 inner = -5.0 * scale * (left + 1.0) * (right + 1.0);
-    vec2 w0 = outer * (right + 1.0);
-    vec2 w1 = inner * right;
-    vec2 w4 = inner * left;
-    vec2 w5 = outer * (left + 1.0);
-    vec2 high = u_render_res - 0.5;
-    vec2 uv = clamp(pixel, vec2(0.5), high) * u_view_pixel_size;
-    vec2 p0 = max(base - 2.0, vec2(0.5)) * u_view_pixel_size;
-    vec2 p1 = max(base - 1.0, vec2(0.5)) * u_view_pixel_size;
-    vec2 p4 = min(base + 2.0, high) * u_view_pixel_size;
-    vec2 p5 = min(base + 3.0, high) * u_view_pixel_size;
-    vec3 center = textureLod(colortex8, uv, 0.0).rgb;
-    vec3 filtered = center * (1.0 - dot(w0 + w1 + w4 + w5, vec2(1.0)));
-    filtered += textureLod(colortex8, vec2(p0.x, uv.y), 0.0).rgb * w0.x;
-    filtered += textureLod(colortex8, vec2(p1.x, uv.y), 0.0).rgb * w1.x;
-    filtered += textureLod(colortex8, vec2(p4.x, uv.y), 0.0).rgb * w4.x;
-    filtered += textureLod(colortex8, vec2(p5.x, uv.y), 0.0).rgb * w5.x;
-    filtered += textureLod(colortex8, vec2(uv.x, p0.y), 0.0).rgb * w0.y;
-    filtered += textureLod(colortex8, vec2(uv.x, p1.y), 0.0).rgb * w1.y;
-    filtered += textureLod(colortex8, vec2(uv.x, p4.y), 0.0).rgb * w4.y;
-    filtered += textureLod(colortex8, vec2(uv.x, p5.y), 0.0).rgb * w5.y;
+    vec2 uv_min = 0.5 * u_view_pixel_size;
+    vec2 uv_max = (u_render_res - 0.5) * u_view_pixel_size;
+    vec3 filtered = FastCatmullRom5Tap(colortex8, pixel * u_view_pixel_size, u_view_pixel_size, 0.5, uv_min, uv_max).rgb;
     return vec3(max(filtered.xy, vec2(0.0)), saturate(filtered.z));
 }
 

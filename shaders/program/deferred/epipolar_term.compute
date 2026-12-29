@@ -1,19 +1,36 @@
 #include "/lib/contract/settings.glsl"
 #include "/lib/contract/ssbo/sky_light_data.glsl"
 #include "/lib/contract/uniforms.glsl"
-#include "/lib/geometry/coordinates.glsl"
-#include "/lib/geometry/scene_depth.glsl"
 #include "/lib/core/noise.glsl"
+#if defined(AIR_EPIPOLAR_ACTIVE)
 #include "/lib/atmosphere/optics/air_fog.glsl"
 #include "/lib/cloud/volumetric/shadow.glsl"
-#include "/lib/geometry/epipolar_core.glsl"
+#endif // defined(AIR_EPIPOLAR_ACTIVE)
+#if defined(WATER_EPIPOLAR_ACTIVE)
 #include "/lib/atmosphere/optics/phase.glsl"
 #include "/lib/water/fog.glsl"
+#endif // defined(WATER_EPIPOLAR_ACTIVE)
+#include "/lib/geometry/coordinates.glsl"
+#include "/lib/geometry/epipolar_core.glsl"
+#include "/lib/geometry/scene_depth.glsl"
 
-// Undistorted shadow-clip endpoints; distortion is applied inside, per step.
+layout(local_size_x = 1, local_size_y = 64) in;
+layout(rgba16f) uniform writeonly image2D uimg_epipolar_term;
+
+// Iris requires literal group counts after preprocessing.
+#if EPIPOLAR_SAMPLES == 128
+const ivec3 workGroups = ivec3(EPIPOLAR_SLICES, 2, 1);
+#elif EPIPOLAR_SAMPLES == 256
+const ivec3 workGroups = ivec3(EPIPOLAR_SLICES, 4, 1);
+#elif EPIPOLAR_SAMPLES == 512
+const ivec3 workGroups = ivec3(EPIPOLAR_SLICES, 8, 1);
+#else
+const ivec3 workGroups = ivec3(EPIPOLAR_SLICES, 16, 1);
+#endif // EPIPOLAR_SAMPLES == 128
+
 float ShadowVisibility(vec3 shadow_clip_start, vec3 shadow_clip_end, float u) {
     vec3 clip = mix(shadow_clip_start, shadow_clip_end, u);
-    vec2 uv = clip.xy / GetDistortFactor(clip.xy) * 0.5 + 0.5;
+    vec2 uv = DistortShadowClip(clip.xy);
     float shadow_depth = ProtectShadowDepth(clip.z * 0.5 + 0.5);
     float visibility = textureLod(shadowtex1, vec3(uv, shadow_depth), 0.0);
     vec2 margin = min(uv, 1.0 - uv);
@@ -21,13 +38,14 @@ float ShadowVisibility(vec3 shadow_clip_start, vec3 shadow_clip_end, float u) {
     return inside ? visibility : 1.0;
 }
 
+#if defined(AIR_EPIPOLAR_ACTIVE)
 // Dimensionless RGB visibility (shadowed / unshadowed direct-source integral
 // ratio); no incident light color or radiance.
-vec3 AirShadowRatio(vec3 start_world, vec3 end_world, AirFogDensityProfile profile, AirFogMedium medium, float stbn_jitter) {
-    vec3 delta = end_world - start_world;
-    float length_m = length(delta);
-    if (length_m <= 1e-6) return vec3(1.0);
-    float direction_y = delta.y / length_m;
+vec3 AirShadowRatio(vec3 start_world, vec3 direction_world, float distance_m, float jitter) {
+    AirFogDensityProfile profile = AirFogProfile();
+    AirFogMedium medium = AirFogReferenceMedium();
+    float length_m = AirFogEpipolarStepLength(profile, medium, direction_world.y, distance_m);
+    vec3 end_world = start_world + direction_world * length_m;
     vec3 shadow_start = ProjectToShadowClip(start_world);
     vec3 shadow_end = ProjectToShadowClip(end_world);
     float inv_steps = 1.0 / float(AIR_EPIPOLAR_SHADOW_STEPS);
@@ -37,10 +55,10 @@ vec3 AirShadowRatio(vec3 start_world, vec3 end_world, AirFogDensityProfile profi
     vec3 denominator = vec3(0.0);
     for (int k = 0; k < AIR_EPIPOLAR_SHADOW_STEPS; ++k) {
         // One jitter offset per ray keeps the bin spacing exactly stratified.
-        float u = (float(k) + stbn_jitter) * inv_steps;
+        float u = (float(k) + jitter) * inv_steps;
         AirFogDensityProfile bin_profile = profile;
-        bin_profile.eye_height_m += direction_y * (float(k) * bin_length);
-        vec3 bin_tau = AirFogOpticalDepth(bin_profile, medium, direction_y, bin_length);
+        bin_profile.eye_height_m += direction_world.y * (float(k) * bin_length);
+        vec3 bin_tau = AirFogOpticalDepth(bin_profile, medium, direction_world.y, bin_length);
         vec3 bin_transmittance = exp(-bin_tau);
         vec3 weight = prefix_transmittance * (1.0 - bin_transmittance);
         float visibility = ShadowVisibility(shadow_start, shadow_end, u);
@@ -54,7 +72,9 @@ vec3 AirShadowRatio(vec3 start_world, vec3 end_world, AirFogDensityProfile profi
     // No in-scattering weight means no shadowing; return neutral E=1.
     return mix(vec3(1.0), numerator / max(denominator, vec3(1e-20)), greaterThan(denominator, vec3(1e-20)));
 }
+#endif // defined(AIR_EPIPOLAR_ACTIVE)
 
+#if defined(WATER_EPIPOLAR_ACTIVE)
 // Same caustic carrier and Y=64 projection plane as the surface field in translucent_composite.fragment.
 const float CAUSTIC_PLANE_Y = 64.0;
 const mat2 GODRAY_CAUSTIC_ABSOLUTE_TO_UV = mat2(0.125, 0.0, 0.0, 0.125);
@@ -64,9 +84,7 @@ const float GODRAY_CAUSTIC_IRRADIANCE_SCALE = 2.0;
 
 // Additive authored radiance, separate from the analytic water medium; no second
 // attenuation is applied to scene color.
-vec3 WaterRadiance(vec3 start_world, vec3 direction_world, float distance_m, float ray_jitter) {
-    if (u_water_sun_height <= 0.0 || u_water_skylight <= 0.0) return vec3(0.0);
-
+vec3 WaterRadiance(vec3 start_world, vec3 direction_world, float distance_m, float jitter) {
     float length_m = min(distance_m, WATER_GODRAYS_DISTANCE_M);
     vec3 ray_delta = direction_world * length_m;
     vec3 start_absolute_pos = start_world + cameraPosition;
@@ -88,7 +106,7 @@ vec3 WaterRadiance(vec3 start_world, vec3 direction_world, float distance_m, flo
         // sequence, with TAA off STBNFrame pins it to a spatial pattern.
         float a = float(k) * inv_steps;
         float b = float(k + 1) * inv_steps;
-        float u = mix(a, b, ray_jitter);
+        float u = mix(a, b, jitter);
         vec3 next_transmittance = exp(-FAST_WATERFOG_EXTINCTION * (length_m * b));
         vec3 weight = transmittance - next_transmittance;
         vec2 atlas_uv = u_godray_caustic_atlas.xy + fract(source_uv + source_delta * u) * GODRAY_CAUSTIC_ATLAS_UV_SCALE;
@@ -103,105 +121,59 @@ vec3 WaterRadiance(vec3 start_world, vec3 direction_world, float distance_m, flo
     return integral * (FAST_WATERFOG_SCATTERING / FAST_WATERFOG_EXTINCTION) * incident
         * (phase * u_water_skylight * u_water_skylight * u_water_sun_height * u_water_wetness_gain * WATER_GODRAYS_STRENGTH);
 }
+#endif // defined(WATER_EPIPOLAR_ACTIVE)
 
-
-// Two slices per group: a warp holds two rays x 16 consecutive samples, keeping
-// the per-warp shadow-map footprint coherent.
-layout(local_size_x = 2, local_size_y = 128) in;
-// Iris scans workGroups after option defines: the dispatch count follows
-// EPIPOLAR_SLICES branch-wise. Underwater SliceCount() caps at
-// min(slices, 512), which no compile-time dispatch can express.
-#if EPIPOLAR_SLICES == 256
-const ivec3 workGroups = ivec3(128, 1, 1);
-#elif EPIPOLAR_SLICES == 512
-const ivec3 workGroups = ivec3(256, 1, 1);
-#elif EPIPOLAR_SLICES == 1024
-const ivec3 workGroups = ivec3(512, 1, 1);
+vec4 IntegrateEpipolarSample(ivec2 cell, int sample_count) {
+    vec4 line = texelFetch(usam_epipolar_endpoints, ivec2(cell.x, 0), 0);
+#if defined(WATER_EPIPOLAR_ACTIVE)
+    bool underwater = isEyeInWater == 1;
 #else
-const ivec3 workGroups = ivec3(1024, 1, 1);
-#endif // EPIPOLAR_SLICES == 256
+    const bool underwater = false;
+#endif // defined(WATER_EPIPOLAR_ACTIVE)
+    vec3 term = underwater ? vec3(0.0) : vec3(1.0);
+    if (all(equal(line, vec4(0.0)))) return vec4(term, 0.0);
+    if (!underwater && (isEyeInWater != 0 || u_eye_sky_access == 0.0)) return vec4(1.0, 1.0, 1.0, 0.0);
 
-layout(rgba16f) uniform writeonly image2D uimg_epipolar_term;
+    float t = float(cell.y) * (1.0 / float(sample_count - 1));
+    vec2 uv = mix(line.xy, line.zw, t) * 0.5 + 0.5;
+    ivec2 texel = ScreenTexel(uv);
+    float native_depth;
+    bool is_distant;
+    bool is_sky;
+    float scene_depth = FetchVisibleSceneDepth(texel, native_depth, is_distant, is_sky);
+    float key = SceneLinearDepth(scene_depth, is_distant) * u_epipolar_key_scale;
+#if defined(WATER_EPIPOLAR_ACTIVE)
+    if (underwater && (u_water_sun_height <= 0.0 || u_water_skylight <= 0.0)) return vec4(0.0, 0.0, 0.0, key);
+#endif // defined(WATER_EPIPOLAR_ACTIVE)
+    vec3 start_world = EyePositionWorldSpace();
+    vec3 delta = SceneDepthToWorldPos(uv, scene_depth, is_distant) - start_world;
+    float distance_m = length(delta);
+    if (distance_m <= 1e-6) return vec4(term, key);
+    vec3 direction_world = delta / distance_m;
+#ifdef TAA
+    float jitter = SampleSTBN(texel, STBNFrame());
+#else
+    float jitter = SampleSTBN(texel, 0);
+#endif // TAA
+#if defined(WATER_EPIPOLAR_ACTIVE)
+    if (underwater) term = WaterRadiance(start_world, direction_world, distance_m, jitter);
+#endif // defined(WATER_EPIPOLAR_ACTIVE)
+#if defined(AIR_EPIPOLAR_ACTIVE)
+    if (!underwater) {
+        float range_m = AirFogRange();
+        float length_m = is_sky ? range_m : AirFogSegmentLength(distance_m, range_m);
+        term = AirShadowRatio(start_world, direction_world, length_m, jitter);
+    }
+#endif // defined(AIR_EPIPOLAR_ACTIVE)
+    return vec4(term, key);
+}
 
 void main() {
 #if !defined(AIR_EPIPOLAR_ACTIVE)
-    // Water-only workspace: the term image is read only for underwater rays, so
-    // surface-camera frames have no consumer for any of these texels.
     if (isEyeInWater != 1) return;
 #endif // !defined(AIR_EPIPOLAR_ACTIVE)
-    uint slice = gl_WorkGroupID.x * 2u + gl_LocalInvocationID.x;
-    if (slice >= uint(SliceCount())) return;
-    vec4 line = texelFetch(usam_epipolar_endpoints, ivec2(int(slice), 0), 0);
-    bool line_valid = !all(equal(line, vec4(0.0)));
+    ivec2 cell = ivec2(gl_GlobalInvocationID.xy);
     int sample_count = SampleCount();
-    float sample_rcp = 1.0 / float(sample_count - 1);
-    uint sample_groups = uint((sample_count + 127) / 128);
-    vec3 air_start = EyePositionWorldSpace();
-    AirFogDensityProfile profile = AirFogProfile();
-    AirFogMedium medium = AirFogReferenceMedium();
-    for (uint i = 0u; i < sample_groups; ++i) {
-        uint sample_index = gl_LocalInvocationID.y + i * 128u;
-        if (sample_index >= uint(sample_count)) break;
-        vec3 air_transmittance = vec3(1.0);
-        float air_key = 0.0;
-#if defined(WATER_EPIPOLAR_ACTIVE)
-        if (isEyeInWater == 1) {
-            vec3 radiance = vec3(0.0);
-            float water_key = 0.0;
-            if (line_valid) {
-                vec2 uv = mix(line.xy, line.zw, float(sample_index) * sample_rcp) * 0.5 + 0.5;
-                ivec2 texel = ScreenTexel(uv);
-                float native_depth;
-                bool depth_is_distant;
-                bool depth_is_sky;
-                float depth0 = FetchVisibleSceneDepth(texel, native_depth, depth_is_distant, depth_is_sky);
-                water_key = SceneLinearDepth(depth0, depth_is_distant) * u_epipolar_key_scale;
-                vec3 delta = SceneDepthToWorldPos(uv, depth0, depth_is_distant) - air_start;
-                float distance_m = length(delta);
-                if (distance_m > 1e-6) {
-#ifdef TAA
-                    float jitter = SampleSTBN(texel, STBNFrame());
-#else
-                    float jitter = SampleSTBN(texel, 0);
-#endif // TAA
-                    radiance = WaterRadiance(air_start, delta / distance_m, distance_m, jitter);
-                }
-            }
-            imageStore(uimg_epipolar_term, ivec2(int(slice), int(sample_index)), vec4(radiance, water_key));
-            continue;
-        }
-#endif // defined(WATER_EPIPOLAR_ACTIVE)
-#if defined(AIR_EPIPOLAR_ACTIVE)
-        if (line_valid && isEyeInWater == 0 && u_eye_sky_access != 0.0) {
-            float sample_param = float(sample_index) * sample_rcp;
-            vec2 uv = mix(line.xy, line.zw, sample_param) * 0.5 + 0.5;
-            ivec2 texel = ScreenTexel(uv);
-            float native_depth;
-            bool depth_is_distant;
-            bool depth_is_sky;
-            float depth0 = FetchVisibleSceneDepth(texel, native_depth, depth_is_distant, depth_is_sky);
-            air_key = SceneLinearDepth(depth0, depth_is_distant) * u_epipolar_key_scale;
-            vec3 delta = SceneDepthToWorldPos(uv, depth0, depth_is_distant) - air_start;
-            float ray_distance_m = length(delta);
-            if (ray_distance_m > 1e-6) {
-                vec3 direction_world = delta / ray_distance_m;
-                float fog_range_m = AirFogRange();
-                float distance_m = ray_distance_m;
-                if (depth_is_sky) {
-                    distance_m = fog_range_m;
-                }
-                float length_m = AirFogSegmentLength(distance_m, fog_range_m);
-                float step_length_m = AirFogEpipolarStepLength(profile, medium, direction_world.y, length_m);
-#ifdef TAA
-                float jitter = SampleSTBN(texel, STBNFrame());
-#else
-                float jitter = SampleSTBN(texel, 0);
-#endif // TAA
-                air_transmittance = AirShadowRatio(air_start, air_start + direction_world * step_length_m, profile, medium, jitter);
-            }
-        }
-#endif // defined(AIR_EPIPOLAR_ACTIVE)
-        // Historical RGBA16F contract: RGB = E, A = scaled linear viewZ column key.
-        imageStore(uimg_epipolar_term, ivec2(int(slice), int(sample_index)), vec4(air_transmittance, air_key));
-    }
+    if (cell.x >= SliceCount() || cell.y >= sample_count) return;
+    imageStore(uimg_epipolar_term, cell, IntegrateEpipolarSample(cell, sample_count));
 }

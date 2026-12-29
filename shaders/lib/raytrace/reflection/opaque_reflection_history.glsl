@@ -187,17 +187,18 @@ vec3 AccumulateOpaqueHistory(
                 vec3 geo_previous_view = u_ssr_history_static ? geo_view : mat3(gbufferPreviousModelView) * geo_normal_world;
                 float normal_floor = mix(0.999, 0.92, material.x * material.x);
                 vec4 corner_weights = vec4(inverse_fraction.x * inverse_fraction.y, fraction.x * inverse_fraction.y, inverse_fraction.x * fraction.y, fraction.x * fraction.y);
-                for (int corner = 0; corner < 4; ++corner) {
+                int tap_count = u_ssr_history_static ? 1 : 4;
+                for (int corner = 0; corner < tap_count; ++corner) {
                     ivec2 tap = base + ivec2(corner & 1, corner >> 1);
-                    float weight = corner_weights[corner];
+                    float weight = u_ssr_history_static ? 1.0 : corner_weights[corner];
                     if (any(lessThan(tap, ivec2(0))) || any(greaterThanEqual(tap, ivec2(u_render_res)))) continue;
                     if (weight < 1e-5) continue;
+                    vec3 history_z = texelFetch(colortex3, tap, 0).rgb;
                     uvec4 data = texelFetch(colortex6, tap, 0);
                     weight *= OpaqueHistoryTapWeight(texel, tap, data, receiver_view,
                         previous_view, geo_previous_view, geo_view, normal_world,
                         material, normal_floor);
                     if (weight <= 0.0) continue;
-                    vec3 history_z = texelFetch(colortex3, tap, 0).rgb;
                     float history_variance = OpaqueHistoryVariance(data);
                     // Both MRT outputs are written and flipped together; PackOpaqueHistory and
                     // the export check validate them once, not at every read.

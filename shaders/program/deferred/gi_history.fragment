@@ -227,17 +227,22 @@ float RemapPartialSlice(float x, float sin_view_normal) {
     return negative ? -y : y;
 }
 
-vec2 SampleSliceDirection(vec3 normal_view, float random_value) {
+mat2 SampleSliceDirections(vec3 normal_view, float random_value) {
     float angle = random_value * TAU;
     vec2 direction = vec2(cos(angle), sin(angle));
     float normal_xy_length = length(normal_view.xy);
-    if (normal_xy_length > 1.0e-5) {
-        vec2 normal_direction = normal_view.xy / normal_xy_length;
-        direction = Rotate2D(direction, normal_direction * vec2(1.0, -1.0));
-        float slice_angle = RemapPartialSlice(FastAtan2(direction), normal_xy_length) * PI;
-        direction = Rotate2D(vec2(cos(slice_angle), sin(slice_angle)), normal_direction);
-    }
-    return direction;
+    if (normal_xy_length <= 1.0e-5) return mat2(direction, -direction);
+
+    // The two Sobol azimuths are opposite before remapping into the normal's visible hemisphere.
+    vec2 normal_direction = normal_view.xy / normal_xy_length;
+    vec2 local_direction = Rotate2D(direction, normal_direction * vec2(1.0, -1.0));
+    float first = FastAtan2(local_direction);
+    float second = first < 0.0 ? first + 1.0 : first - 1.0;
+    float first_angle = RemapPartialSlice(first, normal_xy_length) * PI;
+    float second_angle = RemapPartialSlice(second, normal_xy_length) * PI;
+    return mat2(
+        Rotate2D(vec2(cos(first_angle), sin(first_angle)), normal_direction),
+        Rotate2D(vec2(cos(second_angle), sin(second_angle)), normal_direction));
 }
 
 vec4 QuaternionFromViewDirection(vec3 view_dir) {
@@ -288,112 +293,112 @@ vec3 TraceGI(
         , out vec3 sky_direction_moment_view
 #endif // defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
         ) {
-    second_moment = 0.0;
-#if defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
-    // Early exits keep this initializer: zero coverage must yield the
-    // full-visibility hemisphere mean (2/3)*n.
-    sky_direction_moment_view = (2.0 / 3.0) * origin_normal_view;
-#endif // defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
+    const int steps_per_slice = SSGI_STEPS / 2;
+    // Sobol points 2f and 2f+1 differ in the high bit of each shifted coordinate.
+    vec2 paired_noise = stbn_noise.yz + (vec2(0.5) - step(vec2(0.5), stbn_noise.yz));
+    vec2 step_noise = vec2(stbn_noise.y, paired_noise.x);
+    vec2 arc_jitter = vec2(stbn_noise.z, paired_noise.y) * (1.0 / 32.0);
     float origin_distance = length(origin_view_position);
     vec3 view_dir = -origin_view_position / origin_distance;
     vec4 q_to_view = QuaternionFromViewDirection(view_dir);
     vec4 q_from_view = q_to_view * vec4(vec3(-1.0), 1.0);
     vec3 normal_view = RotateVectorByQuaternion(origin_normal_view, q_from_view);
-    // gi_noise streams: x = slice direction, y = first-step jitter, z = arc jitter.
-    vec2 slice_direction = SampleSliceDirection(normal_view, stbn_noise.x);
-    vec3 ray_direction = RotateSliceDirectionByQuaternion(slice_direction, q_to_view);
-
     mat4 projection = SceneProjectionMatrix(origin_is_distant);
     vec3 projection_diag = vec3(projection[0].x, projection[1].y, projection[2].z);
     vec4 origin_proj = vec4(projection_diag * origin_view_position + projection[3].xyz, -origin_view_position.z);
 #ifdef TAA
     origin_proj.xy += u_taa_offset * origin_proj.w;
 #endif // TAA
-    vec4 projected_direction = vec4(projection_diag * ray_direction, -ray_direction.z);
-    projected_direction.xy += projection[2].xy * ray_direction.z;
     float trace_fallback_length = far + 32.0;
 #if defined(DISTANT_SCENE_ACTIVE)
     trace_fallback_length = u_clip_far_distance + 32.0;
 #endif // defined(DISTANT_SCENE_ACTIVE)
-    // The unified clip far + 32.0 bounds rays that never cross a screen edge forward.
-    float trace_length = ClipRayScreenExitT(origin_proj, projected_direction, trace_fallback_length);
     vec2 origin_coord = origin_proj.xy * (0.5 / origin_proj.w) + 0.5;
-    vec4 target_proj = origin_proj + projected_direction * trace_length;
-    vec2 target_coord = target_proj.xy / target_proj.w * 0.5 + 0.5;
-    vec2 sample_range = (target_coord - origin_coord) * u_render_res;
-    float inv_range = inversesqrt(dot(sample_range, sample_range));
-    vec2 step_dir = sample_range * inv_range * u_render_pixel_size;
-#ifdef SSGI_SCREEN_EDGE_MARCH
-    float march_width = 1.0 / max(saturate(inv_range), 1.0e-6);
-#else
-    float march_width = min(SSGI_MARCH_PIXELS, 1.0 / max(saturate(inv_range), 1.0e-6));
+    mat2 slice_directions = SampleSliceDirections(normal_view, stbn_noise.x);
+    vec3 rays[2];
+    vec2 step_u;
+    vec2 step_v;
+    vec2 march_width;
+    vec2 pixel_width;
+    vec2 angle_normal;
+    vec2 cos_normal;
+    vec2 sin_normal;
+    vec2 cdf_inv_denominator;
+    vec2 remap_mul;
+    vec2 remap_add;
+    bvec2 valid;
+    for (int s = 0; s < 2; ++s) {
+        vec3 ray_direction = RotateSliceDirectionByQuaternion(slice_directions[s], q_to_view);
+        rays[s] = ray_direction;
+        vec4 projected_direction = vec4(projection_diag * ray_direction, -ray_direction.z);
+        projected_direction.xy += projection[2].xy * ray_direction.z;
+        float trace_length = ClipRayScreenExitT(origin_proj, projected_direction, trace_fallback_length);
+        vec4 target_proj = origin_proj + projected_direction * trace_length;
+        vec2 target_coord = target_proj.xy / target_proj.w * 0.5 + 0.5;
+        vec2 sample_range = (target_coord - origin_coord) * u_render_res;
+        float inv_range = inversesqrt(dot(sample_range, sample_range));
+        vec2 step_dir = sample_range * inv_range * u_render_pixel_size;
+        step_u[s] = step_dir.x;
+        step_v[s] = step_dir.y;
+        pixel_width[s] = length(2.0 * step_dir / projection_diag.xy);
+        march_width[s] = 1.0 / max(saturate(inv_range), 1.0e-6);
+#ifndef SSGI_SCREEN_EDGE_MARCH
+        march_width[s] = min(SSGI_MARCH_PIXELS, march_width[s]);
 #endif // SSGI_SCREEN_EDGE_MARCH
-    const int steps_per_slice = SSGI_STEPS / 2;
-    float step_scale = pow(march_width, 1.0 / float(steps_per_slice));
-    float step_size = pow(march_width, stbn_noise.y / float(steps_per_slice));
-    float pixel_width = length(2.0 * step_dir / projection_diag.xy);
-    float step_fraction = 1.0 - 1.0 / step_scale;
-    float outer_extent = 1.0 - inversesqrt(step_scale);
+
+        vec3 slice_normal = cross(view_dir, ray_direction);
+        vec3 projected_normal = origin_normal_view - slice_normal * dot(origin_normal_view, slice_normal);
+        float projected_normal_sq = dot(projected_normal, projected_normal);
+        projected_normal *= inversesqrt(max(projected_normal_sq, 1.0e-10));
+        vec3 tangent = cross(slice_normal, projected_normal);
+        // Back-facing projected normals invert the sector order. Clamp at the horizon.
+        cos_normal[s] = saturate(dot(projected_normal, view_dir));
+        angle_normal[s] = (dot(view_dir, tangent) < 0.0 ? -1.0 : 1.0) * FastAcos(cos_normal[s]);
+        sin_normal[s] = sin(angle_normal[s]);
+        float cdf_rcp = 1.0 / (cos_normal[s] + angle_normal[s] * sin_normal[s]);
+        float w0 = saturate((sin_normal[s] * cdf_rcp) * (PI * 0.25) + 0.5);
+        valid[s] = projected_normal_sq >= 1.0e-10 && w0 < 1.0;
+        cdf_inv_denominator[s] = 0.25 * cdf_rcp;
+        remap_mul[s] = valid[s] ? 1.0 / (1.0 - w0) : 0.0;
+        remap_add[s] = -w0 * remap_mul[s];
+    }
+
+    vec2 step_scale = pow(march_width, vec2(1.0 / float(steps_per_slice)));
+    vec2 step_size = pow(march_width, step_noise / float(steps_per_slice));
+    vec2 step_fraction = 1.0 - 1.0 / step_scale;
+    vec2 outer_extent = 1.0 - inversesqrt(step_scale);
     // A trace clipped to one pixel at the screen edge has step_scale == 1.
-    float inv_step_gap = 1.0 / max(step_scale - 1.0, 1.0e-6);
-
-    vec3 slice_normal = cross(view_dir, ray_direction);
-    vec3 projected_normal = origin_normal_view - slice_normal * dot(origin_normal_view, slice_normal);
-    float projected_normal_sq = dot(projected_normal, projected_normal);
-    if (projected_normal_sq < 1.0e-10) { coverage = 0.0; return vec3(0.0); }
-    projected_normal *= inversesqrt(projected_normal_sq);
-    vec3 tangent = cross(slice_normal, projected_normal);
-    // Back-facing projected normals (silhouettes, thin surfaces) invert the
-    // sector order and zero the CDF denominator; clamp at the horizon.
-    float cos_normal = saturate(dot(projected_normal, view_dir));
-    float angle_normal = (dot(view_dir, tangent) < 0.0 ? -1.0 : 1.0) * FastAcos(cos_normal);
-    float sin_normal = sin(angle_normal);
-    float cdf_denominator = cos_normal + angle_normal * sin_normal;
-    float cdf_rcp = 1.0 / cdf_denominator;
-    // w0: cosine mass below the usable horizon; drives the [w0, 1] CDF remap.
-    float w0 = saturate((sin_normal * cdf_rcp) * (PI * 0.25) + 0.5);
-    // w0 == 1 leaves no usable cosine mass and a zero remap denominator.
-    if (w0 >= 1.0) { coverage = 0.0; return vec3(0.0); }
-    float cdf_inv_denominator = 0.25 * cdf_rcp;
-    float remap_mul = 1.0 / (1.0 - w0);
-    float remap_add = -w0 * remap_mul;
-
-    uint occupied = 0u;
+    vec2 inv_step_gap = 1.0 / max(step_scale - 1.0, vec2(1.0e-6));
+    uvec2 occupied = uvec2(0u);
+    vec2 previous_inv_depth = vec2(0.0);
+    vec2 previous_axial = vec2(0.0);
+    bvec2 stopped = not(valid);
     vec3 gi = vec3(0.0);
-    float hit_coverage = 0.0;
-    float previous_inv_depth = 0.0;
-    float previous_axial = 0.0;
-    // Issue the group's independent depth reads before resolving its sectors in order.
-    const int group_size = steps_per_slice % 4 == 0 ? 4 : 2;
-    for (int i = 0; i < steps_per_slice; i += group_size) {
-        vec4 steps;
-        steps.x = step_size;
-        steps.y = steps.x * step_scale;
-        steps.z = steps.y * step_scale;
-        steps.w = steps.z * step_scale;
-        step_size = steps[group_size - 1] * step_scale;
-        vec4 sample_u = origin_coord.x + step_dir.x * steps;
-        vec4 sample_v = origin_coord.y + step_dir.y * steps;
+    second_moment = 0.0;
+
+    // Each pair holds one depth from each slice, with the nearer pair first.
+    for (int i = 0; i < steps_per_slice; i += 2) {
+        vec4 steps = vec4(step_size, step_size * step_scale);
+        step_size = steps.zw * step_scale;
+        vec4 sample_u = origin_coord.x + step_u.xyxy * steps;
+        vec4 sample_v = origin_coord.y + step_v.xyxy * steps;
         vec4 depths;
         vec4 native_depths;
         bvec4 distant;
         bvec4 sky;
-        for (int j = 0; j < group_size; ++j) {
+        for (int j = 0; j < 4; ++j) {
             vec2 fetch_uv = vec2(sample_u[j], sample_v[j]);
 #if defined(TAAU_ACTIVE)
             fetch_uv = SceneTextureUV(fetch_uv);
 #endif // defined(TAAU_ACTIVE)
             depths[j] = FetchSceneDepthUV(fetch_uv, native_depths[j], distant[j], sky[j]);
         }
-        bool done = false;
-        for (int j = 0; j < group_size; ++j) {
+        for (int j = 0; j < 4; ++j) {
+            int s = j & 1;
             vec2 sample_uv = vec2(sample_u[j], sample_v[j]);
-            if (any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)))) {
-                done = true;
-                break;
-            }
-            if (sky[j]) {
-                previous_inv_depth = 0.0;
+            stopped[s] = stopped[s] || any(lessThan(sample_uv, vec2(0.0))) || any(greaterThanEqual(sample_uv, vec2(1.0)));
+            if (stopped[s] || sky[j]) {
+                previous_inv_depth[s] = 0.0;
                 continue;
             }
             float sample_depth = depths[j];
@@ -410,77 +415,67 @@ vec3 TraceGI(
             // Divide the slice coordinates by view depth so transverse distance scales with screen radius.
             float origin_scaled = origin_distance * inv_depth;
             float axial = dot(sample_ray, view_dir) + origin_scaled;
-            float transverse = dot(sample_ray, ray_direction);
+            float transverse = dot(sample_ray, rays[s]);
 
             // Accept depth changes within the projected step, less one texel of sampling uncertainty.
             // A zero previous inverse depth breaks the surface at the first sample and after sky.
-            float step_width = (steps[j] * step_fraction - 1.0) * pixel_width;
+            float step_width = (steps[j] * step_fraction[s] - 1.0) * pixel_width[s];
             float span = 0.0;
-            if (abs(inv_depth - previous_inv_depth) <= min(inv_depth, previous_inv_depth) * step_width) {
-                span = max(axial - previous_axial * step_scale, 0.0);
+            if (abs(inv_depth - previous_inv_depth[s]) <= min(inv_depth, previous_inv_depth[s]) * step_width) {
+                span = max(axial - previous_axial[s] * step_scale[s], 0.0);
             }
-            previous_inv_depth = inv_depth;
-            previous_axial = axial;
+            previous_inv_depth[s] = inv_depth;
+            previous_axial[s] = axial;
 
             // At fixed transverse distance a plane is linear in reciprocal screen radius.
             // Cover back to the previous sample and forward to the clipped logarithmic half-step.
-            float outer = min(outer_extent, 1.0 - steps[j] / march_width) * inv_step_gap;
+            float outer = min(outer_extent[s], 1.0 - steps[j] / march_width[s]) * inv_step_gap[s];
             float thickness = SSGI_THICKNESS * inv_depth;
             float extrusion = origin_scaled * thickness / (length(sample_ray) + thickness);
             vec2 ends = axial + vec2(outer * span, -max(span, extrusion));
             vec2 lengths_sq = max(ends * ends + transverse * transverse, vec2(1.0e-6 * inv_depth * inv_depth));
             vec2 horizontal = FastAcos(ends * inversesqrt(lengths_sq));
-            vec2 horizontal01 = saturate((horizontal + angle_normal) / PI + 0.5);
-            uint sample_mask = SliceVisibilityMask(horizontal01, angle_normal, cos_normal, sin_normal,
-                cdf_inv_denominator, remap_mul, remap_add, stbn_noise.z * (1.0 / 32.0));
-            uint visible = sample_mask & (~occupied);
-            if (visible != 0u) {
-                float visible_weight = float(bitCount(visible)) * (1.0 / 32.0);
-                // Covered sectors occlude even when their radiance cannot be read back.
-                hit_coverage += visible_weight;
-                ivec2 source_texel = min(ivec2(sample_uv * u_render_res), ivec2(u_render_res) - 1);
-                // Hand samples hold hand shading, not world radiance.
-                if (!IsHandDepth(sample_native_depth)) {
+            vec2 horizontal01 = saturate((horizontal + angle_normal[s]) / PI + 0.5);
+            uint sample_mask = SliceVisibilityMask(horizontal01, angle_normal[s], cos_normal[s], sin_normal[s],
+                cdf_inv_denominator[s], remap_mul[s], remap_add[s], arc_jitter[s]);
+            uint visible = sample_mask & ~occupied[s];
+            // A hit occludes even when no radiance is available.
+            occupied[s] |= sample_mask;
+            if (visible == 0u || IsHandDepth(sample_native_depth)) continue;
 #ifdef SSGI_RECURSIVE_BOUNCE
-                    // The resolved previous frame shares this display grid; a hit
-                    // reprojected outside it still occludes, but yields no radiance.
-                    // SceneToPrevious uses unjittered projection matrices on both sides.
-                    vec2 previous_uv = sample_uv;
-                    if (!u_ssr_history_static || sample_is_distant) {
-                        previous_uv = SceneToPrevious(vec3(sample_uv, sample_depth), sample_is_distant, true).xy;
-                    }
-                    bool source_visible = all(greaterThanEqual(previous_uv, vec2(0.0))) && all(lessThan(previous_uv, vec2(1.0)));
-#else
-                    bool source_visible = true;
-#endif // SSGI_RECURSIVE_BOUNCE
-                    if (source_visible) {
-                        // Radiance x PI = irradiance, matching the unit AmbientLight() consumers read in deferred5.
-#ifdef SSGI_RECURSIVE_BOUNCE
-                        vec3 incident_irradiance = textureLod(colortex5, previous_uv, 0.0).rgb * PI;
-#else
-                        vec3 incident_irradiance = texelFetch(colortex0, source_texel, 0).rgb * PI;
-#endif // SSGI_RECURSIVE_BOUNCE
-                        gi += incident_irradiance * visible_weight;
-#if !defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
-                        // Directional-sky main overwrites sample_sigma with 0; keeping this
-                        // live made the driver carry it through the whole march.
-                        float sample_luminance = Luminance(incident_irradiance);
-                        second_moment += sample_luminance * sample_luminance * visible_weight;
-#endif // !defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
-                    }
-                }
+            vec2 previous_uv = sample_uv;
+            if (!u_ssr_history_static || sample_is_distant) {
+                previous_uv = SceneToPrevious(vec3(sample_uv, sample_depth), sample_is_distant, true).xy;
+                if (!all(greaterThanEqual(previous_uv, vec2(0.0))) || !all(lessThan(previous_uv, vec2(1.0)))) continue;
             }
-            occupied |= sample_mask;
-            if (occupied == 0xFFFFFFFFu) break;
+            vec3 radiance = textureLod(colortex5, previous_uv, 0.0).rgb;
+#else
+            ivec2 source_texel = min(ivec2(sample_uv * u_render_res), ivec2(u_render_res) - 1);
+            vec3 radiance = texelFetch(colortex0, source_texel, 0).rgb;
+#endif // SSGI_RECURSIVE_BOUNCE
+            float sectors = float(bitCount(visible));
+            gi += radiance * sectors;
+#if !defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
+            float sample_luminance = Luminance(radiance);
+            second_moment += sample_luminance * sample_luminance * sectors;
+#endif // !defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
         }
-        if (done || occupied == 0xFFFFFFFFu) break;
     }
-    coverage = saturate(hit_coverage);
+
+    vec2 slice_coverage = vec2(bitCount(occupied)) * (1.0 / 32.0);
+    coverage = 0.5 * (slice_coverage.x + slice_coverage.y);
 #if defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
-    vec2 moment_cs = SSGISkySliceMoment(occupied, 1.0 - coverage, angle_normal);
-    sky_direction_moment_view = view_dir * moment_cs.x + ray_direction * moment_cs.y;
+    sky_direction_moment_view = vec3(0.0);
+    for (int s = 0; s < 2; ++s) {
+        vec2 moment_cs = SSGISkySliceMoment(occupied[s], 1.0 - slice_coverage[s], angle_normal[s]);
+        vec3 moment_view = view_dir * moment_cs.x + rays[s] * moment_cs.y;
+        sky_direction_moment_view += valid[s] ? moment_view : (2.0 / 3.0) * origin_normal_view;
+    }
+    sky_direction_moment_view *= 0.5;
 #endif // defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
-    return gi;
+    // Two slices of 32 equal-mass sectors share the same radiance-to-irradiance conversion.
+    second_moment *= PI * PI / 64.0;
+    return gi * (PI / 64.0);
 }
 
 // Radiance limit clamps before the artistic gain; sky/floor terms never enter this.
@@ -580,38 +575,21 @@ void main() {
 #else
     vec3 normal_view = normalize(mat3(gbufferModelView) * fallback_normal);
     vec3 origin_view = receiver_view + normal_view * 0.003;
-    raw_gi = vec3(0.0);
-    float coverage = 0.0;
-    float second_moment = 0.0;
+    float coverage;
+    float second_moment;
 #if defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
-    vec3 sky_direction_moment_view = vec3(0.0);
-    vec3 sky_l2_band = EvalSkyLightL2(fallback_normal);
-#endif // defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
-    for (int sample_index = 0; sample_index < 2; ++sample_index) {
-        float slice_coverage;
-        float slice_second_moment;
-#if defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
-        vec3 slice_moment_view;
-        raw_gi += TraceGI(origin_view, normal_view, selected_is_distant, gi_noise, slice_coverage, slice_second_moment, slice_moment_view);
-        sky_direction_moment_view += slice_moment_view;
+    vec3 sky_direction_moment_view;
+    raw_gi = TraceGI(origin_view, normal_view, selected_is_distant, gi_noise, coverage, second_moment, sky_direction_moment_view);
 #else
-        raw_gi += TraceGI(origin_view, normal_view, selected_is_distant, gi_noise, slice_coverage, slice_second_moment);
+    raw_gi = TraceGI(origin_view, normal_view, selected_is_distant, gi_noise, coverage, second_moment);
 #endif // defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
-        coverage += slice_coverage;
-        second_moment += slice_second_moment;
-        // Sobol points 2f and 2f+1 differ only in the high bit of all three shifted coordinates.
-        gi_noise += vec3(0.5) - step(vec3(0.5), gi_noise);
-    }
-    raw_gi *= 0.5;
-    coverage *= 0.5;
-    second_moment *= 0.5;
     ApplySSGIBounceStrength(raw_gi, second_moment);
 #if defined(SSGI_DIRECTIONAL_SKY_ACTIVE)
-    sky_direction_moment_view *= 0.5;
     // Directional fallback: occluders tint the sky ambient by the directions they block.
     // sample_sigma stays 0 here (no consumer; a full-sky fallback would double the sky evaluation).
     float visible_mass = 1.0 - coverage;
     vec3 moment_world = mat3(gbufferModelViewInverse) * sky_direction_moment_view;
+    vec3 sky_l2_band = EvalSkyLightL2(fallback_normal);
     vec3 visible_sky = max(EvalSSGISkyFromMoment(visible_mass, moment_world, sky_l2_band), vec3(0.0));
     raw_gi += WeightSkyAmbient(visible_sky, geometry_data.w) + AmbientLightFloor() * visible_mass;
     sample_sigma = 0.0;

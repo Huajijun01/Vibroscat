@@ -164,6 +164,7 @@ value.TONEMAP_MODE.7 = Filmic (Hable)
 value.TONEMAP_MODE.8 = ACESFilmic
 value.TONEMAP_MODE.10 = Hejl2015
 value.TONEMAP_MODE.13 = AgX
+value.TONEMAP_MODE.14 = ACES 2 拟合
 option.AGX_LOOK = AgX 调色
 option.AGX_LOOK.comment = 为 AgX 添加调色风格。可以选用预设，也可以自己调整颜色、对比度和饱和度。仅在使用 AgX 时生效。
 option.AGX_LOOK_PRESET = 调色预设

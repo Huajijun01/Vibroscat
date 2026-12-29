@@ -164,6 +164,7 @@ value.TONEMAP_MODE.7 = Filmic (Hable)
 value.TONEMAP_MODE.8 = ACESFilmic
 value.TONEMAP_MODE.10 = Hejl2015
 value.TONEMAP_MODE.13 = AgX
+value.TONEMAP_MODE.14 = ACES 2 Fitted
 option.AGX_LOOK = AgX Color Grading
 option.AGX_LOOK.comment = Apply a look to AgX. Choose a preset or adjust color, contrast and saturation yourself. Only affects AgX.
 option.AGX_LOOK_PRESET = Grading Preset

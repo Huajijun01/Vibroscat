@@ -15,7 +15,7 @@ screen.DISPLAY.comment = Adjust brightness, color, anti-aliasing and lens effect
 screen.DISPLAY_COLOR = Color & Grading
 screen.DISPLAY_COLOR.comment = Choose a tone mapper and color grade, or soften visible bands in gradients.
 screen.DISPLAY_LOOK = AgX Color Grading
-screen.DISPLAY_LOOK.comment = Choose a look for AgX or create your own.
+screen.DISPLAY_LOOK.comment = AgX and AgX Base Fitted share the same presets and custom settings.
 screen.DISPLAY_LOOK_CUSTOM = Custom AgX Color Grading
 screen.DISPLAY_LOOK_CUSTOM.comment = Adjust contrast and saturation, then fine-tune the offset and gain for red, green and blue.
 screen.DISPLAY_OPENDRT = OpenDRT Presets
@@ -155,7 +155,7 @@ option.CAS_SHARPNESS.comment = Higher values bring out fine details but can leav
 
 #Display: color and exposure
 option.TONEMAP_MODE = Tone Mapping
-option.TONEMAP_MODE.comment = Controls color and contrast from shadows to highlights. AgX and OpenDRT offer extra looks. AgX Base Fitted skips grading. OpenDRT Fitted uses a fixed approximation of Standard.
+option.TONEMAP_MODE.comment = Controls color and contrast from shadows to highlights. Both AgX modes share grading settings. OpenDRT offers presets. OpenDRT Fitted uses a fixed approximation of Standard.
 value.TONEMAP_MODE.3 = OpenDRT
 value.TONEMAP_MODE.4 = AMD LPM
 value.TONEMAP_MODE.5 = GT7
@@ -168,7 +168,7 @@ value.TONEMAP_MODE.14 = ACES 2 Fitted
 value.TONEMAP_MODE.15 = OpenDRT Fitted
 value.TONEMAP_MODE.16 = AgX Base Fitted
 option.AGX_LOOK = AgX Color Grading
-option.AGX_LOOK.comment = Choose a preset or adjust color, contrast and saturation for AgX. AgX Base Fitted ignores these settings.
+option.AGX_LOOK.comment = Apply the selected preset to AgX and AgX Base Fitted. Turn this off or select Default to see each mode without grading.
 option.AGX_LOOK_PRESET = Grading Preset
 option.AGX_LOOK_PRESET.comment = Default keeps the original AgX look. Golden is warm and muted. Punchy boosts contrast and saturation. Custom uses your own sliders. Requires AgX Color Grading.
 value.AGX_LOOK_PRESET.0 = Default

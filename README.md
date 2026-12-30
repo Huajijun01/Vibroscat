@@ -93,10 +93,10 @@ Iris shadows.
   plus a Purkinje low-light color fade
 - Bloom with optional fog and underwater blending, depth of field, motion
   blur, and AMD FidelityFX CAS sharpening
-- Tone mapping curves including default AgX with ASC-CDL grading,
-  AgX Base Fitted without grading, ACES 2 Fitted (100-nit Rec.709),
-  OpenDRT, OpenDRT Fitted (Standard),
-  AMD LPM, GT7, ACES Fitted, Filmic (Hable), ACESFilmic and Hejl2015
+- Tone mapping curves including AgX (default), AgX Base Fitted,
+  ACES 2 Fitted (100-nit Rec.709), OpenDRT, OpenDRT Fitted (Standard),
+  AMD LPM, GT7, ACES Fitted, Filmic (Hable), ACESFilmic and Hejl2015.
+  Both AgX modes share the same presets and custom ASC-CDL grading controls.
 - Debanding dither for smooth sky, fog, and shadow gradients
 
 ## Requirements

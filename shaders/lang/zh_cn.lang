@@ -15,7 +15,7 @@ screen.DISPLAY.comment = 调整画面亮度、色彩、抗锯齿和镜头效果�
 screen.DISPLAY_COLOR = 色彩与调色
 screen.DISPLAY_COLOR.comment = 选择色调映射和调色风格，减少渐变中的色带。
 screen.DISPLAY_LOOK = AgX 调色
-screen.DISPLAY_LOOK.comment = 选择 AgX 的调色预设，或自己调整颜色。
+screen.DISPLAY_LOOK.comment = AgX 和 AgX Base 拟合共用同一套调色预设和自定义参数。
 screen.DISPLAY_LOOK_CUSTOM = 自定义 AgX 调色
 screen.DISPLAY_LOOK_CUSTOM.comment = 分别调整红、绿、蓝的偏移和增益，以及画面的对比度和饱和度。
 screen.DISPLAY_OPENDRT = OpenDRT 预设
@@ -155,7 +155,7 @@ option.CAS_SHARPNESS.comment = 调高后细节更清晰，过高时物体边缘�
 
 #Display: color and exposure
 option.TONEMAP_MODE = 色调映射
-option.TONEMAP_MODE.comment = 调整画面从阴影到高光的明暗和色彩表现。AgX 和 OpenDRT 可调整风格。AgX Base 拟合不应用调色，OpenDRT 拟合固定使用 Standard 风格。
+option.TONEMAP_MODE.comment = 调整画面从阴影到高光的明暗和色彩表现。两种 AgX 模式共用调色设置。OpenDRT 可选预设，OpenDRT 拟合固定使用 Standard 风格。
 value.TONEMAP_MODE.3 = OpenDRT
 value.TONEMAP_MODE.4 = AMD LPM
 value.TONEMAP_MODE.5 = GT7
@@ -168,7 +168,7 @@ value.TONEMAP_MODE.14 = ACES 2 拟合
 value.TONEMAP_MODE.15 = OpenDRT 拟合
 value.TONEMAP_MODE.16 = AgX Base 拟合
 option.AGX_LOOK = AgX 调色
-option.AGX_LOOK.comment = 为 AgX 选用预设，或自己调整颜色、对比度和饱和度。AgX Base 拟合不受这些设置影响。
+option.AGX_LOOK.comment = 为 AgX 和 AgX Base 拟合应用选定的调色预设。关闭此项或选择“默认”，即可查看各自未经调色的效果。
 option.AGX_LOOK_PRESET = 调色预设
 option.AGX_LOOK_PRESET.comment = “默认”保留 AgX 原色。“金色”偏暖，色彩较柔和。“浓烈”提高对比度和饱和度。“自定义”使用下方的调色设置。需要开启 AgX 调色。
 value.AGX_LOOK_PRESET.0 = 默认

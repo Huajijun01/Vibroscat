@@ -356,7 +356,7 @@ const vec3 VANILLA_LIGHT_COLOR = vec3(0.0);
 #define TONEMAP_ODT_LOOK 0 // [0 1 2 3 4 5 6] OpenDRT v1.1.0 look preset
 #define TONEMAP_ODT_TONESCALE 0 // [0 1 2 3 4 5 6 7 8 9 10 11 12 13] OpenDRT tonescale preset; 0 uses the selected look
 
-// AgX (mode 13) applies grading between its tone curve and gamut outset.
+// AgX and AgX Base Fitted share grading controls in the encoded tone curve space.
 #define AGX_LOOK
 #define AGX_LOOK_PRESET 3 // [0 1 2 3] 0=Default 1=Golden 2=Punchy 3=Custom
 #define AGX_LOOK_OFFSET_R 0.0 // [-0.10 -0.09 -0.08 -0.07 -0.06 -0.05 -0.04 -0.03 -0.02 -0.01 0.0 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.10] red lift

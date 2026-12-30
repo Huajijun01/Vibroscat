@@ -39,8 +39,7 @@ vec3 TonemapAgXBaseFitted(vec3 linear_rec709) {
     vec3 inset = color * inset_diagonal + dot(color, inset_weights);
     vec3 x = saturate((log2(max(inset, 2e-10)) + 12.47393) / 16.499999);
 
-#if defined(AGX_LOOK_ACTIVE)
-    // The 5/6 fit keeps the look in AgX Base encoding and maps middle gray to 0.5.
+    // The 5/6 fit maps middle gray to 0.5 in AgX Base encoding.
     vec3 t = x - 10.0 / 16.5;
     vec3 numerator = 13.658724275 * t + 2.3329049296;
     numerator = numerator * t + 7.9847190182;
@@ -53,30 +52,19 @@ vec3 TonemapAgXBaseFitted(vec3 linear_rec709) {
     denominator = denominator * t + 17.939999077;
     denominator = denominator * t - 1.8763733871;
     denominator = denominator * t + 1.0;
-    vec3 graded = saturate(AgXBaseFittedLook(x * numerator / denominator));
+    vec3 encoded = x * numerator / denominator;
 
-    // Approximate the inverse of the final pass's FromLinear after grading.
-    vec3 scale = 0.10788952836 * graded - 0.03610562646;
-    scale = scale * graded + 0.23397712856;
-    scale = scale * graded + 0.65694461994;
-    scale = scale * graded + 0.03729434961;
-    return graded * scale;
-#else
-    // The 4/6 fit includes the inverse of FromLinear so the final pass reproduces the AgX Base sRGB curve.
-    vec3 t = x - 0.75;
-    vec3 numerator = 1.4076502323 * t + 4.9716920853;
-    numerator = numerator * t + 5.5958099365;
-    numerator = numerator * t + 2.7317419052;
-    numerator = numerator * t + 0.55320650339;
-
-    vec3 denominator = 577.68347168 * t - 269.64337158;
-    denominator = denominator * t + 17.711734772;
-    denominator = denominator * t + 6.1206474304;
-    denominator = denominator * t + 10.174870491;
-    denominator = denominator * t - 0.037605170161;
-    denominator = denominator * t + 1.0;
-    return saturate(numerator / denominator);
+#if defined(AGX_LOOK_ACTIVE)
+    encoded = AgXBaseFittedLook(encoded);
 #endif // defined(AGX_LOOK_ACTIVE)
+
+    // Approximate the inverse of the final pass's FromLinear.
+    encoded = saturate(encoded);
+    vec3 scale = 0.10788952836 * encoded - 0.03610562646;
+    scale = scale * encoded + 0.23397712856;
+    scale = scale * encoded + 0.65694461994;
+    scale = scale * encoded + 0.03729434961;
+    return encoded * scale;
 }
 
 #endif // LIB_COLOR_TONEMAP_TONEMAP_AGX_BASE_FITTED_GLSL

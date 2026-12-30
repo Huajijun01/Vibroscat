@@ -155,7 +155,7 @@ option.CAS_SHARPNESS.comment = Higher values bring out fine details but can leav
 
 #Display: color and exposure
 option.TONEMAP_MODE = Tone Mapping
-option.TONEMAP_MODE.comment = Controls color and contrast from shadows to highlights. AgX and OpenDRT offer extra looks. OpenDRT Fitted uses a fixed approximation of Standard.
+option.TONEMAP_MODE.comment = Controls color and contrast from shadows to highlights. AgX and OpenDRT offer extra looks. AgX Base Fitted skips grading. OpenDRT Fitted uses a fixed approximation of Standard.
 value.TONEMAP_MODE.3 = OpenDRT
 value.TONEMAP_MODE.4 = AMD LPM
 value.TONEMAP_MODE.5 = GT7
@@ -166,8 +166,9 @@ value.TONEMAP_MODE.10 = Hejl2015
 value.TONEMAP_MODE.13 = AgX
 value.TONEMAP_MODE.14 = ACES 2 Fitted
 value.TONEMAP_MODE.15 = OpenDRT Fitted
+value.TONEMAP_MODE.16 = AgX Base Fitted
 option.AGX_LOOK = AgX Color Grading
-option.AGX_LOOK.comment = Apply a look to AgX. Choose a preset or adjust color, contrast and saturation yourself. Only affects AgX.
+option.AGX_LOOK.comment = Choose a preset or adjust color, contrast and saturation for AgX. AgX Base Fitted ignores these settings.
 option.AGX_LOOK_PRESET = Grading Preset
 option.AGX_LOOK_PRESET.comment = Default keeps the original AgX look. Golden is warm and muted. Punchy boosts contrast and saturation. Custom uses your own sliders. Requires AgX Color Grading.
 value.AGX_LOOK_PRESET.0 = Default

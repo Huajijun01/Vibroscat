@@ -6,7 +6,11 @@
 #include "/lib/color/tonemap/tonemap_aces2.glsl"
 #include "/lib/color/tonemap/tonemap_aces_filmic.glsl"
 #include "/lib/color/tonemap/tonemap_aces_fitted.glsl"
+#if TONEMAP_MODE == 13
 #include "/lib/color/tonemap/tonemap_agx.glsl"
+#elif TONEMAP_MODE == 16
+#include "/lib/color/tonemap/tonemap_agx_base_fitted.glsl"
+#endif // TONEMAP_MODE == 13
 #include "/lib/color/tonemap/tonemap_gt7.glsl"
 #include "/lib/color/tonemap/tonemap_hable.glsl"
 #include "/lib/color/tonemap/tonemap_hejl2015.glsl"
@@ -35,6 +39,8 @@ vec3 Tonemap(vec3 linear_rgb) {
     return TonemapACES2(linear_rgb);
 #elif TONEMAP_MODE == 15
     return TonemapOpenDRTFitted(linear_rgb);
+#elif TONEMAP_MODE == 16
+    return TonemapAgXBaseFitted(LINEAR_AP1_TO_REC709 * linear_rgb);
 #else
     return TonemapGT7(LINEAR_AP1_TO_REC2020 * linear_rgb);
 #endif // TONEMAP_MODE == 3

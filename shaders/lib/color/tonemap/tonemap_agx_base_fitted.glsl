@@ -62,14 +62,8 @@ vec3 TonemapAgXBaseFitted(vec3 linear_rec709) {
 #if defined(AGX_LOOK_ACTIVE)
     encoded = AgXBaseFittedLook(encoded);
 #endif // defined(AGX_LOOK_ACTIVE)
-
-    // Approximate the inverse of the final pass's FromLinear.
     encoded = saturate(encoded);
-    vec3 scale = 0.10788952836 * encoded - 0.03610562646;
-    scale = scale * encoded + 0.23397712856;
-    scale = scale * encoded + 0.65694461994;
-    scale = scale * encoded + 0.03729434961;
-    return encoded * scale;
+    return ToLinear(encoded);
 }
 
 #endif // LIB_COLOR_TONEMAP_TONEMAP_AGX_BASE_FITTED_GLSL

@@ -53,7 +53,6 @@ vec3 ComposeCloudLayers(vec3 background_sky, vec3 view_dir, vec3 volumetric_sign
             FitCloudAir(
                 view_dir,
                 volumetric_entry_km,
-                CLOUD_BASE_ALTITUDE,
                 CLOUD_TOP_ALTITUDE,
                 air_transmittance,
                 volumetric_fraction);

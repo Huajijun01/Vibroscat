@@ -24,7 +24,6 @@ vec3 CloudAirExtinctionFromAbove(float camera_altitude_km, float layer_km, float
 void FitCloudAir(
         vec3 view_dir,
         float entry_km,
-        float bottom_km,
         float top_km,
         out vec3 air_transmittance,
         out vec3 sky_fraction) {
@@ -36,18 +35,21 @@ void FitCloudAir(
         return;
     }
 
+    // The cloud base is a shader option, so these coefficients are constant per variant.
+    const float base_offset = CLOUD_BASE_ALTITUDE - 1.4;
+    const vec3 lobe_bias = vec3(1.0)
+        + base_offset * (vec3(-0.495045393, -0.354261825, 0.244067518)
+        + base_offset * vec3(0.514039787, 0.34111009, 0.107502172));
     float yp = max(view_dir.y, 0.0);
     float sun_cos = dot(view_dir, u_world_sun_dir);
-    float horizon = 1.0 / (1.0 + 17.66 * yp);
-    float sun_lobe = 1.0 / (1.0 + 60.0 * (1.0 - sun_cos));
-    float moon_lobe = 1.0 / (1.0 + 60.0 * (1.0 + sun_cos));
+    float horizon = 1.0 / (lobe_bias.z + 20.7872827 * yp);
+    float sun_lobe = 1.0 / (lobe_bias.x + 11.8211522 * (1.0 - sun_cos));
+    float moon_lobe = 1.0 / (lobe_bias.y + 6.45153058 * (1.0 + sun_cos));
     vec3 correction = u_cloud_air_coef_one
         + sun_cos * (u_cloud_air_coef_sc + sun_cos * u_cloud_air_coef_sc2)
         + u_cloud_air_coef_sl * sun_lobe
         + u_cloud_air_coef_ml * moon_lobe
         + horizon * (u_cloud_air_coef_h + sun_cos * u_cloud_air_coef_hsc);
-    // The cloud base is a shader option, so these polynomials are constant per variant.
-    float base_offset = bottom_km - 1.4;
     vec3 extinction_log2 = u_cloud_air_ext_base
         + base_offset * (vec3(-0.0194180605, -0.0223449351, -0.0287837492)
         + base_offset * (vec3(-0.010796799, -0.0123557707, -0.015505589)
@@ -55,10 +57,10 @@ void FitCloudAir(
         + (vec3(-0.000000224713208, -0.000000273522414, -0.000000407537175)
         + base_offset * vec3(0.000000448123449, 0.000000531639263, 0.000000572695135)) * (entry_km * entry_km);
     air_transmittance = exp2(-entry_km * extinction_log2);
-    vec2 front_scale = vec2(1.0, 8.05)
-        + base_offset * (vec2(-0.0962048637, 4.08257498)
-        + base_offset * (vec2(0.121700791, -1.75566471)
-        + base_offset * vec2(-0.110184522, -0.890951626)));
+    const vec2 front_scale = vec2(1.0, 22.5531446)
+        + base_offset * (vec2(-0.0784836925, 5.03868396)
+        + base_offset * (vec2(0.351156058, -0.777495919)
+        + base_offset * vec2(-0.0695944703, -1.03676326)));
     vec3 front = (front_scale.x + front_scale.y * yp) * (1.0 - air_transmittance);
     sky_fraction = front / (front + air_transmittance * exp2(correction));
 }

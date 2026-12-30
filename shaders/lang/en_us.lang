@@ -167,6 +167,7 @@ value.TONEMAP_MODE.13 = Stylized AgX Fit
 value.TONEMAP_MODE.14 = ACES 2 Fit
 value.TONEMAP_MODE.15 = OpenDRT Standard Fit
 value.TONEMAP_MODE.16 = AgX Base Fit
+value.TONEMAP_MODE.17 = Uchimura
 option.AGX_LOOK = Enable Grading
 option.AGX_LOOK.comment = Apply the selected preset to either AgX fit. Turn this off to bypass grading without changing the preset.
 option.AGX_LOOK_PRESET = Grading Preset

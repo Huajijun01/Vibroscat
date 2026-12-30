@@ -167,6 +167,7 @@ value.TONEMAP_MODE.13 = 风格化 AgX 拟合
 value.TONEMAP_MODE.14 = ACES 2 拟合
 value.TONEMAP_MODE.15 = OpenDRT 标准拟合
 value.TONEMAP_MODE.16 = AgX Base 拟合
+value.TONEMAP_MODE.17 = Uchimura
 option.AGX_LOOK = 启用调色
 option.AGX_LOOK.comment = 为两种 AgX 拟合应用所选调色预设。关闭后可查看未经调色的画面，并保留当前预设。
 option.AGX_LOOK_PRESET = 调色预设

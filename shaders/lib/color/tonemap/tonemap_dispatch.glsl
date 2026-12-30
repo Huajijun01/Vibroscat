@@ -17,6 +17,7 @@
 #include "/lib/color/tonemap/tonemap_lpm.glsl"
 #include "/lib/color/tonemap/tonemap_opendrt.glsl"
 #include "/lib/color/tonemap/tonemap_opendrt_standard_fit.glsl"
+#include "/lib/color/tonemap/tonemap_uchimura.glsl"
 
 
 // Takes scene-linear AP1, returns display-linear Rec.709.
@@ -41,6 +42,8 @@ vec3 Tonemap(vec3 linear_rgb) {
     return TonemapOpenDRTStandardFit(linear_rgb);
 #elif TONEMAP_MODE == 16
     return TonemapAgXBaseFit(LINEAR_AP1_TO_REC709 * linear_rgb);
+#elif TONEMAP_MODE == 17
+    return TonemapUchimura(max(LINEAR_AP1_TO_REC709 * linear_rgb, vec3(0.0)));
 #else
     return TonemapGT7(LINEAR_AP1_TO_REC2020 * linear_rgb);
 #endif // TONEMAP_MODE == 3

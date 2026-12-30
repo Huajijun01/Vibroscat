@@ -60,7 +60,7 @@ Vibroscat 仍在开发中，当前版本是 Beta V0.4.0。主世界、下界和�
 - 自动曝光，目标亮度、适应强度和最大倍率可调；另有浦肯野效应，在暗处让颜色偏向蓝灰
 - 泛光（可选与雾、水下画面融合）、景深、动态模糊，以及 AMD FidelityFX CAS 锐化
 - 风格化 AgX 拟合与 AgX Base 拟合共用调色预设和自定义 ASC-CDL 参数。OpenDRT 可选风格预设和明暗曲线，OpenDRT 标准拟合则固定使用标准风格及其默认曲线。
-- 其他色调映射选项包括 ACES Hill 拟合、ACES Narkowicz 拟合、ACES 2 拟合（100 尼特 Rec.709）、AMD LPM、GT7、Uchimura、Hable 胶片曲线和 Hejl 2015。
+- 其他色调映射选项包括 ACES Hill 拟合、ACES Narkowicz 拟合、ACES 2 拟合（100 尼特 Rec.709）、AMD LPM、GT7（默认）、Uchimura、Hable 胶片曲线和 Hejl 2015。
 - 去色带抖动，减轻天空、雾和阴影渐变里的色带
 
 ## 系统要求

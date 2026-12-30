@@ -97,7 +97,8 @@ Iris shadows.
   ASC-CDL controls. OpenDRT offers selectable presets, while OpenDRT
   Standard Fit uses a fixed look and tone curve.
 - Other tone mapping options include ACES Hill Fit, ACES Narkowicz Fit,
-  ACES 2 Fit (100-nit Rec.709), AMD LPM, GT7, Uchimura, Hable Filmic and Hejl 2015.
+  ACES 2 Fit (100-nit Rec.709), AMD LPM, GT7 (the default), Uchimura,
+  Hable Filmic and Hejl 2015.
 - Debanding dither for smooth sky, fog, and shadow gradients
 
 ## Requirements

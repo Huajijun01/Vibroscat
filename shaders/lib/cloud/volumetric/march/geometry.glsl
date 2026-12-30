@@ -5,7 +5,7 @@
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/atmosphere/atmosphere_geometry.glsl"
 
-// Longest chord through the shell: the horizontal ray from the surface.
+// Reference chord for a horizontal ray at the planet surface.
 const float CLOUD_HORIZON_CHORD_KM = sqrt(CLOUD_TOP_ALTITUDE * (2.0 * ATM_PLANET_R + CLOUD_TOP_ALTITUDE))
     - sqrt(CLOUD_BASE_ALTITUDE * (2.0 * ATM_PLANET_R + CLOUD_BASE_ALTITUDE));
 
@@ -81,11 +81,14 @@ float CloudDistanceToShellExit(vec3 position_km, vec3 direction_world) {
     return distance_to_exit;
 }
 
-// View steps interpolate linearly in chord from the smaller slider at one layer
-// thickness to the larger one at the horizon chord.
 int CloudStepCountForChord(float chord_km) {
+    // At 0.2 km with the default layer, keep the short-ray budget above 14.3 degrees
+    // and reach the upper budget at 3.2 degrees of elevation.
+    const float long_chord_slope = 3.0;
+    const float long_chord_offset = 0.15;
     float thickness_km = CLOUD_TOP_ALTITUDE - CLOUD_BASE_ALTITUDE;
     float ramp = saturate((chord_km - thickness_km) / (CLOUD_HORIZON_CHORD_KM - thickness_km));
+    ramp = clamp(long_chord_slope * ramp - long_chord_offset, ramp, 1.0);
     int low = min(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS);
     int high = max(CLOUD_VIEW_MIN_STEPS, CLOUD_VIEW_MAX_STEPS);
     return low + int(ramp * float(high - low) + 0.5);

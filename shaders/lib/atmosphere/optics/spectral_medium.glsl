@@ -61,7 +61,7 @@ const float ATM_MIE_KN_E = 200.0;
 // 1 / sphere integral of the K-N shape at ATM_MIE_KN_E, double precision.
 const float ATM_MIE_KN_NORM = 4.9321931418319;
 const float ATM_MIE_KN_WEIGHT = 0.1;
-const float ATM_MIE_MID_G = 0.5;
+const float ATM_MIE_MID_G = 0.7;
 const float ATM_MIE_MID_WEIGHT = 0.7;
 const float ATM_MIE_BACK_G = 0.3;
 const float ATM_MIE_BACK_WEIGHT = 0.2;

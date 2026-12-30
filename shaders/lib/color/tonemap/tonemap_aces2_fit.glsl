@@ -1,5 +1,5 @@
-#ifndef LIB_COLOR_TONEMAP_TONEMAP_ACES2_GLSL
-#define LIB_COLOR_TONEMAP_TONEMAP_ACES2_GLSL
+#ifndef LIB_COLOR_TONEMAP_TONEMAP_ACES2_FIT_GLSL
+#define LIB_COLOR_TONEMAP_TONEMAP_ACES2_FIT_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -7,7 +7,7 @@
 #if TONEMAP_MODE == 14
 
 // The 100-nit Rec.709 fit folds scene AP1 to Rec.709 into the cone matrix.
-vec3 TonemapACES2(vec3 linear_rgb) {
+vec3 TonemapACES2Fit(vec3 linear_rgb) {
     const mat3 to_cone = mat3(
         vec3(0.4098154789, 0.1426581221, 0.0065869832),
         vec3(0.4576112649, 0.6868650565, 0.0362905861),
@@ -61,4 +61,4 @@ vec3 TonemapACES2(vec3 linear_rgb) {
 
 #endif // TONEMAP_MODE == 14
 
-#endif // LIB_COLOR_TONEMAP_TONEMAP_ACES2_GLSL
+#endif // LIB_COLOR_TONEMAP_TONEMAP_ACES2_FIT_GLSL

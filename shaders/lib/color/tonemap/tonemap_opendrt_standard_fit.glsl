@@ -1,5 +1,5 @@
-#ifndef LIB_COLOR_TONEMAP_TONEMAP_OPENDRT_FITTED_GLSL
-#define LIB_COLOR_TONEMAP_TONEMAP_OPENDRT_FITTED_GLSL
+#ifndef LIB_COLOR_TONEMAP_TONEMAP_OPENDRT_STANDARD_FIT_GLSL
+#define LIB_COLOR_TONEMAP_TONEMAP_OPENDRT_STANDARD_FIT_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
@@ -7,7 +7,7 @@
 #if TONEMAP_MODE == 15
 
 // Standard, 100 nits, bright surround. The input basis includes AP1 to Rec.709.
-vec3 TonemapOpenDRTFitted(vec3 linear_ap1) {
+vec3 TonemapOpenDRTStandardFit(vec3 linear_ap1) {
     const mat3 basis = mat3(
         vec3(1.0119013719, 0.0703445302, 0.1140088299),
         vec3(-0.1607774565, 0.7434771228, 0.0104356778),
@@ -60,4 +60,4 @@ vec3 TonemapOpenDRTFitted(vec3 linear_ap1) {
 
 #endif // TONEMAP_MODE == 15
 
-#endif // LIB_COLOR_TONEMAP_TONEMAP_OPENDRT_FITTED_GLSL
+#endif // LIB_COLOR_TONEMAP_TONEMAP_OPENDRT_STANDARD_FIT_GLSL

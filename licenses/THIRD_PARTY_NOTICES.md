@@ -75,7 +75,7 @@
 
 ## 6. ACES Fitted (MIT)
 
-`shaders/lib/color/tonemap/tonemap_aces_fitted.glsl` is adapted from Stephen Hill's ACES fit in
+`shaders/lib/color/tonemap/tonemap_aces_hill_fit.glsl` is adapted from Stephen Hill's ACES fit in
 [BakingLab/ACES.hlsl](https://github.com/TheRealMJP/BakingLab/blob/master/BakingLab/ACES.hlsl).
 Copyright (c) 2016 MJP. The full MIT license is retained in that file.
 
@@ -111,7 +111,7 @@ Copyright (c) 2016 MJP. The full MIT license is retained in that file.
 
 ## 9. AgX look 预设（MIT）
 
-`shaders/lib/color/tonemap/tonemap_agx.glsl` 的 Golden 与 Punchy look 参数取自 Benjamin Wrensch 的 "Minimal AgX Implementation"（IOLITE，2023；<https://iolite-engine.com/blog_posts/minimal_agx_implementation>）。
+`shaders/lib/color/tonemap/tonemap_agx_stylized_fit.glsl` 的 Golden 与 Punchy look 参数取自 Benjamin Wrensch 的 "Minimal AgX Implementation"（IOLITE，2023；<https://iolite-engine.com/blog_posts/minimal_agx_implementation>）。
 
 > MIT License
 >

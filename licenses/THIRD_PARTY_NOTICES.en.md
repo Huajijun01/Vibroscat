@@ -75,7 +75,7 @@ The transmittance LUT sampling scheme and UV parameterization (`GetTransmittance
 
 ## 6. ACES Fitted (MIT)
 
-`shaders/lib/color/tonemap/tonemap_aces_fitted.glsl` is adapted from Stephen Hill's ACES fit in
+`shaders/lib/color/tonemap/tonemap_aces_hill_fit.glsl` is adapted from Stephen Hill's ACES fit in
 [BakingLab/ACES.hlsl](https://github.com/TheRealMJP/BakingLab/blob/master/BakingLab/ACES.hlsl).
 Copyright (c) 2016 MJP. The full MIT license is retained in that file.
 
@@ -111,7 +111,7 @@ The screen-space visibility-bitmask GI in `shaders/program/deferred/gi_history.f
 
 ## 9. AgX look presets (MIT)
 
-The Golden and Punchy look parameters in `shaders/lib/color/tonemap/tonemap_agx.glsl` are taken from Benjamin Wrensch's "Minimal AgX Implementation" (IOLITE, 2023; <https://iolite-engine.com/blog_posts/minimal_agx_implementation>).
+The Golden and Punchy look parameters in `shaders/lib/color/tonemap/tonemap_agx_stylized_fit.glsl` are taken from Benjamin Wrensch's "Minimal AgX Implementation" (IOLITE, 2023; <https://iolite-engine.com/blog_posts/minimal_agx_implementation>).
 
 > MIT License
 >

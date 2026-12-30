@@ -1,12 +1,12 @@
-#ifndef LIB_COLOR_TONEMAP_TONEMAP_AGX_BASE_FITTED_GLSL
-#define LIB_COLOR_TONEMAP_TONEMAP_AGX_BASE_FITTED_GLSL
+#ifndef LIB_COLOR_TONEMAP_TONEMAP_AGX_BASE_FIT_GLSL
+#define LIB_COLOR_TONEMAP_TONEMAP_AGX_BASE_FIT_GLSL
 
 #include "/lib/contract/settings.glsl"
 #include "/lib/core/math_scalar.glsl"
 #include "/lib/color/color_conversion.glsl"
 
 #if defined(AGX_LOOK_ACTIVE)
-vec3 AgXBaseFittedLook(vec3 encoded) {
+vec3 AgXBaseLook(vec3 encoded) {
 #if AGX_LOOK_PRESET == 1
     const vec3 offset = vec3(0.0);
     const vec3 slope = vec3(1.0, 0.9, 0.5);
@@ -35,7 +35,7 @@ vec3 AgXBaseFittedLook(vec3 encoded) {
 }
 #endif // defined(AGX_LOOK_ACTIVE)
 
-vec3 TonemapAgXBaseFitted(vec3 linear_rec709) {
+vec3 TonemapAgXBaseFit(vec3 linear_rec709) {
     // Fold the log offset into the inset. Its positive weights preserve the input floor.
     const float log_scale = exp2(12.47393);
     const vec3 inset_diagonal = vec3(0.80015594, 0.79998255, 0.79997176) * log_scale;
@@ -60,10 +60,10 @@ vec3 TonemapAgXBaseFitted(vec3 linear_rec709) {
     vec3 encoded = x * numerator / denominator;
 
 #if defined(AGX_LOOK_ACTIVE)
-    encoded = AgXBaseFittedLook(encoded);
+    encoded = AgXBaseLook(encoded);
 #endif // defined(AGX_LOOK_ACTIVE)
     encoded = saturate(encoded);
     return ToLinear(encoded);
 }
 
-#endif // LIB_COLOR_TONEMAP_TONEMAP_AGX_BASE_FITTED_GLSL
+#endif // LIB_COLOR_TONEMAP_TONEMAP_AGX_BASE_FIT_GLSL
